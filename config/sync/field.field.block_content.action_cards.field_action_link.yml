@@ -1,0 +1,43 @@
+uuid: 636aa1df-9a02-4964-a14f-9345c2a6508e
+langcode: en-gb
+status: true
+dependencies:
+  config:
+    - block_content.type.action_cards
+    - field.storage.block_content.field_action_link
+    - paragraphs.paragraphs_type.link
+  module:
+    - entity_reference_revisions
+id: block_content.action_cards.field_action_link
+field_name: field_action_link
+entity_type: block_content
+bundle: action_cards
+label: 'Action Link'
+description: ''
+required: false
+translatable: false
+default_value: {  }
+default_value_callback: ''
+settings:
+  handler: 'default:paragraph'
+  handler_settings:
+    target_bundles:
+      link: link
+    negate: 0
+    target_bundles_drag_drop:
+      announcements:
+        weight: 6
+        enabled: false
+      icon_with_link:
+        weight: 7
+        enabled: false
+      image_with_link:
+        weight: 8
+        enabled: false
+      link:
+        weight: 9
+        enabled: true
+      slide:
+        weight: 10
+        enabled: false
+field_type: entity_reference_revisions

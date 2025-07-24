@@ -1,0 +1,10 @@
+uuid: 5d447d3c-1fdd-4daa-acfa-c807e519f70e
+langcode: en-gb
+status: true
+dependencies: {  }
+id: slide
+label: Slide
+icon_uuid: null
+icon_default: null
+description: ''
+behavior_plugins: {  }

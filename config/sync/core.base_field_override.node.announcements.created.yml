@@ -1,0 +1,18 @@
+uuid: ada90e31-ff8d-401d-b975-ea2db249aeeb
+langcode: en-gb
+status: true
+dependencies:
+  config:
+    - node.type.announcements
+id: node.announcements.created
+field_name: created
+entity_type: node
+bundle: announcements
+label: 'Authored on'
+description: 'The date and time that the content was created.'
+required: false
+translatable: false
+default_value: {  }
+default_value_callback: ''
+settings: {  }
+field_type: created

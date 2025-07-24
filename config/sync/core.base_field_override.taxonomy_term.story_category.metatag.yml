@@ -1,0 +1,20 @@
+uuid: 0da49394-98fd-47a9-8e6f-55d5556ca907
+langcode: en-gb
+status: true
+dependencies:
+  config:
+    - taxonomy.vocabulary.story_category
+  module:
+    - metatag
+id: taxonomy_term.story_category.metatag
+field_name: metatag
+entity_type: taxonomy_term
+bundle: story_category
+label: 'Metatags (Hidden field for JSON support)'
+description: 'The computed meta tags for the entity.'
+required: false
+translatable: false
+default_value: {  }
+default_value_callback: ''
+settings: {  }
+field_type: metatag_computed

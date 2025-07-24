@@ -1,0 +1,15 @@
+{#
+/**
+ * @file
+ * Custom menu rendering to hide child (submenu) labels.
+ */
+#}
+{% if items %}
+  <ul class="clearfix nav">
+    {% for item in items %}
+      <li class="nav-item">
+        <a href="{{ item.url }}" class="nav-link ">{{ item.title|raw }}</a>
+      </li>
+    {% endfor %}
+  </ul>
+{% endif %}

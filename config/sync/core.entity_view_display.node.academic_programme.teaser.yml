@@ -1,0 +1,51 @@
+uuid: 0a2fb8f1-e2c7-4f52-a9a1-f54473de28e0
+langcode: en-gb
+status: true
+dependencies:
+  config:
+    - core.entity_view_mode.node.teaser
+    - field.field.node.academic_programme.body
+    - field.field.node.academic_programme.field_accolade_description
+    - field.field.node.academic_programme.field_container_included
+    - field.field.node.academic_programme.field_department_name
+    - field.field.node.academic_programme.field_description
+    - field.field.node.academic_programme.field_featured_image
+    - field.field.node.academic_programme.field_file_upload
+    - field.field.node.academic_programme.field_is_open_for_admission
+    - field.field.node.academic_programme.field_programme_type
+    - node.type.academic_programme
+  module:
+    - text
+    - user
+id: node.academic_programme.teaser
+targetEntityType: node
+bundle: academic_programme
+mode: teaser
+content:
+  body:
+    type: text_summary_or_trimmed
+    label: hidden
+    settings:
+      trim_length: 600
+    third_party_settings: {  }
+    weight: 0
+    region: content
+  links:
+    settings: {  }
+    third_party_settings: {  }
+    weight: 100
+    region: content
+hidden:
+  entity_print_view_epub: true
+  entity_print_view_pdf: true
+  entity_print_view_word_docx: true
+  field_accolade_description: true
+  field_container_included: true
+  field_department_name: true
+  field_description: true
+  field_featured_image: true
+  field_file_upload: true
+  field_is_open_for_admission: true
+  field_programme_type: true
+  langcode: true
+  search_api_excerpt: true

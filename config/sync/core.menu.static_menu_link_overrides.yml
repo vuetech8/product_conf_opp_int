@@ -1,0 +1,33 @@
+_core:
+  default_config_hash: CXhei_vpaZk-3f_Mj2cH0YmpK-ZpKHoSzVA3yZrDq0g
+definitions:
+  contact__site_page:
+    menu_name: footer
+    parent: ''
+    weight: -50
+    expanded: false
+    enabled: false
+  standard__front_page:
+    weight: -47
+    menu_name: main
+    parent: ''
+    enabled: false
+    expanded: false
+  node__add_page:
+    menu_name: admin
+    parent: system.admin_content
+    weight: 0
+    expanded: false
+    enabled: true
+  'admin_toolbar_tools__extra_links:node__add':
+    menu_name: tools
+    parent: ''
+    weight: 0
+    expanded: false
+    enabled: true
+  user__page:
+    menu_name: account
+    parent: ''
+    weight: 0
+    expanded: false
+    enabled: true

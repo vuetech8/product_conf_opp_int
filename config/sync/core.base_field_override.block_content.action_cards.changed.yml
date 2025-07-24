@@ -1,0 +1,18 @@
+uuid: 7ea81d2d-ffc0-4ca0-ae18-963627e2351c
+langcode: en-gb
+status: true
+dependencies:
+  config:
+    - block_content.type.action_cards
+id: block_content.action_cards.changed
+field_name: changed
+entity_type: block_content
+bundle: action_cards
+label: Changed
+description: 'The time that the content block was last edited.'
+required: false
+translatable: false
+default_value: {  }
+default_value_callback: ''
+settings: {  }
+field_type: changed

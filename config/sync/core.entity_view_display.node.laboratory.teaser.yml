@@ -1,0 +1,54 @@
+uuid: e10f391f-23e9-4d56-b377-3d4c31ff3ca4
+langcode: en-gb
+status: true
+dependencies:
+  config:
+    - core.entity_view_mode.node.teaser
+    - field.field.node.laboratory.body
+    - field.field.node.laboratory.field_accolade_description
+    - field.field.node.laboratory.field_author
+    - field.field.node.laboratory.field_contacts
+    - field.field.node.laboratory.field_container_included
+    - field.field.node.laboratory.field_department_name
+    - field.field.node.laboratory.field_faculty
+    - field.field.node.laboratory.field_featured_image
+    - field.field.node.laboratory.field_research_areas
+    - field.field.node.laboratory.field_staff
+    - field.field.node.laboratory.field_thumbnail
+    - node.type.laboratory
+  module:
+    - media
+    - user
+id: node.laboratory.teaser
+targetEntityType: node
+bundle: laboratory
+mode: teaser
+content:
+  field_thumbnail:
+    type: media_thumbnail
+    label: hidden
+    settings:
+      image_link: content
+      image_style: ''
+      image_loading:
+        attribute: lazy
+    third_party_settings: {  }
+    weight: 0
+    region: content
+hidden:
+  body: true
+  entity_print_view_epub: true
+  entity_print_view_pdf: true
+  entity_print_view_word_docx: true
+  field_accolade_description: true
+  field_author: true
+  field_contacts: true
+  field_container_included: true
+  field_department_name: true
+  field_faculty: true
+  field_featured_image: true
+  field_research_areas: true
+  field_staff: true
+  langcode: true
+  links: true
+  search_api_excerpt: true

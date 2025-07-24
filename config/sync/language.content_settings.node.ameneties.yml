@@ -1,0 +1,11 @@
+uuid: f28d222f-b043-4c8f-87f8-2acf8216b83a
+langcode: en-gb
+status: true
+dependencies:
+  config:
+    - node.type.ameneties
+id: node.ameneties
+target_entity_type_id: node
+target_bundle: ameneties
+default_langcode: site_default
+language_alterable: false

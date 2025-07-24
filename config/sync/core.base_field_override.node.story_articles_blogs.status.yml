@@ -1,0 +1,22 @@
+uuid: e244f6ab-5e74-4f28-8b73-9f28b01fca92
+langcode: en-gb
+status: true
+dependencies:
+  config:
+    - node.type.story_articles_blogs
+id: node.story_articles_blogs.status
+field_name: status
+entity_type: node
+bundle: story_articles_blogs
+label: Published
+description: ''
+required: false
+translatable: false
+default_value:
+  -
+    value: 1
+default_value_callback: ''
+settings:
+  on_label: 'On'
+  off_label: 'Off'
+field_type: boolean

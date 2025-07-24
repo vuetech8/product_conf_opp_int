@@ -1,0 +1,11 @@
+uuid: ce0cca8e-6ae9-4f80-8619-2f79ca03e09c
+langcode: en-gb
+status: true
+dependencies:
+  config:
+    - block_content.type.embed_video
+id: block_content.embed_video
+target_entity_type_id: block_content
+target_bundle: embed_video
+default_langcode: site_default
+language_alterable: false

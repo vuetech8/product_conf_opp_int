@@ -1,0 +1,11 @@
+uuid: 7bd5fb48-4b3b-4fae-866d-e4b2786eb5ab
+langcode: en-gb
+status: true
+dependencies:
+  module:
+    - access_unpublished
+id: access_token.token
+label: Token
+description: null
+targetEntityType: access_token
+cache: true

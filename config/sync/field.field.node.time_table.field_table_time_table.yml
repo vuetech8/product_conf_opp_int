@@ -1,0 +1,58 @@
+uuid: c992e97f-1706-4008-a9bb-ecadd3a8edbb
+langcode: en-gb
+status: true
+dependencies:
+  config:
+    - field.storage.node.field_table_time_table
+    - node.type.time_table
+    - paragraphs.paragraphs_type.time_table
+  module:
+    - entity_reference_revisions
+id: node.time_table.field_table_time_table
+field_name: field_table_time_table
+entity_type: node
+bundle: time_table
+label: 'Time Table'
+description: ''
+required: false
+translatable: false
+default_value: {  }
+default_value_callback: ''
+settings:
+  handler: 'default:paragraph'
+  handler_settings:
+    target_bundles:
+      time_table: time_table
+    negate: 0
+    target_bundles_drag_drop:
+      announcements:
+        weight: 11
+        enabled: false
+      ebt_carousel:
+        weight: 12
+        enabled: false
+      ebt_counter_item:
+        weight: 13
+        enabled: false
+      icon_with_link:
+        weight: 14
+        enabled: false
+      image_with_link:
+        weight: 15
+        enabled: false
+      link:
+        weight: 16
+        enabled: false
+      medal_detail:
+        weight: 17
+        enabled: false
+      slide:
+        weight: 18
+        enabled: false
+      students_people:
+        weight: 19
+        enabled: false
+      time_table:
+        weight: 20
+        enabled: true
+field_type: entity_reference_revisions

@@ -1,0 +1,11 @@
+uuid: fdd5817a-e892-49c7-a508-2506ddfed3ad
+langcode: en-gb
+status: true
+dependencies:
+  config:
+    - taxonomy.vocabulary.library
+id: taxonomy_term.library
+target_entity_type_id: taxonomy_term
+target_bundle: library
+default_langcode: site_default
+language_alterable: false

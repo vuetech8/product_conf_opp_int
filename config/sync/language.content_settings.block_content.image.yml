@@ -1,0 +1,18 @@
+uuid: 4a90df63-46cf-4fb2-9084-3a034ba81e68
+langcode: en-gb
+status: true
+dependencies:
+  config:
+    - block_content.type.image
+  module:
+    - content_translation
+third_party_settings:
+  content_translation:
+    enabled: false
+    bundle_settings:
+      untranslatable_fields_hide: '0'
+id: block_content.image
+target_entity_type_id: block_content
+target_bundle: image
+default_langcode: site_default
+language_alterable: false

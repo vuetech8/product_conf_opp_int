@@ -1,0 +1,20 @@
+uuid: 12c0bc32-b8bf-4ec5-ae07-3477a2b6a7f1
+langcode: en-gb
+status: true
+dependencies:
+  config:
+    - node.type.announcements
+id: node.announcements.uid
+field_name: uid
+entity_type: node
+bundle: announcements
+label: 'Authored by'
+description: 'The username of the content author.'
+required: false
+translatable: false
+default_value: {  }
+default_value_callback: 'Drupal\node\Entity\Node::getDefaultEntityOwner'
+settings:
+  handler: default
+  handler_settings: {  }
+field_type: entity_reference

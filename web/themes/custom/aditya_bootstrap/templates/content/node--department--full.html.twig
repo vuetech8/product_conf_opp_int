@@ -1,0 +1,207 @@
+{#
+  /**
+   * @file
+   * Bootstrap Barrio's theme implementation to display a node.
+   *
+   * Available variables:
+   * - node: The node entity with limited access to object properties and methods.
+       Only "getter" methods (method names starting with "get", "has", or "is")
+       and a few common methods such as "id" and "label" are available. Calling
+       other methods (such as node.delete) will result in an exception.
+   * - label: The title of the node.
+   * - content: All node items. Use {{ content }} to print them all,
+   *   or print a subset such as {{ content.field_example }}. Use
+   *   {{ content|without('field_example') }} to temporarily suppress the printing
+   *   of a given child element.
+   * - author_picture: The node author user entity, rendered using the "compact"
+   *   view mode.
+   * - metadata: Metadata for this node.
+   * - date: Themed creation date field.
+   * - author_name: Themed author name field.
+   * - url: Direct URL of the current node.
+   * - display_submitted: Whether submission information should be displayed.
+   * - attributes: HTML attributes for the containing element.
+   *   The attributes.class element may contain one or more of the following
+   *   classes:
+   *   - node: The current template type (also known as a "theming hook").
+   *   - node--type-[type]: The current node type. For example, if the node is an
+   *     "Article" it would result in "node--type-article". Note that the machine
+   *     name will often be in a short form of the human readable label.
+   *   - node--view-mode-[view_mode]: The View Mode of the node; for example, a
+   *     teaser would result in: "node--view-mode-teaser", and
+   *     full: "node--view-mode-full".
+   *   The following are controlled through the node publishing options.
+   *   - node--promoted: Appears on nodes promoted to the front page.
+   *   - node--sticky: Appears on nodes ordered above other non-sticky nodes in
+   *     teaser listings.
+   *   - node--unpublished: Appears on unpublished nodes visible only to site
+   *     admins.
+   * - title_attributes: Same as attributes, except applied to the main title
+   *   tag that appears in the template.
+   * - content_attributes: Same as attributes, except applied to the main
+   *   content tag that appears in the template.
+   * - author_attributes: Same as attributes, except applied to the author of
+   *   the node tag that appears in the template.
+   * - title_prefix: Additional output populated by modules, intended to be
+   *   displayed in front of the main title tag that appears in the template.
+   * - title_suffix: Additional output populated by modules, intended to be
+   *   displayed after the main title tag that appears in the template.
+   * - view_mode: View mode; for example, "teaser" or "full".
+   * - teaser: Flag for the teaser state. Will be true if view_mode is 'teaser'.
+   * - page: Flag for the full page state. Will be true if view_mode is 'full'.
+   * - readmore: Flag for more state. Will be true if the teaser content of the
+   *   node cannot hold the main body content.
+   * - logged_in: Flag for authenticated user status. Will be true when the
+   *   current user is a logged-in member.
+   * - is_admin: Flag for admin user status. Will be true when the current user
+   *   is an administrator.
+   *
+   * @see template_preprocess_node()
+   */
+  #}
+  {{ attach_library('bootstrap_barrio/node') }}
+  
+  {%
+    set classes = [
+      'node',
+      'node--type-' ~ node.bundle|clean_class,
+      node.isPromoted() ? 'node--promoted',
+      node.isSticky() ? 'node--sticky',
+      not node.isPublished() ? 'node--unpublished',
+      view_mode ? 'node--view-mode-' ~ view_mode|clean_class,
+      'clearfix',
+    ]
+  %}
+  {# Get URL segment for department slug #}
+  {% set segments = url('<current>')|render|split('/') %}
+  {% set department_slug = segments[4] %}
+  <article{{ attributes.addClass(classes) }}>
+    <header>
+      {{ title_prefix }}
+      {% if label and not page %}
+        <h2{{ title_attributes.addClass('node__title') }}>
+          <a href="{{ url }}" rel="bookmark">{{ label }}</a>
+        </h2>
+      {% endif %}
+      {{ title_suffix }}
+      {% if display_submitted %}
+        <div class="node__meta">
+          {{ author_picture }}
+          {% block submitted %}
+            <em{{ author_attributes }}>
+              {% trans %}Submitted by {{ author_name }} on {{ date }}{% endtrans %}
+            </em>
+          {% endblock %}
+          {{ metadata }}
+        </div>
+      {% endif %}
+    </header>
+    <div{{ content_attributes.addClass('node__content', 'clearfix') }}>
+      <section class="about-department-section">
+        <div class="container-fluid">
+         <h3>About Department <hr/> </h3>
+          <div class="department-annousment-box">
+            <div class="about-department-img">             
+             {{ content.field_featured_image }}            
+            </div>
+            <div class="about-video">
+             
+                {% if content.field_video %}
+                  {% set video_entity = node.field_video.entity %}
+                  {% if video_entity and video_entity.field_media_video_file is not empty %}
+                    {% set video_file = video_entity.field_media_video_file.entity %}
+                    {% set video_url = file_url(video_file.uri.value) %}
+
+                   <video autoplay muted loop id="heroVideo" poster="">
+                        <source src="{{ video_url }}" type="video/mp4">
+                        Your browser does not support the video tag.
+                      </video>
+                      <div class="overlay">
+                        <a href="javascript:void(0);" id="playPauseBtn" class="btn-pay-icon">
+                          <i class="bi bi-pause"></i>
+                        </a>
+                      </div>
+                  {% endif %}
+                {% endif %}
+            </div>
+          </div>
+            <div class="about-dept-desc"> {{ content.body }}</div>
+            {#
+              <a href="{{ content.field_link_detail_description.0['#url'].toString() }}" class="button-know aos-init aos-animate">
+                <span class="text">Know More</span>
+                <span class="icon"><i class="bi bi-arrow-right-short"></i></span>
+              </a>
+              #}
+        </div>
+      </section>
+      <section class="department-academic-programme-section">
+        <h3>Academic Programmes <hr/> </h3>
+       
+        <div class="container-fluid">
+          <div class="academic-grid">
+            {{ drupal_view('department_academic_programme', 'block_1') }}
+            <div class="view-footer">
+            <a href="{{ content.field_link_to_register_for_job.0['#url'].toString() }}" class="button-know aos-init aos-animate">
+              <span class="text">Explore More</span>
+              <span class="icon"><i class="bi bi-arrow-right-short"></i></span>
+            </a>
+          </div>
+          </div>
+        </div>
+      </section>
+      <section class="department-faculty-section">
+        <h3>Faculty</h3>
+        <div class="line"></div>
+        <div class="department-faculty-block">
+          {{ drupal_view('faculty_profile', 'block_1') }}
+          <div class="view-footer">
+          <div class="text-center mt-5">
+            <a href="{{ content.field_link_to_faculty.0['#url'].toString() }}" class="button-know aos-init aos-animate">
+              <span class="text">Explore More</span>
+              <span class="icon"><i class="bi bi-arrow-right-short"></i></span>
+            </a>
+          </div>
+          </div>
+        </div>
+      </section>
+      <section class="department-research-section">
+        <div class="container-fluid">
+             <h3>Research Areas <hr/> </h3>
+            {{ drupal_view('department_research_areas', 'block_1') }}
+        </div>
+      </section>
+      <section class="department-seminar-and-conferences-section">
+        <div class="container-fluid">
+          <div class="semi-conference">
+            <h3>Seminar and Conferences <hr/></h3>
+            <div class="lines"></div>
+            {{ drupal_view('department_home_event_calendar_seminar', 'listing_block') }}
+          </div>
+          <div class="calendar-box">
+            <div class="calendar">
+              <div class="calendar-body">
+                {{ drupal_view('department_home_event_calendar_seminar', 'block_1') }}
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+      <section class="department-award-section">
+        <div class="container-fluid">
+          <h3>Awards / Honours <hr/></h3>
+       
+          <div class="items-box">
+            {{ drupal_view('awards_honours', 'block_1') }}
+                      <div class="text-center mt-5">
+            <a href="{{ content.field_link_to_awards.0['#url'].toString() }}" class="button-know aos-init aos-animate">
+              <span class="text">Explore More</span>
+              <span class="icon"><i class="bi bi-arrow-right-short"></i></span>
+            </a>
+          </div>
+          </div>
+        </div>
+      </section>
+      
+    </div>
+  </article>
+  

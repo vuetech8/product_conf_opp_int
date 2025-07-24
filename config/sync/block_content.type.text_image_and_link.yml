@@ -1,0 +1,8 @@
+uuid: 83f92908-7a0a-4fae-a707-9bc3caa62f3f
+langcode: en-gb
+status: true
+dependencies: {  }
+id: text_image_and_link
+label: 'Text, image and link'
+revision: false
+description: null

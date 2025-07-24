@@ -1,0 +1,25 @@
+uuid: 90d6085d-2eb9-408d-bbb0-8a0c14f580ad
+langcode: en-gb
+status: true
+dependencies:
+  config:
+    - field.field.paragraph.students_people.field_students_people
+    - paragraphs.paragraphs_type.students_people
+id: paragraph.students_people.default
+targetEntityType: paragraph
+bundle: students_people
+mode: default
+content:
+  field_students_people:
+    type: entity_reference_autocomplete
+    weight: 0
+    region: content
+    settings:
+      match_operator: CONTAINS
+      match_limit: 10
+      size: 60
+      placeholder: ''
+    third_party_settings: {  }
+hidden:
+  created: true
+  status: true

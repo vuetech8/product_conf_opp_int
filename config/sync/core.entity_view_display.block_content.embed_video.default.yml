@@ -1,0 +1,27 @@
+uuid: f3f02373-687d-498e-b3c3-d54427cc097a
+langcode: en-gb
+status: true
+dependencies:
+  config:
+    - block_content.type.embed_video
+    - field.field.block_content.embed_video.field_video_url
+id: block_content.embed_video.default
+targetEntityType: block_content
+bundle: embed_video
+mode: default
+content:
+  field_video_url:
+    type: entity_reference_entity_view
+    label: hidden
+    settings:
+      view_mode: default
+      link: false
+    third_party_settings: {  }
+    weight: 0
+    region: content
+hidden:
+  entity_print_view_epub: true
+  entity_print_view_pdf: true
+  entity_print_view_word_docx: true
+  langcode: true
+  search_api_excerpt: true

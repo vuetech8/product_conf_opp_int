@@ -1,0 +1,29 @@
+uuid: ebe0487b-ffcd-48b9-a536-3d6ce60549ec
+langcode: en-gb
+status: true
+dependencies:
+  config:
+    - field.storage.node.field_featured_image
+    - media.type.image
+    - node.type.iqac_s_page
+id: node.iqac_s_page.field_featured_image
+field_name: field_featured_image
+entity_type: node
+bundle: iqac_s_page
+label: 'Featured Image'
+description: ''
+required: false
+translatable: false
+default_value: {  }
+default_value_callback: ''
+settings:
+  handler: 'default:media'
+  handler_settings:
+    target_bundles:
+      image: image
+    sort:
+      field: _none
+      direction: ASC
+    auto_create: false
+    auto_create_bundle: ''
+field_type: entity_reference

@@ -1,0 +1,65 @@
+uuid: 9f4d23c5-2025-441f-b1e0-8d26754f6169
+langcode: en-gb
+status: true
+dependencies: {  }
+id: courses_tabs
+label: 'Courses tabs'
+renderer: quick_tabs
+hide_empty_tabs: false
+default_tab: 9999
+options:
+  quick_tabs:
+    ajax: false
+    class: ''
+    style: ''
+  accordion_tabs:
+    jquery_ui:
+      collapsible: false
+      heightStyle: auto
+configuration_data:
+  -
+    title: Tabs1
+    weight: 0
+    type: view_content
+    content:
+      view_content:
+        options:
+          vid: duplicate_of_courses
+          display: default
+          args: ''
+      block_content:
+        options:
+          bid: 'views_block:campus_event-block_1'
+          block_title: ''
+          display_title: false
+      node_content:
+        options:
+          nid: ''
+          view_mode: full
+          hide_title: true
+      qtabs_content:
+        options:
+          machine_name: ''
+  -
+    title: Tab2
+    weight: 0
+    type: view_content
+    content:
+      view_content:
+        options:
+          vid: course_listing
+          display: default
+          args: ''
+      block_content:
+        options:
+          bid: announce_block
+          block_title: ''
+          display_title: false
+      node_content:
+        options:
+          nid: ''
+          view_mode: full
+          hide_title: true
+      qtabs_content:
+        options:
+          machine_name: ''

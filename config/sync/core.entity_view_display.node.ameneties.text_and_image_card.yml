@@ -1,0 +1,38 @@
+uuid: d6442244-d689-4083-8768-b8296935d332
+langcode: en-gb
+status: true
+dependencies:
+  config:
+    - core.entity_view_mode.node.text_and_image_card
+    - field.field.node.ameneties.body
+    - field.field.node.ameneties.field_ameneties_images
+    - field.field.node.ameneties.field_container_included
+    - node.type.ameneties
+  module:
+    - text
+    - user
+id: node.ameneties.text_and_image_card
+targetEntityType: node
+bundle: ameneties
+mode: text_and_image_card
+content:
+  body:
+    type: text_default
+    label: hidden
+    settings: {  }
+    third_party_settings: {  }
+    weight: 1
+    region: content
+  links:
+    settings: {  }
+    third_party_settings: {  }
+    weight: 100
+    region: content
+hidden:
+  entity_print_view_epub: true
+  entity_print_view_pdf: true
+  entity_print_view_word_docx: true
+  field_ameneties_images: true
+  field_container_included: true
+  langcode: true
+  search_api_excerpt: true

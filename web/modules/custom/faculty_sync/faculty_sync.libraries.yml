@@ -1,0 +1,10 @@
+telephone-directory-import:
+  version: 1.x
+  css:
+    theme:
+      css/telephone-directory-import.css: {}
+  js:
+    js/telephone-directory-import.js: {}
+  dependencies:
+    - core/drupal
+    - core/jquery

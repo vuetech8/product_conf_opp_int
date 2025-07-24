@@ -1,0 +1,10 @@
+uuid: f49c5c52-b1bb-444d-b397-951489031942
+langcode: en-gb
+status: true
+dependencies: {  }
+_core:
+  default_config_hash: I6QslJrnaSjT6Wg4T1KRmtebhDJribTPkBE2bb9hS58
+id: mobile
+label: Mobile
+base_class: col
+weight: -8

@@ -1,0 +1,22 @@
+uuid: 7e766c3f-b20c-4138-8c88-52a8e14e3461
+langcode: en-gb
+status: true
+dependencies:
+  config:
+    - block_content.type.text_with_video
+id: block_content.text_with_video.status
+field_name: status
+entity_type: block_content
+bundle: text_with_video
+label: Published
+description: ''
+required: false
+translatable: false
+default_value:
+  -
+    value: 1
+default_value_callback: ''
+settings:
+  on_label: 'On'
+  off_label: 'Off'
+field_type: boolean

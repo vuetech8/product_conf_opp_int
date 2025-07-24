@@ -1,0 +1,20 @@
+uuid: 0685c98a-a26b-49b0-9bff-3c2f9afea404
+langcode: en-gb
+status: true
+dependencies:
+  config:
+    - node.type.story_articles_blogs
+  module:
+    - metatag
+id: node.story_articles_blogs.metatag
+field_name: metatag
+entity_type: node
+bundle: story_articles_blogs
+label: 'Metatags (Hidden field for JSON support)'
+description: 'The computed meta tags for the entity.'
+required: false
+translatable: false
+default_value: {  }
+default_value_callback: ''
+settings: {  }
+field_type: metatag_computed

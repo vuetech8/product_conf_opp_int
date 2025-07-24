@@ -1,0 +1,61 @@
+uuid: ecf15fc3-dc8b-4cd8-82b5-7c78798db9ee
+langcode: en-gb
+status: true
+dependencies:
+  config:
+    - core.entity_view_mode.node.full
+    - field.field.node.gallery.field_department_name
+    - field.field.node.gallery.field_event_category
+    - field.field.node.gallery.field_gallery_department
+    - field.field.node.gallery.field_hosts
+    - field.field.node.gallery.field_photographs
+    - field.field.node.gallery.field_poster_department
+    - field.field.node.gallery.field_resource_person
+    - field.field.node.gallery.field_thumbnail_image
+    - field.field.node.gallery.field_videograph
+    - node.type.gallery
+  module:
+    - media
+    - user
+id: node.gallery.full
+targetEntityType: node
+bundle: gallery
+mode: full
+content:
+  field_department_name:
+    type: entity_reference_label
+    label: above
+    settings:
+      link: true
+    third_party_settings: {  }
+    weight: 101
+    region: content
+  field_thumbnail_image:
+    type: media_thumbnail
+    label: hidden
+    settings:
+      image_link: ''
+      image_style: ''
+      image_loading:
+        attribute: lazy
+    third_party_settings: {  }
+    weight: 1
+    region: content
+  links:
+    settings: {  }
+    third_party_settings: {  }
+    weight: 100
+    region: content
+hidden:
+  entity_print_view_epub: true
+  entity_print_view_pdf: true
+  entity_print_view_word_docx: true
+  field_event_category: true
+  field_gallery_department: true
+  field_hosts: true
+  field_photographs: true
+  field_poster_department: true
+  field_resource_person: true
+  field_videograph: true
+  langcode: true
+  search_api_excerpt: true

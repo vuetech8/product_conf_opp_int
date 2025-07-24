@@ -1,0 +1,21 @@
+uuid: 44fd1247-725c-4fcb-bf1c-62c64e2278e2
+langcode: en
+status: true
+dependencies:
+  module:
+    - paragraphs
+    - text
+_core:
+  default_config_hash: 8SSZniajg5zo9MscuowyDAxLHlUJhnpGgVXmpef2Qfc
+id: paragraph.field_ebt_counter_title
+field_name: field_ebt_counter_title
+entity_type: paragraph
+type: text_long
+settings: {  }
+module: text
+locked: false
+cardinality: 1
+translatable: true
+indexes: {  }
+persist_with_no_fields: false
+custom_storage: false

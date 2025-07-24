@@ -1,0 +1,107 @@
+{#
+/**
+* @file
+* Default theme implementation to display a block.
+*
+* Available variables:
+* - plugin_id: The ID of the block implementation.
+* - label: The configured label of the block if visible.
+* - configuration: A list of the block's configuration values.
+* - label: The configured label for the block.
+* - label_display: The display settings for the label.
+* - provider: The module or other provider that provided this block plugin.
+* - Block plugin specific settings will also be stored here.
+* - content: The content of this block.
+* - attributes: array of HTML attributes populated by modules, intended to
+* be added to the main container tag of this template.
+* - id: A valid HTML ID and guaranteed unique.
+* - title_attributes: Same as attributes, except applied to the main title
+* tag that appears in the template.
+* - content_attributes: Same as attributes, except applied to the main content
+* tag that appears in the template.
+* - title_prefix: Additional output populated by modules, intended to be
+* displayed in front of the main title tag that appears in the template.
+* - title_suffix: Additional output populated by modules, intended to be
+* displayed after the main title tag that appears in the template.
+*
+* @see template_preprocess_block()
+*
+* @ingroup themeable
+*/
+#}
+{% set current_language = drupal_config('system.site', 'default_langcode') %}
+{% set langcode = language.getId() %}
+{%
+  set classes = [
+  'block',
+  'block-' ~ configuration.provider|clean_class,
+  'block-' ~ plugin_id|clean_class,
+  'hero-slider',
+  ]
+  %}
+<div{{ attributes.addClass(classes) }}>
+  {{ title_prefix }}
+  {% if label %}
+    <h2{{ title_attributes }}>{{ label }}</h2>
+  {% endif %}
+  {{ title_suffix }}
+  {% block content %}
+  <div id="carouselExampleCaptions" class="carousel slide carousel-fade" data-bs-ride="carousel">
+    <div class="carousel-indicators">
+      {% for slide in content.field_slide['#items'] %}
+      <button type="button" data-bs-target="#carouselExampleCaptions" data-bs-slide-to="{{ loop.index0 }}"
+        class="{{ loop.first ? 'active' : '' }}" aria-label="Slide {{ loop.index }}"></button>
+      {% endfor %}
+    </div>
+    <div class="carousel-inner">
+      {% set slide_index = 0 %}
+      {% for slide in content.field_slide['#items'] %}
+        {% set yes_no_value = slide.entity.field_yes_no.value is iterable ? slide.entity.field_yes_no.value[0]|default('') : slide.entity.field_yes_no.value|default('') %}
+        {% set yes_no = yes_no_value|lower %}
+        {% set slide_time = slide.entity.field_date_and_time.value|default(0) %}
+        {% set show_slide = true %}
+        {% if yes_no == 'yes' %}
+          {% if slide_time < current_timestamp %}
+            {% set show_slide = false %}
+          {% endif %}
+        {% endif %}
+        {% if show_slide %}
+          <div class="carousel-item {{ slide_index == 0 ? 'active' : '' }}">
+            {% if slide.entity.hasTranslation(langcode) %}
+              {% set slide_entity = slide.entity.getTranslation(langcode) %}
+              {% set translation_status = 'Translation Found' %}
+            {% else %}
+              {% set slide_entity = slide.entity %}
+              {% set translation_status = 'No Translation - Using Default' %}
+            {% endif %}
+            {% set image_url = slide_entity.field_image | file_url %}
+            {% set title = slide_entity.field_title.value %}
+            {% set description = slide_entity.field_description.value %}
+            {% set link = slide_entity.field_link.0.uri %}
+            <img src="{{ image_url }}" class="d-block w-100" alt="{{ title }}">
+            {% set clean_title = (title is not empty and title is iterable) ? title|join(' ')|striptags|trim : (title|default('')|striptags|trim) %}
+            {% set clean_description = (description is not empty and description is iterable) ? description|join(' ')|striptags|trim : (description|default('')|striptags|trim) %}
+            {% set has_link = link is defined and link %}
+            {% if (clean_title or clean_description or has_link) and (clean_title|lower != 'hidden text') %}
+              <div class="carousel-caption">
+                {% if clean_title %}
+                  <h2>{{ clean_title }}</h2>
+                {% endif %}
+                {% if clean_description %}
+                  <div class="desc">{{ clean_description }}</div>
+                {% endif %}
+                {% if has_link %}
+                  <div class="action-button">
+                    <a href="{{ link }}" class="btn-know-more">{{ 'Know More'|t }}</a>
+                  </div>
+                {% endif %}
+              </div>
+            {% endif %}
+          </div>
+          {% set slide_index = slide_index + 1 %}
+        {% endif %}
+      {% endfor %}
+    </div>
+  </div>
+  {% endblock %}
+</div>

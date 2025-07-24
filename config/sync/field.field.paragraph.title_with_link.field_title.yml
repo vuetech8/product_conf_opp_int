@@ -1,0 +1,19 @@
+uuid: 18b5c58a-25bc-4463-9551-9ccff8ee3db8
+langcode: en-gb
+status: true
+dependencies:
+  config:
+    - field.storage.paragraph.field_title
+    - paragraphs.paragraphs_type.title_with_link
+id: paragraph.title_with_link.field_title
+field_name: field_title
+entity_type: paragraph
+bundle: title_with_link
+label: Title
+description: ''
+required: true
+translatable: false
+default_value: {  }
+default_value_callback: ''
+settings: {  }
+field_type: string

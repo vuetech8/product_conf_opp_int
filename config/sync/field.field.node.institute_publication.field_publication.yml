@@ -1,0 +1,29 @@
+uuid: c81b1e2f-e7b6-4c8d-b6eb-4fcf7820cde7
+langcode: en-gb
+status: true
+dependencies:
+  config:
+    - field.storage.node.field_publication
+    - node.type.institute_publication
+    - taxonomy.vocabulary.publication_types
+id: node.institute_publication.field_publication
+field_name: field_publication
+entity_type: node
+bundle: institute_publication
+label: 'Publication Type'
+description: ''
+required: false
+translatable: false
+default_value: {  }
+default_value_callback: ''
+settings:
+  handler: 'default:taxonomy_term'
+  handler_settings:
+    target_bundles:
+      publication_types: publication_types
+    sort:
+      field: name
+      direction: asc
+    auto_create: false
+    auto_create_bundle: ''
+field_type: entity_reference

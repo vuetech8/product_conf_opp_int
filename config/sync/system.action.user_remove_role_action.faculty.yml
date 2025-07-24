@@ -1,0 +1,14 @@
+uuid: 74504825-b317-46f6-9b4b-2873543bb022
+langcode: en-gb
+status: true
+dependencies:
+  config:
+    - user.role.faculty
+  module:
+    - user
+id: user_remove_role_action.faculty
+label: 'Remove the Faculty role from the selected user(s)'
+type: user
+plugin: user_remove_role_action
+configuration:
+  rid: faculty

@@ -1,0 +1,30 @@
+uuid: 0d3f29ca-b96e-4916-91e1-5bb67226a071
+langcode: en-gb
+status: true
+dependencies:
+  content:
+    - 'block_content:homepage_hero_slider:9f3bca5a-7fe0-4c81-94d4-5be41b936ccc'
+  module:
+    - block_content
+    - system
+  theme:
+    - iist_bootstrap
+id: iist_bootstrap_lifeiistslider
+theme: iist_bootstrap
+region: homepage_hero
+weight: -14
+provider: null
+plugin: 'block_content:9f3bca5a-7fe0-4c81-94d4-5be41b936ccc'
+settings:
+  id: 'block_content:9f3bca5a-7fe0-4c81-94d4-5be41b936ccc'
+  label: 'Life @ IIST Slider'
+  label_display: '0'
+  provider: block_content
+  status: true
+  info: ''
+  view_mode: full
+visibility:
+  request_path:
+    id: request_path
+    negate: false
+    pages: /life-iist

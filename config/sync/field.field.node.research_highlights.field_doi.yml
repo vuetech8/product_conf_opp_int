@@ -1,0 +1,23 @@
+uuid: 1b872018-8eae-4c28-9d86-760957fe9751
+langcode: en-gb
+status: true
+dependencies:
+  config:
+    - field.storage.node.field_doi
+    - node.type.research_highlights
+  module:
+    - link
+id: node.research_highlights.field_doi
+field_name: field_doi
+entity_type: node
+bundle: research_highlights
+label: DOI
+description: ''
+required: false
+translatable: false
+default_value: {  }
+default_value_callback: ''
+settings:
+  title: 1
+  link_type: 17
+field_type: link

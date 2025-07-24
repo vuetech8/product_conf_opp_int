@@ -1,0 +1,22 @@
+uuid: c6272bbd-17d4-4082-8969-17a9ef8ef93e
+langcode: en-gb
+status: true
+dependencies:
+  config:
+    - paragraphs.paragraphs_type.icon_with_link
+id: paragraph.icon_with_link.status
+field_name: status
+entity_type: paragraph
+bundle: icon_with_link
+label: Published
+description: ''
+required: false
+translatable: false
+default_value:
+  -
+    value: 1
+default_value_callback: ''
+settings:
+  on_label: 'On'
+  off_label: 'Off'
+field_type: boolean

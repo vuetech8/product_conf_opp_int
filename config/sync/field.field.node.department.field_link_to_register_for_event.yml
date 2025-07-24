@@ -1,0 +1,23 @@
+uuid: c417864d-c05f-4640-8407-3a596ee5bc1e
+langcode: en-gb
+status: true
+dependencies:
+  config:
+    - field.storage.node.field_link_to_register_for_event
+    - node.type.department
+  module:
+    - link
+id: node.department.field_link_to_register_for_event
+field_name: field_link_to_register_for_event
+entity_type: node
+bundle: department
+label: 'Link to Announcements'
+description: ''
+required: false
+translatable: false
+default_value: {  }
+default_value_callback: ''
+settings:
+  title: 0
+  link_type: 1
+field_type: link

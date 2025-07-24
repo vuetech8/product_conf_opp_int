@@ -1,0 +1,58 @@
+uuid: b1a6ce12-22da-49b1-9e94-9d9024b1765e
+langcode: en-gb
+status: true
+dependencies:
+  config:
+    - core.entity_view_mode.node.text_and_image_card
+    - field.field.node.academic_course.body
+    - field.field.node.academic_course.field_c
+    - field.field.node.academic_course.field_container_included
+    - field.field.node.academic_course.field_department_name
+    - field.field.node.academic_course.field_l
+    - field.field.node.academic_course.field_p
+    - field.field.node.academic_course.field_programme_name
+    - field.field.node.academic_course.field_programme_type
+    - field.field.node.academic_course.field_references
+    - field.field.node.academic_course.field_semester
+    - field.field.node.academic_course.field_subject_code
+    - field.field.node.academic_course.field_t
+    - field.field.node.academic_course.field_text_books
+    - node.type.academic_course
+  module:
+    - text
+    - user
+id: node.academic_course.text_and_image_card
+targetEntityType: node
+bundle: academic_course
+mode: text_and_image_card
+content:
+  body:
+    type: text_default
+    label: hidden
+    settings: {  }
+    third_party_settings: {  }
+    weight: 1
+    region: content
+  links:
+    settings: {  }
+    third_party_settings: {  }
+    weight: 100
+    region: content
+hidden:
+  entity_print_view_epub: true
+  entity_print_view_pdf: true
+  entity_print_view_word_docx: true
+  field_c: true
+  field_container_included: true
+  field_department_name: true
+  field_l: true
+  field_p: true
+  field_programme_name: true
+  field_programme_type: true
+  field_references: true
+  field_semester: true
+  field_subject_code: true
+  field_t: true
+  field_text_books: true
+  langcode: true
+  search_api_excerpt: true

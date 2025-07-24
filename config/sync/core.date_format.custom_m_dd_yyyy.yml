@@ -1,0 +1,8 @@
+uuid: ceebeb52-b97f-4a15-a585-57e62a8eab2c
+langcode: en-gb
+status: true
+dependencies: {  }
+id: custom_m_dd_yyyy
+label: 'Custom m/d/yy'
+locked: false
+pattern: d/m/Y

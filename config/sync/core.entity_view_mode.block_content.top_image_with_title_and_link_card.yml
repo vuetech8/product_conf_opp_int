@@ -1,0 +1,11 @@
+uuid: 7a201734-b6da-4b49-ae3f-ad262b2a2d65
+langcode: en-gb
+status: true
+dependencies:
+  module:
+    - block_content
+id: block_content.top_image_with_title_and_link_card
+label: 'Top image with Title and link card'
+description: ''
+targetEntityType: block_content
+cache: true

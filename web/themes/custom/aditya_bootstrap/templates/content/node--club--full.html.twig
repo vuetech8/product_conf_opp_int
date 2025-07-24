@@ -1,0 +1,117 @@
+{# filepath: /var/www/html/cygnus/drupal/iist_d11/web/themes/custom/iist_bootstrap/templates/content/node--club--full.html.twig #}
+
+{{ attach_library('iist_bootstrap/colorbox-gallery') }}
+
+<article class="dpt-student-club-details">
+  <div class="header-area">
+    {% if content.field_club_logo|render|trim is not empty %}
+      <div class="club-logo ">
+        {{ content.field_club_logo }}
+      </div>
+    {% endif %}
+    <div class="club-title-and-desc "> 
+      <div class="title-and-social-link-bloc">
+        <div class="title">
+           <h2>{{ label }}</h2>
+            {% if content.field_sub_title %}
+              <h5>{{ content.field_sub_title }}</h5>
+            {% endif %}
+        </div>
+        <div class="social-link">
+          {{ content.field_social_icon }}
+        </div>
+
+      </div>
+
+      <div class="club-description">
+        {{ content.body }}
+      </div>
+
+     
+    </div>
+  </div>
+  {% if content.field_club_contacts|render|striptags|trim is not empty %}
+    <div class="contact-person-block">
+      <div class="contact-person-grid">
+        {{ content.field_club_contacts }}
+      </div>
+    </div>
+  {% endif %}
+
+  {% if content.field_images|render|striptags|trim is not empty %}
+    <div class="club-gallery">
+      {{ content.field_images }}
+    </div>
+  {% endif %}
+  
+
+
+
+{% set has_any_tab_content = false %}
+{% for tab in content.field_tabs['#items'] %}
+  {% set has_body = tab.entity.field_activity_date.value or tab.entity.field_tab_description.value or (tab.entity.field_images|length > 0) %}
+  {% if tab.entity.field_tab_title.value or has_body %}
+    {% set has_any_tab_content = true %}
+  {% endif %}
+{% endfor %}
+
+{% if has_any_tab_content %}
+  <div class="activities-block">
+    <h4>Activities</h4>
+    {% for tab in content.field_tabs['#items'] %}
+      {% set has_body = tab.entity.field_activity_date.value or tab.entity.field_tab_description.value or (tab.entity.field_images|length > 0) %}
+      {% set tab_id = 'tab_' ~ loop.index %}
+      <div class="accordion" id="accordionTabs">
+        <div class="accordion-item">
+          <h2 class="accordion-header" id="{{ tab_id }}_heading">
+            {% if has_body %}
+              <button class="accordion-button {{ not loop.first ? 'collapsed' : '' }}"
+                      type="button"
+                      data-bs-toggle="collapse"
+                      data-bs-target="#{{ tab_id }}"
+                      aria-expanded="{{ loop.first ? 'true' : 'false' }}"
+                      aria-controls="{{ tab_id }}">
+                {{ tab.entity.field_tab_title.value }}
+              </button>
+            {% else %}
+              <button class="accordion-button-normal">
+                {{ tab.entity.field_tab_title.value }}
+              </button>
+            {% endif %}
+          </h2>
+          {% if has_body %}
+            <div id="{{ tab_id }}"
+                class="accordion-collapse collapse {{ loop.first ? 'show' : '' }}"
+                aria-labelledby="{{ tab_id }}_heading"
+                data-bs-parent="#accordionTabs">
+              <div class="accordion-body">
+                {% if tab.entity.field_activity_date.value %}
+                  <div class="activity-date mb-2">
+                    <strong>Date:</strong>
+                    {{ tab.entity.field_activity_date.value|date('d M Y') }}
+                  </div>
+                {% endif %}
+                {% if tab.entity.field_tab_description.value %}
+                  <div class="activity-description mb-2">
+                    {{ tab.entity.field_tab_description.value|raw }}
+                  </div>
+                {% endif %}
+                {% if tab.entity.field_images is not empty %}
+                  <div class="activity-images colorbox-gallery">
+                    {% for img in tab.entity.field_images %}
+                      <div class="gallery-item" data-image-id="{{ img.entity.id() }}">
+                        {{ drupal_entity('media', img.entity.id(), 'thumbnail') }}
+                      </div>
+                    {% endfor %}
+                  </div>
+                {% endif %}
+              </div>
+            </div>
+          {% endif %}
+        </div>
+      </div>
+    {% endfor %}
+  </div>
+{% endif %}
+
+</article>

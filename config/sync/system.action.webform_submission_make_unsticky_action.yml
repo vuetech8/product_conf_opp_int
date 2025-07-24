@@ -1,0 +1,11 @@
+uuid: 350667b1-ae76-4aa5-957b-cfd8fb3ae4ad
+langcode: en-gb
+status: true
+dependencies:
+  module:
+    - webform
+id: webform_submission_make_unsticky_action
+label: 'Unstar/unflag submission'
+type: webform_submission
+plugin: webform_submission_make_unsticky_action
+configuration: {  }

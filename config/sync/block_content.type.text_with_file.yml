@@ -1,0 +1,8 @@
+uuid: 6dd010c3-91ca-47ee-b115-54c929048be3
+langcode: en-gb
+status: true
+dependencies: {  }
+id: text_with_file
+label: 'Text with File'
+revision: false
+description: null

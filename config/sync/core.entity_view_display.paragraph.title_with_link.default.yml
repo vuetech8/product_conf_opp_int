@@ -1,0 +1,50 @@
+uuid: 6dc7c3fb-a12e-41ff-af2e-6307fe6cf633
+langcode: en-gb
+status: true
+dependencies:
+  config:
+    - field.field.paragraph.title_with_link.field_images
+    - field.field.paragraph.title_with_link.field_link
+    - field.field.paragraph.title_with_link.field_title
+    - paragraphs.paragraphs_type.title_with_link
+  module:
+    - link
+id: paragraph.title_with_link.default
+targetEntityType: paragraph
+bundle: title_with_link
+mode: default
+content:
+  field_images:
+    type: entity_reference_entity_view
+    label: hidden
+    settings:
+      view_mode: default
+      link: false
+    third_party_settings: {  }
+    weight: 2
+    region: content
+  field_link:
+    type: link
+    label: hidden
+    settings:
+      trim_length: 80
+      url_only: false
+      url_plain: false
+      rel: ''
+      target: ''
+    third_party_settings: {  }
+    weight: 1
+    region: content
+  field_title:
+    type: string
+    label: hidden
+    settings:
+      link_to_entity: false
+    third_party_settings: {  }
+    weight: 0
+    region: content
+hidden:
+  entity_print_view_epub: true
+  entity_print_view_pdf: true
+  entity_print_view_word_docx: true
+  search_api_excerpt: true

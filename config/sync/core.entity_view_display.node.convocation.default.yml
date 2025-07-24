@@ -1,0 +1,56 @@
+uuid: b558b715-61e9-4d7e-966d-512a36df36e5
+langcode: en-gb
+status: true
+dependencies:
+  config:
+    - field.field.node.convocation.field_container_included
+    - field.field.node.convocation.field_convocation_image
+    - field.field.node.convocation.field_institute_medals_of_excell
+    - node.type.convocation
+  module:
+    - entity_reference_revisions
+    - user
+id: node.convocation.default
+targetEntityType: node
+bundle: convocation
+mode: default
+content:
+  field_container_included:
+    type: boolean
+    label: above
+    settings:
+      format: default
+      format_custom_false: ''
+      format_custom_true: ''
+    third_party_settings: {  }
+    weight: 107
+    region: content
+  field_convocation_image:
+    type: entity_reference_entity_view
+    label: above
+    settings:
+      view_mode: default
+      link: false
+    third_party_settings: {  }
+    weight: 102
+    region: content
+  field_institute_medals_of_excell:
+    type: entity_reference_revisions_entity_view
+    label: above
+    settings:
+      view_mode: default
+      link: ''
+    third_party_settings: {  }
+    weight: 101
+    region: content
+  links:
+    settings: {  }
+    third_party_settings: {  }
+    weight: 100
+    region: content
+hidden:
+  entity_print_view_epub: true
+  entity_print_view_pdf: true
+  entity_print_view_word_docx: true
+  langcode: true
+  search_api_excerpt: true

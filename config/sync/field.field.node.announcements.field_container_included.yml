@@ -1,0 +1,23 @@
+uuid: 84869baa-cf14-4a9e-a461-b8e205e8b0d8
+langcode: en-gb
+status: true
+dependencies:
+  config:
+    - field.storage.node.field_container_included
+    - node.type.announcements
+id: node.announcements.field_container_included
+field_name: field_container_included
+entity_type: node
+bundle: announcements
+label: 'Container Included'
+description: 'Keep it enabled, only managed by designer.'
+required: false
+translatable: false
+default_value:
+  -
+    value: 1
+default_value_callback: ''
+settings:
+  on_label: 'On'
+  off_label: 'Off'
+field_type: boolean

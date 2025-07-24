@@ -1,0 +1,29 @@
+uuid: bcddc712-a5dc-4ab2-9ff3-f07e6ad18da2
+langcode: en-gb
+status: true
+dependencies:
+  config:
+    - field.storage.node.field_abstract
+    - media.type.document
+    - node.type.academic_publication
+id: node.academic_publication.field_abstract
+field_name: field_abstract
+entity_type: node
+bundle: academic_publication
+label: Abstract
+description: ''
+required: false
+translatable: false
+default_value: {  }
+default_value_callback: ''
+settings:
+  handler: 'default:media'
+  handler_settings:
+    target_bundles:
+      document: document
+    sort:
+      field: _none
+      direction: ASC
+    auto_create: false
+    auto_create_bundle: ''
+field_type: entity_reference

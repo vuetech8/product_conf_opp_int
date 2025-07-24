@@ -1,0 +1,7 @@
+<div{{ attributes.addClass('video-slider-wrapper') }}>
+  {% for video in videos %}
+    <a href="{{ video.video_url }}" class="colorbox" data-colorbox-gallery="video-gallery">
+      <img src="{{ video.thumbnail_url }}" alt="Video Thumbnail" />
+    </a>
+  {% endfor %}
+</div>

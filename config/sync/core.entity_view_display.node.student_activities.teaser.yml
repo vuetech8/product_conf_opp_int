@@ -1,0 +1,51 @@
+uuid: 5759e388-096a-4082-a3f5-4725a40e5a02
+langcode: en-gb
+status: true
+dependencies:
+  config:
+    - core.entity_view_mode.node.teaser
+    - field.field.node.student_activities.body
+    - field.field.node.student_activities.field_description
+    - field.field.node.student_activities.field_image
+    - image.style.medium
+    - node.type.student_activities
+  module:
+    - image
+    - text
+    - user
+id: node.student_activities.teaser
+targetEntityType: node
+bundle: student_activities
+mode: teaser
+content:
+  body:
+    type: text_summary_or_trimmed
+    label: hidden
+    settings:
+      trim_length: 600
+    third_party_settings: {  }
+    weight: 0
+    region: content
+  field_image:
+    type: image
+    label: hidden
+    settings:
+      image_link: content
+      image_style: medium
+      image_loading:
+        attribute: lazy
+    third_party_settings: {  }
+    weight: -1
+    region: content
+  links:
+    settings: {  }
+    third_party_settings: {  }
+    weight: 100
+    region: content
+hidden:
+  entity_print_view_epub: true
+  entity_print_view_pdf: true
+  entity_print_view_word_docx: true
+  field_description: true
+  langcode: true
+  search_api_excerpt: true

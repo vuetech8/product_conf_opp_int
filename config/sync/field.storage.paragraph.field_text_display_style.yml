@@ -1,0 +1,27 @@
+uuid: 887205f1-affe-4875-b5da-cf1e4c25adb5
+langcode: en-gb
+status: true
+dependencies:
+  module:
+    - options
+    - paragraphs
+id: paragraph.field_text_display_style
+field_name: field_text_display_style
+entity_type: paragraph
+type: list_string
+settings:
+  allowed_values:
+    -
+      value: title_text_and_icon
+      label: 'Title text and icon'
+    -
+      value: title_text_and_link
+      label: 'Title text and Link'
+  allowed_values_function: ''
+module: options
+locked: false
+cardinality: 1
+translatable: true
+indexes: {  }
+persist_with_no_fields: false
+custom_storage: false

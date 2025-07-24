@@ -1,0 +1,22 @@
+uuid: 45bbc68e-7df1-475c-b777-65f9353d37ac
+langcode: en-gb
+status: true
+dependencies:
+  config:
+    - taxonomy.vocabulary.research_centre
+id: taxonomy_term.research_centre.status
+field_name: status
+entity_type: taxonomy_term
+bundle: research_centre
+label: Published
+description: ''
+required: false
+translatable: false
+default_value:
+  -
+    value: 1
+default_value_callback: ''
+settings:
+  on_label: 'On'
+  off_label: 'Off'
+field_type: boolean

@@ -1,0 +1,11 @@
+uuid: 25010b8b-61ba-449d-b022-da3c89f05e9c
+langcode: en-gb
+status: true
+dependencies:
+  config:
+    - node.type.gallery
+id: node.gallery
+target_entity_type_id: node
+target_bundle: gallery
+default_langcode: site_default
+language_alterable: false

@@ -1,0 +1,20 @@
+uuid: 005bd047-86ce-447e-ad30-f84f5c42f4f0
+langcode: en-gb
+status: true
+dependencies:
+  module:
+    - node
+    - taxonomy
+id: node.field_experience_level
+field_name: field_experience_level
+entity_type: node
+type: entity_reference
+settings:
+  target_type: taxonomy_term
+module: core
+locked: false
+cardinality: 1
+translatable: true
+indexes: {  }
+persist_with_no_fields: false
+custom_storage: false

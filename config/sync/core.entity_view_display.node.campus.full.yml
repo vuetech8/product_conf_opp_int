@@ -1,0 +1,111 @@
+uuid: 76368b97-dc2a-4374-9563-35c3da26ccfd
+langcode: en-gb
+status: true
+dependencies:
+  config:
+    - core.entity_view_mode.node.full
+    - field.field.node.campus.body
+    - field.field.node.campus.field_sorting
+    - field.field.node.campus.field_thumbnail_image
+    - field.field.node.campus.layout_builder__layout
+    - node.type.campus
+  module:
+    - layout_builder
+    - layout_discovery
+    - layout_library
+    - media
+    - text
+    - user
+third_party_settings:
+  layout_builder:
+    enabled: true
+    allow_custom: true
+    sections:
+      -
+        layout_id: layout_onecol
+        layout_settings:
+          label: ''
+        components:
+          96f74468-5ee0-4514-9443-273606bb41b8:
+            uuid: 96f74468-5ee0-4514-9443-273606bb41b8
+            region: content
+            configuration:
+              id: 'field_block:node:campus:body'
+              label_display: '0'
+              context_mapping:
+                entity: layout_builder.entity
+              formatter:
+                type: text_default
+                label: hidden
+                settings: {  }
+                third_party_settings: {  }
+            weight: 0
+            additional: {  }
+          dae5d7b9-c5f3-44d7-b1fa-35e48d94bc83:
+            uuid: dae5d7b9-c5f3-44d7-b1fa-35e48d94bc83
+            region: content
+            configuration:
+              id: 'field_block:node:campus:field_thumbnail_image'
+              label_display: '0'
+              context_mapping:
+                entity: layout_builder.entity
+              formatter:
+                type: media_thumbnail
+                label: hidden
+                settings:
+                  image_link: ''
+                  image_style: ''
+                  image_loading:
+                    attribute: lazy
+                third_party_settings: {  }
+            weight: 1
+            additional: {  }
+          5b69559c-f4da-4846-b21f-cc3d17926bda:
+            uuid: 5b69559c-f4da-4846-b21f-cc3d17926bda
+            region: content
+            configuration:
+              id: 'extra_field_block:node:campus:links'
+              label_display: '0'
+              context_mapping:
+                entity: layout_builder.entity
+            weight: 2
+            additional: {  }
+        third_party_settings: {  }
+  layout_library:
+    enable: false
+id: node.campus.full
+targetEntityType: node
+bundle: campus
+mode: full
+content:
+  body:
+    type: text_default
+    label: hidden
+    settings: {  }
+    third_party_settings: {  }
+    weight: 1
+    region: content
+  field_thumbnail_image:
+    type: media_thumbnail
+    label: hidden
+    settings:
+      image_link: ''
+      image_style: ''
+      image_loading:
+        attribute: lazy
+    third_party_settings: {  }
+    weight: 1
+    region: content
+  links:
+    settings: {  }
+    third_party_settings: {  }
+    weight: 100
+    region: content
+hidden:
+  entity_print_view_epub: true
+  entity_print_view_pdf: true
+  entity_print_view_word_docx: true
+  field_sorting: true
+  langcode: true
+  layout_builder__layout: true
+  search_api_excerpt: true

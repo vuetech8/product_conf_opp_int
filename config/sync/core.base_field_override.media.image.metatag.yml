@@ -1,0 +1,20 @@
+uuid: 1a737eb3-a241-4064-b2c5-7e597aaa9ff5
+langcode: en-gb
+status: true
+dependencies:
+  config:
+    - media.type.image
+  module:
+    - metatag
+id: media.image.metatag
+field_name: metatag
+entity_type: media
+bundle: image
+label: 'Metatags (Hidden field for JSON support)'
+description: 'The computed meta tags for the entity.'
+required: false
+translatable: false
+default_value: {  }
+default_value_callback: ''
+settings: {  }
+field_type: metatag_computed

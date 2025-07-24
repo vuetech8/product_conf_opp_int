@@ -1,0 +1,22 @@
+uuid: 0602f106-3ad4-41ca-a646-8387858ff9ec
+langcode: en-gb
+status: true
+dependencies:
+  config:
+    - node.type.announcements
+id: node.announcements.promote
+field_name: promote
+entity_type: node
+bundle: announcements
+label: 'Promoted to front page'
+description: ''
+required: false
+translatable: false
+default_value:
+  -
+    value: 1
+default_value_callback: ''
+settings:
+  on_label: 'On'
+  off_label: 'Off'
+field_type: boolean

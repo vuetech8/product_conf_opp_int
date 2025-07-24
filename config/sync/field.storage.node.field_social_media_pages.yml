@@ -1,0 +1,19 @@
+uuid: 1d5432bf-6f72-40a2-b35c-a3368b887556
+langcode: en-gb
+status: true
+dependencies:
+  module:
+    - link
+    - node
+id: node.field_social_media_pages
+field_name: field_social_media_pages
+entity_type: node
+type: link
+settings: {  }
+module: link
+locked: false
+cardinality: 7
+translatable: true
+indexes: {  }
+persist_with_no_fields: false
+custom_storage: false

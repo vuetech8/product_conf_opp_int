@@ -1,0 +1,19 @@
+uuid: 54e1afeb-801f-4ced-8274-b5ac2ed3976c
+langcode: en-gb
+status: true
+dependencies:
+  config:
+    - field.storage.node.field_co_pi
+    - node.type.project
+id: node.project.field_co_pi
+field_name: field_co_pi
+entity_type: node
+bundle: project
+label: Co-PI
+description: ''
+required: false
+translatable: false
+default_value: {  }
+default_value_callback: ''
+settings: {  }
+field_type: string

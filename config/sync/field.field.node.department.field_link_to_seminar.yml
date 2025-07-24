@@ -1,0 +1,23 @@
+uuid: 53ed28f6-0373-4002-9140-bc5993ac18c2
+langcode: en-gb
+status: true
+dependencies:
+  config:
+    - field.storage.node.field_link_to_seminar
+    - node.type.department
+  module:
+    - link
+id: node.department.field_link_to_seminar
+field_name: field_link_to_seminar
+entity_type: node
+bundle: department
+label: 'Link to Seminar'
+description: ''
+required: false
+translatable: false
+default_value: {  }
+default_value_callback: ''
+settings:
+  title: 0
+  link_type: 1
+field_type: link

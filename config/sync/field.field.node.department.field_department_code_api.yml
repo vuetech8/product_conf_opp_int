@@ -1,0 +1,19 @@
+uuid: 9f464b38-f496-491a-a10e-d56d3443a02b
+langcode: en-gb
+status: true
+dependencies:
+  config:
+    - field.storage.node.field_department_code_api
+    - node.type.department
+id: node.department.field_department_code_api
+field_name: field_department_code_api
+entity_type: node
+bundle: department
+label: 'Department Code (API)'
+description: ''
+required: false
+translatable: false
+default_value: {  }
+default_value_callback: ''
+settings: {  }
+field_type: string

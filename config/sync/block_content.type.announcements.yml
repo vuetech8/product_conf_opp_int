@@ -1,0 +1,8 @@
+uuid: c5355fef-483c-4112-871a-1dee839c362d
+langcode: en-gb
+status: true
+dependencies: {  }
+id: announcements
+label: Announcements
+revision: false
+description: null

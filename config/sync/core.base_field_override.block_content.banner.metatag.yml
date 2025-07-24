@@ -1,0 +1,20 @@
+uuid: 5cc6da5c-2f0e-49a0-a0d9-718a7ac6e1a6
+langcode: en-gb
+status: true
+dependencies:
+  config:
+    - block_content.type.banner
+  module:
+    - metatag
+id: block_content.banner.metatag
+field_name: metatag
+entity_type: block_content
+bundle: banner
+label: 'Metatags (Hidden field for JSON support)'
+description: 'The computed meta tags for the entity.'
+required: false
+translatable: false
+default_value: {  }
+default_value_callback: ''
+settings: {  }
+field_type: metatag_computed

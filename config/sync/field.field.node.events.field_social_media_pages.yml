@@ -1,0 +1,23 @@
+uuid: e5af0afb-de70-4b83-b2ba-528f2dba5356
+langcode: en-gb
+status: true
+dependencies:
+  config:
+    - field.storage.node.field_social_media_pages
+    - node.type.events
+  module:
+    - link
+id: node.events.field_social_media_pages
+field_name: field_social_media_pages
+entity_type: node
+bundle: events
+label: 'Social Media Pages'
+description: ''
+required: false
+translatable: false
+default_value: {  }
+default_value_callback: ''
+settings:
+  title: 1
+  link_type: 17
+field_type: link

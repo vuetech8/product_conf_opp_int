@@ -1,0 +1,34 @@
+uuid: 47abde33-469c-4d5a-89a8-b525a5958f97
+langcode: en-gb
+status: true
+dependencies:
+  config:
+    - field.field.node.institute_publication.field_date
+    - field.field.node.institute_publication.field_file_upload
+    - field.field.node.institute_publication.field_publication
+    - node.type.institute_publication
+  module:
+    - user
+id: node.institute_publication.default
+targetEntityType: node
+bundle: institute_publication
+mode: default
+content:
+  field_file_upload:
+    type: entity_reference_entity_view
+    label: hidden
+    settings:
+      view_mode: default
+      link: false
+    third_party_settings: {  }
+    weight: 0
+    region: content
+hidden:
+  entity_print_view_epub: true
+  entity_print_view_pdf: true
+  entity_print_view_word_docx: true
+  field_date: true
+  field_publication: true
+  langcode: true
+  links: true
+  search_api_excerpt: true

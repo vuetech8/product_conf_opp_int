@@ -1,0 +1,24 @@
+uuid: abb6908e-5c89-44a3-adb6-a7eaf46db0aa
+langcode: en-gb
+status: true
+dependencies:
+  config:
+    - field.storage.paragraph.field_content
+    - filter.format.full_html
+    - paragraphs.paragraphs_type.profile_image_and_text
+  module:
+    - text
+id: paragraph.profile_image_and_text.field_content
+field_name: field_content
+entity_type: paragraph
+bundle: profile_image_and_text
+label: Content
+description: ''
+required: false
+translatable: false
+default_value: {  }
+default_value_callback: ''
+settings:
+  allowed_formats:
+    - full_html
+field_type: text_long

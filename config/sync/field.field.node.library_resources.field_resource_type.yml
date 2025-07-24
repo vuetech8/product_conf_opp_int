@@ -1,0 +1,29 @@
+uuid: 7d049400-8719-442a-a205-a5d17a8ba522
+langcode: en-gb
+status: true
+dependencies:
+  config:
+    - field.storage.node.field_resource_type
+    - node.type.library_resources
+    - taxonomy.vocabulary.library
+id: node.library_resources.field_resource_type
+field_name: field_resource_type
+entity_type: node
+bundle: library_resources
+label: Type
+description: ''
+required: false
+translatable: false
+default_value: {  }
+default_value_callback: ''
+settings:
+  handler: 'default:taxonomy_term'
+  handler_settings:
+    target_bundles:
+      library: library
+    sort:
+      field: name
+      direction: asc
+    auto_create: false
+    auto_create_bundle: ''
+field_type: entity_reference

@@ -1,0 +1,8 @@
+uuid: 637d4e9c-b300-4d8b-aef6-47dc04dfa414
+langcode: en-gb
+status: true
+dependencies: {  }
+id: goi-department-links-logos
+label: 'GOI Department Links (LOGOS)'
+description: ''
+locked: false

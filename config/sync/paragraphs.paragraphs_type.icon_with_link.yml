@@ -1,0 +1,10 @@
+uuid: 24b058a9-e354-44d1-b8f2-e07415ffeae3
+langcode: en-gb
+status: true
+dependencies: {  }
+id: icon_with_link
+label: 'Icon with Link'
+icon_uuid: null
+icon_default: null
+description: ''
+behavior_plugins: {  }

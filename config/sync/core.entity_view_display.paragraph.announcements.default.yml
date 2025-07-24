@@ -1,0 +1,40 @@
+uuid: 67c868be-e7ff-4878-80d5-009034725113
+langcode: en-gb
+status: true
+dependencies:
+  config:
+    - field.field.paragraph.announcements.field_link
+    - field.field.paragraph.announcements.field_title
+    - paragraphs.paragraphs_type.announcements
+  module:
+    - link
+id: paragraph.announcements.default
+targetEntityType: paragraph
+bundle: announcements
+mode: default
+content:
+  field_link:
+    type: link
+    label: hidden
+    settings:
+      trim_length: 80
+      url_only: false
+      url_plain: false
+      rel: ''
+      target: ''
+    third_party_settings: {  }
+    weight: 3
+    region: content
+  field_title:
+    type: string
+    label: hidden
+    settings:
+      link_to_entity: false
+    third_party_settings: {  }
+    weight: 1
+    region: content
+hidden:
+  entity_print_view_epub: true
+  entity_print_view_pdf: true
+  entity_print_view_word_docx: true
+  search_api_excerpt: true

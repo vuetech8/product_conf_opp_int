@@ -1,0 +1,57 @@
+uuid: 98a7fd4c-2934-4954-af1c-b3e89645172c
+langcode: en-gb
+status: true
+dependencies:
+  config:
+    - core.entity_view_mode.node.text_and_image_card
+    - field.field.node.accomplishment.body
+    - field.field.node.accomplishment.field_accomplishment_details
+    - field.field.node.accomplishment.field_container_included
+    - field.field.node.accomplishment.field_featured_image
+    - image.style.medium
+    - node.type.accomplishment
+  module:
+    - layout_builder
+    - media
+    - text
+    - user
+third_party_settings:
+  layout_builder:
+    enabled: false
+    allow_custom: false
+id: node.accomplishment.text_and_image_card
+targetEntityType: node
+bundle: accomplishment
+mode: text_and_image_card
+content:
+  body:
+    type: text_default
+    label: hidden
+    settings: {  }
+    third_party_settings: {  }
+    weight: 1
+    region: content
+  field_featured_image:
+    type: media_thumbnail
+    label: hidden
+    settings:
+      image_link: ''
+      image_style: medium
+      image_loading:
+        attribute: lazy
+    third_party_settings: {  }
+    weight: 0
+    region: content
+  links:
+    settings: {  }
+    third_party_settings: {  }
+    weight: 2
+    region: content
+hidden:
+  entity_print_view_epub: true
+  entity_print_view_pdf: true
+  entity_print_view_word_docx: true
+  field_accomplishment_details: true
+  field_container_included: true
+  langcode: true
+  search_api_excerpt: true

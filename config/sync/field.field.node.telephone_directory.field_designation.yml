@@ -1,0 +1,19 @@
+uuid: 1113aa76-73b0-4b04-ba93-a7ec9ec043c7
+langcode: en-gb
+status: true
+dependencies:
+  config:
+    - field.storage.node.field_designation
+    - node.type.telephone_directory
+id: node.telephone_directory.field_designation
+field_name: field_designation
+entity_type: node
+bundle: telephone_directory
+label: Designation
+description: ''
+required: false
+translatable: false
+default_value: {  }
+default_value_callback: ''
+settings: {  }
+field_type: string

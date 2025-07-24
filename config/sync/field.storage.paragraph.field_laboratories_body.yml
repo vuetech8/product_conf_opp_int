@@ -1,0 +1,19 @@
+uuid: e87a3e2d-03c3-42e0-bc81-3d2a6864253c
+langcode: en-gb
+status: true
+dependencies:
+  module:
+    - paragraphs
+    - text
+id: paragraph.field_laboratories_body
+field_name: field_laboratories_body
+entity_type: paragraph
+type: text_with_summary
+settings: {  }
+module: text
+locked: false
+cardinality: 1
+translatable: true
+indexes: {  }
+persist_with_no_fields: false
+custom_storage: false

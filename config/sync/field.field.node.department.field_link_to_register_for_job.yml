@@ -1,0 +1,23 @@
+uuid: a98c930b-8c76-4bf4-af52-639ad360535c
+langcode: en-gb
+status: true
+dependencies:
+  config:
+    - field.storage.node.field_link_to_register_for_job
+    - node.type.department
+  module:
+    - link
+id: node.department.field_link_to_register_for_job
+field_name: field_link_to_register_for_job
+entity_type: node
+bundle: department
+label: 'Link to Programmes'
+description: ''
+required: false
+translatable: false
+default_value: {  }
+default_value_callback: ''
+settings:
+  title: 0
+  link_type: 1
+field_type: link

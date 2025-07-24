@@ -1,0 +1,29 @@
+uuid: 435bbc5a-2e2c-4b28-b33f-4a5864aec414
+langcode: en-gb
+status: true
+dependencies:
+  config:
+    - field.storage.node.field_department_name
+    - node.type.department
+    - node.type.research_areas
+id: node.research_areas.field_department_name
+field_name: field_department_name
+entity_type: node
+bundle: research_areas
+label: Department
+description: ''
+required: false
+translatable: false
+default_value: {  }
+default_value_callback: ''
+settings:
+  handler: 'default:node'
+  handler_settings:
+    target_bundles:
+      department: department
+    sort:
+      field: _none
+      direction: ASC
+    auto_create: false
+    auto_create_bundle: ''
+field_type: entity_reference

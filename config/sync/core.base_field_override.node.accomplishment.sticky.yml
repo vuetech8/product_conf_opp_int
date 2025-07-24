@@ -1,0 +1,22 @@
+uuid: 26a2ab45-5e8b-49dc-8bf5-4a3e50cbf2cc
+langcode: en-gb
+status: true
+dependencies:
+  config:
+    - node.type.accomplishment
+id: node.accomplishment.sticky
+field_name: sticky
+entity_type: node
+bundle: accomplishment
+label: 'Sticky at top of lists'
+description: ''
+required: false
+translatable: false
+default_value:
+  -
+    value: 0
+default_value_callback: ''
+settings:
+  on_label: 'On'
+  off_label: 'Off'
+field_type: boolean

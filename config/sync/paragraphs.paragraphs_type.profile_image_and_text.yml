@@ -1,0 +1,10 @@
+uuid: f1a5a693-56fe-484a-941a-166a28abc7da
+langcode: en-gb
+status: true
+dependencies: {  }
+id: profile_image_and_text
+label: 'Profile Image and Text'
+icon_uuid: null
+icon_default: null
+description: ''
+behavior_plugins: {  }

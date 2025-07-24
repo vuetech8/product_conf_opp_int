@@ -1,0 +1,43 @@
+uuid: 77335b20-ef37-43f0-b029-224a74d6610f
+langcode: en-gb
+status: true
+dependencies:
+  config:
+    - core.entity_view_mode.node.teaser
+    - field.field.node.gallery.field_department_name
+    - field.field.node.gallery.field_event_category
+    - field.field.node.gallery.field_gallery_department
+    - field.field.node.gallery.field_hosts
+    - field.field.node.gallery.field_photographs
+    - field.field.node.gallery.field_poster_department
+    - field.field.node.gallery.field_resource_person
+    - field.field.node.gallery.field_thumbnail_image
+    - field.field.node.gallery.field_videograph
+    - node.type.gallery
+  module:
+    - user
+id: node.gallery.teaser
+targetEntityType: node
+bundle: gallery
+mode: teaser
+content:
+  links:
+    settings: {  }
+    third_party_settings: {  }
+    weight: 100
+    region: content
+hidden:
+  entity_print_view_epub: true
+  entity_print_view_pdf: true
+  entity_print_view_word_docx: true
+  field_department_name: true
+  field_event_category: true
+  field_gallery_department: true
+  field_hosts: true
+  field_photographs: true
+  field_poster_department: true
+  field_resource_person: true
+  field_thumbnail_image: true
+  field_videograph: true
+  langcode: true
+  search_api_excerpt: true

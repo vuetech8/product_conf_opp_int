@@ -1,0 +1,10 @@
+uuid: 3affa870-4f3c-4750-8ac4-6732ec2b8abc
+langcode: en-gb
+status: true
+dependencies: {  }
+id: tab_section_2
+label: 'Tab Section 2'
+icon_uuid: null
+icon_default: null
+description: 'Title, Description with multiple Images (gallery)'
+behavior_plugins: {  }

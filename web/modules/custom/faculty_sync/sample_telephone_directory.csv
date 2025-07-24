@@ -1,0 +1,6 @@
+name,designation,email,office,office_extn,fax,directory_category
+"Dr. John Smith","Professor","john.smith@iist.ac.in","Room 101",1234,5678,"Institute Functionaries"
+"Ms. Jane Doe","Assistant Professor","jane.doe@iist.ac.in","Room 102",1235,5679,"Academic Section"
+"Mr. Bob Johnson","Administrative Officer","bob.johnson@iist.ac.in","Admin Block A",1236,5680,"Administrative Offices"
+"Dr. Alice Wilson","Associate Professor","alice.wilson@iist.ac.in","Room 103",1237,5681,"Academic Section"
+"Mr. Charlie Brown","Accounts Officer","charlie.brown@iist.ac.in","Accounts Section",1238,5682,"Accounts Section"

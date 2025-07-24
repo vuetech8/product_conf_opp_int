@@ -1,0 +1,11 @@
+uuid: 59d825c9-09eb-44ac-9b1e-b7658497e32c
+langcode: en-gb
+status: true
+dependencies:
+  module:
+    - media
+id: media.gallery
+label: Gallery
+description: ''
+targetEntityType: media
+cache: true

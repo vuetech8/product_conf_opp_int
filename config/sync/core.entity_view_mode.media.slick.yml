@@ -1,0 +1,16 @@
+uuid: 67fb6e62-15a7-45ca-bb14-8e047926feb1
+langcode: en-gb
+status: true
+dependencies:
+  module:
+    - media
+  enforced:
+    module:
+      - slick
+_core:
+  default_config_hash: RL7TDfa_Yx84vUNQlHVRJw-7YNeB3ZB0xhSd7RU9qYY
+id: media.slick
+label: 'Slick carousel'
+description: null
+targetEntityType: media
+cache: true

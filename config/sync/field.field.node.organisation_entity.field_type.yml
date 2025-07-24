@@ -1,0 +1,29 @@
+uuid: e84e15a0-9144-4ff3-b0a6-723ef9600a79
+langcode: en-gb
+status: true
+dependencies:
+  config:
+    - field.storage.node.field_type
+    - node.type.organisation_entity
+    - taxonomy.vocabulary.org_type
+id: node.organisation_entity.field_type
+field_name: field_type
+entity_type: node
+bundle: organisation_entity
+label: Type
+description: ''
+required: false
+translatable: false
+default_value: {  }
+default_value_callback: ''
+settings:
+  handler: 'default:taxonomy_term'
+  handler_settings:
+    target_bundles:
+      org_type: org_type
+    sort:
+      field: name
+      direction: asc
+    auto_create: false
+    auto_create_bundle: ''
+field_type: entity_reference

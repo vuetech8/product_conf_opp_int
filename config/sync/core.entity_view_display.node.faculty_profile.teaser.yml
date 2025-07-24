@@ -1,0 +1,82 @@
+uuid: 02e105f1-d2e2-499f-af7d-8817b0ffa2a1
+langcode: en-gb
+status: true
+dependencies:
+  config:
+    - core.entity_view_mode.node.teaser
+    - field.field.node.faculty_profile.field_announcements
+    - field.field.node.faculty_profile.field_api_department_code
+    - field.field.node.faculty_profile.field_api_designation
+    - field.field.node.faculty_profile.field_api_designation_code
+    - field.field.node.faculty_profile.field_api_faculty_contact
+    - field.field.node.faculty_profile.field_api_faculty_email
+    - field.field.node.faculty_profile.field_api_person_status
+    - field.field.node.faculty_profile.field_api_photo
+    - field.field.node.faculty_profile.field_api_staff_code
+    - field.field.node.faculty_profile.field_api_user
+    - field.field.node.faculty_profile.field_area_of_research
+    - field.field.node.faculty_profile.field_awards
+    - field.field.node.faculty_profile.field_container_included
+    - field.field.node.faculty_profile.field_department_name
+    - field.field.node.faculty_profile.field_faculty_type
+    - field.field.node.faculty_profile.field_publication_url
+    - field.field.node.faculty_profile.field_tabs
+    - node.type.faculty_profile
+  module:
+    - image
+    - layout_builder
+    - layout_builder_restrictions
+    - layout_library
+    - user
+third_party_settings:
+  layout_builder:
+    enabled: false
+    allow_custom: false
+  layout_library:
+    enable: false
+  layout_builder_restrictions:
+    allowed_block_categories: {  }
+    entity_view_mode_restriction:
+      allowed_layouts: {  }
+      denylisted_blocks: {  }
+      allowlisted_blocks: {  }
+      restricted_categories: {  }
+id: node.faculty_profile.teaser
+targetEntityType: node
+bundle: faculty_profile
+mode: teaser
+content:
+  field_api_photo:
+    type: image
+    label: hidden
+    settings:
+      image_link: ''
+      image_style: ''
+      image_loading:
+        attribute: lazy
+    third_party_settings: {  }
+    weight: 0
+    region: content
+hidden:
+  entity_print_view_epub: true
+  entity_print_view_pdf: true
+  entity_print_view_word_docx: true
+  field_announcements: true
+  field_api_department_code: true
+  field_api_designation: true
+  field_api_designation_code: true
+  field_api_faculty_contact: true
+  field_api_faculty_email: true
+  field_api_person_status: true
+  field_api_staff_code: true
+  field_api_user: true
+  field_area_of_research: true
+  field_awards: true
+  field_container_included: true
+  field_department_name: true
+  field_faculty_type: true
+  field_publication_url: true
+  field_tabs: true
+  langcode: true
+  links: true
+  search_api_excerpt: true

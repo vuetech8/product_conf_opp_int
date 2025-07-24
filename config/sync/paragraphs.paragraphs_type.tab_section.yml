@@ -1,0 +1,10 @@
+uuid: 96877d34-6439-4d83-b558-aebb267c5dd6
+langcode: en-gb
+status: true
+dependencies: {  }
+id: tab_section
+label: 'Tab Section'
+icon_uuid: null
+icon_default: null
+description: ''
+behavior_plugins: {  }

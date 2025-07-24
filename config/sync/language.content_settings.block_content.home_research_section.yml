@@ -1,0 +1,11 @@
+uuid: 7b77de4c-ce74-4920-8eda-654a29e3ad0d
+langcode: en-gb
+status: true
+dependencies:
+  config:
+    - block_content.type.home_research_section
+id: block_content.home_research_section
+target_entity_type_id: block_content
+target_bundle: home_research_section
+default_langcode: site_default
+language_alterable: false

@@ -1,0 +1,56 @@
+uuid: 3835777d-6510-47c1-bea2-9c788dcb7a53
+langcode: en-gb
+status: true
+dependencies:
+  config:
+    - field.field.paragraph.tab_section_2.field_activity_date
+    - field.field.paragraph.tab_section_2.field_images
+    - field.field.paragraph.tab_section_2.field_tab_description
+    - field.field.paragraph.tab_section_2.field_tab_title
+    - paragraphs.paragraphs_type.tab_section_2
+  module:
+    - datetime
+    - text
+id: paragraph.tab_section_2.default
+targetEntityType: paragraph
+bundle: tab_section_2
+mode: default
+content:
+  field_activity_date:
+    type: datetime_default
+    label: hidden
+    settings:
+      timezone_override: ''
+      format_type: medium
+    third_party_settings: {  }
+    weight: 3
+    region: content
+  field_images:
+    type: entity_reference_entity_view
+    label: hidden
+    settings:
+      view_mode: default
+      link: false
+    third_party_settings: {  }
+    weight: 2
+    region: content
+  field_tab_description:
+    type: text_default
+    label: hidden
+    settings: {  }
+    third_party_settings: {  }
+    weight: 1
+    region: content
+  field_tab_title:
+    type: string
+    label: hidden
+    settings:
+      link_to_entity: false
+    third_party_settings: {  }
+    weight: 0
+    region: content
+hidden:
+  entity_print_view_epub: true
+  entity_print_view_pdf: true
+  entity_print_view_word_docx: true
+  search_api_excerpt: true

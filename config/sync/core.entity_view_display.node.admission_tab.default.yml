@@ -1,0 +1,128 @@
+uuid: a88d464c-c29c-46db-b27c-453a56c06057
+langcode: en-gb
+status: true
+dependencies:
+  config:
+    - field.field.node.admission_tab.body
+    - field.field.node.admission_tab.field_c
+    - field.field.node.admission_tab.field_parent_admission
+    - field.field.node.admission_tab.layout_builder__layout
+    - node.type.admission_tab
+  module:
+    - layout_builder
+    - layout_discovery
+    - layout_library
+    - text
+    - user
+third_party_settings:
+  layout_builder:
+    enabled: true
+    allow_custom: false
+    sections:
+      -
+        layout_id: layout_onecol
+        layout_settings:
+          label: ''
+        components:
+          e8d9de27-95b1-4196-95ef-209d09b71773:
+            uuid: e8d9de27-95b1-4196-95ef-209d09b71773
+            region: content
+            configuration:
+              id: 'field_block:node:admission_tab:body'
+              label_display: '0'
+              context_mapping:
+                entity: layout_builder.entity
+              formatter:
+                type: text_default
+                label: hidden
+                settings: {  }
+                third_party_settings: {  }
+            weight: 0
+            additional: {  }
+          56f9a971-8e0f-4a26-acd0-3e55631c2f68:
+            uuid: 56f9a971-8e0f-4a26-acd0-3e55631c2f68
+            region: content
+            configuration:
+              id: 'extra_field_block:node:admission_tab:links'
+              label_display: '0'
+              context_mapping:
+                entity: layout_builder.entity
+            weight: 1
+            additional: {  }
+          bdac941c-b0a7-4704-a1df-b189c6a17345:
+            uuid: bdac941c-b0a7-4704-a1df-b189c6a17345
+            region: content
+            configuration:
+              id: 'field_block:node:admission_tab:field_parent_admission'
+              label_display: '0'
+              context_mapping:
+                entity: layout_builder.entity
+              formatter:
+                type: entity_reference_label
+                label: above
+                settings:
+                  link: true
+                third_party_settings: {  }
+            weight: 2
+            additional: {  }
+          c8329cb9-160f-440a-a2e4-d464bcdd58e0:
+            uuid: c8329cb9-160f-440a-a2e4-d464bcdd58e0
+            region: content
+            configuration:
+              id: 'field_block:node:admission_tab:field_c'
+              label_display: '0'
+              context_mapping:
+                entity: layout_builder.entity
+              formatter:
+                type: number_integer
+                label: above
+                settings:
+                  thousand_separator: ''
+                  prefix_suffix: true
+                third_party_settings: {  }
+            weight: 3
+            additional: {  }
+        third_party_settings: {  }
+  layout_library:
+    enable: false
+id: node.admission_tab.default
+targetEntityType: node
+bundle: admission_tab
+mode: default
+content:
+  body:
+    type: text_default
+    label: hidden
+    settings: {  }
+    third_party_settings: {  }
+    weight: 1
+    region: content
+  field_c:
+    type: number_integer
+    label: above
+    settings:
+      thousand_separator: ''
+      prefix_suffix: true
+    third_party_settings: {  }
+    weight: 111
+    region: content
+  field_parent_admission:
+    type: entity_reference_label
+    label: above
+    settings:
+      link: true
+    third_party_settings: {  }
+    weight: 101
+    region: content
+  links:
+    settings: {  }
+    third_party_settings: {  }
+    weight: 100
+    region: content
+hidden:
+  entity_print_view_epub: true
+  entity_print_view_pdf: true
+  entity_print_view_word_docx: true
+  langcode: true
+  layout_builder__layout: true
+  search_api_excerpt: true

@@ -1,0 +1,29 @@
+uuid: c8261cbc-a3bb-489a-a107-22bbd2331be3
+langcode: en-gb
+status: true
+dependencies:
+  config:
+    - field.storage.node.field_department_name
+    - node.type.department
+    - node.type.patent
+id: node.patent.field_department_name
+field_name: field_department_name
+entity_type: node
+bundle: patent
+label: Department
+description: ''
+required: true
+translatable: false
+default_value: {  }
+default_value_callback: ''
+settings:
+  handler: 'default:node'
+  handler_settings:
+    target_bundles:
+      department: department
+    sort:
+      field: _none
+      direction: ASC
+    auto_create: false
+    auto_create_bundle: ''
+field_type: entity_reference

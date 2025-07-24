@@ -1,0 +1,205 @@
+<?php
+
+/**
+ * @file
+ * Contains iist_dynamic_blocks.module.
+ */
+
+use Drupal\Core\Routing\RouteMatchInterface;
+
+/**
+ * Implements hook_help().
+ */
+function iist_dynamic_blocks_help($route_name, RouteMatchInterface $route_match) {
+  switch ($route_name) {
+    case 'help.page.iist_dynamic_blocks':
+      $output = '';
+      $output .= '<h3>' . t('About') . '</h3>';
+      $output .= '<p>' . t('The IIST Dynamic Blocks module provides flexible blocks that can switch content based on various conditions like date ranges, content availability, etc.') . '</p>';
+      $output .= '<h3>' . t('Uses') . '</h3>';
+      $output .= '<dl>';
+      $output .= '<dt>' . t('Dynamic Event Blocks') . '</dt>';
+      $output .= '<dd>' . t('Create blocks that show upcoming events when available, or switch to past events when no upcoming events exist.') . '</dd>';
+      $output .= '<dt>' . t('Conditional Content') . '</dt>';
+      $output .= '<dd>' . t('Display different content based on various conditions and criteria.') . '</dd>';
+      $output .= '</dl>';
+      return $output;
+  }
+}
+
+/**
+ * Implements hook_theme().
+ */
+function iist_dynamic_blocks_theme() {
+  return [
+    'dynamic_events_block' => [
+      'variables' => [
+        'upcoming_events' => NULL,
+        'past_events' => NULL,
+        'has_upcoming' => FALSE,
+        'block_title' => 'Events',
+        'upcoming_title' => 'Upcoming Events',
+        'past_title' => 'Past Events',
+        'view_all_link' => NULL,
+      ],
+      'template' => 'dynamic-events-block',
+    ],
+    'read_more_block' => [
+      'variables' => [
+        'block_id' => NULL,
+        'title' => NULL,
+        'show_title' => TRUE,
+        'trimmed_content' => NULL,
+        'full_content' => NULL,
+        'needs_trim' => FALSE,
+        'read_more_text' => 'Read more',
+        'read_less_text' => 'Read less',
+        'custom_class' => '',
+        'animation_enabled' => TRUE,
+        'mode' => 'read_more_less',
+      ],
+      'template' => 'read-more-block',
+    ],
+    'read_more_block_node_page' => [
+      'variables' => [
+        'block_id' => NULL,
+        'title' => NULL,
+        'show_title' => TRUE,
+        'items' => [],
+        'custom_class' => '',
+        'mode' => 'node_page',
+      ],
+      'template' => 'read-more-block-node-page',
+    ],
+    'read_more_formatter' => [
+      'variables' => [
+        'block_id' => NULL,
+        'trimmed_content' => NULL,
+        'full_content' => NULL,
+        'needs_trim' => FALSE,
+        'read_more_text' => 'Read more',
+        'read_less_text' => 'Read less',
+        'animation_enabled' => TRUE,
+        'word_count' => '',
+        'show_word_count' => FALSE,
+        'action_type' => 'read_more_less',
+      ],
+      'template' => 'read-more-formatter',
+    ],
+    'read_more_formatter_node_page' => [
+      'variables' => [
+        'block_id' => NULL,
+        'trimmed_content' => NULL,
+        'link_text' => 'Read more',
+        'open_in_new_tab' => FALSE,
+        'has_link' => FALSE,
+        'url' => NULL,
+        'word_count' => '',
+        'show_word_count' => FALSE,
+        'action_type' => 'open_node',
+      ],
+      'template' => 'read-more-formatter-node-page',
+    ],
+    'upcoming_events_block' => [
+      'variables' => [
+        'title' => 'Upcoming Events',
+        'events' => NULL,
+        'view_all_url' => NULL,
+        'has_upcoming' => TRUE,
+      ],
+      'template' => 'upcoming-events-block',
+    ],
+    'past_events_block' => [
+      'variables' => [
+        'title' => 'Past Events',
+        'events' => NULL,
+        'view_all_url' => NULL,
+      ],
+      'template' => 'past-events-block',
+    ],
+    'node_view_block' => [
+      'variables' => [
+        'title' => NULL,
+        'content' => NULL,
+        'node' => NULL,
+        'view_mode' => 'full',
+        'show_title' => TRUE,
+      ],
+      'template' => 'node-view-block',
+    ],
+    'view_with_node_filter_block' => [
+      'variables' => [
+        'title' => NULL,
+        'content' => NULL,
+        'view' => NULL,
+        'view_name' => NULL,
+        'display_id' => NULL,
+        'filter_node_id' => NULL,
+      ],
+      'template' => 'view-with-node-filter-block',
+    ],
+  ];
+}
+
+/**
+ * Implements hook_preprocess_HOOK() for dynamic_events_block.
+ */
+function iist_dynamic_blocks_preprocess_dynamic_events_block(&$variables) {
+  // Attach the CSS library.
+  $variables['#attached']['library'][] = 'iist_dynamic_blocks/dynamic_events_block';
+}
+
+/**
+ * Implements hook_preprocess_HOOK() for upcoming_events_block.
+ */
+function iist_dynamic_blocks_preprocess_upcoming_events_block(&$variables) {
+  // Attach the CSS library.
+  $variables['#attached']['library'][] = 'iist_dynamic_blocks/dynamic_events_block';
+}
+
+/**
+ * Implements hook_preprocess_HOOK() for past_events_block.
+ */
+function iist_dynamic_blocks_preprocess_past_events_block(&$variables) {
+  // Attach the CSS library.
+  $variables['#attached']['library'][] = 'iist_dynamic_blocks/dynamic_events_block';
+}
+
+/**
+ * Implements hook_preprocess_HOOK() for node_view_block.
+ */
+function iist_dynamic_blocks_preprocess_node_view_block(&$variables) {
+  // Attach the CSS library.
+  $variables['#attached']['library'][] = 'iist_dynamic_blocks/node_view_block';
+  
+  // Make sure node object is available in template
+  if (isset($variables['node']) && $variables['node']) {
+    // Add additional variables that might be useful in the template
+    $variables['node_type'] = $variables['node']->getType();
+    $variables['node_id'] = $variables['node']->id();
+    $variables['node_url'] = $variables['node']->toUrl()->toString();
+  }
+}
+
+/**
+ * Implements hook_preprocess_HOOK() for view_with_node_filter_block.
+ */
+function iist_dynamic_blocks_preprocess_view_with_node_filter_block(&$variables) {
+  // Attach the CSS library.
+  $variables['#attached']['library'][] = 'iist_dynamic_blocks/view_with_node_filter_block';
+  
+  // Add additional variables that might be useful in the template
+  if (isset($variables['view']) && $variables['view']) {
+    $variables['result_count'] = count($variables['view']->result);
+    $variables['has_results'] = !empty($variables['view']->result);
+  }
+  
+  // Add filter information for debugging/display purposes
+  if (!empty($variables['filter_node_id'])) {
+    $variables['is_filtered'] = TRUE;
+    $variables['filter_info'] = t('Showing results filtered by node ID: @id', ['@id' => $variables['filter_node_id']]);
+  } else {
+    $variables['is_filtered'] = FALSE;
+    $variables['filter_info'] = t('Showing all results');
+  }
+}

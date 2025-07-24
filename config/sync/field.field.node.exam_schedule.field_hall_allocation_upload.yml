@@ -1,0 +1,29 @@
+uuid: 50506a23-60fc-40dd-b379-6960f581116d
+langcode: en-gb
+status: true
+dependencies:
+  config:
+    - field.storage.node.field_hall_allocation_upload
+    - media.type.document
+    - node.type.exam_schedule
+id: node.exam_schedule.field_hall_allocation_upload
+field_name: field_hall_allocation_upload
+entity_type: node
+bundle: exam_schedule
+label: 'Hall Allocation Upload'
+description: ''
+required: false
+translatable: false
+default_value: {  }
+default_value_callback: ''
+settings:
+  handler: 'default:media'
+  handler_settings:
+    target_bundles:
+      document: document
+    sort:
+      field: _none
+      direction: ASC
+    auto_create: false
+    auto_create_bundle: ''
+field_type: entity_reference

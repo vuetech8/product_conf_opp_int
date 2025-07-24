@@ -1,0 +1,24 @@
+uuid: c784679d-ca33-498b-b827-70a466cfc660
+langcode: en-gb
+status: true
+dependencies:
+  config:
+    - field.storage.node.field_awards
+    - filter.format.basic_html
+    - node.type.faculty_profile
+  module:
+    - text
+id: node.faculty_profile.field_awards
+field_name: field_awards
+entity_type: node
+bundle: faculty_profile
+label: Awards
+description: ''
+required: false
+translatable: false
+default_value: {  }
+default_value_callback: ''
+settings:
+  allowed_formats:
+    - basic_html
+field_type: text_long

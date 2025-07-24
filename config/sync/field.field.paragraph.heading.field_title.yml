@@ -1,0 +1,19 @@
+uuid: 8f1feafb-4201-4b0f-9f21-0eceb6a94c89
+langcode: en-gb
+status: true
+dependencies:
+  config:
+    - field.storage.paragraph.field_title
+    - paragraphs.paragraphs_type.heading
+id: paragraph.heading.field_title
+field_name: field_title
+entity_type: paragraph
+bundle: heading
+label: Heading
+description: ''
+required: true
+translatable: false
+default_value: {  }
+default_value_callback: ''
+settings: {  }
+field_type: string

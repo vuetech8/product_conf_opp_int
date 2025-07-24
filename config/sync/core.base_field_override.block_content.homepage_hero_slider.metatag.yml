@@ -1,0 +1,20 @@
+uuid: 1622bd33-7a36-44be-92e4-cd84697506e8
+langcode: en-gb
+status: true
+dependencies:
+  config:
+    - block_content.type.homepage_hero_slider
+  module:
+    - metatag
+id: block_content.homepage_hero_slider.metatag
+field_name: metatag
+entity_type: block_content
+bundle: homepage_hero_slider
+label: 'Metatags (Hidden field for JSON support)'
+description: 'The computed meta tags for the entity.'
+required: false
+translatable: false
+default_value: {  }
+default_value_callback: ''
+settings: {  }
+field_type: metatag_computed

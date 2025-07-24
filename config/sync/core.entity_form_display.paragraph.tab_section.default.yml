@@ -1,0 +1,47 @@
+uuid: a9c00cd8-7699-4930-8490-7862d23c6e0a
+langcode: en-gb
+status: true
+dependencies:
+  config:
+    - field.field.paragraph.tab_section.field_icon
+    - field.field.paragraph.tab_section.field_tab_description
+    - field.field.paragraph.tab_section.field_tab_icon
+    - field.field.paragraph.tab_section.field_tab_title
+    - image.style.thumbnail
+    - paragraphs.paragraphs_type.tab_section
+  module:
+    - image
+    - text
+id: paragraph.tab_section.default
+targetEntityType: paragraph
+bundle: tab_section
+mode: default
+content:
+  field_tab_description:
+    type: text_textarea
+    weight: 2
+    region: content
+    settings:
+      rows: 5
+      placeholder: ''
+    third_party_settings: {  }
+  field_tab_icon:
+    type: image_image
+    weight: 0
+    region: content
+    settings:
+      progress_indicator: throbber
+      preview_image_style: thumbnail
+    third_party_settings: {  }
+  field_tab_title:
+    type: string_textfield
+    weight: 1
+    region: content
+    settings:
+      size: 60
+      placeholder: ''
+    third_party_settings: {  }
+hidden:
+  created: true
+  field_icon: true
+  status: true

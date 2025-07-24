@@ -1,0 +1,11 @@
+uuid: 42043feb-35b5-4230-8b8f-3abad08990b8
+langcode: en-gb
+status: true
+dependencies:
+  config:
+    - node.type.department_pages
+id: node.department_pages
+target_entity_type_id: node
+target_bundle: department_pages
+default_langcode: site_default
+language_alterable: false

@@ -1,0 +1,33 @@
+uuid: 33479b3f-5771-494a-998f-6d0d11be7f95
+langcode: en-gb
+status: true
+dependencies:
+  module:
+    - node
+    - options
+id: node.field_session
+field_name: field_session
+entity_type: node
+type: list_string
+settings:
+  allowed_values:
+    -
+      value: jan_june_2025
+      label: 'Jan–June 2025'
+    -
+      value: july_dec_2025
+      label: 'July–Dec 2025'
+    -
+      value: jan_june_2026
+      label: 'Jan–June 2026'
+    -
+      value: july_dec_2026
+      label: 'July–Dec 2026'
+  allowed_values_function: ''
+module: options
+locked: false
+cardinality: 1
+translatable: true
+indexes: {  }
+persist_with_no_fields: false
+custom_storage: false

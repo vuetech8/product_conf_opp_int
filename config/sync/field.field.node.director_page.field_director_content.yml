@@ -1,0 +1,24 @@
+uuid: 039ca225-f727-4475-acda-8f5370f84847
+langcode: en-gb
+status: true
+dependencies:
+  config:
+    - field.storage.node.field_director_content
+    - filter.format.full_html
+    - node.type.director_page
+  module:
+    - text
+id: node.director_page.field_director_content
+field_name: field_director_content
+entity_type: node
+bundle: director_page
+label: Content
+description: ''
+required: false
+translatable: false
+default_value: {  }
+default_value_callback: ''
+settings:
+  allowed_formats:
+    - full_html
+field_type: text_long

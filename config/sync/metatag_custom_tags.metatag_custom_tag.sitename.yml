@@ -1,0 +1,12 @@
+uuid: 3e846e89-a0fe-40d5-a308-ba1896c75abd
+langcode: en-gb
+status: true
+dependencies: {  }
+_core:
+  default_config_hash: W7EEOF3XLX-Csvz64mmi_nzUz_XZgbAloH68rEh6UfI
+id: sitename
+label: Sitename
+description: 'The name of the site.'
+htmlElement: meta
+htmlNameAttribute: name
+htmlValueAttribute: content

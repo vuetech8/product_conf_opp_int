@@ -1,0 +1,22 @@
+uuid: c959bca0-3de5-40f0-a331-ad2f83d9d2fa
+langcode: en-gb
+status: true
+dependencies:
+  config:
+    - block_content.type.text_with_image_card
+id: block_content.text_with_image_card.status
+field_name: status
+entity_type: block_content
+bundle: text_with_image_card
+label: Published
+description: ''
+required: false
+translatable: false
+default_value:
+  -
+    value: 1
+default_value_callback: ''
+settings:
+  on_label: 'On'
+  off_label: 'Off'
+field_type: boolean

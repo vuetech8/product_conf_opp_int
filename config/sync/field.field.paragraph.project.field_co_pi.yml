@@ -1,0 +1,19 @@
+uuid: 9b9f35f6-3ca4-4b06-8c92-a064ee0099b9
+langcode: en-gb
+status: true
+dependencies:
+  config:
+    - field.storage.paragraph.field_co_pi
+    - paragraphs.paragraphs_type.project
+id: paragraph.project.field_co_pi
+field_name: field_co_pi
+entity_type: paragraph
+bundle: project
+label: Co-PI
+description: ''
+required: false
+translatable: false
+default_value: {  }
+default_value_callback: ''
+settings: {  }
+field_type: string

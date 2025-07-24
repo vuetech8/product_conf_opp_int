@@ -1,0 +1,11 @@
+uuid: 3b74996b-e148-4ec5-94e3-dbae210955cc
+langcode: en-gb
+status: true
+dependencies:
+  config:
+    - taxonomy.vocabulary.club_type
+id: taxonomy_term.club_type
+target_entity_type_id: taxonomy_term
+target_bundle: club_type
+default_langcode: site_default
+language_alterable: false

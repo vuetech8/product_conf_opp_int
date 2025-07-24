@@ -1,0 +1,10 @@
+uuid: 308181eb-c8e7-46a1-ab4e-5dd257f7d64a
+langcode: en-gb
+status: true
+dependencies: {  }
+_core:
+  default_config_hash: BAdc_syLOJWN_IuQiwJb7kdzLXXokTLaEplzy8ajUBs
+id: ebt_counter
+label: 'EBT Counter'
+revision: false
+description: 'Extra Block Type (EBT): Counter - Adds Counter with coffee cups, projects, case studies number, etc.'

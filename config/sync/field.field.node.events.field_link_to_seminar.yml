@@ -1,0 +1,23 @@
+uuid: af471e0a-7811-4bd3-aa5e-1653d8f533f2
+langcode: en-gb
+status: true
+dependencies:
+  config:
+    - field.storage.node.field_link_to_seminar
+    - node.type.events
+  module:
+    - link
+id: node.events.field_link_to_seminar
+field_name: field_link_to_seminar
+entity_type: node
+bundle: events
+label: 'Link to Live/Press release'
+description: ''
+required: false
+translatable: false
+default_value: {  }
+default_value_callback: ''
+settings:
+  title: 1
+  link_type: 17
+field_type: link

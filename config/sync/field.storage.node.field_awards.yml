@@ -1,0 +1,19 @@
+uuid: da803f40-c2be-4b2d-9565-95e879cc3e35
+langcode: en-gb
+status: true
+dependencies:
+  module:
+    - node
+    - text
+id: node.field_awards
+field_name: field_awards
+entity_type: node
+type: text_long
+settings: {  }
+module: text
+locked: false
+cardinality: 1
+translatable: true
+indexes: {  }
+persist_with_no_fields: false
+custom_storage: false

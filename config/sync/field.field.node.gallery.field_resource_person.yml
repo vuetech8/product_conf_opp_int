@@ -1,0 +1,19 @@
+uuid: 2e283da9-47b2-447b-9ecc-5950a3765481
+langcode: en-gb
+status: true
+dependencies:
+  config:
+    - field.storage.node.field_resource_person
+    - node.type.gallery
+id: node.gallery.field_resource_person
+field_name: field_resource_person
+entity_type: node
+bundle: gallery
+label: 'Resource Person'
+description: ''
+required: false
+translatable: false
+default_value: {  }
+default_value_callback: ''
+settings: {  }
+field_type: string

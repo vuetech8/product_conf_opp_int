@@ -1,0 +1,18 @@
+uuid: fe45777d-8080-4cca-9e2d-20a08af64f71
+langcode: en-gb
+status: true
+dependencies:
+  config:
+    - taxonomy.vocabulary.job_category
+id: taxonomy_term.job_category.changed
+field_name: changed
+entity_type: taxonomy_term
+bundle: job_category
+label: Changed
+description: 'The time that the term was last edited.'
+required: false
+translatable: false
+default_value: {  }
+default_value_callback: ''
+settings: {  }
+field_type: changed

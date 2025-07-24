@@ -1,0 +1,21 @@
+uuid: 4648af38-4c8e-44a0-b510-d388d47598ce
+langcode: en-gb
+status: true
+dependencies:
+  module:
+    - slick
+  enforced:
+    module:
+      - webform
+name: 'Webform (Default) - DO NOT EDIT'
+format: webform_default
+weight: 100
+filters:
+  slick_filter:
+    id: slick_filter
+    provider: slick
+    status: false
+    weight: 4
+    settings:
+      optionset: default
+      media_switch: ''

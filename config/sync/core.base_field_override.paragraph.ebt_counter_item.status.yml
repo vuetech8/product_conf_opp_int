@@ -1,0 +1,22 @@
+uuid: 05a3fe16-d2f4-4155-ba7b-e7101037a46f
+langcode: en-gb
+status: true
+dependencies:
+  config:
+    - paragraphs.paragraphs_type.ebt_counter_item
+id: paragraph.ebt_counter_item.status
+field_name: status
+entity_type: paragraph
+bundle: ebt_counter_item
+label: Published
+description: ''
+required: false
+translatable: false
+default_value:
+  -
+    value: 1
+default_value_callback: ''
+settings:
+  on_label: 'On'
+  off_label: 'Off'
+field_type: boolean

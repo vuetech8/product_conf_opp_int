@@ -1,0 +1,23 @@
+uuid: 7d94c166-9515-4fc6-95bd-908b5ad10669
+langcode: en-gb
+status: true
+dependencies:
+  config:
+    - field.storage.node.field_container_included
+    - node.type.conference
+id: node.conference.field_container_included
+field_name: field_container_included
+entity_type: node
+bundle: conference
+label: 'Container Included'
+description: 'Keep it enabled, only managed by designer.'
+required: false
+translatable: false
+default_value:
+  -
+    value: 1
+default_value_callback: ''
+settings:
+  on_label: 'On'
+  off_label: 'Off'
+field_type: boolean

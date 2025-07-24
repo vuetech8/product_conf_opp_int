@@ -1,0 +1,23 @@
+uuid: 4f1b2a8a-b828-41cc-b755-32767c22337f
+langcode: en-gb
+status: true
+dependencies:
+  config:
+    - field.storage.node.field_link_to_faculty
+    - node.type.department
+  module:
+    - link
+id: node.department.field_link_to_faculty
+field_name: field_link_to_faculty
+entity_type: node
+bundle: department
+label: 'Link to Faculty'
+description: ''
+required: false
+translatable: false
+default_value: {  }
+default_value_callback: ''
+settings:
+  title: 0
+  link_type: 1
+field_type: link

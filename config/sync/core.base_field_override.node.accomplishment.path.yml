@@ -1,0 +1,20 @@
+uuid: b1e384c8-6442-4bc2-a2ae-aba1a2cf49be
+langcode: en-gb
+status: true
+dependencies:
+  config:
+    - node.type.accomplishment
+  module:
+    - path
+id: node.accomplishment.path
+field_name: path
+entity_type: node
+bundle: accomplishment
+label: 'URL alias'
+description: ''
+required: false
+translatable: false
+default_value: {  }
+default_value_callback: ''
+settings: {  }
+field_type: path

@@ -1,0 +1,20 @@
+uuid: cfc0f4af-895e-4aef-a61e-7c264e43877d
+langcode: en-gb
+status: true
+dependencies:
+  config:
+    - node.type.events
+  module:
+    - path
+id: node.events.path
+field_name: path
+entity_type: node
+bundle: events
+label: 'URL alias'
+description: ''
+required: false
+translatable: false
+default_value: {  }
+default_value_callback: ''
+settings: {  }
+field_type: path

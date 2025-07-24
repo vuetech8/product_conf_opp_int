@@ -1,0 +1,7 @@
+uuid: f76865b8-e2d0-403d-9fcb-3bd64b9d31d5
+langcode: en-gb
+status: false
+dependencies: {  }
+formId: node_people_person_profile_form
+captchaType: default
+label: node_people_person_profile_form

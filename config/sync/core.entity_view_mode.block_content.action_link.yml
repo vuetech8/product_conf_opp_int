@@ -1,0 +1,11 @@
+uuid: 3bb66991-0e33-40ea-b8bb-6484f536b581
+langcode: en-gb
+status: true
+dependencies:
+  module:
+    - block_content
+id: block_content.action_link
+label: 'Action Link'
+description: ''
+targetEntityType: block_content
+cache: true

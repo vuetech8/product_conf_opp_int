@@ -1,0 +1,21 @@
+uuid: ecfee81f-e411-40da-afa4-a97d6c279018
+langcode: en-gb
+status: true
+dependencies:
+  config:
+    - field.storage.node.field_outreach_event
+    - node.type.events
+id: node.events.field_outreach_event
+field_name: field_outreach_event
+entity_type: node
+bundle: events
+label: 'Outreach Event'
+description: ''
+required: false
+translatable: false
+default_value: {  }
+default_value_callback: ''
+settings:
+  on_label: 'On'
+  off_label: 'Off'
+field_type: boolean

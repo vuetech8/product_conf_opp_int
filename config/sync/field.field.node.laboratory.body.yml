@@ -1,0 +1,26 @@
+uuid: 5146beac-34f5-4fe3-a58b-396cb1f58d75
+langcode: en-gb
+status: true
+dependencies:
+  config:
+    - field.storage.node.body
+    - filter.format.full_html
+    - node.type.laboratory
+  module:
+    - text
+id: node.laboratory.body
+field_name: body
+entity_type: node
+bundle: laboratory
+label: Description
+description: ''
+required: false
+translatable: false
+default_value: {  }
+default_value_callback: ''
+settings:
+  display_summary: true
+  required_summary: false
+  allowed_formats:
+    - full_html
+field_type: text_with_summary

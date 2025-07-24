@@ -1,0 +1,29 @@
+uuid: 80e5ddcf-3126-4a38-a6a6-8aaaac430d7c
+langcode: en-gb
+status: true
+dependencies:
+  config:
+    - field.storage.node.field_thumbnail_image
+    - media.type.image
+    - node.type.campus
+id: node.campus.field_thumbnail_image
+field_name: field_thumbnail_image
+entity_type: node
+bundle: campus
+label: Thumbnail
+description: ''
+required: true
+translatable: false
+default_value: {  }
+default_value_callback: ''
+settings:
+  handler: 'default:media'
+  handler_settings:
+    target_bundles:
+      image: image
+    sort:
+      field: _none
+      direction: ASC
+    auto_create: false
+    auto_create_bundle: ''
+field_type: entity_reference

@@ -1,0 +1,29 @@
+uuid: af5b9f0e-07d4-44a1-b355-a01829dc2628
+langcode: en-gb
+status: true
+dependencies:
+  config:
+    - field.storage.node.field_thumbnail_image
+    - media.type.image
+    - node.type.research_highlights
+id: node.research_highlights.field_thumbnail_image
+field_name: field_thumbnail_image
+entity_type: node
+bundle: research_highlights
+label: Thumbnail
+description: ''
+required: false
+translatable: false
+default_value: {  }
+default_value_callback: ''
+settings:
+  handler: 'default:media'
+  handler_settings:
+    target_bundles:
+      image: image
+    sort:
+      field: _none
+      direction: ASC
+    auto_create: false
+    auto_create_bundle: ''
+field_type: entity_reference

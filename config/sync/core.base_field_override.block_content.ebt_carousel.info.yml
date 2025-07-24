@@ -1,0 +1,18 @@
+uuid: 0c9a5c54-44db-4f00-a284-1f4c7edbe66f
+langcode: en-gb
+status: true
+dependencies:
+  config:
+    - block_content.type.ebt_carousel
+id: block_content.ebt_carousel.info
+field_name: info
+entity_type: block_content
+bundle: ebt_carousel
+label: 'Block description'
+description: 'A brief description of your block.'
+required: true
+translatable: false
+default_value: {  }
+default_value_callback: ''
+settings: {  }
+field_type: string

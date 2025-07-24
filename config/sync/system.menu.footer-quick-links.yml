@@ -1,0 +1,8 @@
+uuid: 7d450151-a6a2-4067-bc2b-879d3a637dc3
+langcode: en-gb
+status: true
+dependencies: {  }
+id: footer-quick-links
+label: 'FOOTER QUICK LINKS'
+description: ''
+locked: false

@@ -1,0 +1,98 @@
+{# filepath: web/themes/custom/iist_bootstrap/templates/partials/footer.html.twig #}
+<footer>
+  <section class="footer-section1 reverse-color">
+    <div class="container-fluid">
+      <div class="footer-info-and-link-block">
+        {{ drupal_entity('block_content', 19) }}
+        <div class="item">
+          {#
+          <h4><i class="bi bi-link-45deg"></i> Quick links</h4>
+          <div class="footer-link">
+            {{ footer_menu_block }}
+          </div>
+          #}
+         <h4 class="footer-heading"><i class="bi bi-link-45deg"></i> Quick Links</h4>
+          <div class="footer-link-grid">
+            {% for menu_box in footer_quick_link_boxes %}
+              {% set rendered_menu = menu_box|render %}
+              {% if rendered_menu|striptags|trim is not empty %}
+                <div class="footer-link-box">
+                  {{ rendered_menu }}
+                </div>
+              {% endif %}
+            {% endfor %}
+          </div>
+        </div>
+      </div>
+       <div class="social-and-other-link">
+            <div class="social-link">
+              {{ social_block }}
+            </div>
+            <div class="gigw-info">
+              <ul>
+                <li><strong>Visitor Counter:</strong> 8640000</li>
+                <li><strong>Last Updated On:</strong> 02/01/2025</li>
+              </ul>
+            </div>
+          </div>
+    </div>
+  </section>
+
+  {{ drupal_entity('block_content', 499, 'default') }}
+
+  <section class="footer-section3">
+    <div class="container-fluid">
+      <div class="last-menu">
+        <div>Copyright © 2025 IIST. All Rights Reserved.</div>
+        <div class="bottom-last-menu">
+          {{ footer_bottom }}
+        </div>
+      </div>
+    </div>
+  </section>
+</footer>
+
+
+<!-- Bootstrap Content Modal -->
+<div class="modal fade" id="contentModal" tabindex="-1" aria-labelledby="contentModalLabel" aria-hidden="true">
+  <div class="modal-dialog modal-lg modal-dialog-scrollable">
+    <div class="modal-content">
+      <div class="modal-header">
+        <h5 class="modal-title" id="contentModalLabel">Loading...</h5>
+        <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+      </div>
+      <div class="modal-body" id="contentModalBody">
+        Loading content...
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- Event Details Side Panel Not used now -->
+<div id="eventDetailsModalPanel" class="event-details-panel closed">
+  <div class="custom-modal-bg">
+    <div class="event-details-header">
+      <h5 class="event-details-title">Event Details</h5>
+      <button id="eventDetailsCloseBtn" class="event-details-close-btn" aria-label="Close">&times;</button>
+    </div>
+    <div id="calendarEventModalContent" class="event-details-content">
+      <!-- Event details will be dynamically loaded here -->
+      <p>Select a date to view events.</p>
+    </div>
+  </div>
+</div>
+
+<!-- Bootstrap Modal for Event List -->
+<div class="modal fade" id="eventListModal" tabindex="-1" aria-labelledby="eventListModalLabel" aria-hidden="true">
+  <div class="modal-dialog modal-lg modal-dialog-scrollable">
+    <div class="modal-content">
+      <div class="modal-header">
+        <h5 class="modal-title" id="eventListModalLabel">Event List</h5>
+        <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+      </div>
+      <div class="modal-body" id="eventListModalBody">
+        Loading events...
+      </div>
+    </div>
+  </div>
+</div>

@@ -1,0 +1,20 @@
+uuid: ac0f811e-b810-4ba5-a2fe-c3ced21ca9c7
+langcode: en-gb
+status: true
+dependencies:
+  config:
+    - taxonomy.vocabulary.designations
+  module:
+    - metatag
+id: taxonomy_term.designations.metatag
+field_name: metatag
+entity_type: taxonomy_term
+bundle: designations
+label: 'Metatags (Hidden field for JSON support)'
+description: 'The computed meta tags for the entity.'
+required: false
+translatable: false
+default_value: {  }
+default_value_callback: ''
+settings: {  }
+field_type: metatag_computed

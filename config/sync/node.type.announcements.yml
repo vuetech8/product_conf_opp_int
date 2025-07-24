@@ -1,0 +1,18 @@
+uuid: ddfc87a7-c480-4c3f-b420-c38c608f4cc3
+langcode: en-gb
+status: true
+dependencies:
+  module:
+    - menu_ui
+third_party_settings:
+  menu_ui:
+    available_menus:
+      - main
+    parent: 'main:'
+name: Announcements
+type: announcements
+description: null
+help: null
+new_revision: true
+preview_mode: 1
+display_submitted: false

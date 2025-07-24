@@ -1,0 +1,22 @@
+uuid: dd206ad2-e0ad-446e-8a85-a84df3efce58
+langcode: en
+status: true
+dependencies:
+  module:
+    - media
+    - paragraphs
+_core:
+  default_config_hash: A3xIcHA3Yh7nEExvOCO8fCJ2RKTLwO7PHRzSW91-6ag
+id: paragraph.field_ebt_counter_icon
+field_name: field_ebt_counter_icon
+entity_type: paragraph
+type: entity_reference
+settings:
+  target_type: media
+module: core
+locked: false
+cardinality: 1
+translatable: true
+indexes: {  }
+persist_with_no_fields: false
+custom_storage: false

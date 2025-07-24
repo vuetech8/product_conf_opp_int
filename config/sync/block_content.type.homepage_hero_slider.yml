@@ -1,0 +1,8 @@
+uuid: dffaa9ca-8595-475a-b54d-1bf0a52f2d4a
+langcode: en-gb
+status: true
+dependencies: {  }
+id: homepage_hero_slider
+label: 'Homepage Hero Slider'
+revision: false
+description: null

@@ -1,0 +1,25 @@
+uuid: 15d13233-07be-404f-870c-cab0a32405ba
+langcode: en-gb
+status: true
+dependencies:
+  config:
+    - field.storage.node.field_webform
+    - node.type.events
+  module:
+    - webform
+id: node.events.field_webform
+field_name: field_webform
+entity_type: node
+bundle: events
+label: Webform
+description: ''
+required: false
+translatable: false
+default_value: {  }
+default_value_callback: ''
+settings:
+  handler: 'default:webform'
+  handler_settings:
+    target_bundles: null
+    auto_create: false
+field_type: webform

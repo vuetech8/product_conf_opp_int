@@ -1,0 +1,19 @@
+uuid: 0d7d5d16-9453-4b2d-b9a4-59ee016a21ca
+langcode: en-gb
+status: true
+dependencies:
+  config:
+    - field.storage.paragraph.field_description
+    - paragraphs.paragraphs_type.title_text_with_icon
+id: paragraph.title_text_with_icon.field_description
+field_name: field_description
+entity_type: paragraph
+bundle: title_text_with_icon
+label: Description
+description: ''
+required: false
+translatable: false
+default_value: {  }
+default_value_callback: ''
+settings: {  }
+field_type: string_long

@@ -1,0 +1,112 @@
+uuid: 3ed87c8b-780a-47a8-b429-e87186939705
+langcode: en-gb
+status: true
+dependencies:
+  config:
+    - block_content.type.home_research_section
+    - field.storage.block_content.field_action_item
+    - paragraphs.paragraphs_type.title_with_link
+  module:
+    - entity_reference_revisions
+id: block_content.home_research_section.field_action_item
+field_name: field_action_item
+entity_type: block_content
+bundle: home_research_section
+label: 'Research Items'
+description: ''
+required: false
+translatable: false
+default_value: {  }
+default_value_callback: ''
+settings:
+  handler: 'default:paragraph'
+  handler_settings:
+    target_bundles:
+      title_with_link: title_with_link
+    negate: 0
+    target_bundles_drag_drop:
+      accordion:
+        weight: 28
+        enabled: false
+      announcements:
+        weight: 6
+        enabled: false
+      ebt_carousel:
+        weight: 30
+        enabled: false
+      ebt_counter_item:
+        weight: 31
+        enabled: false
+      heading:
+        weight: 32
+        enabled: false
+      icon_with_link:
+        weight: 7
+        enabled: false
+      image_with_link:
+        weight: 8
+        enabled: false
+      images_and_text_with_link_cards:
+        weight: 34
+        enabled: false
+      laboratorie:
+        weight: 36
+        enabled: false
+      link:
+        weight: 9
+        enabled: false
+      medal_detail:
+        weight: 38
+        enabled: false
+      multiple_images_with_text:
+        weight: 39
+        enabled: false
+      profile_image_and_text:
+        weight: 40
+        enabled: false
+      project:
+        weight: 41
+        enabled: false
+      research_work:
+        weight: 42
+        enabled: false
+      slide:
+        weight: 10
+        enabled: false
+      slider:
+        weight: 44
+        enabled: false
+      social_icon:
+        weight: 45
+        enabled: false
+      students_people:
+        weight: 46
+        enabled: false
+      tab_section:
+        weight: 47
+        enabled: false
+      tab_section_2:
+        weight: 48
+        enabled: false
+      tab_section_club_contact:
+        weight: 49
+        enabled: false
+      text_with_icon_grid_cards:
+        weight: 50
+        enabled: false
+      text_with_image:
+        weight: 51
+        enabled: false
+      time_table:
+        weight: 52
+        enabled: false
+      title_text_with_icon:
+        weight: 53
+        enabled: false
+      title_with_link:
+        weight: 57
+        enabled: true
+      video:
+        weight: 54
+        enabled: false
+field_type: entity_reference_revisions

@@ -1,0 +1,39 @@
+uuid: 67f75a87-3063-48fa-9793-62d923e9db76
+langcode: en-gb
+status: true
+dependencies:
+  config:
+    - field.field.paragraph.profile_image_and_text.field_content
+    - field.field.paragraph.profile_image_and_text.field_image
+    - paragraphs.paragraphs_type.profile_image_and_text
+  module:
+    - media
+    - text
+id: paragraph.profile_image_and_text.default
+targetEntityType: paragraph
+bundle: profile_image_and_text
+mode: default
+content:
+  field_content:
+    type: text_default
+    label: hidden
+    settings: {  }
+    third_party_settings: {  }
+    weight: 1
+    region: content
+  field_image:
+    type: media_thumbnail
+    label: hidden
+    settings:
+      image_link: ''
+      image_style: ''
+      image_loading:
+        attribute: lazy
+    third_party_settings: {  }
+    weight: 0
+    region: content
+hidden:
+  entity_print_view_epub: true
+  entity_print_view_pdf: true
+  entity_print_view_word_docx: true
+  search_api_excerpt: true

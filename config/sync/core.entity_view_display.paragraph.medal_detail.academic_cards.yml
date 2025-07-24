@@ -1,0 +1,38 @@
+uuid: 5ffdc749-9b8c-4f90-a26f-485940631fa4
+langcode: en-gb
+status: true
+dependencies:
+  config:
+    - core.entity_view_mode.paragraph.academic_cards
+    - field.field.paragraph.medal_detail.field_award_name
+    - field.field.paragraph.medal_detail.field_honoree
+    - field.field.paragraph.medal_detail.field_image
+    - field.field.paragraph.medal_detail.field_recipient_acheivemen
+    - image.style.wide
+    - paragraphs.paragraphs_type.medal_detail
+  module:
+    - media
+id: paragraph.medal_detail.academic_cards
+targetEntityType: paragraph
+bundle: medal_detail
+mode: academic_cards
+content:
+  field_image:
+    type: media_thumbnail
+    label: hidden
+    settings:
+      image_link: ''
+      image_style: wide
+      image_loading:
+        attribute: lazy
+    third_party_settings: {  }
+    weight: 0
+    region: content
+hidden:
+  entity_print_view_epub: true
+  entity_print_view_pdf: true
+  entity_print_view_word_docx: true
+  field_award_name: true
+  field_honoree: true
+  field_recipient_acheivemen: true
+  search_api_excerpt: true

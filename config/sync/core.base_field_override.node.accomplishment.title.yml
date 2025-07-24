@@ -1,0 +1,18 @@
+uuid: a4e251f1-026a-4d34-823c-b9f0a419659a
+langcode: en-gb
+status: true
+dependencies:
+  config:
+    - node.type.accomplishment
+id: node.accomplishment.title
+field_name: title
+entity_type: node
+bundle: accomplishment
+label: Title
+description: ''
+required: true
+translatable: false
+default_value: {  }
+default_value_callback: ''
+settings: {  }
+field_type: string

@@ -1,0 +1,11 @@
+uuid: 06d75993-7793-41c7-b129-ccbc52031fdf
+langcode: en-gb
+status: true
+dependencies:
+  config:
+    - block_content.type.accordion
+id: block_content.accordion
+target_entity_type_id: block_content
+target_bundle: accordion
+default_langcode: site_default
+language_alterable: false

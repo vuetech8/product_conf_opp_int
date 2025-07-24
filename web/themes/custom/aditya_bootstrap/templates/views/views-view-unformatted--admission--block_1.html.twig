@@ -1,0 +1,28 @@
+{% if rows %}
+  <div id="admission-section-accordion">
+    {% for key, row in rows %}
+      {% set node = row.content['#node'] ?? row.content['#row']._entity %}
+      <div class="field--name-field-profile-image-and-text">
+        <div class="field__item course-demester-accordion-item">
+          <div class="field field--name-field-accordion-heading field--type-string field--label-hidden field__item {{ loop.first ? 'open' : '' }}">
+            <button class="accordion-button {{ not loop.first ? 'collapsed' : '' }}"
+                    type="button"
+                    data-bs-toggle="collapse"
+                    data-bs-target="#semester-{{ key }}"
+                    aria-expanded="{{ loop.first ? 'true' : 'false' }}"
+                    aria-controls="semester-{{ key }}">
+              {{ node.title.value }}
+            </button>
+          </div>
+          <div id="semester-{{ key }}"
+               class="field field--name-field-accordion-body field--type-entity-reference-revisions field--label-hidden field__item {{ loop.first ? 'first-one show' : 'collapse' }}"
+               data-bs-parent="#programme-courses-accordion">
+            <div class="accordion-body">
+              {{ row.content }}
+            </div>
+          </div>
+        </div>
+      </div>
+    {% endfor %}
+  </div>
+{% endif %}

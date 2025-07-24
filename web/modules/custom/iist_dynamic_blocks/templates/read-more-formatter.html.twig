@@ -1,0 +1,54 @@
+{#
+/**
+ * @file
+ * Template for Read More/Less Field Formatter
+ *
+ * Available variables:
+ * - block_id: Unique identifier for this formatter instance
+ * - trimmed_content: Content trimmed to specified length
+ * - full_content: Full content
+ * - needs_trim: Whether content needs trimming
+ * - read_more_text: Text for read more link
+ * - read_less_text: Text for read less link
+ * - animation_enabled: Whether animation is enabled
+ * - word_count: Word count string
+ * - show_word_count: Whether to show word count
+ */
+#}
+
+<div class="read-more-formatter{{ animation_enabled ? ' animated' : '' }}" id="{{ block_id }}">
+  <div class="read-more-formatter__content">
+    {% if needs_trim %}
+      <div class="read-more-formatter__text">
+        <span class="read-more-formatter__trimmed">
+          {{ trimmed_content|raw }}...<button type="button" class="read-more-toggle" 
+                  data-block-id="{{ block_id }}" 
+                  data-read-more="{{ read_more_text }}" 
+                  data-read-less="{{ read_less_text }}">{{ read_more_text }}</button>
+        </span>
+        <span class="read-more-formatter__full">
+          {{ full_content|raw }}<button type="button" class="read-more-toggle" 
+                  data-block-id="{{ block_id }}" 
+                  data-read-more="{{ read_more_text }}" 
+                  data-read-less="{{ read_less_text }}">{{ read_less_text }}</button>
+        </span>
+      </div>
+      
+      {% if show_word_count and word_count %}
+        <div class="read-more-formatter__word-count mt-2 text-muted small">
+          ({{ word_count }})
+        </div>
+      {% endif %}
+    {% else %}
+      <div class="read-more-formatter__text">
+        {{ full_content|raw }}
+      </div>
+      
+      {% if show_word_count and word_count %}
+        <div class="read-more-formatter__word-count mt-2 text-muted small">
+          {{ word_count }}
+        </div>
+      {% endif %}
+    {% endif %}
+  </div>
+</div>

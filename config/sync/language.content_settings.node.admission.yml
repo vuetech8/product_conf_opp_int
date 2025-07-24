@@ -1,0 +1,11 @@
+uuid: c8933163-8406-4808-82e4-7bfb1ed83ba6
+langcode: en-gb
+status: true
+dependencies:
+  config:
+    - node.type.admission
+id: node.admission
+target_entity_type_id: node
+target_bundle: admission
+default_langcode: site_default
+language_alterable: false

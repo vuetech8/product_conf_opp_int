@@ -1,0 +1,46 @@
+uuid: 0a2cb88d-6d70-4ec5-9ff5-89fa2b4a3270
+langcode: en-gb
+status: true
+dependencies:
+  config:
+    - core.entity_view_mode.node.full
+    - field.field.node.outreach.body
+    - field.field.node.outreach.field_contacts
+    - field.field.node.outreach.field_event_date
+    - field.field.node.outreach.field_images
+    - field.field.node.outreach.field_outreach_category
+    - field.field.node.outreach.field_webform
+    - node.type.outreach
+  module:
+    - user
+    - webform
+id: node.outreach.full
+targetEntityType: node
+bundle: outreach
+mode: full
+content:
+  field_webform:
+    type: webform_entity_reference_entity_view
+    label: hidden
+    settings:
+      source_entity: true
+      lazy: false
+    third_party_settings: {  }
+    weight: 101
+    region: content
+  links:
+    settings: {  }
+    third_party_settings: {  }
+    weight: 100
+    region: content
+hidden:
+  body: true
+  entity_print_view_epub: true
+  entity_print_view_pdf: true
+  entity_print_view_word_docx: true
+  field_contacts: true
+  field_event_date: true
+  field_images: true
+  field_outreach_category: true
+  langcode: true
+  search_api_excerpt: true

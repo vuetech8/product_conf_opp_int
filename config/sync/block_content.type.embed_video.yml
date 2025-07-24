@@ -1,0 +1,8 @@
+uuid: 94b98002-25ff-43e1-83bd-002d7d6b8abe
+langcode: en-gb
+status: true
+dependencies: {  }
+id: embed_video
+label: 'Embed video'
+revision: false
+description: null

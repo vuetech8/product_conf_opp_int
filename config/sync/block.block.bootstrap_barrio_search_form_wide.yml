@@ -1,0 +1,23 @@
+uuid: 3821dc84-37c8-4826-b5a1-cf284212131f
+langcode: en-gb
+status: true
+dependencies:
+  module:
+    - search
+  theme:
+    - bootstrap_barrio
+_core:
+  default_config_hash: yLgqPzgEDODuqWtULettk0_f5ef8CbiNGY3xcDTEGwk
+id: bootstrap_barrio_search_form_wide
+theme: bootstrap_barrio
+region: top_header_form
+weight: -7
+provider: null
+plugin: search_form_block
+settings:
+  id: search_form_block
+  label: 'Search form (wide)'
+  label_display: '0'
+  provider: search
+  page_id: null
+visibility: {  }

@@ -1,0 +1,18 @@
+uuid: ed58fd0c-6b64-469e-94a1-321fa1cf3a00
+langcode: en-gb
+status: true
+dependencies:
+  config:
+    - taxonomy.vocabulary.academic_area
+id: taxonomy_term.academic_area.name
+field_name: name
+entity_type: taxonomy_term
+bundle: academic_area
+label: Name
+description: ''
+required: true
+translatable: false
+default_value: {  }
+default_value_callback: ''
+settings: {  }
+field_type: string

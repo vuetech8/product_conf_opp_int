@@ -1,0 +1,90 @@
+uuid: 88923551-5c56-4fa9-9cb4-157d651d0dde
+langcode: en-gb
+status: true
+dependencies:
+  config:
+    - field.field.node.research_highlights.body
+    - field.field.node.research_highlights.field_date
+    - field.field.node.research_highlights.field_department_name
+    - field.field.node.research_highlights.field_doi
+    - field.field.node.research_highlights.field_faculty
+    - field.field.node.research_highlights.field_reference
+    - field.field.node.research_highlights.field_thumbnail_image
+    - node.type.research_highlights
+  module:
+    - datetime
+    - link
+    - text
+    - user
+id: node.research_highlights.default
+targetEntityType: node
+bundle: research_highlights
+mode: default
+content:
+  body:
+    type: text_default
+    label: hidden
+    settings: {  }
+    third_party_settings: {  }
+    weight: 0
+    region: content
+  field_date:
+    type: datetime_default
+    label: hidden
+    settings:
+      timezone_override: ''
+      format_type: medium
+    third_party_settings: {  }
+    weight: 3
+    region: content
+  field_department_name:
+    type: entity_reference_label
+    label: above
+    settings:
+      link: true
+    third_party_settings: {  }
+    weight: 4
+    region: content
+  field_doi:
+    type: link
+    label: above
+    settings:
+      trim_length: 80
+      url_only: false
+      url_plain: false
+      rel: ''
+      target: ''
+    third_party_settings: {  }
+    weight: 6
+    region: content
+  field_faculty:
+    type: entity_reference_label
+    label: above
+    settings:
+      link: true
+    third_party_settings: {  }
+    weight: 5
+    region: content
+  field_reference:
+    type: text_default
+    label: inline
+    settings: {  }
+    third_party_settings: {  }
+    weight: 2
+    region: content
+  field_thumbnail_image:
+    type: entity_reference_entity_view
+    label: above
+    settings:
+      view_mode: default
+      link: false
+    third_party_settings: {  }
+    weight: 1
+    region: content
+hidden:
+  entity_print_view_epub: true
+  entity_print_view_pdf: true
+  entity_print_view_word_docx: true
+  langcode: true
+  links: true
+  search_api_excerpt: true

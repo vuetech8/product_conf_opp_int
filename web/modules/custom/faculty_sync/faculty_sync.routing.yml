@@ -1,0 +1,31 @@
+faculty_sync.update_sorting:
+  path: '/faculty-update-sorting'
+  defaults:
+    _controller: '\Drupal\faculty_sync\Controller\FacultySyncController::updateFacultySorting'
+    _title: 'Update Faculty Sorting'
+  requirements:
+    _permission: 'administer site configuration'
+
+faculty_sync.telephone_directory_import:
+  path: '/admin/config/telephone-directory/csv-import'
+  defaults:
+    _form: '\Drupal\faculty_sync\Form\TelephoneDirectoryImportForm'
+    _title: 'Import Telephone Directory CSV'
+  requirements:
+    _permission: 'administer site configuration'
+
+faculty_sync.api_import_form:
+  path: '/admin/config/people/api-import'
+  defaults:
+    _form: '\Drupal\faculty_sync\Form\FacultySyncForm'
+    _title: 'People Directory API Import'
+  requirements:
+    _permission: 'administer site configuration'
+
+faculty_sync.telephone_directory_process:
+  path: '/admin/config/telephone-directory/process-import'
+  defaults:
+    _controller: '\Drupal\faculty_sync\Controller\TelephoneDirectoryController::processImport'
+    _title: 'Process Telephone Directory Import'
+  requirements:
+    _permission: 'administer site configuration'

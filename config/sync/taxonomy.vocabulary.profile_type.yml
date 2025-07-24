@@ -1,0 +1,9 @@
+uuid: 486ac6a1-756a-41f6-ae36-05dd0037cb59
+langcode: en-gb
+status: true
+dependencies: {  }
+name: 'Profile type'
+vid: profile_type
+description: null
+weight: 0
+new_revision: false

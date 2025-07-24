@@ -1,0 +1,31 @@
+uuid: 96a5892f-1ebb-4ed9-8405-83d31fe2fb73
+langcode: en-gb
+status: true
+dependencies:
+  config:
+    - field.storage.node.field_videograph
+    - media.type.remote_video
+    - media.type.video
+    - node.type.gallery
+id: node.gallery.field_videograph
+field_name: field_videograph
+entity_type: node
+bundle: gallery
+label: Videograph
+description: ''
+required: false
+translatable: false
+default_value: {  }
+default_value_callback: ''
+settings:
+  handler: 'default:media'
+  handler_settings:
+    target_bundles:
+      remote_video: remote_video
+      video: video
+    sort:
+      field: _none
+      direction: ASC
+    auto_create: false
+    auto_create_bundle: remote_video
+field_type: entity_reference

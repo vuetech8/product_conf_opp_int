@@ -1,0 +1,20 @@
+uuid: 7f2c4bf3-9203-4d81-983d-366b3d5d7625
+langcode: en-gb
+status: true
+dependencies:
+  module:
+    - media
+    - node
+id: node.field_poster_document
+field_name: field_poster_document
+entity_type: node
+type: entity_reference
+settings:
+  target_type: media
+module: core
+locked: false
+cardinality: 1
+translatable: true
+indexes: {  }
+persist_with_no_fields: false
+custom_storage: false

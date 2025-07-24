@@ -1,0 +1,8 @@
+name: 'Faculty Sync'
+type: module
+description: 'Syncs faculty data from external API'
+core_version_requirement: ^9 || ^10 || ^11
+package: Custom
+dependencies:
+  - node
+author: Balvir Sah

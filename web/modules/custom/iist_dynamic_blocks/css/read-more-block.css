@@ -1,0 +1,347 @@
+/**
+ * @file
+ * Read More/Less Block Styles
+ */
+
+.read-more-block {
+  margin-bottom: 1.5rem;
+}
+
+.read-more-block__title {
+  font-size: 1.5rem;
+  font-weight: 600;
+  margin-bottom: 1rem;
+  color: #2c3e50;
+}
+
+.read-more-block__content {
+  position: relative;
+}
+
+.read-more-block__text {
+  line-height: 1.6;
+  color: #333;
+}
+
+.read-more-block__text h3 {
+  font-size: 1.25rem;
+  font-weight: 600;
+  margin: 1.5rem 0 0.75rem 0;
+  color: #2c3e50;
+}
+
+.read-more-block__text h3:first-child {
+  margin-top: 0;
+}
+
+.read-more-block__text p {
+  margin-bottom: 1rem;
+}
+
+.read-more-block__text ul,
+.read-more-block__text ol {
+  margin-bottom: 1rem;
+  padding-left: 1.5rem;
+}
+
+.read-more-block__text li {
+  margin-bottom: 0.5rem;
+}
+
+.read-more-block__controls {
+  margin-top: 1rem;
+  text-align: left;
+}
+
+.read-more-toggle {
+  color: #007bff !important;
+  text-decoration: underline !important;
+  font-weight: normal;
+  font-size: inherit !important;
+  border: none !important;
+  background: none !important;
+  padding: 0 !important;
+  margin: 0 0 0 4px !important;
+  display: inline !important;
+  vertical-align: baseline !important;
+  line-height: inherit !important;
+  cursor: pointer;
+  white-space: nowrap;
+  font-family: inherit;
+}
+
+.read-more-toggle:hover {
+  color: #0056b3 !important;
+  text-decoration: underline !important;
+}
+
+.read-more-toggle:focus {
+  outline: 1px dotted #007bff;
+  outline-offset: 1px;
+}
+
+.read-more-toggle i {
+  display: inline;
+  margin-right: 2px;
+}
+
+.read-more-toggle .toggle-text {
+  display: inline;
+}
+
+/* Animation for smooth transitions */
+.read-more-block.animated .read-more-block__trimmed,
+.read-more-block.animated .read-more-block__full {
+  transition: opacity 0.3s ease;
+}
+
+/* Custom styling variants */
+.read-more-block.style-boxed {
+  border: 1px solid #e9ecef;
+  border-radius: 8px;
+  padding: 1.5rem;
+  background: #f8f9fa;
+}
+
+.read-more-block.style-highlighted {
+  border-left: 4px solid #007bff;
+  padding-left: 1rem;
+  background: linear-gradient(to right, rgba(0, 123, 255, 0.05), transparent);
+}
+
+.read-more-block.style-card {
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.1);
+  border-radius: 8px;
+  padding: 1.5rem;
+  background: #fff;
+  border: 1px solid #e9ecef;
+}
+
+/* Node Page Mode Styles */
+.read-more-block--node-page {
+  border: 1px solid #e0e0e0;
+  border-radius: 8px;
+  padding: 1.5rem;
+  background-color: #fafafa;
+}
+
+.read-more-block--node-page .read-more-block__title {
+  margin-bottom: 1.5rem;
+  border-bottom: 2px solid #007bff;
+  padding-bottom: 0.5rem;
+}
+
+.read-more-block__node-page {
+  display: flex;
+  flex-direction: column;
+  gap: 1.5rem;
+}
+
+.read-more-block__item {
+  background: #fff;
+  border: 1px solid #e0e0e0;
+  border-radius: 6px;
+  padding: 1.25rem;
+  box-shadow: 0 2px 4px rgba(0, 0, 0, 0.1);
+  transition: box-shadow 0.3s ease, transform 0.2s ease;
+}
+
+.read-more-block__item:hover {
+  box-shadow: 0 4px 8px rgba(0, 0, 0, 0.15);
+  transform: translateY(-2px);
+}
+
+.read-more-block__item .read-more-block__text {
+  margin-bottom: 1rem;
+}
+
+.read-more-block__item .read-more-block__text h3 {
+  margin-top: 0;
+  margin-bottom: 0.75rem;
+  color: #2c3e50;
+  font-size: 1.1rem;
+}
+
+.read-more-block__link {
+  text-align: right;
+  margin-top: 1rem;
+  padding-top: 1rem;
+  border-top: 1px solid #f0f0f0;
+}
+
+.read-more-link {
+  display: inline-flex;
+  align-items: center;
+  text-decoration: none;
+  font-weight: 500;
+  transition: all 0.3s ease;
+}
+
+.read-more-link:hover {
+  text-decoration: none;
+  transform: translateX(3px);
+}
+
+.read-more-link i {
+  transition: transform 0.2s ease;
+}
+
+.read-more-link:hover i {
+  transform: translateX(2px);
+}
+
+.read-more-block__separator {
+  border: none;
+  border-top: 2px solid #f0f0f0;
+  margin: 1.5rem 0;
+}
+
+/* Ensure inline display for containers */
+.read-more-formatter__trimmed,
+.read-more-formatter__full {
+  display: inline;
+}
+
+.read-more-block__trimmed,
+.read-more-block__full {
+  display: inline;
+}
+
+/* Force any block elements inside to be inline */
+.read-more-formatter__trimmed *,
+.read-more-formatter__full *,
+.read-more-block__trimmed *,
+.read-more-block__full * {
+  display: inline !important;
+  margin: 0 !important;
+  padding: 0 !important;
+}
+
+/* Initially hide the full content spans - this is the key fix */
+.read-more-formatter__full,
+.read-more-block__full {
+  display: none;
+}
+
+/* When JavaScript shows the spans, ensure they display inline */
+.read-more-formatter__trimmed[style*="display: block"],
+.read-more-formatter__trimmed[style*="display: inline"],
+.read-more-block__trimmed[style*="display: block"],
+.read-more-block__trimmed[style*="display: inline"] {
+  display: inline !important;
+}
+
+.read-more-formatter__full[style*="display: block"],
+.read-more-formatter__full[style*="display: inline"],
+.read-more-block__full[style*="display: block"],
+.read-more-block__full[style*="display: inline"] {
+  display: inline !important;
+}
+
+/* Handle paragraph endings gracefully */
+.read-more-formatter__text p:last-child,
+.read-more-block__text p:last-child {
+  display: inline;
+  margin-bottom: 0;
+}
+
+/* Responsive adjustments */
+@media (max-width: 768px) {
+  .read-more-block__title {
+    font-size: 1.25rem;
+  }
+  
+  .read-more-block__text {
+    font-size: 0.95rem;
+  }
+  
+  .read-more-toggle {
+    font-size: 0.9rem;
+  }
+  
+  .read-more-block--node-page {
+    padding: 1rem;
+  }
+  
+  .read-more-block__item {
+    padding: 1rem;
+  }
+  
+  .read-more-block__link {
+    text-align: left;
+  }
+}
+
+/* Print styles */
+@media print {
+  .read-more-block__controls {
+    display: none;
+  }
+  
+  .read-more-block__full {
+    display: block !important;
+  }
+  
+  .read-more-block__trimmed {
+    display: none !important;
+  }
+  
+  .read-more-block__link {
+    display: none;
+  }
+}
+
+/* Field Formatter Styles */
+.read-more-formatter {
+  margin-bottom: 1rem;
+}
+
+.read-more-formatter__content {
+  position: relative;
+}
+
+.read-more-formatter__text {
+  line-height: 1.6;
+  color: #333;
+}
+
+.read-more-formatter__controls {
+  margin-top: 0.75rem;
+  display: flex;
+  align-items: center;
+}
+
+.read-more-formatter__word-count {
+  font-size: 0.85rem;
+  font-style: italic;
+}
+
+/* Animation for formatter */
+.read-more-formatter.animated .read-more-formatter__trimmed,
+.read-more-formatter.animated .read-more-formatter__full {
+  transition: opacity 0.3s ease;
+}
+
+/* Responsive adjustments for formatter */
+@media (max-width: 768px) {
+  .read-more-formatter__controls {
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 0.5rem;
+  }
+}
+
+/* Print styles for formatter */
+@media print {
+  .read-more-formatter__controls {
+    display: none;
+  }
+  
+  .read-more-formatter__full {
+    display: block !important;
+  }
+  
+  .read-more-formatter__trimmed {
+    display: none !important;
+  }
+}

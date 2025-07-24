@@ -1,0 +1,34 @@
+uuid: 4c968636-e25d-4790-aa5f-31798b1d1305
+langcode: en-gb
+status: true
+dependencies:
+  config:
+    - core.entity_view_mode.paragraph.academic_cards
+    - field.field.paragraph.profile_image_and_text.field_content
+    - field.field.paragraph.profile_image_and_text.field_image
+    - image.style.wide
+    - paragraphs.paragraphs_type.profile_image_and_text
+  module:
+    - media
+id: paragraph.profile_image_and_text.academic_cards
+targetEntityType: paragraph
+bundle: profile_image_and_text
+mode: academic_cards
+content:
+  field_image:
+    type: media_thumbnail
+    label: hidden
+    settings:
+      image_link: ''
+      image_style: wide
+      image_loading:
+        attribute: lazy
+    third_party_settings: {  }
+    weight: 0
+    region: content
+hidden:
+  entity_print_view_epub: true
+  entity_print_view_pdf: true
+  entity_print_view_word_docx: true
+  field_content: true
+  search_api_excerpt: true

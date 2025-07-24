@@ -1,0 +1,7 @@
+name: 'Custom Menu Breadcrumb'
+type: module
+core_version_requirement: ^10 || ^11
+package: Custom
+description: 'Breadcrumb based on menu hierarchy (configurable).'
+dependencies:
+  - drupal:menu_link_content

@@ -1,0 +1,21 @@
+uuid: e56e4cd9-eb28-4148-8e1a-adb87e9aa412
+langcode: en-gb
+status: true
+dependencies:
+  config:
+    - field.storage.paragraph.field_view_mode
+    - paragraphs.paragraphs_type.multiple_images_with_text
+  module:
+    - options
+id: paragraph.multiple_images_with_text.field_view_mode
+field_name: field_view_mode
+entity_type: paragraph
+bundle: multiple_images_with_text
+label: 'View mode'
+description: ''
+required: false
+translatable: false
+default_value: {  }
+default_value_callback: ''
+settings: {  }
+field_type: list_string

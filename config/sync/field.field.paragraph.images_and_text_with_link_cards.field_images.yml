@@ -1,0 +1,29 @@
+uuid: 3d0187c9-4aa6-4d98-90d6-49b3506259b7
+langcode: en-gb
+status: true
+dependencies:
+  config:
+    - field.storage.paragraph.field_images
+    - media.type.image
+    - paragraphs.paragraphs_type.images_and_text_with_link_cards
+id: paragraph.images_and_text_with_link_cards.field_images
+field_name: field_images
+entity_type: paragraph
+bundle: images_and_text_with_link_cards
+label: Images
+description: ''
+required: false
+translatable: false
+default_value: {  }
+default_value_callback: ''
+settings:
+  handler: 'default:media'
+  handler_settings:
+    target_bundles:
+      image: image
+    sort:
+      field: _none
+      direction: ASC
+    auto_create: false
+    auto_create_bundle: ''
+field_type: entity_reference

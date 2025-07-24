@@ -1,0 +1,11 @@
+uuid: f604323b-fa82-44c6-9f4a-f3230ed610de
+langcode: en-gb
+status: true
+dependencies:
+  module:
+    - media
+id: media.gallery_full_content
+label: 'Gallery full content'
+description: ''
+targetEntityType: media
+cache: true

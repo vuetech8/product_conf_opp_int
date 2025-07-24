@@ -1,0 +1,18 @@
+uuid: 7b301bfb-3ca6-4010-81e7-435d49b3b631
+langcode: en-gb
+status: true
+dependencies:
+  config:
+    - taxonomy.vocabulary.event_category
+id: taxonomy_term.event_category.name
+field_name: name
+entity_type: taxonomy_term
+bundle: event_category
+label: Name
+description: ''
+required: true
+translatable: false
+default_value: {  }
+default_value_callback: ''
+settings: {  }
+field_type: string

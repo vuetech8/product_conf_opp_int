@@ -1,0 +1,37 @@
+uuid: 703d2925-76a4-4781-b752-08eb86cf8c4e
+langcode: en-gb
+status: true
+dependencies:
+  config:
+    - block_content.type.text_with_video
+    - field.storage.block_content.field_more_link
+    - paragraphs.paragraphs_type.link
+  module:
+    - entity_reference_revisions
+id: block_content.text_with_video.field_more_link
+field_name: field_more_link
+entity_type: block_content
+bundle: text_with_video
+label: Link
+description: ''
+required: false
+translatable: false
+default_value: {  }
+default_value_callback: ''
+settings:
+  handler: 'default:paragraph'
+  handler_settings:
+    target_bundles:
+      link: link
+    negate: 0
+    target_bundles_drag_drop:
+      announcements:
+        weight: 4
+        enabled: false
+      link:
+        weight: 5
+        enabled: true
+      slide:
+        weight: 6
+        enabled: false
+field_type: entity_reference_revisions

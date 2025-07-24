@@ -1,0 +1,9 @@
+uuid: 1236ed35-d737-4e33-994a-509e3ac9e6cd
+langcode: en-gb
+status: true
+dependencies: {  }
+name: Publishers
+vid: publishers
+description: null
+weight: 0
+new_revision: false

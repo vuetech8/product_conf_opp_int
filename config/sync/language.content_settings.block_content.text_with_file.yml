@@ -1,0 +1,11 @@
+uuid: fc987b73-0260-41e6-842e-2c8db30af6f4
+langcode: en-gb
+status: true
+dependencies:
+  config:
+    - block_content.type.text_with_file
+id: block_content.text_with_file
+target_entity_type_id: block_content
+target_bundle: text_with_file
+default_langcode: site_default
+language_alterable: false

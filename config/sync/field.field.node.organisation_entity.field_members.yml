@@ -1,0 +1,24 @@
+uuid: 4d1833aa-e1aa-4dfd-8967-95468c97cfc5
+langcode: en-gb
+status: true
+dependencies:
+  config:
+    - field.storage.node.field_members
+    - filter.format.full_html
+    - node.type.organisation_entity
+  module:
+    - text
+id: node.organisation_entity.field_members
+field_name: field_members
+entity_type: node
+bundle: organisation_entity
+label: Members
+description: ''
+required: false
+translatable: false
+default_value: {  }
+default_value_callback: ''
+settings:
+  allowed_formats:
+    - full_html
+field_type: text_long

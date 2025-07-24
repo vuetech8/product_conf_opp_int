@@ -1,0 +1,20 @@
+uuid: a0c88b50-8e92-4cf6-92a3-068591fc27c7
+langcode: en-gb
+status: true
+dependencies:
+  config:
+    - taxonomy.vocabulary.department
+  module:
+    - path
+id: taxonomy_term.department.path
+field_name: path
+entity_type: taxonomy_term
+bundle: department
+label: 'URL alias'
+description: ''
+required: false
+translatable: false
+default_value: {  }
+default_value_callback: ''
+settings: {  }
+field_type: path

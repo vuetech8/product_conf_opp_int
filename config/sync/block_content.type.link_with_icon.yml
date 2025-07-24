@@ -1,0 +1,8 @@
+uuid: 6a28e9a4-aa13-4958-87fd-59326bae226a
+langcode: en-gb
+status: true
+dependencies: {  }
+id: link_with_icon
+label: 'Link with icon'
+revision: false
+description: null

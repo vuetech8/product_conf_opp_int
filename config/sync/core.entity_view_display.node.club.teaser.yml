@@ -1,0 +1,55 @@
+uuid: 87b12605-aa14-4281-a10c-8fd58166d935
+langcode: en-gb
+status: true
+dependencies:
+  config:
+    - core.entity_view_mode.node.teaser
+    - field.field.node.club.body
+    - field.field.node.club.field_club_contacts
+    - field.field.node.club.field_club_logo
+    - field.field.node.club.field_club_type
+    - field.field.node.club.field_contacts
+    - field.field.node.club.field_container_included
+    - field.field.node.club.field_department_name
+    - field.field.node.club.field_images
+    - field.field.node.club.field_social_icon
+    - field.field.node.club.field_sub_title
+    - field.field.node.club.field_tabs
+    - node.type.club
+  module:
+    - text
+    - user
+id: node.club.teaser
+targetEntityType: node
+bundle: club
+mode: teaser
+content:
+  body:
+    type: text_summary_or_trimmed
+    label: hidden
+    settings:
+      trim_length: 600
+    third_party_settings: {  }
+    weight: 0
+    region: content
+  links:
+    settings: {  }
+    third_party_settings: {  }
+    weight: 100
+    region: content
+hidden:
+  entity_print_view_epub: true
+  entity_print_view_pdf: true
+  entity_print_view_word_docx: true
+  field_club_contacts: true
+  field_club_logo: true
+  field_club_type: true
+  field_contacts: true
+  field_container_included: true
+  field_department_name: true
+  field_images: true
+  field_social_icon: true
+  field_sub_title: true
+  field_tabs: true
+  langcode: true
+  search_api_excerpt: true

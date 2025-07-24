@@ -1,0 +1,29 @@
+uuid: 927a5dfd-e46a-4b0e-b23b-4400b36d8b0b
+langcode: en-gb
+status: true
+dependencies:
+  config:
+    - field.storage.node.field_seat_arrangement_upload
+    - media.type.document
+    - node.type.exam_schedule
+id: node.exam_schedule.field_seat_arrangement_upload
+field_name: field_seat_arrangement_upload
+entity_type: node
+bundle: exam_schedule
+label: 'Seat Arrangement Upload'
+description: ''
+required: false
+translatable: false
+default_value: {  }
+default_value_callback: ''
+settings:
+  handler: 'default:media'
+  handler_settings:
+    target_bundles:
+      document: document
+    sort:
+      field: _none
+      direction: ASC
+    auto_create: false
+    auto_create_bundle: ''
+field_type: entity_reference

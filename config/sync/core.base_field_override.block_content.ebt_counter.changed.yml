@@ -1,0 +1,18 @@
+uuid: 45f88e0b-526d-4c6f-bacc-7b81895e2079
+langcode: en-gb
+status: true
+dependencies:
+  config:
+    - block_content.type.ebt_counter
+id: block_content.ebt_counter.changed
+field_name: changed
+entity_type: block_content
+bundle: ebt_counter
+label: Changed
+description: 'The time that the content block was last edited.'
+required: false
+translatable: false
+default_value: {  }
+default_value_callback: ''
+settings: {  }
+field_type: changed

@@ -1,0 +1,20 @@
+uuid: 27a6a6aa-705b-42b9-9af6-0421a6b620bb
+langcode: en-gb
+status: true
+dependencies:
+  config:
+    - taxonomy.vocabulary.job_category
+  module:
+    - metatag
+id: taxonomy_term.job_category.metatag
+field_name: metatag
+entity_type: taxonomy_term
+bundle: job_category
+label: 'Metatags (Hidden field for JSON support)'
+description: 'The computed meta tags for the entity.'
+required: false
+translatable: false
+default_value: {  }
+default_value_callback: ''
+settings: {  }
+field_type: metatag_computed

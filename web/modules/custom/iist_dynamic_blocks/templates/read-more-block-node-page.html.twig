@@ -1,0 +1,54 @@
+{#
+/**
+ * @file
+ * Template for Read More Block in Node Page Mode
+ *
+ * Available variables:
+ * - block_id: Unique identifier for this block instance
+ * - title: Block title
+ * - show_title: Whether to show the title
+ * - items: Array of content items, each containing:
+ *   - content: Trimmed content
+ *   - link_text: Text for the link
+ *   - open_in_new_tab: Whether to open link in new tab
+ *   - has_link: Whether this item has a valid link
+ *   - url: URL to the detail page
+ * - custom_class: Custom CSS classes
+ * - mode: Block mode (should be 'node_page')
+ */
+#}
+
+<div class="read-more-block read-more-block--{{ mode }}{{ custom_class ? ' ' ~ custom_class : '' }}" id="{{ block_id }}">
+  {% if show_title and title %}
+    <h2 class="read-more-block__title">{{ title }}</h2>
+  {% endif %}
+
+  <div class="read-more-block__content read-more-block__node-page">
+    {% for item in items %}
+      <div class="read-more-block__item">
+        <div class="read-more-block__text">
+          {{ item.content|raw }}
+        </div>
+        
+        {% if item.has_link %}
+          <div class="read-more-block__link">
+            <a href="{{ item.url }}" 
+               class="btn btn-primary btn-sm read-more-link"
+               {% if item.open_in_new_tab %}target="_blank" rel="noopener noreferrer"{% endif %}>
+              {{ item.link_text }}
+              {% if item.open_in_new_tab %}
+                <i class="bi bi-box-arrow-up-right ms-1"></i>
+              {% else %}
+                <i class="bi bi-arrow-right ms-1"></i>
+              {% endif %}
+            </a>
+          </div>
+        {% endif %}
+      </div>
+      
+      {% if not loop.last %}
+        <hr class="read-more-block__separator">
+      {% endif %}
+    {% endfor %}
+  </div>
+</div>

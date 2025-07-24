@@ -1,0 +1,19 @@
+uuid: e22ad3c4-ab46-4b82-a724-8ab62d6dbd1f
+langcode: en-gb
+status: true
+dependencies:
+  module:
+    - link
+    - node
+id: node.field_publication_url
+field_name: field_publication_url
+entity_type: node
+type: link
+settings: {  }
+module: link
+locked: false
+cardinality: 1
+translatable: true
+indexes: {  }
+persist_with_no_fields: false
+custom_storage: false

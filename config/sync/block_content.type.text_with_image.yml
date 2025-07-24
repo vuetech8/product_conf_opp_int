@@ -1,0 +1,8 @@
+uuid: 899c4270-097c-41a1-b21f-599de2f52bfd
+langcode: en-gb
+status: true
+dependencies: {  }
+id: text_with_image
+label: 'Title with Image'
+revision: false
+description: null

@@ -1,0 +1,30 @@
+uuid: 6e344697-e9b7-4750-9032-bc9204fe84ac
+langcode: en-gb
+status: true
+dependencies:
+  content:
+    - 'block_content:text_with_video:9adbc4f8-e233-4b3b-b1f2-0c2839f221b2'
+  module:
+    - block_content
+    - system
+  theme:
+    - iist_bootstrap
+id: iist_bootstrap_homepageaboutiist
+theme: iist_bootstrap
+region: homepage_hero
+weight: -11
+provider: null
+plugin: 'block_content:9adbc4f8-e233-4b3b-b1f2-0c2839f221b2'
+settings:
+  id: 'block_content:9adbc4f8-e233-4b3b-b1f2-0c2839f221b2'
+  label: 'Homepage About IIST'
+  label_display: visible
+  provider: block_content
+  status: true
+  info: ''
+  view_mode: default
+visibility:
+  request_path:
+    id: request_path
+    negate: false
+    pages: '<front>'

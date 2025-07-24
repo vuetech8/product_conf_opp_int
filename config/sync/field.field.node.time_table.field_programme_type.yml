@@ -1,0 +1,29 @@
+uuid: d9f87a04-4a39-4ade-8645-6bf7ccf8f158
+langcode: en-gb
+status: true
+dependencies:
+  config:
+    - field.storage.node.field_programme_type
+    - node.type.time_table
+    - taxonomy.vocabulary.programme_type
+id: node.time_table.field_programme_type
+field_name: field_programme_type
+entity_type: node
+bundle: time_table
+label: 'Programme type'
+description: ''
+required: false
+translatable: false
+default_value: {  }
+default_value_callback: ''
+settings:
+  handler: 'default:taxonomy_term'
+  handler_settings:
+    target_bundles:
+      programme_type: programme_type
+    sort:
+      field: name
+      direction: asc
+    auto_create: false
+    auto_create_bundle: ''
+field_type: entity_reference

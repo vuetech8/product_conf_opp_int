@@ -1,0 +1,11 @@
+uuid: 7d6a4637-7d39-48c8-bdbb-34fea3b55f60
+langcode: en-gb
+status: true
+dependencies:
+  module:
+    - block_content
+id: block_content.image_and_text_card
+label: 'Image and Text card'
+description: ''
+targetEntityType: block_content
+cache: true

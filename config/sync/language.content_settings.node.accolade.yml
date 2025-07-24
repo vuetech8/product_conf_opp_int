@@ -1,0 +1,11 @@
+uuid: d5f7410d-a408-40bd-888b-44b4fc165686
+langcode: en-gb
+status: true
+dependencies:
+  config:
+    - node.type.accolade
+id: node.accolade
+target_entity_type_id: node
+target_bundle: accolade
+default_langcode: site_default
+language_alterable: false

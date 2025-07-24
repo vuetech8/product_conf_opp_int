@@ -1,0 +1,8 @@
+uuid: dd16c171-a6af-4d30-8285-3b44645352f5
+langcode: en-gb
+status: true
+dependencies: {  }
+id: only_month
+label: 'Only Month'
+locked: false
+pattern: M

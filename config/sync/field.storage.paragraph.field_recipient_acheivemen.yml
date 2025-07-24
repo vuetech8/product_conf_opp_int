@@ -1,0 +1,19 @@
+uuid: cb52e4c6-e8e2-4946-8310-2b5de829fc80
+langcode: en-gb
+status: true
+dependencies:
+  module:
+    - paragraphs
+id: paragraph.field_recipient_acheivemen
+field_name: field_recipient_acheivemen
+entity_type: paragraph
+type: string_long
+settings:
+  case_sensitive: false
+module: core
+locked: false
+cardinality: 1
+translatable: true
+indexes: {  }
+persist_with_no_fields: false
+custom_storage: false

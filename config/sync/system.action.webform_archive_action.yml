@@ -1,0 +1,11 @@
+uuid: e1e7e43f-e101-4967-97a8-9b10d53ccd1c
+langcode: en-gb
+status: true
+dependencies:
+  module:
+    - webform
+id: webform_archive_action
+label: 'Archive webform'
+type: webform
+plugin: webform_archive_action
+configuration: {  }

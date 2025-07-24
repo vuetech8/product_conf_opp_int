@@ -1,0 +1,33 @@
+<section class="footer-section2 reverse-color">
+  <div class="container-fluid">
+    <div class="govment-logo">
+      <div class="footer-govt-logo">
+        {% for item in items %}
+          {% set paragraph = item.content['#paragraph'] %}
+          {% if paragraph is not empty %}
+            {% set media = paragraph.get('field_image').entity %}
+            {% set image_file = media.get('field_media_image').entity %}
+            {% set image_url = image_file ? file_url(image_file.getFileUri()) : '' %}
+            {% set link = paragraph.get('field_link').uri %}
+            {% set title = paragraph.get('field_title').value %}
+
+            {% if image_url %}
+              <div class="item">
+                {% if link %}
+                  <a href="{{ link }}" target="_blank" rel="noopener noreferrer">
+                {% endif %}
+
+                <img src="{{ image_url }}" alt="{{ title ? title : 'Government Logo' }}" loading="lazy" />
+
+                {% if link %}
+                  </a>
+                {% endif %}
+              </div>
+            {% endif %}
+          {% endif %}
+        {% endfor %}
+      </div>
+    </div>
+  </div>
+</section>
+<hr>

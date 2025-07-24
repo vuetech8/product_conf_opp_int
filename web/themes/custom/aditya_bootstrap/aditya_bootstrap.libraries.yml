@@ -1,0 +1,93 @@
+# Main global styling library
+global-styling:
+  version: VERSION
+  css:
+    component:
+      css/style.css: {}
+      css/iist-theme-style.css: {}
+      css/custom-d.css: {}
+      css/bootstrap-icons.min.css: {}
+  dependencies:
+    - core/jquery
+    - core/drupal
+    - core/once
+    - core/drupalSettings
+    - aditya_bootstrap/bootstrap-components
+    - aditya_bootstrap/carousel-libraries
+    - aditya_bootstrap/slick-custom
+    - aditya_bootstrap/custom-scripts
+
+# Bootstrap components
+bootstrap-components:
+  version: VERSION
+  js:
+    js/popper.min.js: {}
+    js/barrio.js: {}
+  dependencies:
+    - core/jquery
+    - core/drupal
+
+# Carousel libraries
+carousel-libraries:
+  version: VERSION
+  js:
+    assets/owl-library/owl.carousel.js: {}
+  css:
+    component:
+      assets/owl-library/owl.theme.default.min.css: {}
+      assets/owl-library/owl.carousel.min.css: {}
+  dependencies:
+    - core/jquery
+    - core/drupal
+    - aditya_bootstrap/bootstrap-components
+
+# Custom scripts that depend on all other libraries
+custom-scripts:
+  version: VERSION
+  js:
+    js/custom.js: {}
+    js/custom-fullcalendar.js: {}
+  dependencies:
+    - core/jquery
+    - core/drupal
+    - core/once
+    - aditya_bootstrap/slick-custom
+    - aditya_bootstrap/carousel-libraries
+
+# Separate Slick library for better dependency management
+slick-custom:
+  js:
+    /libraries/slick/slick.min.js: {}
+  css:
+    component:
+      /libraries/slick/slick.css: {}
+      /libraries/slick/slick-theme.css: {}
+  dependencies:
+    - core/jquery
+    - core/drupal
+
+# Colorbox library for image galleries
+colorbox-gallery:
+  version: VERSION
+  js:
+    /libraries/colorbox/jquery.colorbox-min.js: {}
+    js/colorbox-init.js: {}
+  #css:
+  #  component:
+  #    /libraries/colorbox/example1/colorbox.css: {}
+  dependencies:
+    - core/jquery
+    - core/drupal
+    - core/once
+
+# Section page styles (universal for all sections with deep navigation)
+section-styles:
+  version: VERSION
+  css:
+    component:
+      css/section-navigation.css: {}
+  dependencies:
+    - core/drupal
+    - aditya_bootstrap/bootstrap-components
+
+

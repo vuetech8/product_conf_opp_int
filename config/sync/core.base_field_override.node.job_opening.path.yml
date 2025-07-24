@@ -1,0 +1,20 @@
+uuid: db7b6ae7-1b07-416a-9db2-1e79ffdef021
+langcode: en-gb
+status: true
+dependencies:
+  config:
+    - node.type.job_opening
+  module:
+    - path
+id: node.job_opening.path
+field_name: path
+entity_type: node
+bundle: job_opening
+label: 'URL alias'
+description: ''
+required: false
+translatable: false
+default_value: {  }
+default_value_callback: ''
+settings: {  }
+field_type: path

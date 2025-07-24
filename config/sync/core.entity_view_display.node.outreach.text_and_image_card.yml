@@ -1,0 +1,44 @@
+uuid: 0bac9661-46ed-4001-b977-0b765400ef87
+langcode: en-gb
+status: true
+dependencies:
+  config:
+    - core.entity_view_mode.node.text_and_image_card
+    - field.field.node.outreach.body
+    - field.field.node.outreach.field_contacts
+    - field.field.node.outreach.field_event_date
+    - field.field.node.outreach.field_images
+    - field.field.node.outreach.field_outreach_category
+    - field.field.node.outreach.field_webform
+    - node.type.outreach
+  module:
+    - text
+    - user
+id: node.outreach.text_and_image_card
+targetEntityType: node
+bundle: outreach
+mode: text_and_image_card
+content:
+  body:
+    type: text_default
+    label: hidden
+    settings: {  }
+    third_party_settings: {  }
+    weight: 1
+    region: content
+  links:
+    settings: {  }
+    third_party_settings: {  }
+    weight: 100
+    region: content
+hidden:
+  entity_print_view_epub: true
+  entity_print_view_pdf: true
+  entity_print_view_word_docx: true
+  field_contacts: true
+  field_event_date: true
+  field_images: true
+  field_outreach_category: true
+  field_webform: true
+  langcode: true
+  search_api_excerpt: true

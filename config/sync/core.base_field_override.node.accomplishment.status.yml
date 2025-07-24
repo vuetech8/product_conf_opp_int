@@ -1,0 +1,22 @@
+uuid: 3222bdc0-743d-4d76-bc6f-d44a169011bf
+langcode: en-gb
+status: true
+dependencies:
+  config:
+    - node.type.accomplishment
+id: node.accomplishment.status
+field_name: status
+entity_type: node
+bundle: accomplishment
+label: Published
+description: ''
+required: false
+translatable: false
+default_value:
+  -
+    value: 1
+default_value_callback: ''
+settings:
+  on_label: 'On'
+  off_label: 'Off'
+field_type: boolean

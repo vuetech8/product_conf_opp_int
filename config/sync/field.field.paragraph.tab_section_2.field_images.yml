@@ -1,0 +1,29 @@
+uuid: c1ba58a0-447a-4500-920d-a3d10cfbbc0e
+langcode: en-gb
+status: true
+dependencies:
+  config:
+    - field.storage.paragraph.field_images
+    - media.type.image
+    - paragraphs.paragraphs_type.tab_section_2
+id: paragraph.tab_section_2.field_images
+field_name: field_images
+entity_type: paragraph
+bundle: tab_section_2
+label: Images
+description: ''
+required: false
+translatable: false
+default_value: {  }
+default_value_callback: ''
+settings:
+  handler: 'default:media'
+  handler_settings:
+    target_bundles:
+      image: image
+    sort:
+      field: _none
+      direction: ASC
+    auto_create: false
+    auto_create_bundle: ''
+field_type: entity_reference

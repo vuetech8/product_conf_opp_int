@@ -1,0 +1,22 @@
+uuid: abfa12da-9c26-4cd6-b68b-a2540cf16a76
+langcode: en-gb
+status: true
+dependencies:
+  config:
+    - field.storage.node.field_course_objectives
+    - node.type.conference
+  module:
+    - text
+id: node.conference.field_course_objectives
+field_name: field_course_objectives
+entity_type: node
+bundle: conference
+label: 'Course Objectives'
+description: ''
+required: false
+translatable: false
+default_value: {  }
+default_value_callback: ''
+settings:
+  allowed_formats: {  }
+field_type: text_long

@@ -1,0 +1,9 @@
+uuid: 99f1ce45-0e5a-4b54-8e24-80a72042aa6a
+langcode: en-gb
+status: true
+dependencies: {  }
+name: 'Publication Types'
+vid: publication_types
+description: null
+weight: 0
+new_revision: false

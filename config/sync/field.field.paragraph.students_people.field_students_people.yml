@@ -1,0 +1,27 @@
+uuid: 1d4d2c20-a380-4953-9386-d812a2d50b6b
+langcode: en-gb
+status: true
+dependencies:
+  config:
+    - field.storage.paragraph.field_students_people
+    - paragraphs.paragraphs_type.students_people
+id: paragraph.students_people.field_students_people
+field_name: field_students_people
+entity_type: paragraph
+bundle: students_people
+label: Students/People
+description: ''
+required: false
+translatable: false
+default_value: {  }
+default_value_callback: ''
+settings:
+  handler: 'default:node'
+  handler_settings:
+    target_bundles: {  }
+    sort:
+      field: _none
+      direction: ASC
+    auto_create: false
+    auto_create_bundle: ''
+field_type: entity_reference

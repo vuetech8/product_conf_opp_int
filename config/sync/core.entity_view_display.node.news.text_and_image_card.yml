@@ -1,0 +1,58 @@
+uuid: e8b68cae-f1b5-48e2-8434-6408280ff613
+langcode: en-gb
+status: true
+dependencies:
+  config:
+    - core.entity_view_mode.node.text_and_image_card
+    - field.field.node.news.body
+    - field.field.node.news.field_category
+    - field.field.node.news.field_container_included
+    - field.field.node.news.field_date
+    - field.field.node.news.field_featured_image
+    - field.field.node.news.field_news_images
+    - field.field.node.news.field_news_tags
+    - image.style.medium
+    - node.type.news
+  module:
+    - media
+    - text
+    - user
+id: node.news.text_and_image_card
+targetEntityType: node
+bundle: news
+mode: text_and_image_card
+content:
+  body:
+    type: text_default
+    label: hidden
+    settings: {  }
+    third_party_settings: {  }
+    weight: 1
+    region: content
+  field_featured_image:
+    type: media_thumbnail
+    label: hidden
+    settings:
+      image_link: ''
+      image_style: medium
+      image_loading:
+        attribute: lazy
+    third_party_settings: {  }
+    weight: 0
+    region: content
+  links:
+    settings: {  }
+    third_party_settings: {  }
+    weight: 100
+    region: content
+hidden:
+  entity_print_view_epub: true
+  entity_print_view_pdf: true
+  entity_print_view_word_docx: true
+  field_category: true
+  field_container_included: true
+  field_date: true
+  field_news_images: true
+  field_news_tags: true
+  langcode: true
+  search_api_excerpt: true

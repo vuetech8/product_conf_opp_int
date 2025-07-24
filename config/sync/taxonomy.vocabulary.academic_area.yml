@@ -1,0 +1,9 @@
+uuid: 1e99471f-b135-460f-9beb-7b1fd566c9b0
+langcode: en-gb
+status: true
+dependencies: {  }
+name: 'Academic area'
+vid: academic_area
+description: null
+weight: 0
+new_revision: false

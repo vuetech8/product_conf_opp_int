@@ -1,0 +1,18 @@
+uuid: ee2e5a96-8976-4fe5-a88e-c27454c2c41f
+langcode: en-gb
+status: true
+dependencies:
+  config:
+    - block_content.type.text_with_image_card
+id: block_content.text_with_image_card.info
+field_name: info
+entity_type: block_content
+bundle: text_with_image_card
+label: 'Block description'
+description: 'A brief description of your block.'
+required: true
+translatable: false
+default_value: {  }
+default_value_callback: ''
+settings: {  }
+field_type: string

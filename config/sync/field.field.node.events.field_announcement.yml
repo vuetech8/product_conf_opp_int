@@ -1,0 +1,21 @@
+uuid: 0d52ae3b-7887-44b3-b340-d53edfe62d97
+langcode: en-gb
+status: true
+dependencies:
+  config:
+    - field.storage.node.field_announcement
+    - node.type.events
+id: node.events.field_announcement
+field_name: field_announcement
+entity_type: node
+bundle: events
+label: Announcement
+description: 'Check to show this as running announcement on outreach landing page.'
+required: false
+translatable: false
+default_value: {  }
+default_value_callback: ''
+settings:
+  on_label: 'On'
+  off_label: 'Off'
+field_type: boolean

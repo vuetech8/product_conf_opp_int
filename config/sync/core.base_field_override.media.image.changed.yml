@@ -1,0 +1,18 @@
+uuid: 19036050-efed-4da9-89a5-4b6e6a6ef28e
+langcode: en-gb
+status: true
+dependencies:
+  config:
+    - media.type.image
+id: media.image.changed
+field_name: changed
+entity_type: media
+bundle: image
+label: Changed
+description: 'The time the media item was last edited.'
+required: false
+translatable: false
+default_value: {  }
+default_value_callback: ''
+settings: {  }
+field_type: changed

@@ -1,0 +1,21 @@
+uuid: 6c0ed658-8487-40ce-8470-c4704540b658
+langcode: en-gb
+status: true
+dependencies:
+  config:
+    - field.storage.node.field_date
+    - node.type.patent
+  module:
+    - datetime
+id: node.patent.field_date
+field_name: field_date
+entity_type: node
+bundle: patent
+label: 'Date of Grant'
+description: ''
+required: false
+translatable: false
+default_value: {  }
+default_value_callback: ''
+settings: {  }
+field_type: datetime

@@ -1,0 +1,22 @@
+uuid: 9eb654a3-e549-4d44-a782-36a3ea2263fa
+langcode: en-gb
+status: true
+dependencies:
+  config:
+    - paragraphs.paragraphs_type.students_people
+id: paragraph.students_people.status
+field_name: status
+entity_type: paragraph
+bundle: students_people
+label: Published
+description: ''
+required: false
+translatable: false
+default_value:
+  -
+    value: 1
+default_value_callback: ''
+settings:
+  on_label: 'On'
+  off_label: 'Off'
+field_type: boolean

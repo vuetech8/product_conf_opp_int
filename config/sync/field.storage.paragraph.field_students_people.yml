@@ -1,0 +1,20 @@
+uuid: 49572abe-f068-4a53-9aa4-baa49f3a1dce
+langcode: en-gb
+status: true
+dependencies:
+  module:
+    - node
+    - paragraphs
+id: paragraph.field_students_people
+field_name: field_students_people
+entity_type: paragraph
+type: entity_reference
+settings:
+  target_type: node
+module: core
+locked: false
+cardinality: 1
+translatable: true
+indexes: {  }
+persist_with_no_fields: false
+custom_storage: false

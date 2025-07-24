@@ -1,0 +1,106 @@
+uuid: 7210cdf1-0aaa-49b0-b2fe-3524af29863a
+langcode: en-gb
+status: true
+dependencies:
+  config:
+    - field.storage.node.field_social_icon
+    - node.type.club
+    - paragraphs.paragraphs_type.social_icon
+  module:
+    - entity_reference_revisions
+id: node.club.field_social_icon
+field_name: field_social_icon
+entity_type: node
+bundle: club
+label: 'Social Icon'
+description: ''
+required: false
+translatable: false
+default_value: {  }
+default_value_callback: ''
+settings:
+  handler: 'default:paragraph'
+  handler_settings:
+    target_bundles:
+      social_icon: social_icon
+    negate: 0
+    target_bundles_drag_drop:
+      accordion:
+        weight: 27
+        enabled: false
+      announcements:
+        weight: 28
+        enabled: false
+      ebt_carousel:
+        weight: 29
+        enabled: false
+      ebt_counter_item:
+        weight: 30
+        enabled: false
+      heading:
+        weight: 31
+        enabled: false
+      icon_with_link:
+        weight: 32
+        enabled: false
+      image_with_link:
+        weight: 34
+        enabled: false
+      images_and_text_with_link_cards:
+        weight: 33
+        enabled: false
+      laboratorie:
+        weight: 35
+        enabled: false
+      link:
+        weight: 36
+        enabled: false
+      medal_detail:
+        weight: 37
+        enabled: false
+      multiple_images_with_text:
+        weight: 38
+        enabled: false
+      profile_image_and_text:
+        weight: 39
+        enabled: false
+      project:
+        weight: 40
+        enabled: false
+      research_work:
+        weight: 41
+        enabled: false
+      slide:
+        weight: 42
+        enabled: false
+      slider:
+        weight: 43
+        enabled: false
+      social_icon:
+        weight: 44
+        enabled: true
+      students_people:
+        weight: 45
+        enabled: false
+      tab_section:
+        weight: 46
+        enabled: false
+      tab_section_2:
+        weight: 47
+        enabled: false
+      text_with_icon_grid_cards:
+        weight: 48
+        enabled: false
+      text_with_image:
+        weight: 49
+        enabled: false
+      time_table:
+        weight: 50
+        enabled: false
+      title_text_with_icon:
+        weight: 51
+        enabled: false
+      video:
+        weight: 52
+        enabled: false
+field_type: entity_reference_revisions

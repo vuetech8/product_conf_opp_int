@@ -1,0 +1,29 @@
+uuid: 3b8b2b50-7e71-46b7-9757-30362851a3f9
+langcode: en-gb
+status: true
+dependencies:
+  config:
+    - field.storage.paragraph.field_icon
+    - media.type.image
+    - paragraphs.paragraphs_type.icon_with_link
+id: paragraph.icon_with_link.field_icon
+field_name: field_icon
+entity_type: paragraph
+bundle: icon_with_link
+label: Icon
+description: ''
+required: false
+translatable: false
+default_value: {  }
+default_value_callback: ''
+settings:
+  handler: 'default:media'
+  handler_settings:
+    target_bundles:
+      image: image
+    sort:
+      field: _none
+      direction: ASC
+    auto_create: false
+    auto_create_bundle: ''
+field_type: entity_reference

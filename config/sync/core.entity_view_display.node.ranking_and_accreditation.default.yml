@@ -1,0 +1,45 @@
+uuid: b02da716-6f28-4f96-80c6-a43a970110e5
+langcode: en-gb
+status: true
+dependencies:
+  config:
+    - field.field.node.ranking_and_accreditation.field_container_included
+    - field.field.node.ranking_and_accreditation.field_ranking_image
+    - node.type.ranking_and_accreditation
+  module:
+    - user
+id: node.ranking_and_accreditation.default
+targetEntityType: node
+bundle: ranking_and_accreditation
+mode: default
+content:
+  field_container_included:
+    type: boolean
+    label: above
+    settings:
+      format: default
+      format_custom_false: ''
+      format_custom_true: ''
+    third_party_settings: {  }
+    weight: 107
+    region: content
+  field_ranking_image:
+    type: entity_reference_entity_view
+    label: above
+    settings:
+      view_mode: default
+      link: false
+    third_party_settings: {  }
+    weight: 101
+    region: content
+  links:
+    settings: {  }
+    third_party_settings: {  }
+    weight: 100
+    region: content
+hidden:
+  entity_print_view_epub: true
+  entity_print_view_pdf: true
+  entity_print_view_word_docx: true
+  langcode: true
+  search_api_excerpt: true

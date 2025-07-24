@@ -1,0 +1,24 @@
+uuid: c3e8e21d-22a8-448a-a46b-17edbc4925ac
+langcode: en-gb
+status: true
+dependencies:
+  config:
+    - field.storage.node.field_event_description_with_s
+    - node.type.events
+  module:
+    - text
+id: node.events.field_event_description_with_s
+field_name: field_event_description_with_s
+entity_type: node
+bundle: events
+label: 'Description/Content with Summary'
+description: ''
+required: false
+translatable: false
+default_value: {  }
+default_value_callback: ''
+settings:
+  display_summary: false
+  required_summary: false
+  allowed_formats: {  }
+field_type: text_with_summary

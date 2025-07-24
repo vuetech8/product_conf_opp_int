@@ -1,0 +1,53 @@
+uuid: 40a903f2-08f8-4e1c-af9f-83986fc07b89
+langcode: en-gb
+status: true
+dependencies:
+  config:
+    - field.field.node.accolade.field_accolade_description
+    - field.field.node.accolade.field_document
+    - field.field.node.accolade.field_images
+    - node.type.accolade
+  module:
+    - text
+    - user
+id: node.accolade.default
+targetEntityType: node
+bundle: accolade
+mode: default
+content:
+  field_accolade_description:
+    type: text_default
+    label: hidden
+    settings: {  }
+    third_party_settings: {  }
+    weight: 1
+    region: content
+  field_document:
+    type: entity_reference_entity_view
+    label: hidden
+    settings:
+      view_mode: default
+      link: false
+    third_party_settings: {  }
+    weight: 2
+    region: content
+  field_images:
+    type: entity_reference_entity_view
+    label: hidden
+    settings:
+      view_mode: default
+      link: false
+    third_party_settings: {  }
+    weight: 0
+    region: content
+  links:
+    settings: {  }
+    third_party_settings: {  }
+    weight: 3
+    region: content
+hidden:
+  entity_print_view_epub: true
+  entity_print_view_pdf: true
+  entity_print_view_word_docx: true
+  langcode: true
+  search_api_excerpt: true

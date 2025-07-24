@@ -1,0 +1,70 @@
+uuid: a5a9b0b7-56cd-446d-aa7d-6c1d03f46297
+langcode: en-gb
+status: true
+dependencies:
+  config:
+    - field.field.paragraph.project.field_category
+    - field.field.paragraph.project.field_co_pi
+    - field.field.paragraph.project.field_department
+    - field.field.paragraph.project.field_pi
+    - field.field.paragraph.project.field_status
+    - field.field.paragraph.project.field_title
+    - paragraphs.paragraphs_type.project
+id: paragraph.project.default
+targetEntityType: paragraph
+bundle: project
+mode: default
+content:
+  field_category:
+    type: string_textfield
+    weight: 2
+    region: content
+    settings:
+      size: 60
+      placeholder: ''
+    third_party_settings: {  }
+  field_co_pi:
+    type: string_textfield
+    weight: 4
+    region: content
+    settings:
+      size: 60
+      placeholder: ''
+    third_party_settings: {  }
+  field_department:
+    type: entity_reference_autocomplete
+    weight: 6
+    region: content
+    settings:
+      match_operator: CONTAINS
+      match_limit: 10
+      size: 60
+      placeholder: ''
+    third_party_settings: {  }
+  field_pi:
+    type: string_textfield
+    weight: 3
+    region: content
+    settings:
+      size: 60
+      placeholder: ''
+    third_party_settings: {  }
+  field_status:
+    type: string_textfield
+    weight: 5
+    region: content
+    settings:
+      size: 60
+      placeholder: ''
+    third_party_settings: {  }
+  field_title:
+    type: string_textfield
+    weight: 1
+    region: content
+    settings:
+      size: 60
+      placeholder: ''
+    third_party_settings: {  }
+hidden:
+  created: true
+  status: true

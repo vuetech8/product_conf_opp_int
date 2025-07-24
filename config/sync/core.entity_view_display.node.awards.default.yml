@@ -1,0 +1,122 @@
+uuid: 29108c7a-6f90-4d97-a1cb-4c0a22a8a75b
+langcode: en-gb
+status: true
+dependencies:
+  config:
+    - field.field.node.awards.field_award_category
+    - field.field.node.awards.field_award_image
+    - field.field.node.awards.field_award_tags
+    - field.field.node.awards.field_contact_persons
+    - field.field.node.awards.field_container_included
+    - field.field.node.awards.field_date_of_award
+    - field.field.node.awards.field_department_name
+    - field.field.node.awards.field_description
+    - field.field.node.awards.field_faculty
+    - field.field.node.awards.field_images
+    - image.style.media_library
+    - node.type.awards
+  module:
+    - datetime
+    - media
+    - user
+id: node.awards.default
+targetEntityType: node
+bundle: awards
+mode: default
+content:
+  field_award_category:
+    type: entity_reference_label
+    label: hidden
+    settings:
+      link: true
+    third_party_settings: {  }
+    weight: 6
+    region: content
+  field_award_image:
+    type: media_thumbnail
+    label: hidden
+    settings:
+      image_link: ''
+      image_style: media_library
+      image_loading:
+        attribute: lazy
+    third_party_settings: {  }
+    weight: 2
+    region: content
+  field_award_tags:
+    type: entity_reference_label
+    label: hidden
+    settings:
+      link: true
+    third_party_settings: {  }
+    weight: 7
+    region: content
+  field_contact_persons:
+    type: basic_string
+    label: hidden
+    settings: {  }
+    third_party_settings: {  }
+    weight: 8
+    region: content
+  field_container_included:
+    type: boolean
+    label: above
+    settings:
+      format: default
+      format_custom_false: ''
+      format_custom_true: ''
+    third_party_settings: {  }
+    weight: 8
+    region: content
+  field_date_of_award:
+    type: datetime_default
+    label: hidden
+    settings:
+      timezone_override: ''
+      format_type: html_year
+    third_party_settings: {  }
+    weight: 1
+    region: content
+  field_department_name:
+    type: entity_reference_label
+    label: hidden
+    settings:
+      link: true
+    third_party_settings: {  }
+    weight: 5
+    region: content
+  field_description:
+    type: basic_string
+    label: hidden
+    settings: {  }
+    third_party_settings: {  }
+    weight: 4
+    region: content
+  field_faculty:
+    type: entity_reference_label
+    label: hidden
+    settings:
+      link: true
+    third_party_settings: {  }
+    weight: 3
+    region: content
+  field_images:
+    type: entity_reference_entity_view
+    label: hidden
+    settings:
+      view_mode: default
+      link: false
+    third_party_settings: {  }
+    weight: 0
+    region: content
+  links:
+    settings: {  }
+    third_party_settings: {  }
+    weight: 0
+    region: content
+hidden:
+  entity_print_view_epub: true
+  entity_print_view_pdf: true
+  entity_print_view_word_docx: true
+  langcode: true
+  search_api_excerpt: true

@@ -1,0 +1,57 @@
+uuid: ef87859f-5fe3-4aff-8475-6fbbd94dd7eb
+langcode: en-gb
+status: true
+dependencies:
+  module:
+    - node
+id: default_pattern
+label: 'Default Pattern'
+type: 'canonical_entities:node'
+pattern: '[node:content-type]/[node:title]'
+selection_criteria:
+  e99f8d5c-d140-420b-b11f-f795da07d1ee:
+    id: 'entity_bundle:node'
+    negate: false
+    uuid: e99f8d5c-d140-420b-b11f-f795da07d1ee
+    context_mapping:
+      node: node
+    bundles:
+      academic_course: academic_course
+      academic_programme: academic_programme
+      academic_syllabus: academic_syllabus
+      accolade: accolade
+      accomplishment: accomplishment
+      ameneties: ameneties
+      announcements: announcements
+      awards: awards
+      campus: campus
+      club: club
+      conference: conference
+      convocation: convocation
+      department: department
+      events: events
+      exam_schedule: exam_schedule
+      faculty_profile: faculty_profile
+      gallery: gallery
+      institute_publication: institute_publication
+      job_opening: job_opening
+      laboratory: laboratory
+      library_resources: library_resources
+      news: news
+      organisation_entity: organisation_entity
+      outreach: outreach
+      page: page
+      poster_thesis: poster_thesis
+      project: project
+      ranking_and_accreditation: ranking_and_accreditation
+      research_areas: research_areas
+      research_highlights: research_highlights
+      resources: resources
+      story_articles_blogs: story_articles_blogs
+      student_activities: student_activities
+      telephone_directory: telephone_directory
+      tender: tender
+      time_table: time_table
+selection_logic: and
+weight: -9
+relationships: {  }

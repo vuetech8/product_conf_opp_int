@@ -1,0 +1,24 @@
+uuid: c7eced26-00e4-4f72-afe5-9e209e25bfb4
+langcode: en-gb
+status: true
+dependencies:
+  config:
+    - field.storage.node.field_reference
+    - filter.format.full_html
+    - node.type.research_highlights
+  module:
+    - text
+id: node.research_highlights.field_reference
+field_name: field_reference
+entity_type: node
+bundle: research_highlights
+label: Reference
+description: ''
+required: false
+translatable: false
+default_value: {  }
+default_value_callback: ''
+settings:
+  allowed_formats:
+    - full_html
+field_type: text_long

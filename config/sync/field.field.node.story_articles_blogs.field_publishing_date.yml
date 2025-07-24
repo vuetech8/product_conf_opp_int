@@ -1,0 +1,21 @@
+uuid: 36edd351-0c9d-4b80-ac15-70dca687b14d
+langcode: en-gb
+status: true
+dependencies:
+  config:
+    - field.storage.node.field_publishing_date
+    - node.type.story_articles_blogs
+  module:
+    - datetime
+id: node.story_articles_blogs.field_publishing_date
+field_name: field_publishing_date
+entity_type: node
+bundle: story_articles_blogs
+label: 'Publishing date'
+description: ''
+required: false
+translatable: false
+default_value: {  }
+default_value_callback: ''
+settings: {  }
+field_type: datetime

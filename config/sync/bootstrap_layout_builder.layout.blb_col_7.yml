@@ -1,0 +1,9 @@
+uuid: e1e965a7-9a22-4b1b-9746-d78e2f756d7c
+langcode: en-gb
+status: true
+dependencies: {  }
+_core:
+  default_config_hash: u98rfZWR37RTM-zc2zgYi5vUflBcfS-97TmbixnGjsg
+id: blb_col_7
+label: 'Bootstrap 7 Cols'
+number_of_columns: 7

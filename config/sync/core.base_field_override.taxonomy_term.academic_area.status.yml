@@ -1,0 +1,22 @@
+uuid: aec86fd7-d144-42ec-a820-c859a7baaaed
+langcode: en-gb
+status: true
+dependencies:
+  config:
+    - taxonomy.vocabulary.academic_area
+id: taxonomy_term.academic_area.status
+field_name: status
+entity_type: taxonomy_term
+bundle: academic_area
+label: Published
+description: ''
+required: false
+translatable: false
+default_value:
+  -
+    value: 1
+default_value_callback: ''
+settings:
+  on_label: 'On'
+  off_label: 'Off'
+field_type: boolean

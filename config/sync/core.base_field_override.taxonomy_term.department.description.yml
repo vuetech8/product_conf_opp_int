@@ -1,0 +1,21 @@
+uuid: 31c67944-2556-4318-9ec7-51438c4d4f48
+langcode: en-gb
+status: true
+dependencies:
+  config:
+    - taxonomy.vocabulary.department
+  module:
+    - text
+id: taxonomy_term.department.description
+field_name: description
+entity_type: taxonomy_term
+bundle: department
+label: Description
+description: ''
+required: false
+translatable: false
+default_value: {  }
+default_value_callback: ''
+settings:
+  allowed_formats: {  }
+field_type: text_long

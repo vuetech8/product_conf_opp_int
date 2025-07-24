@@ -1,0 +1,21 @@
+uuid: 06aaaba2-b76c-4979-888e-40f2f89673e4
+langcode: en-gb
+status: true
+dependencies:
+  config:
+    - field.storage.node.field_date_of_award
+    - node.type.awards
+  module:
+    - datetime
+id: node.awards.field_date_of_award
+field_name: field_date_of_award
+entity_type: node
+bundle: awards
+label: 'Date of award'
+description: ''
+required: false
+translatable: false
+default_value: {  }
+default_value_callback: ''
+settings: {  }
+field_type: datetime

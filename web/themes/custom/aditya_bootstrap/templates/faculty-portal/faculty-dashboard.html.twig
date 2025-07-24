@@ -1,0 +1,23 @@
+<section class="faculty-dashboard-section page-body">
+    <div class="container-fluid">
+      <div class="row">
+        <aside class="col-md-3 position-relative">
+          {% include '@iist_bootstrap/faculty-portal/sidebar.html.twig' %}
+        </aside>
+        <main class="col-md-9 faculty-dashboard-right-block">
+          <h2>Faculty Dashboard</h2>
+          {% if faculty_node %}
+            <p><strong>Name:</strong> {{ faculty_node.label }}</p>
+            <p><strong>Email:</strong> {{ faculty_node.field_api_faculty_email.value }}</p>
+            <p><strong>Department:</strong> {{ faculty_node.field_department_name.entity.label }}</p>
+            <p><strong>Contact:</strong> {{ faculty_node.field_api_faculty_contact.value }}</p>
+
+            <a href="/faculty/profile/edit" class="btn btn-primary mt-3">Edit Profile</a>
+
+          {% else %}
+            <p>No Faculty Profile linked.</p>
+          {% endif %}
+        </main>
+      </div>
+    </div>
+</section>

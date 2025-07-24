@@ -1,0 +1,43 @@
+uuid: 4d632c22-68bb-40c9-a8df-b988cd136598
+langcode: en-gb
+status: true
+dependencies:
+  config:
+    - core.entity_view_mode.node.teaser
+    - field.field.node.organisation_entity.body
+    - field.field.node.organisation_entity.field_container_included
+    - field.field.node.organisation_entity.field_members
+    - field.field.node.organisation_entity.field_photo
+    - field.field.node.organisation_entity.field_type
+    - node.type.organisation_entity
+  module:
+    - text
+    - user
+id: node.organisation_entity.teaser
+targetEntityType: node
+bundle: organisation_entity
+mode: teaser
+content:
+  body:
+    type: text_summary_or_trimmed
+    label: hidden
+    settings:
+      trim_length: 600
+    third_party_settings: {  }
+    weight: 0
+    region: content
+  links:
+    settings: {  }
+    third_party_settings: {  }
+    weight: 100
+    region: content
+hidden:
+  entity_print_view_epub: true
+  entity_print_view_pdf: true
+  entity_print_view_word_docx: true
+  field_container_included: true
+  field_members: true
+  field_photo: true
+  field_type: true
+  langcode: true
+  search_api_excerpt: true

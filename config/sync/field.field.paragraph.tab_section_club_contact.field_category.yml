@@ -1,0 +1,19 @@
+uuid: b2cf73c0-b0c9-4f7d-b838-6b9766cad234
+langcode: en-gb
+status: true
+dependencies:
+  config:
+    - field.storage.paragraph.field_category
+    - paragraphs.paragraphs_type.tab_section_club_contact
+id: paragraph.tab_section_club_contact.field_category
+field_name: field_category
+entity_type: paragraph
+bundle: tab_section_club_contact
+label: Category
+description: ''
+required: false
+translatable: false
+default_value: {  }
+default_value_callback: ''
+settings: {  }
+field_type: string

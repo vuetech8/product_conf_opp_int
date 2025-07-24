@@ -1,0 +1,54 @@
+uuid: c754e992-aec5-4c09-81ca-7744e24097d0
+langcode: en-gb
+status: true
+dependencies:
+  config:
+    - field.field.paragraph.time_table.field_class_room_allocation_uplo
+    - field.field.paragraph.time_table.field_file_upload
+    - field.field.paragraph.time_table.field_semester
+    - field.field.paragraph.time_table.field_table_title
+    - paragraphs.paragraphs_type.time_table
+id: paragraph.time_table.default
+targetEntityType: paragraph
+bundle: time_table
+mode: default
+content:
+  field_class_room_allocation_uplo:
+    type: entity_reference_entity_view
+    label: above
+    settings:
+      view_mode: default
+      link: false
+    third_party_settings: {  }
+    weight: 3
+    region: content
+  field_file_upload:
+    type: entity_reference_entity_view
+    label: above
+    settings:
+      view_mode: default
+      link: false
+    third_party_settings: {  }
+    weight: 2
+    region: content
+  field_semester:
+    type: entity_reference_label
+    label: above
+    settings:
+      link: true
+    third_party_settings: {  }
+    weight: 1
+    region: content
+  field_table_title:
+    type: string
+    label: hidden
+    settings:
+      link_to_entity: false
+    third_party_settings: {  }
+    weight: 0
+    region: content
+hidden:
+  entity_print_view_epub: true
+  entity_print_view_pdf: true
+  entity_print_view_word_docx: true
+  search_api_excerpt: true

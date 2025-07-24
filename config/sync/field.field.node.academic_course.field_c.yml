@@ -1,0 +1,25 @@
+uuid: d795fbed-b9d8-4db2-a984-a9e7cc9adc4e
+langcode: en-gb
+status: true
+dependencies:
+  config:
+    - field.storage.node.field_c
+    - node.type.academic_course
+id: node.academic_course.field_c
+field_name: field_c
+entity_type: node
+bundle: academic_course
+label: Credits
+description: ''
+required: false
+translatable: false
+default_value:
+  -
+    value: 0
+default_value_callback: ''
+settings:
+  min: 0
+  max: null
+  prefix: ''
+  suffix: ''
+field_type: integer

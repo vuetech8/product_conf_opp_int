@@ -1,0 +1,11 @@
+uuid: b506f35c-d0e3-475e-a7d1-34d3ef24d2f0
+langcode: en-gb
+status: true
+dependencies:
+  config:
+    - taxonomy.vocabulary.programme_type
+id: taxonomy_term.programme_type
+target_entity_type_id: taxonomy_term
+target_bundle: programme_type
+default_langcode: site_default
+language_alterable: false

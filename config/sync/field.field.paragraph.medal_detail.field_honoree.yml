@@ -1,0 +1,19 @@
+uuid: 5e704eb7-0ea4-49e5-95de-667fb29927ef
+langcode: en-gb
+status: true
+dependencies:
+  config:
+    - field.storage.paragraph.field_honoree
+    - paragraphs.paragraphs_type.medal_detail
+id: paragraph.medal_detail.field_honoree
+field_name: field_honoree
+entity_type: paragraph
+bundle: medal_detail
+label: Honoree
+description: ''
+required: false
+translatable: false
+default_value: {  }
+default_value_callback: ''
+settings: {  }
+field_type: string

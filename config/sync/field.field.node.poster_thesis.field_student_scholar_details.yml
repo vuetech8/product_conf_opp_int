@@ -1,0 +1,19 @@
+uuid: 888bfa18-7d5d-4d4a-8711-1b7c6cf8dd93
+langcode: en-gb
+status: true
+dependencies:
+  config:
+    - field.storage.node.field_student_scholar_details
+    - node.type.poster_thesis
+id: node.poster_thesis.field_student_scholar_details
+field_name: field_student_scholar_details
+entity_type: node
+bundle: poster_thesis
+label: 'Student/Scholar Details'
+description: ''
+required: false
+translatable: false
+default_value: {  }
+default_value_callback: ''
+settings: {  }
+field_type: string

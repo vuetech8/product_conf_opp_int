@@ -1,0 +1,29 @@
+uuid: 682032bc-b1d9-49c4-a5c2-77bbd8f5cfa8
+langcode: en-gb
+status: true
+dependencies:
+  config:
+    - field.storage.node.field_photographs
+    - media.type.image
+    - node.type.events
+id: node.events.field_photographs
+field_name: field_photographs
+entity_type: node
+bundle: events
+label: Photographs
+description: ''
+required: false
+translatable: false
+default_value: {  }
+default_value_callback: ''
+settings:
+  handler: 'default:media'
+  handler_settings:
+    target_bundles:
+      image: image
+    sort:
+      field: _none
+      direction: ASC
+    auto_create: false
+    auto_create_bundle: ''
+field_type: entity_reference

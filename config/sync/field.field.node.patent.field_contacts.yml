@@ -1,0 +1,24 @@
+uuid: f6cdfe06-82af-4fc6-a137-69428f4839a2
+langcode: en-gb
+status: true
+dependencies:
+  config:
+    - field.storage.node.field_contacts
+    - filter.format.basic_html
+    - node.type.patent
+  module:
+    - text
+id: node.patent.field_contacts
+field_name: field_contacts
+entity_type: node
+bundle: patent
+label: Inventors
+description: ''
+required: false
+translatable: false
+default_value: {  }
+default_value_callback: ''
+settings:
+  allowed_formats:
+    - basic_html
+field_type: text_long

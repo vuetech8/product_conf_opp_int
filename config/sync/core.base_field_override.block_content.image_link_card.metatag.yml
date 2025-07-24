@@ -1,0 +1,20 @@
+uuid: d3e70f4b-79a0-4e92-bd2b-6dd1c4a2f9e7
+langcode: en-gb
+status: true
+dependencies:
+  config:
+    - block_content.type.image_link_card
+  module:
+    - metatag
+id: block_content.image_link_card.metatag
+field_name: metatag
+entity_type: block_content
+bundle: image_link_card
+label: 'Metatags (Hidden field for JSON support)'
+description: 'The computed meta tags for the entity.'
+required: false
+translatable: false
+default_value: {  }
+default_value_callback: ''
+settings: {  }
+field_type: metatag_computed

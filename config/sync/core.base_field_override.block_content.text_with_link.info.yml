@@ -1,0 +1,18 @@
+uuid: a8fe18db-98e2-40ed-aaa2-97aa104856c3
+langcode: en-gb
+status: true
+dependencies:
+  config:
+    - block_content.type.text_with_link
+id: block_content.text_with_link.info
+field_name: info
+entity_type: block_content
+bundle: text_with_link
+label: 'Block description'
+description: 'A brief description of your block.'
+required: true
+translatable: false
+default_value: {  }
+default_value_callback: ''
+settings: {  }
+field_type: string

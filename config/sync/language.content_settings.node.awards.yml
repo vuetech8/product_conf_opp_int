@@ -1,0 +1,18 @@
+uuid: 19d0a55d-3d78-419b-897e-1ae60633bac2
+langcode: en-gb
+status: true
+dependencies:
+  config:
+    - node.type.awards
+  module:
+    - content_translation
+third_party_settings:
+  content_translation:
+    enabled: false
+    bundle_settings:
+      untranslatable_fields_hide: '0'
+id: node.awards
+target_entity_type_id: node
+target_bundle: awards
+default_langcode: site_default
+language_alterable: false

@@ -1,0 +1,18 @@
+uuid: fd8f724f-b4da-416e-b348-0f64aff51167
+langcode: en-gb
+status: true
+dependencies:
+  config:
+    - node.type.organisation_entity
+id: node.organisation_entity.title
+field_name: title
+entity_type: node
+bundle: organisation_entity
+label: Name
+description: ''
+required: true
+translatable: true
+default_value: {  }
+default_value_callback: ''
+settings: {  }
+field_type: string

@@ -1,0 +1,30 @@
+uuid: 773ce166-f76c-44d8-b4f7-420767cb701a
+langcode: en-gb
+status: true
+dependencies:
+  content:
+    - 'block_content:homepage_hero_slider:63b94169-429b-497b-ac81-820d9cd802f3'
+  module:
+    - block_content
+    - system
+  theme:
+    - iist_bootstrap
+id: iist_bootstrap_homepageslider
+theme: iist_bootstrap
+region: homepage_hero
+weight: -13
+provider: null
+plugin: 'block_content:63b94169-429b-497b-ac81-820d9cd802f3'
+settings:
+  id: 'block_content:63b94169-429b-497b-ac81-820d9cd802f3'
+  label: 'Homepage Slider'
+  label_display: '0'
+  provider: block_content
+  status: true
+  info: ''
+  view_mode: full
+visibility:
+  request_path:
+    id: request_path
+    negate: false
+    pages: '<front>'

@@ -1,0 +1,42 @@
+uuid: aad98ed4-64d6-4141-8f88-b72b7590de9b
+langcode: en-gb
+status: true
+dependencies:
+  config:
+    - core.entity_view_mode.node.full
+    - field.field.node.iqac_s_page.body
+    - field.field.node.iqac_s_page.field_featured_image
+    - field.field.node.iqac_s_page.field_file_upload
+    - node.type.iqac_s_page
+  module:
+    - media
+    - user
+id: node.iqac_s_page.full
+targetEntityType: node
+bundle: iqac_s_page
+mode: full
+content:
+  field_featured_image:
+    type: media_thumbnail
+    label: hidden
+    settings:
+      image_link: ''
+      image_style: ''
+      image_loading:
+        attribute: lazy
+    third_party_settings: {  }
+    weight: 101
+    region: content
+  links:
+    settings: {  }
+    third_party_settings: {  }
+    weight: 100
+    region: content
+hidden:
+  body: true
+  entity_print_view_epub: true
+  entity_print_view_pdf: true
+  entity_print_view_word_docx: true
+  field_file_upload: true
+  langcode: true
+  search_api_excerpt: true

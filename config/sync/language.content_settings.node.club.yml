@@ -1,0 +1,11 @@
+uuid: f357aa37-cac3-43c6-aa23-2ff88fbcaaa5
+langcode: en-gb
+status: true
+dependencies:
+  config:
+    - node.type.club
+id: node.club
+target_entity_type_id: node
+target_bundle: club
+default_langcode: site_default
+language_alterable: false

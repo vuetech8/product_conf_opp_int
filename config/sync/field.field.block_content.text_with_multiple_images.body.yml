@@ -1,0 +1,24 @@
+uuid: daa30305-28da-4db8-b427-3f917ab9a5c4
+langcode: en-gb
+status: true
+dependencies:
+  config:
+    - block_content.type.text_with_multiple_images
+    - field.storage.block_content.body
+  module:
+    - text
+id: block_content.text_with_multiple_images.body
+field_name: body
+entity_type: block_content
+bundle: text_with_multiple_images
+label: Body
+description: ''
+required: false
+translatable: false
+default_value: {  }
+default_value_callback: ''
+settings:
+  display_summary: false
+  required_summary: false
+  allowed_formats: {  }
+field_type: text_with_summary

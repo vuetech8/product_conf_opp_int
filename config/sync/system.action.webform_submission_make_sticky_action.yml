@@ -1,0 +1,11 @@
+uuid: d1d210ae-6ce1-45e7-bfe8-0a85130c6b1d
+langcode: en-gb
+status: true
+dependencies:
+  module:
+    - webform
+id: webform_submission_make_sticky_action
+label: 'Star/flag submission'
+type: webform_submission
+plugin: webform_submission_make_sticky_action
+configuration: {  }

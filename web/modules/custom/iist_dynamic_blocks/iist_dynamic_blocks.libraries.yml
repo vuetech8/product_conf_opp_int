@@ -1,0 +1,26 @@
+dynamic_events_block:
+  css:
+    theme:
+      css/dynamic-events-block.css: {}
+
+node_view_block:
+  css:
+    theme:
+      css/node-view-block.css: {}
+
+view_with_node_filter_block:
+  css:
+    theme:
+      css/view-with-node-filter-block.css: {}
+
+read_more:
+  version: 1.0
+  css:
+    theme:
+      css/read-more-block.css: {}
+  js:
+    js/read-more-block.js: {}
+  dependencies:
+    - core/jquery
+    - core/drupal
+    - core/once

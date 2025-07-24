@@ -1,0 +1,29 @@
+uuid: 430a458a-19d6-4dfc-b02d-cf6a07cd8644
+langcode: en-gb
+status: true
+dependencies:
+  config:
+    - field.storage.node.field_thumbnail
+    - media.type.image
+    - node.type.laboratory
+id: node.laboratory.field_thumbnail
+field_name: field_thumbnail
+entity_type: node
+bundle: laboratory
+label: Thumbnail
+description: ''
+required: false
+translatable: false
+default_value: {  }
+default_value_callback: ''
+settings:
+  handler: 'default:media'
+  handler_settings:
+    target_bundles:
+      image: image
+    sort:
+      field: _none
+      direction: ASC
+    auto_create: false
+    auto_create_bundle: ''
+field_type: entity_reference

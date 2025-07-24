@@ -1,0 +1,18 @@
+uuid: b3ac1c69-9c23-4b97-a9d9-6235730bb8b6
+langcode: en-gb
+status: true
+dependencies:
+  config:
+    - block_content.type.text_with_video
+id: block_content.text_with_video.info
+field_name: info
+entity_type: block_content
+bundle: text_with_video
+label: 'Block description'
+description: 'A brief description of your block.'
+required: true
+translatable: false
+default_value: {  }
+default_value_callback: ''
+settings: {  }
+field_type: string

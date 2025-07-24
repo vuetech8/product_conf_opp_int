@@ -1,0 +1,19 @@
+uuid: fdb79c8e-d092-4aaa-930b-ada78b522065
+langcode: en-gb
+status: true
+dependencies:
+  config:
+    - field.storage.paragraph.field_table_title
+    - paragraphs.paragraphs_type.time_table
+id: paragraph.time_table.field_table_title
+field_name: field_table_title
+entity_type: paragraph
+bundle: time_table
+label: Title
+description: ''
+required: false
+translatable: false
+default_value: {  }
+default_value_callback: ''
+settings: {  }
+field_type: string

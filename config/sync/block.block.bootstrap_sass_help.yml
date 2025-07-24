@@ -1,0 +1,22 @@
+uuid: 1de25010-2d7d-4e61-8589-e7f8228a11fd
+langcode: en-gb
+status: true
+dependencies:
+  module:
+    - help
+  theme:
+    - bootstrap_sass
+_core:
+  default_config_hash: kTvNKwaMjPcBXD6QesLH043HQ6s5bwNlGzyT6eclR6U
+id: bootstrap_sass_help
+theme: bootstrap_sass
+region: highlighted
+weight: -2
+provider: null
+plugin: help_block
+settings:
+  id: help_block
+  label: Help
+  label_display: '0'
+  provider: help
+visibility: {  }

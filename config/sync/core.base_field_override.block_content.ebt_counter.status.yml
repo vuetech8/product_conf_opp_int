@@ -1,0 +1,22 @@
+uuid: 91cdea81-101c-4b01-9343-2a836012d531
+langcode: en-gb
+status: true
+dependencies:
+  config:
+    - block_content.type.ebt_counter
+id: block_content.ebt_counter.status
+field_name: status
+entity_type: block_content
+bundle: ebt_counter
+label: Published
+description: ''
+required: false
+translatable: false
+default_value:
+  -
+    value: 1
+default_value_callback: ''
+settings:
+  on_label: 'On'
+  off_label: 'Off'
+field_type: boolean

@@ -1,0 +1,20 @@
+uuid: 8437da8c-23cc-4d50-a997-19414918f82c
+langcode: en-gb
+status: true
+dependencies:
+  module:
+    - media
+    - node
+id: node.field_hall_allocation_upload
+field_name: field_hall_allocation_upload
+entity_type: node
+type: entity_reference
+settings:
+  target_type: media
+module: core
+locked: false
+cardinality: 1
+translatable: true
+indexes: {  }
+persist_with_no_fields: false
+custom_storage: false

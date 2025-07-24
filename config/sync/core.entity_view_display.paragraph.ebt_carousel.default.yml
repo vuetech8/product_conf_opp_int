@@ -1,0 +1,55 @@
+uuid: 6b7f471d-544d-4ea0-b023-9cde7f20ea39
+langcode: en
+status: true
+dependencies:
+  config:
+    - field.field.paragraph.ebt_carousel.field_ebt_carousel_caption
+    - field.field.paragraph.ebt_carousel.field_ebt_carousel_image
+    - field.field.paragraph.ebt_carousel.field_ebt_carousel_item_link
+    - paragraphs.paragraphs_type.ebt_carousel
+  module:
+    - link
+    - media
+    - text
+_core:
+  default_config_hash: PWSajmoRkoCleDkWahm5m-H-LOoOuPa348WegGFbLzE
+id: paragraph.ebt_carousel.default
+targetEntityType: paragraph
+bundle: ebt_carousel
+mode: default
+content:
+  field_ebt_carousel_caption:
+    type: text_default
+    label: hidden
+    settings: {  }
+    third_party_settings: {  }
+    weight: 1
+    region: content
+  field_ebt_carousel_image:
+    type: media_thumbnail
+    label: hidden
+    settings:
+      image_link: ''
+      image_style: ''
+      image_loading:
+        attribute: lazy
+    third_party_settings: {  }
+    weight: 0
+    region: content
+  field_ebt_carousel_item_link:
+    type: link
+    label: hidden
+    settings:
+      trim_length: 80
+      url_only: false
+      url_plain: false
+      rel: ''
+      target: ''
+    third_party_settings: {  }
+    weight: 2
+    region: content
+hidden:
+  entity_print_view_epub: true
+  entity_print_view_pdf: true
+  entity_print_view_word_docx: true
+  search_api_excerpt: true

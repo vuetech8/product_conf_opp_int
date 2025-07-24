@@ -1,0 +1,18 @@
+uuid: f642cd66-58cd-4869-aad2-1b3555c888d8
+langcode: en-gb
+status: true
+dependencies:
+  config:
+    - media.type.video
+id: media.video.changed
+field_name: changed
+entity_type: media
+bundle: video
+label: Changed
+description: 'The time the media item was last edited.'
+required: false
+translatable: false
+default_value: {  }
+default_value_callback: ''
+settings: {  }
+field_type: changed

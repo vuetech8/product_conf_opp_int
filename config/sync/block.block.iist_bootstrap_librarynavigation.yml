@@ -1,0 +1,29 @@
+uuid: 2def37da-283b-4ec0-9f7b-5cc28def8f69
+langcode: en-gb
+status: true
+dependencies:
+  config:
+    - system.menu.library-navigation
+  module:
+    - system
+  theme:
+    - iist_bootstrap
+id: iist_bootstrap_librarynavigation
+theme: iist_bootstrap
+region: sub_site_menu
+weight: 0
+provider: null
+plugin: 'system_menu_block:library-navigation'
+settings:
+  id: 'system_menu_block:library-navigation'
+  label: 'Library Navigation'
+  label_display: '0'
+  provider: system
+  level: 1
+  depth: 0
+  expand_all_items: false
+visibility:
+  request_path:
+    id: request_path
+    negate: false
+    pages: "/library\r\n/library/*"

@@ -1,0 +1,29 @@
+uuid: e66f6f13-007d-41ce-8eb0-d9533b018709
+langcode: en-gb
+status: true
+dependencies:
+  config:
+    - field.storage.node.field_exam_type
+    - node.type.exam_schedule
+    - taxonomy.vocabulary.exam_type
+id: node.exam_schedule.field_exam_type
+field_name: field_exam_type
+entity_type: node
+bundle: exam_schedule
+label: 'Exam type'
+description: ''
+required: false
+translatable: false
+default_value: {  }
+default_value_callback: ''
+settings:
+  handler: 'default:taxonomy_term'
+  handler_settings:
+    target_bundles:
+      exam_type: exam_type
+    sort:
+      field: name
+      direction: asc
+    auto_create: false
+    auto_create_bundle: ''
+field_type: entity_reference

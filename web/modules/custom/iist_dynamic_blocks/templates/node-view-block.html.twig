@@ -1,0 +1,26 @@
+{#
+/**
+ * @file
+ * Template for Node View Block.
+ *
+ * Available variables:
+ * - title: The block title (if provided).
+ * - content: The rendered node content.
+ * - node: The full node entity.
+ * - view_mode: The view mode being used.
+ * - show_title: Whether to show the title.
+ *
+ * @ingroup themeable
+ */
+#}
+<div class="node-view-block">
+  {% if title %}
+    <h2 class="node-view-block__title">{{ title }}</h2>
+  {% endif %}
+  
+  {% if content %}
+    <div class="node-view-block__content">
+      {{ content }}
+    </div>
+  {% endif %}
+</div>

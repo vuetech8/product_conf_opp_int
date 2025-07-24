@@ -1,0 +1,48 @@
+uuid: 4671f0aa-e98d-455a-8096-a91399463792
+langcode: en-gb
+status: true
+dependencies:
+  config:
+    - field.field.paragraph.time_table.field_class_room_allocation_uplo
+    - field.field.paragraph.time_table.field_file_upload
+    - field.field.paragraph.time_table.field_semester
+    - field.field.paragraph.time_table.field_table_title
+    - paragraphs.paragraphs_type.time_table
+  module:
+    - media_library
+id: paragraph.time_table.default
+targetEntityType: paragraph
+bundle: time_table
+mode: default
+content:
+  field_class_room_allocation_uplo:
+    type: media_library_widget
+    weight: 3
+    region: content
+    settings:
+      media_types: {  }
+    third_party_settings: {  }
+  field_file_upload:
+    type: media_library_widget
+    weight: 0
+    region: content
+    settings:
+      media_types: {  }
+    third_party_settings: {  }
+  field_semester:
+    type: options_select
+    weight: 2
+    region: content
+    settings: {  }
+    third_party_settings: {  }
+  field_table_title:
+    type: string_textfield
+    weight: 1
+    region: content
+    settings:
+      size: 60
+      placeholder: ''
+    third_party_settings: {  }
+hidden:
+  created: true
+  status: true

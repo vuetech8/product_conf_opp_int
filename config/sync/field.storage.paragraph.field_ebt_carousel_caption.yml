@@ -1,0 +1,21 @@
+uuid: 964d18cb-5937-4af8-915f-d504ac256e1a
+langcode: en
+status: true
+dependencies:
+  module:
+    - paragraphs
+    - text
+_core:
+  default_config_hash: eH045cIw7DgTbyESpPO40c1yE4GkZSKAsRjv6wCv1cc
+id: paragraph.field_ebt_carousel_caption
+field_name: field_ebt_carousel_caption
+entity_type: paragraph
+type: text_long
+settings: {  }
+module: text
+locked: false
+cardinality: 1
+translatable: true
+indexes: {  }
+persist_with_no_fields: false
+custom_storage: false

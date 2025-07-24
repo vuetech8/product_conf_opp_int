@@ -1,0 +1,20 @@
+uuid: 43d86154-f804-422e-a33b-21d438558f41
+langcode: en-gb
+status: true
+dependencies:
+  module:
+    - datetime
+    - paragraphs
+id: paragraph.field_activity_date
+field_name: field_activity_date
+entity_type: paragraph
+type: datetime
+settings:
+  datetime_type: date
+module: datetime
+locked: false
+cardinality: 1
+translatable: true
+indexes: {  }
+persist_with_no_fields: false
+custom_storage: false

@@ -1,0 +1,11 @@
+uuid: e73e7d7f-1f27-4dec-94ca-8f40497f7a51
+langcode: en-gb
+status: true
+dependencies:
+  config:
+    - node.type.campus
+id: node.campus
+target_entity_type_id: node
+target_bundle: campus
+default_langcode: site_default
+language_alterable: false

@@ -1,0 +1,9 @@
+uuid: 6969f60a-5929-406e-ad70-9b340cdbfd85
+langcode: en-gb
+status: true
+dependencies: {  }
+name: 'Job category'
+vid: job_category
+description: null
+weight: 0
+new_revision: false

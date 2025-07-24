@@ -1,0 +1,22 @@
+uuid: ac86c150-4949-4f59-a933-3c0d62c6e238
+langcode: en-gb
+status: true
+dependencies:
+  module:
+    - node
+id: department_page
+label: 'Department Page'
+type: 'canonical_entities:node'
+pattern: 'department/[node:field_department_name:entity:title]/[node:title]'
+selection_criteria:
+  19d127ad-2efe-46b1-b6ed-1452acc4534c:
+    id: 'entity_bundle:node'
+    negate: false
+    uuid: 19d127ad-2efe-46b1-b6ed-1452acc4534c
+    context_mapping:
+      node: node
+    bundles:
+      department_pages: department_pages
+selection_logic: and
+weight: -5
+relationships: {  }

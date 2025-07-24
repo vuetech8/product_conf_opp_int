@@ -1,0 +1,11 @@
+uuid: 3921a119-c1cb-4b4c-bdd6-7d9846fe0291
+langcode: en-gb
+status: true
+dependencies:
+  module:
+    - block_content
+id: block_content.action_item
+label: 'Action Item'
+description: ''
+targetEntityType: block_content
+cache: true

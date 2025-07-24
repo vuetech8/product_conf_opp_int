@@ -1,0 +1,21 @@
+uuid: c0caf138-7efb-4add-b4e9-b5839e8130ac
+langcode: en-gb
+status: true
+dependencies:
+  config:
+    - field.storage.node.field_session
+    - node.type.academic_calendar
+  module:
+    - options
+id: node.academic_calendar.field_session
+field_name: field_session
+entity_type: node
+bundle: academic_calendar
+label: Session
+description: ''
+required: false
+translatable: false
+default_value: {  }
+default_value_callback: ''
+settings: {  }
+field_type: list_string

@@ -1,0 +1,29 @@
+uuid: 821bec2c-ded8-4d38-a190-a3be68348304
+langcode: en-gb
+status: true
+dependencies:
+  config:
+    - field.storage.node.field_file_upload
+    - media.type.document
+    - node.type.academic_programme
+id: node.academic_programme.field_file_upload
+field_name: field_file_upload
+entity_type: node
+bundle: academic_programme
+label: 'File upload'
+description: ''
+required: false
+translatable: false
+default_value: {  }
+default_value_callback: ''
+settings:
+  handler: 'default:media'
+  handler_settings:
+    target_bundles:
+      document: document
+    sort:
+      field: _none
+      direction: ASC
+    auto_create: false
+    auto_create_bundle: ''
+field_type: entity_reference

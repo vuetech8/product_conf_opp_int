@@ -1,0 +1,29 @@
+uuid: 82523279-6bcc-45a3-b558-50190e55fa40
+langcode: en-gb
+status: true
+dependencies:
+  config:
+    - block_content.type.announcements
+    - field.field.block_content.announcements.field_announcement
+  module:
+    - entity_reference_revisions
+id: block_content.announcements.default
+targetEntityType: block_content
+bundle: announcements
+mode: default
+content:
+  field_announcement:
+    type: entity_reference_revisions_entity_view
+    label: hidden
+    settings:
+      view_mode: default
+      link: ''
+    third_party_settings: {  }
+    weight: 0
+    region: content
+hidden:
+  entity_print_view_epub: true
+  entity_print_view_pdf: true
+  entity_print_view_word_docx: true
+  langcode: true
+  search_api_excerpt: true

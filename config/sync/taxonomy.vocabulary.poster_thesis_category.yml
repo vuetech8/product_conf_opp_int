@@ -1,0 +1,9 @@
+uuid: 91667d1c-e395-4c55-87f3-242f79d9b95d
+langcode: en-gb
+status: true
+dependencies: {  }
+name: 'Poster/thesis category'
+vid: poster_thesis_category
+description: null
+weight: 0
+new_revision: false

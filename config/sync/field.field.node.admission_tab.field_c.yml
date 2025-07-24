@@ -1,0 +1,25 @@
+uuid: 1d06314b-8331-4c29-9bfc-4ca6f8f2fe19
+langcode: en-gb
+status: true
+dependencies:
+  config:
+    - field.storage.node.field_c
+    - node.type.admission_tab
+id: node.admission_tab.field_c
+field_name: field_c
+entity_type: node
+bundle: admission_tab
+label: Sorting
+description: ''
+required: false
+translatable: false
+default_value:
+  -
+    value: 0
+default_value_callback: ''
+settings:
+  min: 0
+  max: null
+  prefix: ''
+  suffix: ''
+field_type: integer

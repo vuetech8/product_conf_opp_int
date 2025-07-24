@@ -1,0 +1,18 @@
+uuid: dbb85192-ffd7-4955-853f-b72760c7113c
+langcode: en-gb
+status: true
+dependencies:
+  module:
+    - menu_ui
+third_party_settings:
+  menu_ui:
+    available_menus:
+      - main
+    parent: 'main:'
+name: Convocation
+type: convocation
+description: null
+help: null
+new_revision: true
+preview_mode: 1
+display_submitted: true

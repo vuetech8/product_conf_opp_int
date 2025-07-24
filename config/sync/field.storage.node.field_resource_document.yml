@@ -1,0 +1,20 @@
+uuid: 80bfc8b2-3e5e-4588-8ecb-afaab1857c4c
+langcode: en-gb
+status: true
+dependencies:
+  module:
+    - media
+    - node
+id: node.field_resource_document
+field_name: field_resource_document
+entity_type: node
+type: entity_reference
+settings:
+  target_type: media
+module: core
+locked: false
+cardinality: 1
+translatable: true
+indexes: {  }
+persist_with_no_fields: false
+custom_storage: false

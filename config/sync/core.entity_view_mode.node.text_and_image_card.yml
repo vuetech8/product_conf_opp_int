@@ -1,0 +1,11 @@
+uuid: 5972d254-7df9-40ae-a592-1a8b9be2808a
+langcode: en-gb
+status: true
+dependencies:
+  module:
+    - node
+id: node.text_and_image_card
+label: 'Text and Image card'
+description: ''
+targetEntityType: node
+cache: true

@@ -1,0 +1,48 @@
+uuid: 6b7ba143-0d10-4fad-b008-a0b54d1c700a
+langcode: en-gb
+status: true
+dependencies:
+  config:
+    - block_content.type.footer_govt_logo
+    - field.field.block_content.footer_govt_logo.field_govt_logo
+  module:
+    - paragraphs
+id: block_content.footer_govt_logo.default
+targetEntityType: block_content
+bundle: footer_govt_logo
+mode: default
+content:
+  field_govt_logo:
+    type: paragraphs
+    weight: 26
+    region: content
+    settings:
+      title: Paragraph
+      title_plural: Paragraphs
+      edit_mode: open
+      closed_mode: summary
+      autocollapse: none
+      closed_mode_threshold: 0
+      add_mode: dropdown
+      form_display_mode: default
+      default_paragraph_type: ''
+      features:
+        collapse_edit_all: collapse_edit_all
+        duplicate: duplicate
+    third_party_settings: {  }
+  info:
+    type: string_textfield
+    weight: -5
+    region: content
+    settings:
+      size: 60
+      placeholder: ''
+    third_party_settings: {  }
+  langcode:
+    type: language_select
+    weight: 2
+    region: content
+    settings:
+      include_locked: true
+    third_party_settings: {  }
+hidden: {  }

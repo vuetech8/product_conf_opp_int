@@ -1,0 +1,11 @@
+uuid: 259ddcc2-fde2-4812-91bc-0fb277764d9a
+langcode: en-gb
+status: true
+dependencies:
+  module:
+    - block_content
+id: block_content.left_sliding_image_with_right_text
+label: 'Left sliding image with right text'
+description: ''
+targetEntityType: block_content
+cache: true

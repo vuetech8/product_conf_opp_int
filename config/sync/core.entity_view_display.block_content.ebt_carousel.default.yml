@@ -1,0 +1,42 @@
+uuid: 86d849cc-d589-47fb-acca-da27df156f71
+langcode: en
+status: true
+dependencies:
+  config:
+    - block_content.type.ebt_carousel
+    - field.field.block_content.ebt_carousel.field_ebt_carousel
+    - field.field.block_content.ebt_carousel.field_ebt_settings
+  module:
+    - slick_entityreference
+_core:
+  default_config_hash: XxudurKwt1BsJ27WvP-j9wjYhEJwJoXWpngR6KCPXG8
+id: block_content.ebt_carousel.default
+targetEntityType: block_content
+bundle: ebt_carousel
+mode: default
+content:
+  field_ebt_carousel:
+    type: slick_entityreference_vanilla
+    label: hidden
+    settings:
+      optionset: default
+      view_mode: default
+      cache: 0
+      admin_uri: ''
+      use_lb: false
+      use_theme_field: false
+      skin: ''
+      overridables: {  }
+      override: false
+      skin_arrows: ''
+      skin_dots: ''
+    third_party_settings: {  }
+    weight: 0
+    region: content
+hidden:
+  entity_print_view_epub: true
+  entity_print_view_pdf: true
+  entity_print_view_word_docx: true
+  field_ebt_settings: true
+  langcode: true
+  search_api_excerpt: true

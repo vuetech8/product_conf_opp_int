@@ -1,0 +1,24 @@
+uuid: 5b621ab3-38dd-4e56-9ce2-bd6073f0fc08
+langcode: en-gb
+status: true
+dependencies:
+  config:
+    - field.storage.paragraph.field_tab_description
+    - filter.format.basic_html
+    - paragraphs.paragraphs_type.tab_section
+  module:
+    - text
+id: paragraph.tab_section.field_tab_description
+field_name: field_tab_description
+entity_type: paragraph
+bundle: tab_section
+label: Description
+description: ''
+required: false
+translatable: false
+default_value: {  }
+default_value_callback: ''
+settings:
+  allowed_formats:
+    - basic_html
+field_type: text_long

@@ -1,0 +1,22 @@
+uuid: c9c7d322-b2bb-4640-bd3f-4ee375ff0952
+langcode: en-gb
+status: true
+dependencies:
+  config:
+    - node.type.announcements
+id: node.announcements.sticky
+field_name: sticky
+entity_type: node
+bundle: announcements
+label: 'Sticky at top of lists'
+description: ''
+required: false
+translatable: false
+default_value:
+  -
+    value: 0
+default_value_callback: ''
+settings:
+  on_label: 'On'
+  off_label: 'Off'
+field_type: boolean

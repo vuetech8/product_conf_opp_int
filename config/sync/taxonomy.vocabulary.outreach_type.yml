@@ -1,0 +1,9 @@
+uuid: 093a87b8-6b57-4210-9ac5-4732585b0535
+langcode: en-gb
+status: true
+dependencies: {  }
+name: 'Outreach Type'
+vid: outreach_type
+description: null
+weight: 0
+new_revision: false

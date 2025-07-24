@@ -1,0 +1,45 @@
+{#
+/**
+ * @file
+ * Template for dynamic events block.
+ *
+ * Available variables:
+ * - upcoming_events: Rendered upcoming events content.
+ * - past_events: Rendered past events content.
+ * - has_upcoming: Boolean indicating if there are upcoming events.
+ * - upcoming_title: Title for upcoming events section.
+ * - past_title: Title for past events section.
+ * - view_all_link: Optional link to view all events.
+ */
+#}
+
+<div class="dynamic-events-block">
+  {# Main events section #}
+  <div class="events-section events-main">
+    {% if upcoming_events %}
+      <div class="events-header">
+        <h3 class="events-title">{{ upcoming_title }}</h3>
+        {% if view_all_link %}
+          <a href="{{ view_all_link }}" class="view-all-link">
+            <i class="bi bi-arrow-right"></i> {{ 'View All'|t }}
+          </a>
+        {% endif %}
+      </div>
+      <div class="events-content">
+        {{ upcoming_events }}
+      </div>
+    {% endif %}
+  </div>
+
+  {# Secondary past events section - only shown when there are upcoming events #}
+  {% if has_upcoming and past_events %}
+    <div class="events-section events-past">
+      <div class="events-header">
+        <h4 class="events-title">{{ past_title }}</h4>
+      </div>
+      <div class="events-content">
+        {{ past_events }}
+      </div>
+    </div>
+  {% endif %}
+</div>

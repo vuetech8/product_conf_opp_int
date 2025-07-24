@@ -1,0 +1,22 @@
+services:
+  faculty_sync.login_redirect_subscriber:
+    class: Drupal\faculty_sync\EventSubscriber\FacultyLoginRedirectSubscriber
+    arguments: ['@current_user', '@request_stack', '@entity_type.manager']
+    tags:
+      - { name: event_subscriber }
+      
+  faculty_sync.route_subscriber:
+    class: Drupal\faculty_sync\Routing\RouteSubscriber
+    arguments: ['@event_dispatcher']
+    tags:
+      - { name: event_subscriber }
+
+  faculty_sync.telephone_directory_commands:
+    class: Drupal\faculty_sync\Commands\TelephoneDirectoryCommands
+    arguments: ['@entity_type.manager', '@class_resolver']
+    tags:
+      - { name: drush.command }
+
+  faculty_sync.service:
+    class: Drupal\faculty_sync\Service\FacultySyncService
+    arguments: ['@entity_type.manager', '@http_client', '@logger.factory', '@file_system']

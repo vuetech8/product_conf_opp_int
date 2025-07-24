@@ -1,0 +1,29 @@
+uuid: 0719c564-4122-4c9e-92d5-a9bef8620de9
+langcode: en-gb
+status: true
+dependencies:
+  config:
+    - field.storage.node.field_semester
+    - node.type.academic_course
+    - taxonomy.vocabulary.semester
+id: node.academic_course.field_semester
+field_name: field_semester
+entity_type: node
+bundle: academic_course
+label: Semester
+description: ''
+required: false
+translatable: false
+default_value: {  }
+default_value_callback: ''
+settings:
+  handler: 'default:taxonomy_term'
+  handler_settings:
+    target_bundles:
+      semester: semester
+    sort:
+      field: name
+      direction: asc
+    auto_create: false
+    auto_create_bundle: ''
+field_type: entity_reference

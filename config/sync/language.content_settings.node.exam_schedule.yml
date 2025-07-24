@@ -1,0 +1,11 @@
+uuid: 577f5c73-8929-48e3-bb47-0a9ae9a90b92
+langcode: en-gb
+status: true
+dependencies:
+  config:
+    - node.type.exam_schedule
+id: node.exam_schedule
+target_entity_type_id: node
+target_bundle: exam_schedule
+default_langcode: site_default
+language_alterable: false

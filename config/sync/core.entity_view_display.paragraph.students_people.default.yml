@@ -1,0 +1,25 @@
+uuid: 879edb2a-815d-4ad6-93bd-4cc27638710c
+langcode: en-gb
+status: true
+dependencies:
+  config:
+    - field.field.paragraph.students_people.field_students_people
+    - paragraphs.paragraphs_type.students_people
+id: paragraph.students_people.default
+targetEntityType: paragraph
+bundle: students_people
+mode: default
+content:
+  field_students_people:
+    type: entity_reference_label
+    label: above
+    settings:
+      link: true
+    third_party_settings: {  }
+    weight: 0
+    region: content
+hidden:
+  entity_print_view_epub: true
+  entity_print_view_pdf: true
+  entity_print_view_word_docx: true
+  search_api_excerpt: true

@@ -1,0 +1,22 @@
+uuid: ff31d444-da06-439f-88e4-6a2174242199
+langcode: en-gb
+status: true
+dependencies:
+  config:
+    - block_content.type.ebt_carousel
+id: block_content.ebt_carousel.status
+field_name: status
+entity_type: block_content
+bundle: ebt_carousel
+label: Published
+description: ''
+required: false
+translatable: false
+default_value:
+  -
+    value: 1
+default_value_callback: ''
+settings:
+  on_label: 'On'
+  off_label: 'Off'
+field_type: boolean

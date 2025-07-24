@@ -1,0 +1,25 @@
+uuid: 07d55f48-5a3e-40e7-97d1-9f4429c4c88a
+langcode: en-gb
+status: true
+dependencies:
+  config:
+    - system.menu.secondary-menu-on-top
+  module:
+    - system
+  theme:
+    - iist_bootstrap
+id: iist_bootstrap_secondarymenuontop
+theme: iist_bootstrap
+region: secondary_menu
+weight: -6
+provider: null
+plugin: 'system_menu_block:secondary-menu-on-top'
+settings:
+  id: 'system_menu_block:secondary-menu-on-top'
+  label: 'Secondary Menu (on top)'
+  label_display: '0'
+  provider: system
+  level: 1
+  depth: 0
+  expand_all_items: false
+visibility: {  }

@@ -1,0 +1,11 @@
+uuid: 4e18fcf2-1209-43ee-bcb7-31f9a2ee706f
+langcode: en-gb
+status: true
+dependencies:
+  config:
+    - block_content.type.grid_gallery
+id: block_content.grid_gallery
+target_entity_type_id: block_content
+target_bundle: grid_gallery
+default_langcode: site_default
+language_alterable: false

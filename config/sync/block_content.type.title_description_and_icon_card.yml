@@ -1,0 +1,8 @@
+uuid: ed2abbb9-be18-4c12-b550-17ca61e023ad
+langcode: en-gb
+status: true
+dependencies: {  }
+id: title_description_and_icon_card
+label: 'Title, Description and Icon Card'
+revision: false
+description: null

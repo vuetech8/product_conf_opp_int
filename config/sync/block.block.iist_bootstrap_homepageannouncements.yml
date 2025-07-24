@@ -1,0 +1,30 @@
+uuid: e50711f2-a3da-4caf-a042-ab07a6430da4
+langcode: en-gb
+status: true
+dependencies:
+  content:
+    - 'block_content:announcements:020999a8-8b1b-4474-be4d-429c77b11e36'
+  module:
+    - block_content
+    - system
+  theme:
+    - iist_bootstrap
+id: iist_bootstrap_homepageannouncements
+theme: iist_bootstrap
+region: homepage_hero
+weight: -16
+provider: null
+plugin: 'block_content:020999a8-8b1b-4474-be4d-429c77b11e36'
+settings:
+  id: 'block_content:020999a8-8b1b-4474-be4d-429c77b11e36'
+  label: 'Homepage Announcements'
+  label_display: '0'
+  provider: block_content
+  status: true
+  info: ''
+  view_mode: full
+visibility:
+  request_path:
+    id: request_path
+    negate: false
+    pages: '<front>'

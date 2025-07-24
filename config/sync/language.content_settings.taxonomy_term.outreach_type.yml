@@ -1,0 +1,11 @@
+uuid: 6996c696-27cc-472e-b906-f2fe295ae3fb
+langcode: en-gb
+status: true
+dependencies:
+  config:
+    - taxonomy.vocabulary.outreach_type
+id: taxonomy_term.outreach_type
+target_entity_type_id: taxonomy_term
+target_bundle: outreach_type
+default_langcode: site_default
+language_alterable: false

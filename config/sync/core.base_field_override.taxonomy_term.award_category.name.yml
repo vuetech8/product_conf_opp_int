@@ -1,0 +1,18 @@
+uuid: 90c767a2-5d45-427d-ac57-381e6bfbcc90
+langcode: en-gb
+status: true
+dependencies:
+  config:
+    - taxonomy.vocabulary.award_category
+id: taxonomy_term.award_category.name
+field_name: name
+entity_type: taxonomy_term
+bundle: award_category
+label: Name
+description: ''
+required: true
+translatable: false
+default_value: {  }
+default_value_callback: ''
+settings: {  }
+field_type: string

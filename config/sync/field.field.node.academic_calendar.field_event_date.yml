@@ -1,0 +1,21 @@
+uuid: 409bbd02-c2c2-46a5-840c-11de7cca26e8
+langcode: en-gb
+status: true
+dependencies:
+  config:
+    - field.storage.node.field_event_date
+    - node.type.academic_calendar
+  module:
+    - datetime_range
+id: node.academic_calendar.field_event_date
+field_name: field_event_date
+entity_type: node
+bundle: academic_calendar
+label: Date
+description: ''
+required: false
+translatable: false
+default_value: {  }
+default_value_callback: ''
+settings: {  }
+field_type: daterange

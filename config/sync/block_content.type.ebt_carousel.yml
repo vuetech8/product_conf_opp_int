@@ -1,0 +1,10 @@
+uuid: 2117a3c5-f644-4edc-8e41-6e57583d3134
+langcode: en-gb
+status: true
+dependencies: {  }
+_core:
+  default_config_hash: DXQisXm71ScIY9qHGkk7imRMnjI_dBDSZfzT-uFCzwQ
+id: ebt_carousel
+label: 'EBT Carousel'
+revision: true
+description: 'Extra Block Type (EBT): Carousel'

@@ -1,0 +1,19 @@
+uuid: c8a5f684-7b92-4d24-8a1f-019573c5038f
+langcode: en-gb
+status: true
+dependencies:
+  module:
+    - link
+    - node
+id: node.field_link_to_register_for_event
+field_name: field_link_to_register_for_event
+entity_type: node
+type: link
+settings: {  }
+module: link
+locked: false
+cardinality: 1
+translatable: true
+indexes: {  }
+persist_with_no_fields: false
+custom_storage: false

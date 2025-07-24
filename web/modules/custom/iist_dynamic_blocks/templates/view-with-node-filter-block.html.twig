@@ -1,0 +1,33 @@
+{#
+/**
+ * @file
+ * Template for View with Node Filter Block.
+ *
+ * Available variables:
+ * - title: The block title (if provided).
+ * - content: The rendered view content.
+ * - view: The full view object.
+ * - view_name: The machine name of the view.
+ * - display_id: The display ID being used.
+ * - filter_node_id: The node ID used for filtering (if any).
+ *
+ * @ingroup themeable
+ */
+#}
+<div class="view-with-node-filter-block">
+  {% if title %}
+    <h2 class="view-with-node-filter-block__title">{{ title }}</h2>
+  {% endif %}
+  
+  {% if content %}
+    <div class="view-with-node-filter-block__content">
+      {{ content }}
+    </div>
+  {% endif %}
+  
+  {% if view.result is empty %}
+    <div class="view-with-node-filter-block__empty">
+      <p>{{ 'No results found.'|t }}</p>
+    </div>
+  {% endif %}
+</div>

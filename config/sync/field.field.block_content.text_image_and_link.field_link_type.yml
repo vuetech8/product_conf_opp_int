@@ -1,0 +1,23 @@
+uuid: b9087b19-cd97-4755-adc1-ed78fe8df133
+langcode: en-gb
+status: true
+dependencies:
+  config:
+    - block_content.type.text_image_and_link
+    - field.storage.block_content.field_link_type
+  module:
+    - link
+id: block_content.text_image_and_link.field_link_type
+field_name: field_link_type
+entity_type: block_content
+bundle: text_image_and_link
+label: Link
+description: ''
+required: false
+translatable: false
+default_value: {  }
+default_value_callback: ''
+settings:
+  title: 0
+  link_type: 17
+field_type: link

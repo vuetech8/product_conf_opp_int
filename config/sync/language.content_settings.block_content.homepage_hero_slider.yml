@@ -1,0 +1,18 @@
+uuid: d6baf8d2-812a-4c3d-a3e6-c2771212d6ba
+langcode: en-gb
+status: true
+dependencies:
+  config:
+    - block_content.type.homepage_hero_slider
+  module:
+    - content_translation
+third_party_settings:
+  content_translation:
+    enabled: false
+    bundle_settings:
+      untranslatable_fields_hide: '0'
+id: block_content.homepage_hero_slider
+target_entity_type_id: block_content
+target_bundle: homepage_hero_slider
+default_langcode: site_default
+language_alterable: false

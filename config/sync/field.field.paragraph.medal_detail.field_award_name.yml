@@ -1,0 +1,19 @@
+uuid: 9827026d-acab-4edd-be2e-d3138ab16ee6
+langcode: en-gb
+status: true
+dependencies:
+  config:
+    - field.storage.paragraph.field_award_name
+    - paragraphs.paragraphs_type.medal_detail
+id: paragraph.medal_detail.field_award_name
+field_name: field_award_name
+entity_type: paragraph
+bundle: medal_detail
+label: 'Award name '
+description: ''
+required: false
+translatable: false
+default_value: {  }
+default_value_callback: ''
+settings: {  }
+field_type: string

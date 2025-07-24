@@ -1,0 +1,21 @@
+uuid: 9cde285b-fe3c-403a-a3eb-9ce6c1e0d37c
+langcode: en-gb
+status: true
+dependencies:
+  config:
+    - taxonomy.vocabulary.methodology
+  module:
+    - text
+id: taxonomy_term.methodology.description
+field_name: description
+entity_type: taxonomy_term
+bundle: methodology
+label: Description
+description: ''
+required: false
+translatable: false
+default_value: {  }
+default_value_callback: ''
+settings:
+  allowed_formats: {  }
+field_type: text_long

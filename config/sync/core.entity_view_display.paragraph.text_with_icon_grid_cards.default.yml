@@ -1,0 +1,28 @@
+uuid: da7b6373-fb83-418e-9e68-762f8f9b9247
+langcode: en-gb
+status: true
+dependencies:
+  config:
+    - field.field.paragraph.text_with_icon_grid_cards.field_title_text_and_icon_card
+    - paragraphs.paragraphs_type.text_with_icon_grid_cards
+  module:
+    - entity_reference_revisions
+id: paragraph.text_with_icon_grid_cards.default
+targetEntityType: paragraph
+bundle: text_with_icon_grid_cards
+mode: default
+content:
+  field_title_text_and_icon_card:
+    type: entity_reference_revisions_entity_view
+    label: hidden
+    settings:
+      view_mode: default
+      link: ''
+    third_party_settings: {  }
+    weight: 0
+    region: content
+hidden:
+  entity_print_view_epub: true
+  entity_print_view_pdf: true
+  entity_print_view_word_docx: true
+  search_api_excerpt: true

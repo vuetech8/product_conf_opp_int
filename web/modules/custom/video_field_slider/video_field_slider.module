@@ -1,0 +1,16 @@
+<?php
+
+/**
+ * Implements hook_theme().
+ */
+function video_field_slider_theme($existing, $type, $theme, $path) {
+  return [
+    'video_field_slider' => [
+      'variables' => [
+        'videos' => [],
+        'attributes' => [],
+      ],
+      'template' => 'video-field-slider',
+    ],
+  ];
+}

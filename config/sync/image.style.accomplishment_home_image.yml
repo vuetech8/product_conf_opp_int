@@ -1,0 +1,14 @@
+uuid: 42a6a267-f419-41be-86ea-9603b995222e
+langcode: en-gb
+status: true
+dependencies: {  }
+name: accomplishment_home_image
+label: 'Accomplishment Home Image'
+effects:
+  541f0fb2-f61e-43be-9262-04517570f7c3:
+    uuid: 541f0fb2-f61e-43be-9262-04517570f7c3
+    id: image_resize
+    weight: 1
+    data:
+      width: 336
+      height: 390

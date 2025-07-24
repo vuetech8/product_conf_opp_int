@@ -1,0 +1,11 @@
+uuid: 86754500-d7c7-4416-8398-29b5ded76936
+langcode: en-gb
+status: true
+dependencies:
+  config:
+    - node.type.organisation_entity
+id: node.organisation_entity
+target_entity_type_id: node
+target_bundle: organisation_entity
+default_langcode: site_default
+language_alterable: false

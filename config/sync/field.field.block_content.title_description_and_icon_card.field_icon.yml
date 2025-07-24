@@ -1,0 +1,29 @@
+uuid: 5d1cfdc3-2b53-4968-9ed6-1df2605e15a1
+langcode: en-gb
+status: true
+dependencies:
+  config:
+    - block_content.type.title_description_and_icon_card
+    - field.storage.block_content.field_icon
+    - media.type.image
+id: block_content.title_description_and_icon_card.field_icon
+field_name: field_icon
+entity_type: block_content
+bundle: title_description_and_icon_card
+label: Icon
+description: ''
+required: false
+translatable: false
+default_value: {  }
+default_value_callback: ''
+settings:
+  handler: 'default:media'
+  handler_settings:
+    target_bundles:
+      image: image
+    sort:
+      field: _none
+      direction: ASC
+    auto_create: false
+    auto_create_bundle: ''
+field_type: entity_reference

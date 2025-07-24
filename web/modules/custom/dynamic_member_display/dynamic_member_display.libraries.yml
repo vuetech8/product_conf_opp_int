@@ -1,0 +1,14 @@
+member_display:
+  version: 1.x
+  js:
+    js/member_display.js: {}
+  css:
+    theme:
+      css/member_display.css: {}
+  dependencies:
+    - core/jquery
+    - core/drupal
+    - core/once
+    - core/drupal.ajax
+    - core/drupal.form
+    - core/jquery.form

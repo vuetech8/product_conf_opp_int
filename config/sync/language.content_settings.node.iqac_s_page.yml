@@ -1,0 +1,11 @@
+uuid: 05c79c3e-6b03-4a63-8477-f02f04dd125c
+langcode: en-gb
+status: true
+dependencies:
+  config:
+    - node.type.iqac_s_page
+id: node.iqac_s_page
+target_entity_type_id: node
+target_bundle: iqac_s_page
+default_langcode: site_default
+language_alterable: false

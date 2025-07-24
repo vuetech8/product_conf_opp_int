@@ -1,0 +1,29 @@
+uuid: ae02ece3-23c5-4683-8e94-84fbef38ff73
+langcode: en-gb
+status: true
+dependencies:
+  config:
+    - field.storage.node.field_department_name
+    - node.type.department
+    - node.type.gallery
+id: node.gallery.field_department_name
+field_name: field_department_name
+entity_type: node
+bundle: gallery
+label: Department
+description: ''
+required: false
+translatable: false
+default_value: {  }
+default_value_callback: ''
+settings:
+  handler: 'default:node'
+  handler_settings:
+    target_bundles:
+      department: department
+    sort:
+      field: _none
+      direction: ASC
+    auto_create: false
+    auto_create_bundle: ''
+field_type: entity_reference

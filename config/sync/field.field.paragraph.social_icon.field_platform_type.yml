@@ -1,0 +1,21 @@
+uuid: 610b0f27-2a3c-44e4-8064-91522d8d0f56
+langcode: en-gb
+status: true
+dependencies:
+  config:
+    - field.storage.paragraph.field_platform_type
+    - paragraphs.paragraphs_type.social_icon
+  module:
+    - options
+id: paragraph.social_icon.field_platform_type
+field_name: field_platform_type
+entity_type: paragraph
+bundle: social_icon
+label: 'Platform Type'
+description: ''
+required: false
+translatable: false
+default_value: {  }
+default_value_callback: ''
+settings: {  }
+field_type: list_string

@@ -1,0 +1,104 @@
+uuid: a7d385a2-7d07-4d48-b5d9-6435cf39dfb6
+langcode: en-gb
+status: true
+dependencies:
+  config:
+    - field.field.node.research_areas.field_broad_research_interest_of
+    - field.field.node.research_areas.field_department_name
+    - field.field.node.research_areas.field_faculty
+    - field.field.node.research_areas.field_featured_image
+    - field.field.node.research_areas.field_image
+    - field.field.node.research_areas.field_research_labs
+    - field.field.node.research_areas.field_thumbnail_image
+    - field.field.node.research_areas.field_typical_research_topics
+    - image.style.wide
+    - node.type.research_areas
+  module:
+    - image
+    - media
+    - text
+    - user
+id: node.research_areas.default
+targetEntityType: node
+bundle: research_areas
+mode: default
+content:
+  field_broad_research_interest_of:
+    type: text_default
+    label: above
+    settings: {  }
+    third_party_settings: {  }
+    weight: 4
+    region: content
+  field_department_name:
+    type: entity_reference_entity_id
+    label: above
+    settings: {  }
+    third_party_settings: {  }
+    weight: 5
+    region: content
+  field_faculty:
+    type: entity_reference_label
+    label: above
+    settings:
+      link: true
+    third_party_settings: {  }
+    weight: 6
+    region: content
+  field_featured_image:
+    type: media_thumbnail
+    label: hidden
+    settings:
+      image_link: ''
+      image_style: ''
+      image_loading:
+        attribute: lazy
+    third_party_settings: {  }
+    weight: 1
+    region: content
+  field_image:
+    type: image
+    label: hidden
+    settings:
+      image_link: ''
+      image_style: wide
+      image_loading:
+        attribute: eager
+    third_party_settings: {  }
+    weight: 0
+    region: content
+  field_research_labs:
+    type: entity_reference_label
+    label: above
+    settings:
+      link: true
+    third_party_settings: {  }
+    weight: 7
+    region: content
+  field_thumbnail_image:
+    type: entity_reference_entity_view
+    label: above
+    settings:
+      view_mode: default
+      link: false
+    third_party_settings: {  }
+    weight: 2
+    region: content
+  field_typical_research_topics:
+    type: text_default
+    label: above
+    settings: {  }
+    third_party_settings: {  }
+    weight: 8
+    region: content
+  links:
+    settings: {  }
+    third_party_settings: {  }
+    weight: 3
+    region: content
+hidden:
+  entity_print_view_epub: true
+  entity_print_view_pdf: true
+  entity_print_view_word_docx: true
+  langcode: true
+  search_api_excerpt: true

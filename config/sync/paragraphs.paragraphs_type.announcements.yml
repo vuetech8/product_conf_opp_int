@@ -1,0 +1,10 @@
+uuid: 6e7aa4a5-ec84-4a00-aff7-f0177ea6a62d
+langcode: en-gb
+status: true
+dependencies: {  }
+id: announcements
+label: Announcements
+icon_uuid: null
+icon_default: null
+description: ''
+behavior_plugins: {  }

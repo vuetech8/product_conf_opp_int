@@ -1,0 +1,21 @@
+uuid: 0516a1b6-cb1f-479c-96cc-bb3d18e3bf4e
+langcode: en-gb
+status: true
+dependencies:
+  config:
+    - field.storage.paragraph.field_text_display_style
+    - paragraphs.paragraphs_type.title_text_with_icon
+  module:
+    - options
+id: paragraph.title_text_with_icon.field_text_display_style
+field_name: field_text_display_style
+entity_type: paragraph
+bundle: title_text_with_icon
+label: 'Display style'
+description: ''
+required: false
+translatable: false
+default_value: {  }
+default_value_callback: ''
+settings: {  }
+field_type: list_string

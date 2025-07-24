@@ -1,0 +1,22 @@
+uuid: 783174df-8d08-4598-93d4-6517e5cd4b6b
+langcode: en-gb
+status: true
+dependencies:
+  config:
+    - block_content.type.image
+id: block_content.image.status
+field_name: status
+entity_type: block_content
+bundle: image
+label: Published
+description: ''
+required: false
+translatable: false
+default_value:
+  -
+    value: 1
+default_value_callback: ''
+settings:
+  on_label: 'On'
+  off_label: 'Off'
+field_type: boolean

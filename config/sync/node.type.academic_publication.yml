@@ -1,0 +1,18 @@
+uuid: 43b4af79-8255-4fec-809c-590b48f290b8
+langcode: en-gb
+status: true
+dependencies:
+  module:
+    - menu_ui
+third_party_settings:
+  menu_ui:
+    available_menus:
+      - main
+    parent: 'main:'
+name: 'Academic Publication'
+type: academic_publication
+description: null
+help: null
+new_revision: true
+preview_mode: 1
+display_submitted: true

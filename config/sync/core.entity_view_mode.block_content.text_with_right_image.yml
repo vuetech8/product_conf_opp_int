@@ -1,0 +1,11 @@
+uuid: 8634ca85-7dfb-4306-9945-b57a7d7a14df
+langcode: en-gb
+status: true
+dependencies:
+  module:
+    - block_content
+id: block_content.text_with_right_image
+label: 'Text with Right Image'
+description: ''
+targetEntityType: block_content
+cache: true

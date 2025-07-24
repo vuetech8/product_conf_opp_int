@@ -1,0 +1,19 @@
+uuid: 7b31777f-ba8a-488e-916a-2ad6b0248540
+langcode: en-gb
+status: true
+dependencies:
+  config:
+    - field.storage.node.field_api_designation_code
+    - node.type.faculty_profile
+id: node.faculty_profile.field_api_designation_code
+field_name: field_api_designation_code
+entity_type: node
+bundle: faculty_profile
+label: 'Designation Code'
+description: ''
+required: false
+translatable: false
+default_value: {  }
+default_value_callback: ''
+settings: {  }
+field_type: string

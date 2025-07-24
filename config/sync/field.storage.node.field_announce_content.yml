@@ -1,0 +1,19 @@
+uuid: 78d499ac-7bf4-4c3b-967d-d89b0217b214
+langcode: en-gb
+status: true
+dependencies:
+  module:
+    - node
+id: node.field_announce_content
+field_name: field_announce_content
+entity_type: node
+type: string_long
+settings:
+  case_sensitive: false
+module: core
+locked: false
+cardinality: 1
+translatable: true
+indexes: {  }
+persist_with_no_fields: false
+custom_storage: false

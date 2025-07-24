@@ -1,0 +1,22 @@
+uuid: 717fc9e7-f681-41f3-83ab-165211a2d82d
+langcode: en-gb
+status: true
+dependencies:
+  module:
+    - node
+id: department
+label: Department
+type: 'canonical_entities:node'
+pattern: 'department/[node:title]'
+selection_criteria:
+  ab611117-6b2c-4424-8795-289ede9e2699:
+    id: 'entity_bundle:node'
+    negate: false
+    uuid: ab611117-6b2c-4424-8795-289ede9e2699
+    context_mapping:
+      node: node
+    bundles:
+      department: department
+selection_logic: and
+weight: -5
+relationships: {  }

@@ -1,0 +1,19 @@
+uuid: 7b60ef2e-a92a-4c9b-b5c8-900dc5956b04
+langcode: en-gb
+status: true
+dependencies:
+  config:
+    - field.storage.node.field_requirements
+    - node.type.project
+id: node.project.field_requirements
+field_name: field_requirements
+entity_type: node
+bundle: project
+label: Requirements
+description: ''
+required: false
+translatable: false
+default_value: {  }
+default_value_callback: ''
+settings: {  }
+field_type: string_long

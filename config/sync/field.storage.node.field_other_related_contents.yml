@@ -1,0 +1,19 @@
+uuid: c2a4b1a1-440c-400d-b65f-c97b13e1d53b
+langcode: en-gb
+status: true
+dependencies:
+  module:
+    - node
+id: node.field_other_related_contents
+field_name: field_other_related_contents
+entity_type: node
+type: entity_reference
+settings:
+  target_type: node
+module: core
+locked: false
+cardinality: 1
+translatable: true
+indexes: {  }
+persist_with_no_fields: false
+custom_storage: false

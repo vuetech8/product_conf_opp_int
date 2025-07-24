@@ -1,0 +1,22 @@
+uuid: 8212d1b0-2a4e-46bc-ad14-37a02f380773
+langcode: en-gb
+status: true
+dependencies:
+  config:
+    - block_content.type.announcements
+id: block_content.announcements.status
+field_name: status
+entity_type: block_content
+bundle: announcements
+label: Published
+description: ''
+required: false
+translatable: false
+default_value:
+  -
+    value: 1
+default_value_callback: ''
+settings:
+  on_label: 'On'
+  off_label: 'Off'
+field_type: boolean

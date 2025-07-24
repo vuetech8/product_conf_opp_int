@@ -1,0 +1,66 @@
+uuid: ce02b1d8-080b-4262-a298-392e21d2aaad
+langcode: en-gb
+status: true
+dependencies:
+  config:
+    - block_content.type.text_with_multiple_images
+    - core.entity_view_mode.block_content.left_sliding_image_with_right_text
+    - field.field.block_content.text_with_multiple_images.body
+    - field.field.block_content.text_with_multiple_images.field_images
+    - field.field.block_content.text_with_multiple_images.field_link
+    - field.field.block_content.text_with_multiple_images.field_title
+  module:
+    - layout_builder
+    - link
+    - text
+third_party_settings:
+  layout_builder:
+    enabled: false
+    allow_custom: false
+id: block_content.text_with_multiple_images.left_sliding_image_with_right_text
+targetEntityType: block_content
+bundle: text_with_multiple_images
+mode: left_sliding_image_with_right_text
+content:
+  body:
+    type: text_default
+    label: hidden
+    settings: {  }
+    third_party_settings: {  }
+    weight: 2
+    region: content
+  field_images:
+    type: entity_reference_entity_view
+    label: hidden
+    settings:
+      view_mode: default
+      link: false
+    third_party_settings: {  }
+    weight: 3
+    region: content
+  field_link:
+    type: link
+    label: hidden
+    settings:
+      trim_length: 80
+      url_only: false
+      url_plain: false
+      rel: ''
+      target: ''
+    third_party_settings: {  }
+    weight: 1
+    region: content
+  field_title:
+    type: string
+    label: hidden
+    settings:
+      link_to_entity: false
+    third_party_settings: {  }
+    weight: 0
+    region: content
+hidden:
+  entity_print_view_epub: true
+  entity_print_view_pdf: true
+  entity_print_view_word_docx: true
+  langcode: true
+  search_api_excerpt: true

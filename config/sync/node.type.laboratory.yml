@@ -1,0 +1,18 @@
+uuid: 8d3c4028-897a-4457-bf95-08f8be34e1f9
+langcode: en-gb
+status: true
+dependencies:
+  module:
+    - menu_ui
+third_party_settings:
+  menu_ui:
+    available_menus:
+      - main
+    parent: 'main:'
+name: Laboratory
+type: laboratory
+description: null
+help: null
+new_revision: true
+preview_mode: 1
+display_submitted: false

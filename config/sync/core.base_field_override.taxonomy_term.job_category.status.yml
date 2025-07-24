@@ -1,0 +1,22 @@
+uuid: 6ecf0a4f-5aa9-4894-b908-2983bde722e5
+langcode: en-gb
+status: true
+dependencies:
+  config:
+    - taxonomy.vocabulary.job_category
+id: taxonomy_term.job_category.status
+field_name: status
+entity_type: taxonomy_term
+bundle: job_category
+label: Published
+description: ''
+required: false
+translatable: false
+default_value:
+  -
+    value: 1
+default_value_callback: ''
+settings:
+  on_label: 'On'
+  off_label: 'Off'
+field_type: boolean

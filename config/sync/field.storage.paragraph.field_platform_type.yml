@@ -1,0 +1,36 @@
+uuid: dfff24bc-898f-462d-9001-998246597a8f
+langcode: en-gb
+status: true
+dependencies:
+  module:
+    - options
+    - paragraphs
+id: paragraph.field_platform_type
+field_name: field_platform_type
+entity_type: paragraph
+type: list_string
+settings:
+  allowed_values:
+    -
+      value: facebook
+      label: Facebook
+    -
+      value: linkedin
+      label: LinkedIn
+    -
+      value: youtube
+      label: YouTube
+    -
+      value: instagram
+      label: Instagram
+    -
+      value: twitter-x
+      label: 'X (Twitter)'
+  allowed_values_function: ''
+module: options
+locked: false
+cardinality: 1
+translatable: true
+indexes: {  }
+persist_with_no_fields: false
+custom_storage: false

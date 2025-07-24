@@ -1,0 +1,48 @@
+{#
+/**
+ * @file
+ * Template for Read More/Less Block
+ *
+ * Available variables:
+ * - block_id: Unique identifier for this block instance
+ * - title: Block title
+ * - show_title: Whether to show the title
+ * - trimmed_content: Content trimmed to specified length
+ * - full_content: Full content
+ * - needs_trim: Whether content needs trimming
+ * - read_more_text: Text for read more link
+ * - read_less_text: Text for read less link
+ * - custom_class: Custom CSS classes
+ * - animation_enabled: Whether animation is enabled
+ * - mode: Block mode ('read_more_less' or 'node_page')
+ */
+#}
+
+<div class="read-more-block read-more-block--{{ mode }}{{ custom_class ? ' ' ~ custom_class : '' }}{{ animation_enabled ? ' animated' : '' }}" id="{{ block_id }}">
+  {% if show_title and title %}
+    <h2 class="read-more-block__title">{{ title }}</h2>
+  {% endif %}
+
+  <div class="read-more-block__content">
+    {% if needs_trim %}
+      <div class="read-more-block__text">
+        <span class="read-more-block__trimmed">
+          {{ trimmed_content|raw }}...<button type="button" class="read-more-toggle" 
+                data-block-id="{{ block_id }}" 
+                data-read-more="{{ read_more_text }}" 
+                data-read-less="{{ read_less_text }}">{{ read_more_text }}</button>
+        </span>
+        <span class="read-more-block__full">
+          {{ full_content|raw }}<button type="button" class="read-more-toggle" 
+                data-block-id="{{ block_id }}" 
+                data-read-more="{{ read_more_text }}" 
+                data-read-less="{{ read_less_text }}">{{ read_less_text }}</button>
+        </span>
+      </div>
+    {% else %}
+      <div class="read-more-block__text">
+        {{ full_content|raw }}
+      </div>
+    {% endif %}
+  </div>
+</div>

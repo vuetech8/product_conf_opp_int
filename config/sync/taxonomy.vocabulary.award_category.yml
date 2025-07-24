@@ -1,0 +1,9 @@
+uuid: 2577f2a4-3e1a-4bed-ba03-243b58b62e0b
+langcode: en-gb
+status: true
+dependencies: {  }
+name: 'Award Category'
+vid: award_category
+description: null
+weight: 0
+new_revision: false

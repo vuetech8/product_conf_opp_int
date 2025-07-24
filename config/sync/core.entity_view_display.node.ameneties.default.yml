@@ -1,0 +1,57 @@
+uuid: 220e4c06-46be-4f0e-801c-5ffb26d676f8
+langcode: en-gb
+status: true
+dependencies:
+  config:
+    - field.field.node.ameneties.body
+    - field.field.node.ameneties.field_ameneties_images
+    - field.field.node.ameneties.field_container_included
+    - node.type.ameneties
+  module:
+    - media
+    - text
+    - user
+id: node.ameneties.default
+targetEntityType: node
+bundle: ameneties
+mode: default
+content:
+  body:
+    type: text_default
+    label: hidden
+    settings: {  }
+    third_party_settings: {  }
+    weight: 1
+    region: content
+  field_ameneties_images:
+    type: media_thumbnail
+    label: hidden
+    settings:
+      image_link: ''
+      image_style: ''
+      image_loading:
+        attribute: lazy
+    third_party_settings: {  }
+    weight: 101
+    region: content
+  field_container_included:
+    type: boolean
+    label: above
+    settings:
+      format: default
+      format_custom_false: ''
+      format_custom_true: ''
+    third_party_settings: {  }
+    weight: 107
+    region: content
+  links:
+    settings: {  }
+    third_party_settings: {  }
+    weight: 100
+    region: content
+hidden:
+  entity_print_view_epub: true
+  entity_print_view_pdf: true
+  entity_print_view_word_docx: true
+  langcode: true
+  search_api_excerpt: true

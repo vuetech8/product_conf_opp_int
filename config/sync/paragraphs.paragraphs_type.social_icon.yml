@@ -1,0 +1,10 @@
+uuid: 6fe91640-5f0b-4484-80d8-207c4f1cfcdf
+langcode: en-gb
+status: true
+dependencies: {  }
+id: social_icon
+label: 'Social Icon'
+icon_uuid: null
+icon_default: null
+description: ''
+behavior_plugins: {  }

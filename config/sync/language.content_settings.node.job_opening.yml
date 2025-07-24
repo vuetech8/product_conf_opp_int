@@ -1,0 +1,18 @@
+uuid: be4d6ece-5fb0-44c2-aad5-2f7843a0c677
+langcode: en-gb
+status: true
+dependencies:
+  config:
+    - node.type.job_opening
+  module:
+    - content_translation
+third_party_settings:
+  content_translation:
+    enabled: false
+    bundle_settings:
+      untranslatable_fields_hide: '0'
+id: node.job_opening
+target_entity_type_id: node
+target_bundle: job_opening
+default_langcode: site_default
+language_alterable: false

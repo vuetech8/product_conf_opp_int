@@ -1,0 +1,22 @@
+uuid: 7115632e-b191-4643-96e9-c832473d30ab
+langcode: en-gb
+status: true
+dependencies:
+  config:
+    - block_content.type.homepage_hero_slider
+id: block_content.homepage_hero_slider.status
+field_name: status
+entity_type: block_content
+bundle: homepage_hero_slider
+label: Published
+description: ''
+required: false
+translatable: false
+default_value:
+  -
+    value: 1
+default_value_callback: ''
+settings:
+  on_label: 'On'
+  off_label: 'Off'
+field_type: boolean

@@ -1,0 +1,38 @@
+uuid: c03af822-f427-4601-98dc-15a74160c211
+langcode: en-gb
+status: true
+dependencies:
+  config:
+    - block_content.type.grid_gallery
+    - field.field.block_content.grid_gallery.body
+    - field.field.block_content.grid_gallery.field_image_items
+  module:
+    - entity_reference_revisions
+    - text
+id: block_content.grid_gallery.default
+targetEntityType: block_content
+bundle: grid_gallery
+mode: default
+content:
+  body:
+    type: text_default
+    label: hidden
+    settings: {  }
+    third_party_settings: {  }
+    weight: 0
+    region: content
+  field_image_items:
+    type: entity_reference_revisions_entity_view
+    label: hidden
+    settings:
+      view_mode: default
+      link: ''
+    third_party_settings: {  }
+    weight: 1
+    region: content
+hidden:
+  entity_print_view_epub: true
+  entity_print_view_pdf: true
+  entity_print_view_word_docx: true
+  langcode: true
+  search_api_excerpt: true

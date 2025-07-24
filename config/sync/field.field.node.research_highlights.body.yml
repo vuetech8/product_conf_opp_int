@@ -1,0 +1,26 @@
+uuid: 8ecce425-76e2-4d15-b9fe-808a16506840
+langcode: en-gb
+status: true
+dependencies:
+  config:
+    - field.storage.node.body
+    - filter.format.full_html
+    - node.type.research_highlights
+  module:
+    - text
+id: node.research_highlights.body
+field_name: body
+entity_type: node
+bundle: research_highlights
+label: Body
+description: ''
+required: false
+translatable: false
+default_value: {  }
+default_value_callback: ''
+settings:
+  display_summary: true
+  required_summary: false
+  allowed_formats:
+    - full_html
+field_type: text_with_summary

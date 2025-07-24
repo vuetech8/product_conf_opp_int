@@ -1,0 +1,75 @@
+uuid: 8d4ba872-c0b7-4a90-a484-79d4e99b2829
+langcode: en-gb
+status: true
+dependencies:
+  config:
+    - field.field.node.organisation_entity.body
+    - field.field.node.organisation_entity.field_container_included
+    - field.field.node.organisation_entity.field_members
+    - field.field.node.organisation_entity.field_photo
+    - field.field.node.organisation_entity.field_type
+    - image.style.medium
+    - node.type.organisation_entity
+  module:
+    - media
+    - text
+    - user
+id: node.organisation_entity.default
+targetEntityType: node
+bundle: organisation_entity
+mode: default
+content:
+  body:
+    type: text_default
+    label: hidden
+    settings: {  }
+    third_party_settings: {  }
+    weight: 4
+    region: content
+  field_container_included:
+    type: boolean
+    label: above
+    settings:
+      format: default
+      format_custom_false: ''
+      format_custom_true: ''
+    third_party_settings: {  }
+    weight: 107
+    region: content
+  field_members:
+    type: text_default
+    label: inline
+    settings: {  }
+    third_party_settings: {  }
+    weight: 1
+    region: content
+  field_photo:
+    type: media_thumbnail
+    label: hidden
+    settings:
+      image_link: ''
+      image_style: medium
+      image_loading:
+        attribute: lazy
+    third_party_settings: {  }
+    weight: 0
+    region: content
+  field_type:
+    type: entity_reference_label
+    label: hidden
+    settings:
+      link: true
+    third_party_settings: {  }
+    weight: 2
+    region: content
+  links:
+    settings: {  }
+    third_party_settings: {  }
+    weight: 3
+    region: content
+hidden:
+  entity_print_view_epub: true
+  entity_print_view_pdf: true
+  entity_print_view_word_docx: true
+  langcode: true
+  search_api_excerpt: true

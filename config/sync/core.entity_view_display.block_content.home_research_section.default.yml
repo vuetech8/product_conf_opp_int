@@ -1,0 +1,29 @@
+uuid: ac44c6c8-d700-49c0-a006-ed9447bfa193
+langcode: en-gb
+status: true
+dependencies:
+  config:
+    - block_content.type.home_research_section
+    - field.field.block_content.home_research_section.field_action_item
+  module:
+    - entity_reference_revisions
+id: block_content.home_research_section.default
+targetEntityType: block_content
+bundle: home_research_section
+mode: default
+content:
+  field_action_item:
+    type: entity_reference_revisions_entity_view
+    label: hidden
+    settings:
+      view_mode: default
+      link: ''
+    third_party_settings: {  }
+    weight: 0
+    region: content
+hidden:
+  entity_print_view_epub: true
+  entity_print_view_pdf: true
+  entity_print_view_word_docx: true
+  langcode: true
+  search_api_excerpt: true

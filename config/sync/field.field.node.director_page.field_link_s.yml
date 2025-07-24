@@ -1,0 +1,64 @@
+uuid: 9f9e0c02-0018-4a72-9d70-36368bf73ada
+langcode: en-gb
+status: true
+dependencies:
+  config:
+    - field.storage.node.field_link_s
+    - node.type.director_page
+    - paragraphs.paragraphs_type.link
+  module:
+    - entity_reference_revisions
+id: node.director_page.field_link_s
+field_name: field_link_s
+entity_type: node
+bundle: director_page
+label: Link(s)
+description: ''
+required: false
+translatable: false
+default_value: {  }
+default_value_callback: ''
+settings:
+  handler: 'default:paragraph'
+  handler_settings:
+    target_bundles:
+      link: link
+    negate: 0
+    target_bundles_drag_drop:
+      announcements:
+        weight: 13
+        enabled: false
+      ebt_carousel:
+        weight: 14
+        enabled: false
+      ebt_counter_item:
+        weight: 15
+        enabled: false
+      icon_with_link:
+        weight: 16
+        enabled: false
+      image_with_link:
+        weight: 17
+        enabled: false
+      link:
+        weight: 18
+        enabled: true
+      medal_detail:
+        weight: 19
+        enabled: false
+      project:
+        weight: 20
+        enabled: false
+      research_work:
+        weight: 21
+        enabled: false
+      slide:
+        weight: 22
+        enabled: false
+      students_people:
+        weight: 23
+        enabled: false
+      time_table:
+        weight: 24
+        enabled: false
+field_type: entity_reference_revisions

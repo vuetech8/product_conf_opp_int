@@ -1,0 +1,14 @@
+uuid: 997aaaf7-c6f4-4cb7-b0a2-4d3d36a62b0b
+langcode: en-gb
+status: true
+dependencies:
+  module:
+    - media
+    - views_bulk_edit
+_core:
+  default_config_hash: xN0kWpQZeiYp9xWNycp37rmLmAcnEyS9LDjPPTPce2w
+id: media_edit_action
+label: 'Edit media'
+type: media
+plugin: 'entity:edit_action:media'
+configuration: {  }

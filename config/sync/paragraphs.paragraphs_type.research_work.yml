@@ -1,0 +1,10 @@
+uuid: 17dfbe9e-71d8-4038-bff5-8769a32e63f2
+langcode: en-gb
+status: true
+dependencies: {  }
+id: research_work
+label: 'Research Work'
+icon_uuid: null
+icon_default: null
+description: ''
+behavior_plugins: {  }

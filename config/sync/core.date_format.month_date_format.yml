@@ -1,0 +1,8 @@
+uuid: 8abd6331-bf1f-43ec-b287-eb583b095701
+langcode: en-gb
+status: true
+dependencies: {  }
+id: month_date_format
+label: 'Month Date Format'
+locked: false
+pattern: 'F j'

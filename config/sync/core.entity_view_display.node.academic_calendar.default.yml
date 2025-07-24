@@ -1,0 +1,63 @@
+uuid: 2dfda3bb-e18c-4129-8642-c5b7c3019c2b
+langcode: en-gb
+status: true
+dependencies:
+  config:
+    - field.field.node.academic_calendar.field_calendar_description
+    - field.field.node.academic_calendar.field_event_date
+    - field.field.node.academic_calendar.field_event_type
+    - field.field.node.academic_calendar.field_session
+    - node.type.academic_calendar
+  module:
+    - datetime_range
+    - options
+    - user
+id: node.academic_calendar.default
+targetEntityType: node
+bundle: academic_calendar
+mode: default
+content:
+  field_calendar_description:
+    type: string
+    label: above
+    settings:
+      link_to_entity: false
+    third_party_settings: {  }
+    weight: 114
+    region: content
+  field_event_date:
+    type: daterange_default
+    label: above
+    settings:
+      timezone_override: ''
+      format_type: medium
+      from_to: both
+      separator: '-'
+    third_party_settings: {  }
+    weight: 112
+    region: content
+  field_event_type:
+    type: list_default
+    label: above
+    settings: {  }
+    third_party_settings: {  }
+    weight: 113
+    region: content
+  field_session:
+    type: list_default
+    label: above
+    settings: {  }
+    third_party_settings: {  }
+    weight: 101
+    region: content
+  links:
+    settings: {  }
+    third_party_settings: {  }
+    weight: 100
+    region: content
+hidden:
+  entity_print_view_epub: true
+  entity_print_view_pdf: true
+  entity_print_view_word_docx: true
+  langcode: true
+  search_api_excerpt: true

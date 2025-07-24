@@ -1,0 +1,20 @@
+# Security headers with exceptions for local resources
+# Add this to your main .htaccess or virtual host configuration
+
+# Allow local CSS and JS files to bypass strict MIME checking
+<LocationMatch "^/(themes|libraries|modules).*\.(css|js)$">
+    Header unset X-Content-Type-Options
+</LocationMatch>
+
+# Alternative: Modify existing security headers to be less restrictive for local resources
+<FilesMatch "\.(css|js)$">
+    # Only apply strict MIME checking to external resources
+    SetEnvIf Request_URI "^https?://" EXTERNAL_RESOURCE
+    Header set X-Content-Type-Options "nosniff" env=EXTERNAL_RESOURCE
+</FilesMatch>
+
+# Allow your own domain in X-Frame-Options for iframes
+Header always set X-Frame-Options "SAMEORIGIN"
+
+# Content Security Policy to allow local resources
+Header always set Content-Security-Policy "default-src 'self'; script-src 'self' 'unsafe-inline' 'unsafe-eval' cdn.jsdelivr.net; style-src 'self' 'unsafe-inline' cdn.jsdelivr.net fonts.googleapis.com; font-src 'self' fonts.gstatic.com; img-src 'self' data: *; connect-src 'self';"

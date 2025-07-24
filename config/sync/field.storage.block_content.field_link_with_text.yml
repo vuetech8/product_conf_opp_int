@@ -1,0 +1,19 @@
+uuid: 4e63b054-e3ca-4c5b-8770-da4b0c642985
+langcode: en-gb
+status: true
+dependencies:
+  module:
+    - block_content
+    - link
+id: block_content.field_link_with_text
+field_name: field_link_with_text
+entity_type: block_content
+type: link
+settings: {  }
+module: link
+locked: false
+cardinality: 1
+translatable: true
+indexes: {  }
+persist_with_no_fields: false
+custom_storage: false

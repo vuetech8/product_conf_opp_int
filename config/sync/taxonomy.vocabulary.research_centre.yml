@@ -1,0 +1,9 @@
+uuid: 3f62aa83-6616-4cfa-b842-3120b7144218
+langcode: en-gb
+status: true
+dependencies: {  }
+name: 'Research centre'
+vid: research_centre
+description: null
+weight: 0
+new_revision: false

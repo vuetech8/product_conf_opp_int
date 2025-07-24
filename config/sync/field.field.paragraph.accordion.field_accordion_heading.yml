@@ -1,0 +1,19 @@
+uuid: 1a457838-ebab-4fb8-a3f7-95310061ac10
+langcode: en-gb
+status: true
+dependencies:
+  config:
+    - field.storage.paragraph.field_accordion_heading
+    - paragraphs.paragraphs_type.accordion
+id: paragraph.accordion.field_accordion_heading
+field_name: field_accordion_heading
+entity_type: paragraph
+bundle: accordion
+label: 'Accordion Heading'
+description: ''
+required: true
+translatable: false
+default_value: {  }
+default_value_callback: ''
+settings: {  }
+field_type: string

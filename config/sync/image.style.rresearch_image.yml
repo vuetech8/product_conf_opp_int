@@ -1,0 +1,14 @@
+uuid: c675f666-bc0b-46ff-a52c-e3d3a00bfb17
+langcode: en-gb
+status: true
+dependencies: {  }
+name: rresearch_image
+label: 'Rresearch image-(500×200)'
+effects:
+  d300ad57-5cc8-462c-ac25-de3a38960b05:
+    uuid: d300ad57-5cc8-462c-ac25-de3a38960b05
+    id: image_resize
+    weight: 1
+    data:
+      width: 500
+      height: 200

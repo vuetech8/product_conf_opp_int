@@ -1,0 +1,19 @@
+uuid: a594e218-c3d9-4323-ab85-c4ebfdcfcbf2
+langcode: en-gb
+status: true
+dependencies:
+  module:
+    - node
+    - text
+id: node.field_director_content
+field_name: field_director_content
+entity_type: node
+type: text_long
+settings: {  }
+module: text
+locked: false
+cardinality: 1
+translatable: true
+indexes: {  }
+persist_with_no_fields: false
+custom_storage: false

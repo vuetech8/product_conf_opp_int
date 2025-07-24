@@ -1,0 +1,16 @@
+name: adityaweb11
+recipe: drupal11
+config:
+  webroot: web
+services:
+  pma:
+    type: phpmyadmin
+    hosts:
+      - database
+  database:
+    type: mariadb:10.6
+    portforward: true
+    creds:
+      user: aditya_webdevu11
+      password: aditya_webdevp11
+      database: aditya_webdevu11

@@ -1,0 +1,73 @@
+uuid: a62fb2d6-5715-4a67-8cc4-82bffcd9ff81
+langcode: en-gb
+status: true
+dependencies:
+  config:
+    - field.field.node.tender.field_container_included
+    - field.field.node.tender.field_details
+    - field.field.node.tender.field_end_date_of_opening
+    - field.field.node.tender.field_start_date_of_opening
+    - field.field.node.tender.field_tendor_number
+    - node.type.tender
+  module:
+    - datetime
+    - user
+id: node.tender.default
+targetEntityType: node
+bundle: tender
+mode: default
+content:
+  field_container_included:
+    type: boolean
+    label: above
+    settings:
+      format: default
+      format_custom_false: ''
+      format_custom_true: ''
+    third_party_settings: {  }
+    weight: 107
+    region: content
+  field_details:
+    type: basic_string
+    label: above
+    settings: {  }
+    third_party_settings: {  }
+    weight: 101
+    region: content
+  field_end_date_of_opening:
+    type: datetime_default
+    label: above
+    settings:
+      timezone_override: ''
+      format_type: medium
+    third_party_settings: {  }
+    weight: 103
+    region: content
+  field_start_date_of_opening:
+    type: datetime_default
+    label: above
+    settings:
+      timezone_override: ''
+      format_type: medium
+    third_party_settings: {  }
+    weight: 102
+    region: content
+  field_tendor_number:
+    type: string
+    label: above
+    settings:
+      link_to_entity: false
+    third_party_settings: {  }
+    weight: 104
+    region: content
+  links:
+    settings: {  }
+    third_party_settings: {  }
+    weight: 100
+    region: content
+hidden:
+  entity_print_view_epub: true
+  entity_print_view_pdf: true
+  entity_print_view_word_docx: true
+  langcode: true
+  search_api_excerpt: true

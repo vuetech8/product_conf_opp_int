@@ -1,0 +1,18 @@
+uuid: c07c05f6-d48f-4f16-b7ce-3b7a05e6d352
+langcode: en-gb
+status: true
+dependencies:
+  module:
+    - menu_ui
+third_party_settings:
+  menu_ui:
+    available_menus:
+      - main
+    parent: 'main:'
+name: 'Seminar or Conference'
+type: conference
+description: null
+help: null
+new_revision: true
+preview_mode: 1
+display_submitted: false

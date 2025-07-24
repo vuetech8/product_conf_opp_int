@@ -1,0 +1,20 @@
+uuid: 22e46fa6-f1d9-42ec-88d0-bc32fa0d488a
+langcode: en-gb
+status: true
+dependencies:
+  config:
+    - taxonomy.vocabulary.profile_type
+  module:
+    - path
+id: taxonomy_term.profile_type.path
+field_name: path
+entity_type: taxonomy_term
+bundle: profile_type
+label: 'URL alias'
+description: ''
+required: false
+translatable: false
+default_value: {  }
+default_value_callback: ''
+settings: {  }
+field_type: path
