@@ -328,7 +328,7 @@
 
 .menu--main .navbar-nav .nav-item .nav-link.dropdown-toggle::after {
   display: inline-block;
-  font-family: FontAwesome;
+  font-family: bootstrap-icons !important;
   text-rendering: auto;
   -webkit-font-smoothing: antialiased;
   -moz-osx-font-smoothing: grayscale;
@@ -349,7 +349,7 @@
   .menu--main .navbar-nav .nav-item.dropdown:hover .nav-link::after {
     content: '\f077';
     display: inline-block;
-    font-family: FontAwesome;
+    font-family: bootstrap-icons !important;
     text-rendering: auto;
     -webkit-font-smoothing: antialiased;
     -moz-osx-font-smoothing: grayscale;

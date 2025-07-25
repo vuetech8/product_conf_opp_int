@@ -1,0 +1,25 @@
+uuid: 59e6011e-d07b-4fc4-9d33-1ee3d468781d
+langcode: en-gb
+status: false
+dependencies:
+  module:
+    - system
+  theme:
+    - aditya_bootstrap
+_core:
+  default_config_hash: _9KUdmewmus7DhrNFvD_fS6tBfw_GQK8yigFOJxfijM
+id: aditya_bootstrap_site_branding
+theme: aditya_bootstrap
+region: header
+weight: -7
+provider: null
+plugin: system_branding_block
+settings:
+  id: system_branding_block
+  label: 'Site branding'
+  label_display: '0'
+  provider: system
+  use_site_logo: true
+  use_site_name: true
+  use_site_slogan: false
+visibility: {  }

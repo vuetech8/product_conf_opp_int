@@ -1,9 +1,0 @@
-uuid: b3d4aaad-7601-4699-8574-4b4c5745b6ea
-langcode: en-gb
-status: true
-dependencies: {  }
-name: 'Accomplishment Category'
-vid: accomplishment_category
-description: null
-weight: 0
-new_revision: false

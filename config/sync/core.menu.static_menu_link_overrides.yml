@@ -8,11 +8,11 @@ definitions:
     expanded: false
     enabled: false
   standard__front_page:
-    weight: -47
     menu_name: main
     parent: ''
-    enabled: false
+    weight: -47
     expanded: false
+    enabled: false
   node__add_page:
     menu_name: admin
     parent: system.admin_content

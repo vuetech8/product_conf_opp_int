@@ -1,9 +1,0 @@
-uuid: c14cb829-ebd7-4109-9d70-a8495ae6413b
-langcode: en-gb
-status: true
-dependencies: {  }
-name: 'Library Resource Category'
-vid: library
-description: null
-weight: 0
-new_revision: false

@@ -89,7 +89,7 @@
               <li>
                 <a href="javascript:void(0)" id="reverseButton"><i class="bi bi-circle-half"></i></a>
               </li>
-              {{ language_switch }}
+              {#{{ language_switch }}#}
             </ul>
           </div>
         </div>
@@ -98,18 +98,18 @@
       <section class="logo-search-section">
         <div class="container-fluid">
           <div class="logo-box aos-init aos-animate" data-aos="fade-right" data-aos-duration="2000">
-            <a href="{{ front_page }}"><img src="/themes/custom/iist_bootstrap/assets/logo.png" class="img-fluid" alt=""></a>
-            <a href="{{ front_page }}"><img src="/themes/custom/iist_bootstrap/assets/emblem.png" class="img-fluid" alt=""></a>
+            <a href="{{ front_page }}"><img src="/themes/custom/aditya_bootstrap/assets/logo.png" class="img-fluid" alt=""></a>
+            <a href="{{ front_page }}"><img src="/themes/custom/aditya_bootstrap/assets/emblem.png" class="img-fluid" alt=""></a>
           </div>
-          <div class="search-box aos-init aos-animate" data-aos="fade-left" data-aos-duration="2000">
-            <div class="search-input">
-              <div class="input-group">
-                <input type="text" class="form-control" placeholder="Search" aria-label="Username"
-                  aria-describedby="basic-addon1">
-                <span class="input-group-text" id="basic-addon1"><i class="bi bi-search"></i></span>
+          {#<div class="search-box aos-init aos-animate" data-aos="fade-left" data-aos-duration="2000">
+              <div class="search-input">
+                <div class="input-group">
+                  <input type="text" class="form-control" placeholder="Search" aria-label="Username"
+                    aria-describedby="basic-addon1">
+                  <span class="input-group-text" id="basic-addon1"><i class="bi bi-search"></i></span>
+                </div>
               </div>
-            </div>
-          </div>
+            </div>#}
         </div>
       </section>
       
@@ -122,7 +122,7 @@
         </div>
       </section>
       
-    {% include '@iist_bootstrap/partials/hero-banner.html.twig' %}
+    {% include '@aditya_bootstrap/partials/hero-banner.html.twig' %}
     {% if page.highlighted %}
     <div class="highlighted">
       <aside class="{{ container }} section clearfix" role="complementary">
@@ -168,7 +168,7 @@
                     
                     {# Show section navigation if available and has deep menu items #}
                     {% if use_section_template and current_section and section_nav_items %}
-                      {% include '@iist_bootstrap/partials/section-sidebar.html.twig' with {
+                      {% include '@aditya_bootstrap/partials/section-sidebar.html.twig' with {
                         'section_title': current_section,
                         'nav_items': section_nav_items,
                         'section_icon': section_icon|default('bi-list')
@@ -239,7 +239,7 @@
   </aside>
 </div>
 {% endif %}
-{% include '@iist_bootstrap/partials/footer.html.twig' %}
+{% include '@aditya_bootstrap/partials/footer.html.twig' %}
 </div>
 </div>
 

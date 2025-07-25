@@ -1,9 +1,0 @@
-uuid: 6f938143-1453-443a-a141-f147514e60f6
-langcode: en-gb
-status: true
-dependencies: {  }
-name: 'Programme type'
-vid: programme_type
-description: null
-weight: 0
-new_revision: false

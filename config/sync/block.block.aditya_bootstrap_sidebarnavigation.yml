@@ -1,0 +1,29 @@
+uuid: ec9a36e4-06f4-4e4c-a531-936c2550d5aa
+langcode: en-gb
+status: false
+dependencies:
+  config:
+    - system.menu.director-menus
+  module:
+    - system
+  theme:
+    - aditya_bootstrap
+id: aditya_bootstrap_sidebarnavigation
+theme: aditya_bootstrap
+region: primary_menu
+weight: 0
+provider: null
+plugin: 'system_menu_block:director-menus'
+settings:
+  id: 'system_menu_block:director-menus'
+  label: 'Sidebar Navigation'
+  label_display: '0'
+  provider: system
+  level: 1
+  depth: 0
+  expand_all_items: true
+visibility:
+  request_path:
+    id: request_path
+    negate: false
+    pages: '/director/*'

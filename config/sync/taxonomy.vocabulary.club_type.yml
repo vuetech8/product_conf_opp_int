@@ -1,9 +1,0 @@
-uuid: 074ca4e3-41f9-4ee9-be2b-10d856ce4286
-langcode: en-gb
-status: true
-dependencies: {  }
-name: 'Club type'
-vid: club_type
-description: null
-weight: 0
-new_revision: false

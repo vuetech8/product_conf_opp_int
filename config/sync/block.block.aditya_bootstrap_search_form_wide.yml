@@ -1,0 +1,23 @@
+uuid: 09c2f0d2-bfc3-469e-aea1-009295d741d7
+langcode: en-gb
+status: false
+dependencies:
+  module:
+    - search
+  theme:
+    - aditya_bootstrap
+_core:
+  default_config_hash: Zk02lFGeKQ_EV2YKoMWn7GJHx1CMLV5CSGzwytICPhU
+id: aditya_bootstrap_search_form_wide
+theme: aditya_bootstrap
+region: top_header_form
+weight: -7
+provider: null
+plugin: search_form_block
+settings:
+  id: search_form_block
+  label: 'Search form (wide)'
+  label_display: '0'
+  provider: search
+  page_id: null
+visibility: {  }

@@ -57,11 +57,11 @@ custom-scripts:
 # Separate Slick library for better dependency management
 slick-custom:
   js:
-    /libraries/slick/slick.min.js: {}
+    /libraries/slick-carousel/slick/slick.min.js: {}
   css:
     component:
-      /libraries/slick/slick.css: {}
-      /libraries/slick/slick-theme.css: {}
+      /libraries/slick-carousel/slick/slick.css: {}
+      /libraries/slick-carousel/slick/slick-theme.css: {}
   dependencies:
     - core/jquery
     - core/drupal
@@ -89,5 +89,20 @@ section-styles:
   dependencies:
     - core/drupal
     - aditya_bootstrap/bootstrap-components
+
+# Override Social Media Links libraries to remove Font Awesome dependency
+fontawesome.component:
+  # Override to remove Font Awesome CSS loading
+  css: {}
+  license: {}
+
+# Alternative minimal social media links styling using Bootstrap Icons
+social_media_links.bootstrap_icons:
+  version: VERSION
+  css:
+    component:
+      css/social-media-bootstrap-icons.css: {}
+  dependencies:
+    - aditya_bootstrap/global-styling
 
 

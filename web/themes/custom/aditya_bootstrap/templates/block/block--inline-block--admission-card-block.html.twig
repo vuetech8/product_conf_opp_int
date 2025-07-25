@@ -74,7 +74,7 @@
                     {% if start_date or end_date %}
                       <div class="date-range mb-3">
                         <div class="d-flex align-items-center">
-                          <i class="fas fa-calendar-alt text-muted me-2"></i>
+                          <i class="bi bi-calendar-event text-muted me-2"></i>
                           <small class="text-muted">
                             {% if start_date %}
                               <time datetime="{{ start_date|date('c') }}" class="fw-medium">
@@ -105,7 +105,7 @@
                             <a href="{{ more_info_link }}" 
                                class="btn btn-outline-primary btn-sm w-100"
                                {% if more_info_link starts with 'http' %}target="_blank" rel="noopener"{% endif %}>
-                              <i class="fas fa-info-circle me-1"></i>
+                              <i class="bi bi-info-circle me-1"></i>
                               {{ more_info_title|default('More Info') }}
                             </a>
                           </div>
@@ -119,7 +119,7 @@
                             <a href="{{ apply_link }}" 
                                class="btn btn-primary btn-sm w-100"
                                {% if apply_link starts with 'http' %}target="_blank" rel="noopener"{% endif %}>
-                              <i class="fas fa-external-link-alt me-1"></i>
+                              <i class="bi bi-box-arrow-up-right me-1"></i>
                               {{ apply_title|default('Apply Now') }}
                             </a>
                           </div>
@@ -134,14 +134,14 @@
                               <a href="{{ more_info_link }}" 
                                  class="btn btn-outline-primary w-100"
                                  {% if more_info_link starts with 'http' %}target="_blank" rel="noopener"{% endif %}>
-                                <i class="fas fa-info-circle me-2"></i>
+                                <i class="bi bi-info-circle me-2"></i>
                                 {{ more_info_title|default('More Info') }}
                               </a>
                             {% elseif apply_link and not more_info_link %}
                               <a href="{{ apply_link }}" 
                                  class="btn btn-primary w-100"
                                  {% if apply_link starts with 'http' %}target="_blank" rel="noopener"{% endif %}>
-                                <i class="fas fa-external-link-alt me-2"></i>
+                                <i class="bi bi-box-arrow-up-right me-2"></i>
                                 {{ apply_title|default('Apply Now') }}
                               </a>
                             {% endif %}

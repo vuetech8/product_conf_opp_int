@@ -1,9 +1,0 @@
-uuid: f7089ad2-a45b-49f2-a1f0-a57f9d595952
-langcode: en-gb
-status: true
-dependencies: {  }
-name: Semester
-vid: semester
-description: null
-weight: 0
-new_revision: false

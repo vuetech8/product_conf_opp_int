@@ -26,45 +26,6 @@ settings:
     negate: 0
     target_bundles_drag_drop:
       accordion:
-        weight: 15
+        weight: 1
         enabled: true
-      announcements:
-        weight: 16
-        enabled: false
-      ebt_carousel:
-        weight: 17
-        enabled: false
-      ebt_counter_item:
-        weight: 18
-        enabled: false
-      icon_with_link:
-        weight: 19
-        enabled: false
-      image_with_link:
-        weight: 20
-        enabled: false
-      link:
-        weight: 21
-        enabled: false
-      medal_detail:
-        weight: 22
-        enabled: false
-      profile_image_and_text:
-        weight: 23
-        enabled: false
-      project:
-        weight: 24
-        enabled: false
-      research_work:
-        weight: 25
-        enabled: false
-      slide:
-        weight: 26
-        enabled: false
-      students_people:
-        weight: 27
-        enabled: false
-      time_table:
-        weight: 28
-        enabled: false
 field_type: entity_reference_revisions

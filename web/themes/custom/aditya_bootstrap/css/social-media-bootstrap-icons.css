@@ -1,0 +1,61 @@
+/* Social Media Links styling using Bootstrap Icons */
+.social-media-links-platforms {
+  display: flex;
+  gap: 1rem;
+  list-style: none;
+  padding: 0;
+  margin: 0;
+}
+
+.social-media-links-platforms li {
+  display: inline-block;
+}
+
+.social-media-links-platforms a {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 40px;
+  height: 40px;
+  border-radius: 50%;
+  color: #fff;
+  text-decoration: none;
+  transition: all 0.3s ease;
+}
+
+.social-media-links-platforms a:hover {
+  transform: translateY(-2px);
+  opacity: 0.8;
+}
+
+/* Platform specific colors */
+.social-media-links-platforms .facebook a {
+  background-color: #1877f2;
+}
+
+.social-media-links-platforms .twitter a {
+  background-color: #000000;
+}
+
+.social-media-links-platforms .linkedin a {
+  background-color: #0077b5;
+}
+
+.social-media-links-platforms .instagram a {
+  background: linear-gradient(45deg, #f09433 0%, #e6683c 25%, #dc2743 50%, #cc2366 75%, #bc1888 100%);
+}
+
+.social-media-links-platforms .youtube a {
+  background-color: #ff0000;
+}
+
+/* Bootstrap icon styling */
+.social-media-links-platforms i {
+  font-size: 1.2rem;
+}
+
+/* Ensure icons are properly displayed */
+.social-media-links-platforms [class^="bi-"]:before,
+.social-media-links-platforms [class*=" bi-"]:before {
+  font-family: bootstrap-icons !important;
+}
