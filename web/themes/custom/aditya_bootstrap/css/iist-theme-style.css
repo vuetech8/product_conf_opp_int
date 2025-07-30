@@ -472,7 +472,6 @@ textarea {
   padding-bottom: 5px;
   padding-left: 0px;
   padding-right: 0px;
-  border: 1px solid red;
 }
 @media (min-width: 1201px) {
   .secondary-menu-section {
@@ -1344,6 +1343,18 @@ textarea {
     padding-left: 150px;
     padding-right: 150px;
   }
+}
+
+.user-manuals-block .item .content {
+  display: flex;
+  gap: 40px;
+  flex-direction: row-reverse;
+}
+.user-manuals-block .item .content .field--name-field-body {
+  flex: 1;
+}
+.user-manuals-block .item .content .field--name-field-icon {
+  width: 20%;
 }
 
 .card-grid .view-content {

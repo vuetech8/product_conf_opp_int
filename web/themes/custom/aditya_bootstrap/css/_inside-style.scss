@@ -35,6 +35,25 @@
     @include margin-left-right();
 }
 
+.user-manuals-block {
+    .item {
+        .content {
+            display: flex;
+            gap: 40px;
+            flex-direction: row-reverse;
+
+            .field--name-field-body {
+                flex: 1;
+            }
+
+            .field--name-field-icon {
+                width: 20%;
+            }
+        }
+    }
+}
+
+
 // .vision-and-mission-section {
 
 //     .vission-box,
@@ -14822,6 +14841,3 @@
 //         }
 //     }
 // }
-
-
-
