@@ -37,6 +37,14 @@
 
 .user-manuals-block {
     .item {
+        border-bottom: 1px solid #ccc;
+        margin-bottom: 0px !important;
+        padding: 15px 0px;
+        &:last-child{
+            border-bottom: 0px;
+            padding-bottom: 0px;
+        }
+
         .content {
             display: flex;
             gap: 40px;
@@ -44,14 +52,17 @@
 
             .field--name-field-body {
                 flex: 1;
-                ul{
+
+                ul {
                     @include unorder-list();
                 }
-                h4{
+
+                h4 {
                     color: c.$iist-primary-color;
                     font-family: f.$lato-bold;
                 }
-                a{
+
+                a {
                     background-color: c.$iist-secondary-color;
                     color: #fff;
                     text-decoration: none;
@@ -61,7 +72,7 @@
             }
 
             .field--name-field-icon {
-                   width: 12%;
+                width: 12%;
             }
         }
     }

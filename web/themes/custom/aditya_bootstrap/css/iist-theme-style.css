@@ -1345,6 +1345,15 @@ textarea {
   }
 }
 
+.user-manuals-block .item {
+  border-bottom: 1px solid #ccc;
+  margin-bottom: 0px !important;
+  padding: 15px 0px;
+}
+.user-manuals-block .item:last-child {
+  border-bottom: 0px;
+  padding-bottom: 0px;
+}
 .user-manuals-block .item .content {
   display: flex;
   gap: 40px;
