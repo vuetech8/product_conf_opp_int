@@ -1382,6 +1382,46 @@ textarea {
   width: 12%;
 }
 
+.aditya-mou-block .col-12 {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  grid-gap: 40px;
+}
+.aditya-mou-block .col-12 .item {
+  text-align: center;
+  background-color: #f6b59a;
+  padding: 15px;
+  margin: 0px;
+  border-radius: 15px;
+}
+.aditya-mou-block .col-12 .item .content {
+  display: flex;
+  flex-direction: column-reverse;
+  align-items: center;
+}
+.aditya-mou-block .col-12 .item .content .field--name-field-icon {
+  width: 150px;
+  height: 150px;
+  border: 3px solid #FD9226;
+  padding: 24px;
+  border-radius: 100px;
+  background: #fff;
+}
+.aditya-mou-block .col-12 .item .content p {
+  text-align: center;
+}
+.aditya-mou-block .col-12 .item .content p:first-child {
+  margin-bottom: 3px;
+}
+.aditya-mou-block .col-12 .item .content p:last-child {
+  margin-bottom: 0px;
+}
+.aditya-mou-block .col-12 .item .content a {
+  text-decoration: none;
+  font-size: 1.3rem;
+  color: #000;
+}
+
 .card-grid .view-content {
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(370px, 1fr));
