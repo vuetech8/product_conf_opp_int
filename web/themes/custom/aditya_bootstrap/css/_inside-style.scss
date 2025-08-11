@@ -105,6 +105,7 @@
                     padding: 24px;
                     border-radius: 100px;
                     background: #fff;
+                        order: 1;
                 }
                 p{
                     text-align: center;
@@ -122,6 +123,12 @@
                 }
             }
         }
+    }
+}
+
+.aditya-isro-vent-block{
+    .views-view-responsive-grid{
+        grid-gap: 20px;
     }
 }
 
