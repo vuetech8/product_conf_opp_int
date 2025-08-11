@@ -6,7 +6,6 @@ global-styling:
       css/iist-theme-style.min.css: { minified: true, weight: 0 }
       css/custom-d.css: { weight: -5 }
       css/bootstrap-icons.min.css: { minified: true, weight: 0 }
-      css/fontawesome-override.css: { weight: 100 }
   dependencies:
     - core/jquery
     - core/drupal

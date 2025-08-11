@@ -46,62 +46,57 @@
   {% endif %}
   {{ title_suffix }}
   {% block content %}
-  <div id="carouselExampleCaptions" class="carousel slide carousel-fade" data-bs-ride="carousel">
-    <div class="carousel-indicators">
-      {% for slide in content.field_slide['#items'] %}
-      <button type="button" data-bs-target="#carouselExampleCaptions" data-bs-slide-to="{{ loop.index0 }}"
-        class="{{ loop.first ? 'active' : '' }}" aria-label="Slide {{ loop.index }}"></button>
-      {% endfor %}
-    </div>
-    <div class="carousel-inner">
-      {% set slide_index = 0 %}
-      {% for slide in content.field_slide['#items'] %}
-        {% set yes_no_value = slide.entity.field_yes_no.value is iterable ? slide.entity.field_yes_no.value[0]|default('') : slide.entity.field_yes_no.value|default('') %}
-        {% set yes_no = yes_no_value|lower %}
-        {% set slide_time = slide.entity.field_date_and_time.value|default(0) %}
-        {% set show_slide = true %}
-        {% if yes_no == 'yes' %}
-          {% if slide_time < current_timestamp %}
-            {% set show_slide = false %}
-          {% endif %}
-        {% endif %}
-        {% if show_slide %}
-          <div class="carousel-item {{ slide_index == 0 ? 'active' : '' }}">
+  {% if content.field_slider and content.field_slider['#items'] %}
+    <div id="carouselExampleCaptions" class="carousel slide carousel-fade" data-bs-ride="carousel">
+      <div class="carousel-indicators">
+        {% for slide in content.field_slider['#items'] %}
+          <button type="button" data-bs-target="#carouselExampleCaptions" data-bs-slide-to="{{ loop.index0 }}"
+            class="{{ loop.first ? 'active' : '' }}" aria-label="Slide {{ loop.index }}"></button>
+        {% endfor %}
+      </div>
+      <div class="carousel-inner">
+        {% for slide in content.field_slider['#items'] %}
+          <div class="carousel-item {{ loop.first ? 'active' : '' }}">
             {% if slide.entity.hasTranslation(langcode) %}
               {% set slide_entity = slide.entity.getTranslation(langcode) %}
-              {% set translation_status = 'Translation Found' %}
             {% else %}
               {% set slide_entity = slide.entity %}
-              {% set translation_status = 'No Translation - Using Default' %}
             {% endif %}
-            {% set image_url = slide_entity.field_image | file_url %}
-            {% set title = slide_entity.field_title.value %}
+            
+            {% if slide_entity.field_image.entity %}
+              {% set media_entity = slide_entity.field_image.entity %}
+              {% if media_entity.hasField('field_media_image') and media_entity.field_media_image.entity %}
+                {% set image_url = media_entity.field_media_image.entity.uri.value | file_url %}
+              {% endif %}
+            {% endif %}
+            
             {% set description = slide_entity.field_description.value %}
-            {% set link = slide_entity.field_link.0.uri %}
-            <img src="{{ image_url }}" class="d-block w-100" alt="{{ title }}">
-            {% set clean_title = (title is not empty and title is iterable) ? title|join(' ')|striptags|trim : (title|default('')|striptags|trim) %}
-            {% set clean_description = (description is not empty and description is iterable) ? description|join(' ')|striptags|trim : (description|default('')|striptags|trim) %}
-            {% set has_link = link is defined and link %}
-            {% if (clean_title or clean_description or has_link) and (clean_title|lower != 'hidden text') %}
+            
+            {% if image_url is defined %}
+              <img src="{{ image_url }}" class="d-block w-100" alt="{{ 'Slide ' ~ loop.index }}">
+            {% endif %}
+            
+            {% if description %}
               <div class="carousel-caption">
-                {% if clean_title %}
-                  <h2>{{ clean_title }}</h2>
-                {% endif %}
-                {% if clean_description %}
-                  <div class="desc">{{ clean_description }}</div>
-                {% endif %}
-                {% if has_link %}
-                  <div class="action-button">
-                    <a href="{{ link }}" class="btn-know-more">{{ 'Know More'|t }}</a>
-                  </div>
-                {% endif %}
+                <div class="desc">{{ description|raw }}</div>
               </div>
             {% endif %}
           </div>
-          {% set slide_index = slide_index + 1 %}
-        {% endif %}
-      {% endfor %}
+        {% endfor %}
+      </div>
+      
+      <button class="carousel-control-prev" type="button" data-bs-target="#carouselExampleCaptions" data-bs-slide="prev">
+        <span class="carousel-control-prev-icon" aria-hidden="true"></span>
+        <span class="visually-hidden">Previous</span>
+      </button>
+      <button class="carousel-control-next" type="button" data-bs-target="#carouselExampleCaptions" data-bs-slide="next">
+        <span class="carousel-control-next-icon" aria-hidden="true"></span>
+        <span class="visually-hidden">Next</span>
+      </button>
     </div>
-  </div>
+  {% else %}
+    <!-- DEBUG: Rendering default content -->
+    {{ content }}
+  {% endif %}
   {% endblock %}
 </div>
