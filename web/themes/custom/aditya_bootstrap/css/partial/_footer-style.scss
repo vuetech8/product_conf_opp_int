@@ -8,192 +8,43 @@ footer {
         @include margin-left-right();
         color: c.$iist-white;
 
-        .footer-info-and-link-block {
+        .container-fluid {
             display: grid;
+            grid-template-columns: repeat(4, 1fr);
             gap: 20px;
-
-            grid-template-columns: 1fr;
-
-            @include mymedia(1024px) {
-                grid-template-columns: 20% 1fr;
-            }
 
             .item {
-                &:first-child {
-                    .conatct-info {
-                        ul {
-                            @include unorder-list();
-
-                            li {
-                                padding: 10px 0px;
-                                display: flex;
-                                margin: 0px;
-
-                                a {
-                                    color: c.$iist-white;
-                                }
-
-                                i {
-                                    font-size: 1.5rem;
-                                }
-
-                                &.address {
-                                    &::before {
-                                        content: "\f3e7";
-                                        font-family: bootstrap-icons !important;
-                                        color: c.$iist-white;
-                                    }
-                                }
-
-                                &.phone {
-                                    &::before {
-                                        content: "\f5b5";
-                                        font-family: bootstrap-icons !important;
-                                        color: c.$iist-white;
-                                    }
-                                }
-
-                                &.email {
-                                    &::before {
-                                        content: "\f32f";
-                                        font-family: bootstrap-icons !important;
-                                        color: c.$iist-white;
-                                    }
-                                }
-                            }
-                        }
-                    }
+                h4 {
+                    color: c.$iist-primary-color;
+                    font-family: f.$lato-bold;
                 }
 
-                &:nth-child(2) {
-                    h4 {
-                        margin-bottom: 25px;
-                        font-size: 2rem;
-                        color: #ffb66c;
-                        border-bottom: 1px solid;
-                        padding-bottom: 5px;
-                    }
-
-                    .footer-link-grid {
-                        display: grid;
-                        grid-template-columns: repeat(auto-fit, minmax(min(100%, 250px), 1fr));
-
-                        .footer-link-box {
-                            ul {
-                                @include unorder-list();
-                                flex-direction: column;
-                                list-style-type: disc;
-                                padding: 0px 18px 0px;
-
-                                li {
-                                    .nav-link {
-                                        padding: 6px 0px;
-                                    }
-
-                                    a {
-                                        color: #fff;
-                                        text-decoration: none;
-                                    }
-                                    &:hover{
-                                        a{
-                                            color: #ffb66c;
-                                        }
-                                    }
-                                }
-                            }
-
-                            &:last-child {
-                                background-color: #2889a4;
-                                padding: 15px;
-                                border: 1px solid #ffffff4f;
-                                border-radius: 15px;
-                            }
-                        }
-
-                    }
-                }
-
-
-            }
-        }
-
-        .social-and-other-link {
-            display: flex;
-            gap: 20px;
-            align-items: center;
-            margin-top: 30px;
-            justify-content: space-between;
-            flex-direction: column;
-
-            @include mymedia(1200px) {
-                flex-direction: row;
-            }
-
-            .social-link {
-                ul {
-                    @include unorder-list();
+                .social-link {
                     display: flex;
-                    gap: 15px;
+                    gap: 25px;
 
-                    li {
-                        font-size: 1.2rem;
-                        width: 45px;
-                        height: 45px;
-                        border-radius: 100%;
-                        background-color: #ffffff;
-                        display: flex;
-                        justify-content: center;
-                        align-items: center;
-
-                        a {
-                            &.linkedin {
-                                color: #0077b5;
-                            }
-
-                            &.instagram {
-                                color: #d13c9a;
-                            }
-
-                            &.facebook {
-                                color: #395498;
-                            }
-
-                            &.twitter {
-                                color: #000;
-                            }
-
-                            &.youtube {
-                                color: red;
-                            }
-                        }
+                    a {
+                        color: #fff;
+                        font-size: 1.5rem;
                     }
                 }
-            }
 
-            .gigw-info {
+                .quick-link {
+                    ul {
+                        padding-left: 20px;
 
-                ul {
-                    @include unorder-list();
-                    display: flex;
-                    gap: 20px;
-                    flex-direction: column;
-
-                    @include mymedia(1200px) {
-                        flex-direction: row;
-                    }
-
-                    li {
-                        padding: 8px 0px;
-                        display: flex;
-                        gap: 10px;
-
-                        strong {
-                            color: #ffb66c;
+                        li {
+                            a {
+                                color: #fff;
+                                text-decoration: none
+                            }
                         }
                     }
                 }
             }
         }
+
+
     }
 
     .footer-section2 {
@@ -239,9 +90,10 @@ footer {
 
     .footer-section3 {
         @include margin-left-right();
-
-        padding-bottom: 20px;
-        padding-top: 20px;
+        background: #11718c;
+        padding-bottom: 10px;
+        padding-top: 10px;
+        color: #ccc;
 
         .last-menu {
             display: flex;

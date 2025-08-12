@@ -147,7 +147,7 @@
     .container-fluid {
         display: flex;
         gap: 20px;
-        justify-content: space-between;
+     
         align-items: center;
         flex-direction: column;
 
@@ -155,7 +155,9 @@
             flex-direction: row;
             gap: 50px;
         }
-
+        .aditya-logo{
+           
+        }
         .logo-box {
             display: flex;
             gap: 15px;
@@ -166,77 +168,78 @@
             }
         }
 
-        .search-box {
-            display: flex;
-            flex-direction: row;
-            gap: 10px;
-            align-items: center;
 
-            @include mymedia(1024px) {
-                flex-direction: column;
-            }
+        // .search-box {
+        //     display: flex;
+        //     flex-direction: row;
+        //     gap: 10px;
+        //     align-items: center;
 
-            .social-link {
-                ul {
-                    @include unorder-list();
-                    display: flex;
-                    gap: 5px;
-                    justify-content: flex-end;
+        //     @include mymedia(1024px) {
+        //         flex-direction: column;
+        //     }
 
-                    @include mymedia(1024px) {
-                        gap: 15px;
-                    }
+        //     .social-link {
+        //         ul {
+        //             @include unorder-list();
+        //             display: flex;
+        //             gap: 5px;
+        //             justify-content: flex-end;
 
-                    li {
-                        a {
-                            font-size: 1.2rem;
+        //             @include mymedia(1024px) {
+        //                 gap: 15px;
+        //             }
 
-                            @include mymedia(1024px) {
-                                font-size: 1.8rem;
-                            }
-                        }
+        //             li {
+        //                 a {
+        //                     font-size: 1.2rem;
 
-                        .linkedin {
-                            color: #0077b5;
-                        }
+        //                     @include mymedia(1024px) {
+        //                         font-size: 1.8rem;
+        //                     }
+        //                 }
 
-                        .instagram {
-                            color: #d13c9a;
-                        }
+        //                 .linkedin {
+        //                     color: #0077b5;
+        //                 }
 
-                        .facebook {
-                            color: #1976d2;
-                        }
+        //                 .instagram {
+        //                     color: #d13c9a;
+        //                 }
 
-                        .twitter {
-                            color: #000000;
-                        }
+        //                 .facebook {
+        //                     color: #1976d2;
+        //                 }
 
-                        .youtube {
-                            color: red;
-                        }
-                    }
-                }
-            }
+        //                 .twitter {
+        //                     color: #000000;
+        //                 }
 
-            .search-input {
-                @include mymedia(1024px) {
-                    margin-top: 20px;
-                }
+        //                 .youtube {
+        //                     color: red;
+        //                 }
+        //             }
+        //         }
+        //     }
 
-                .form-control {
-                    border-top-left-radius: 50px;
-                    border-bottom-left-radius: 50px;
-                    border-right: 0px;
-                }
+        //     .search-input {
+        //         @include mymedia(1024px) {
+        //             margin-top: 20px;
+        //         }
 
-                .input-group-text {
-                    border-top-right-radius: 50px;
-                    border-bottom-right-radius: 50px;
-                    background-color: transparent;
-                }
-            }
-        }
+        //         .form-control {
+        //             border-top-left-radius: 50px;
+        //             border-bottom-left-radius: 50px;
+        //             border-right: 0px;
+        //         }
+
+        //         .input-group-text {
+        //             border-top-right-radius: 50px;
+        //             border-bottom-right-radius: 50px;
+        //             background-color: transparent;
+        //         }
+        //     }
+        // }
     }
 }
 

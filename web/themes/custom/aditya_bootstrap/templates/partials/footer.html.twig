@@ -3,24 +3,57 @@
 <footer>
   <section class="footer-section1 reverse-color">
     <div class="container-fluid">
-      <div class="footer-info-and-link-block">
-        <div class="item">
-         <h4 class="footer-heading"><i class="bi bi-link-45deg"></i> Quick Links</h4>
-          <div class="footer-link-grid">
-            {% for menu_box in footer_quick_link_boxes %}
-              {% set rendered_menu = menu_box|render %}
-              {% if rendered_menu|striptags|trim is not empty %}
-                <div class="footer-link-box">
-                  {{ rendered_menu }}
-                </div>
-              {% endif %}
-            {% endfor %}
-          </div>
+      <div class="item">
+        <h5>Indian Institute of Space Science and Technology</h5>
+        <p>J2GM+HGJ, Valiamala Road, <br/>
+          Valiamala, Kerala 695547</p>
+        <div class="social-link">
+          <a href=""><i class="bi bi-facebook"></i></a>
+          <a href=""><i class="bi bi-twitter"></i></a>
+          <a href=""><i class="bi bi-linkedin"></i></a>
+          <a href=""><i class="bi bi-instagram"></i></a>
+          <a href=""><i class="bi bi-youtube"></i></a>
         </div>
       </div>
-      <div class="social-and-other-link">
-        <div class="social-link">
-          {{ social_block }}
+      <div class="item">
+        <h4>Quick Links</h4>
+        <div class="quick-link">
+          <ul>
+            <li><a href="">Links</a></li>
+            <li><a href="">Links</a></li>
+            <li><a href="">Links</a></li>
+            <li><a href="">Links</a></li>
+            <li><a href="">Links</a></li>
+            <li><a href="">Links</a></li>
+            <li><a href="">Links</a></li>
+            <li><a href="">Links</a></li>
+          </ul>
+        </div>
+      </div>
+       <div class="item">
+        <h4>CISGD Support</h4>
+        <div class="quick-link">
+          <ul>
+            <li><a href="">Links</a></li>
+            <li><a href="">Links</a></li>
+            <li><a href="">Links</a></li>
+            <li><a href="">Links</a></li>
+            <li><a href="">Links</a></li>
+            <li><a href="">Links</a></li>
+            <li><a href="">Links</a></li>
+            <li><a href="">Links</a></li>
+          </ul>
+        </div>
+      </div>
+      <div class="item">
+        <h4>Help Line</h4>
+        <div class="quick-link">
+          <ul>
+            <li><strong>Medical</strong> 869556555</li>
+            <li><strong>Medical</strong> 869556555</li>
+            <li><strong>Medical</strong> 869556555</li>
+            <li><strong>Medical</strong> 869556555</li>
+          </ul>
         </div>
       </div>
     </div>

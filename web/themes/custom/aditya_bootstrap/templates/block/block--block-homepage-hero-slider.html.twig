@@ -41,9 +41,9 @@
   %}
 <div{{ attributes.addClass(classes) }}>
   {{ title_prefix }}
-  {% if label %}
+  {#{% if label %}
     <h2{{ title_attributes }}>{{ label }}</h2>
-  {% endif %}
+  {% endif %}#}
   {{ title_suffix }}
   {% block content %}
   {% if content.field_slider and content.field_slider['#items'] %}
@@ -78,6 +78,7 @@
             
             {% if description %}
               <div class="carousel-caption">
+                
                 <div class="desc">{{ description|raw }}</div>
               </div>
             {% endif %}
