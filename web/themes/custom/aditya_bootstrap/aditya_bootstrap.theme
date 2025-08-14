@@ -152,6 +152,20 @@ function aditya_bootstrap_preprocess_page(&$variables) {
     }
   }
 }
+
+/**
+ * Implements hook_preprocess_region().
+ */
+function aditya_bootstrap_preprocess_region(&$variables) {
+  // Remove row class from homepage_hero region.
+  if ($variables['region'] == 'homepage_hero') {
+    $classes = $variables['attributes']['class'] ?? [];
+    $variables['attributes']['class'] = array_filter($classes, function($class) {
+      return $class !== 'row';
+    });
+  }
+}
+
 function page_title_change(array &$variables): void
 {
   $route_match = \Drupal::routeMatch();

@@ -69,58 +69,7 @@
 #}
 <div id="page-wrapper">
   <div id="page">
-    <header id="header" class="header" role="banner" aria-label="{{ 'Site header'|t}}">
-      {% block head %}
-      {% if page.secondary_menu or page.top_header or page.top_header_form %}
-      <section class="secondary-menu-section reverse-color">
-        <div class="container-fluid page-top-header">
-          <div class="secondary-menu">
-            <div class="secondary-menu-box">
-              {{ page.secondary_menu }}
-            </div>
-          </div>
-          <div class="gigw-controls">
-            <ul>
-              <li><a href="#main-content">Skip to main content</a></li>
-              <li class="gigw-element">
-                <a href="javascript:void(0);" id="decrease-font">A-</a><a href="javascript:void(0);"
-                  id="reset-font">A</a><a href="javascript:void(0);" id="increase-font">A+</a>
-              </li>
-              <li>
-                <a href="javascript:void(0)" id="reverseButton"><i class="bi bi-circle-half"></i></a>
-              </li>
-              {#{{ language_switch }}#}
-            </ul>
-          </div>
-        </div>
-      </section>
-      {% endif %}
-      <section class="logo-search-section">
-        <div class="container-fluid">
-          <div class="logo-box aos-init aos-animate" data-aos="fade-right" data-aos-duration="2000">
-            <a href="{{ front_page }}"><img src="/themes/custom/aditya_bootstrap/assets/logo.png" class="img-fluid" alt=""></a>
-            <a href="{{ front_page }}"><img src="/themes/custom/aditya_bootstrap/assets/emblem.png" class="img-fluid" alt=""></a>
-          </div>
-          {#<div class="search-box aos-init aos-animate" data-aos="fade-left" data-aos-duration="2000">
-              <div class="search-input">
-                <div class="input-group">
-                  <input type="text" class="form-control" placeholder="Search" aria-label="Username"
-                    aria-describedby="basic-addon1">
-                  <span class="input-group-text" id="basic-addon1"><i class="bi bi-search"></i></span>
-                </div>
-              </div>
-            </div>#}
-        </div>
-      </section>
-      
-      {% endblock %}
-    </header>
-    <section class="navigation-section reverse-color">
-        <div class="container-fluid">
-          <a href="{{ front_page }}" class="home-menu"><i class="bi bi-house-door"></i></a>
-          {{ page.primary_menu }}
-        </div>
-      </section>
+    {% include '@aditya_bootstrap/partials/header.html.twig' %}
       
     {% include '@aditya_bootstrap/partials/hero-banner.html.twig' %}
     {% if page.highlighted %}
