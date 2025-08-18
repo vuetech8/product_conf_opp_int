@@ -1918,6 +1918,9 @@ textarea {
 .general-forms-section .views-view-responsive-grid .views-view-responsive-grid__item .card {
   border: 0px;
   background-color: transparent;
+  display: flex;
+  align-items: center;
+  text-align: center;
 }
 .general-forms-section .views-view-responsive-grid .views-view-responsive-grid__item .card .icon {
   width: 100px;

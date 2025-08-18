@@ -150,6 +150,10 @@
             .card {
                 border: 0px;
                 background-color: transparent;
+                display: flex;
+                align-items: center;
+                text-align: center;
+
                 .icon {
                     width: 100px;
                     background: #fff;
