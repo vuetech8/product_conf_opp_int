@@ -137,17 +137,17 @@
 }
 
 .general-forms-section {
-    .col-12 {
+    .views-view-responsive-grid {
         display: grid;
         grid-template-columns: repeat(4, 1fr);
         grid-gap: 20px;
 
-        .item {
+        .views-view-responsive-grid__item {
             background-color: #f3f3f3;
             padding: 25px;
             margin: 0px;
 
-            .field--name-field-icon {
+            .field-content {
                 width: 100px;
                 background: #fff;
                 border: 2px solid c.$iist-secondary-color;

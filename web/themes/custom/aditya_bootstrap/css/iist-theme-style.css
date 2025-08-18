@@ -1905,17 +1905,17 @@ textarea {
   grid-gap: 20px;
 }
 
-.general-forms-section .col-12 {
+.general-forms-section .views-view-responsive-grid {
   display: grid;
   grid-template-columns: repeat(4, 1fr);
   grid-gap: 20px;
 }
-.general-forms-section .col-12 .item {
+.general-forms-section .views-view-responsive-grid .views-view-responsive-grid__item {
   background-color: #f3f3f3;
   padding: 25px;
   margin: 0px;
 }
-.general-forms-section .col-12 .item .field--name-field-icon {
+.general-forms-section .views-view-responsive-grid .views-view-responsive-grid__item .field-content {
   width: 100px;
   background: #fff;
   border: 2px solid #31849b;
@@ -1923,15 +1923,15 @@ textarea {
   border-radius: 100%;
   padding: 20px;
 }
-.general-forms-section .col-12 .item .field--name-field-icon img {
+.general-forms-section .views-view-responsive-grid .views-view-responsive-grid__item .field-content img {
   width: 100%;
   height: 100%;
   object-fit: contain;
 }
-.general-forms-section .col-12 .item .field--name-field-icon-link {
+.general-forms-section .views-view-responsive-grid .views-view-responsive-grid__item .field--name-field-icon-link {
   font-size: 1.5rem;
 }
-.general-forms-section .col-12 .item .field--name-field-body p {
+.general-forms-section .views-view-responsive-grid .views-view-responsive-grid__item .field--name-field-body p {
   margin-bottom: 0px;
 }
 
