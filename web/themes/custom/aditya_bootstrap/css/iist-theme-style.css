@@ -1915,6 +1915,10 @@ textarea {
   padding: 25px;
   margin: 0px;
 }
+.general-forms-section .views-view-responsive-grid .views-view-responsive-grid__item .card {
+  border: 0px;
+  background-color: transparent;
+}
 .general-forms-section .views-view-responsive-grid .views-view-responsive-grid__item .card .icon {
   width: 100px;
   background: #fff;
