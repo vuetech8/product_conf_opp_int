@@ -1,0 +1,14 @@
+{#
+/**
+ * @file
+ * Theme override for search form blocks in header form region.
+ */
+#}
+<div{{ attributes.addClass('search-input') }}>
+  {% if label %}
+    <div{{ title_attributes.addClass('visually-hidden') }}>{{ label }}</div>
+  {% endif %}
+  {% block content %}
+    {{ content }}
+  {% endblock %}
+</div>

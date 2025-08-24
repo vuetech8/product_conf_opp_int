@@ -18,8 +18,18 @@
         <div class="secondary-menu-box">
           {{ page.secondary_menu }}
         </div>
+        {% if page.top_header %}
+          <div class="top-header-content">
+            {{ page.top_header }}
+          </div>
+        {% endif %}
       </div>
       <div class="gigw-controls">
+        {% if page.top_header_form %}
+          <div class="top-header-form">
+            {{ page.top_header_form }}
+          </div>
+        {% endif %}
         <ul>
           <li><a href="#main-content">Skip to main content</a></li>
           <li class="gigw-element">
@@ -37,20 +47,21 @@
   {% endif %}
   <section class="logo-search-section">
     <div class="container-fluid">
-      <div class="aditya-logo"><a href=""><img src="/themes/custom/aditya_bootstrap/assets/aditya-logo.png"></a></div>
-      <div class="logo-box aos-init aos-animate" data-aos="fade-right" data-aos-duration="2000">
-        <a href="{{ front_page }}"><img src="/themes/custom/aditya_bootstrap/assets/logo.png" class="img-fluid" alt=""></a>
-        <a href="{{ front_page }}"><img src="/themes/custom/aditya_bootstrap/assets/emblem.png" class="img-fluid" alt=""></a>
-      </div>
-      {#<div class="search-box aos-init aos-animate" data-aos="fade-left" data-aos-duration="2000">
-        <div class="search-input">
-          <div class="input-group">
-            <input type="text" class="form-control" placeholder="Search" aria-label="Username"
-              aria-describedby="basic-addon1">
-            <span class="input-group-text" id="basic-addon1"><i class="bi bi-search"></i></span>
-          </div>
+      {% if page.header %}
+        {{ page.header }}
+      {% else %}
+        <div class="aditya-logo"><a href="{{ front_page }}"><img src="/themes/custom/aditya_bootstrap/assets/aditya-logo.png" alt="{{ 'Aditya Logo'|t }}"></a></div>
+        <div class="logo-box aos-init aos-animate" data-aos="fade-right" data-aos-duration="2000">
+          <a href="{{ front_page }}"><img src="/themes/custom/aditya_bootstrap/assets/logo.png" class="img-fluid" alt="{{ site_name|default('IIST Logo') }}"></a>
+          <a href="{{ front_page }}"><img src="/themes/custom/aditya_bootstrap/assets/emblem.png" class="img-fluid" alt="{{ 'Government Emblem'|t }}"></a>
         </div>
-      </div>#}
+      {% endif %}
+      
+      {% if page.header_form %}
+        <div class="search-box aos-init aos-animate" data-aos="fade-left" data-aos-duration="2000">
+          {{ page.header_form }}
+        </div>
+      {% endif %}
     </div>
   </section>
   {% endblock %}

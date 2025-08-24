@@ -1,0 +1,14 @@
+{#
+/**
+ * @file
+ * Theme override for blocks in the header region.
+ */
+#}
+<div{{ attributes.addClass('header-block') }}>
+  {% if label %}
+    <div{{ title_attributes.addClass('header-block-title') }}>{{ label }}</div>
+  {% endif %}
+  {% block content %}
+    {{ content }}
+  {% endblock %}
+</div>
