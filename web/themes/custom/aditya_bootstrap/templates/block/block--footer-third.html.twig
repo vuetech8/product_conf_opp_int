@@ -1,0 +1,16 @@
+{#
+/**
+ * @file
+ * Theme override for blocks in footer regions (Quick Links style).
+ */
+#}
+<div{{ attributes.addClass('footer-links-block') }}>
+  {% if label %}
+    <h4{{ title_attributes }}>{{ label }}</h4>
+  {% endif %}
+  {% block content %}
+    <div class="quick-link">
+      {{ content }}
+    </div>
+  {% endblock %}
+</div>
