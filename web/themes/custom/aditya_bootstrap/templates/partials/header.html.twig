@@ -11,7 +11,7 @@
 #}
 <header id="header" class="header" role="banner" aria-label="{{ 'Site header'|t}}">
   {% block head %}
-  {% if page.secondary_menu or page.top_header or page.top_header_form %}
+  {% if page.secondary_menu or page.top_header %}
   <section class="secondary-menu-section reverse-color">
     <div class="container-fluid page-top-header">
       <div class="secondary-menu">
@@ -25,11 +25,6 @@
         {% endif %}
       </div>
       <div class="gigw-controls">
-        {% if page.top_header_form %}
-          <div class="top-header-form">
-            {{ page.top_header_form }}
-          </div>
-        {% endif %}
         <ul>
           <li><a href="#main-content">Skip to main content</a></li>
           <li class="gigw-element">

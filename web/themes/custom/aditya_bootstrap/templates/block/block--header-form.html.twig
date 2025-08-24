@@ -1,14 +1,18 @@
 {#
 /**
  * @file
- * Theme override for search form blocks in header form region.
+ * Theme override for blocks in the header form region (search).
  */
 #}
-<div{{ attributes.addClass('search-input') }}>
+<div{{ attributes.addClass('header-search-block') }}>
   {% if label %}
     <div{{ title_attributes.addClass('visually-hidden') }}>{{ label }}</div>
   {% endif %}
   {% block content %}
-    {{ content }}
+    <div class="search-input">
+      <div class="input-group">
+        {{ content }}
+      </div>
+    </div>
   {% endblock %}
 </div>
