@@ -15,9 +15,12 @@
  * @see template_preprocess_views_view_unformatted()
  */
 #}
-{% if title %}
+
+{# Remove group title for this specific view #}
+{% if title and view.id != 'general_form' %}
   <h3>{{ title }}</h3>
 {% endif %}
+
 {% for row in rows %}
   {%
     set row_classes = [
