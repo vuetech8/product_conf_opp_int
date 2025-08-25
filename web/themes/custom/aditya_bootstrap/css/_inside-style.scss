@@ -86,7 +86,6 @@
         grid-gap: 40px;
 
         .item {
-
             text-align: center;
             background-color: #f6b59a;
             padding: 15px;
@@ -137,7 +136,7 @@
 }
 
 .general-forms-section {
-    .views-view-responsive-grid {
+    .view-content {
         display: grid;
         grid-template-columns: repeat(4, 1fr);
         grid-gap: 20px;
@@ -169,8 +168,6 @@
                     }
                 }
             }
-
-
         }
     }
 }
