@@ -150,6 +150,36 @@ function aditya_bootstrap_preprocess_page(&$variables) {
       }
       $variables['banner_title'] = $term->name->value;
     }
+    
+    // Add support for general_forms vocabulary banner
+    if ($term && $term->bundle() == "general_forms") {
+      // Pass the term object to the template
+      $variables['term'] = $term;
+      
+      // Get banner image
+      if ($term->hasField('field_banner_image') && !$term->get('field_banner_image')->isEmpty()) {
+        $media = $term->get('field_banner_image')->entity;
+        if ($media && $media->hasField('field_media_image') && !$media->get('field_media_image')->isEmpty()) {
+          $image_file = $media->get('field_media_image')->entity;
+          if ($image_file) {
+            $path = \Drupal::service('file_url_generator')->generateAbsoluteString($image_file->getFileUri());
+            $variables['term_banner_image'] = $path;
+          }
+        }
+      }
+      
+      // Get banner title (use custom title if set, otherwise use term name)
+      if ($term->hasField('field_banner_title') && !$term->get('field_banner_title')->isEmpty()) {
+        $variables['term_banner_title'] = $term->get('field_banner_title')->value;
+      } else {
+        $variables['term_banner_title'] = $term->name->value;
+      }
+      
+      // Get department name
+      if ($term->hasField('field_department_name') && !$term->get('field_department_name')->isEmpty()) {
+        $variables['term_department_name'] = $term->get('field_department_name')->value;
+      }
+    }
   }
 }
 

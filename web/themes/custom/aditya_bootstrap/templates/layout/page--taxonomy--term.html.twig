@@ -70,9 +70,22 @@
 <div id="page-wrapper">
     <div id="page">
         {% include '@aditya_bootstrap/partials/header.html.twig' %}
+        
         <section class="inside-banner">
             <div class="hero-slider-section">
-              {% if outreach_banner is not empty %}
+              {% if term_banner_image is not empty %}
+                <div class="inside-banner">
+                  <div class="inside-banner-title">
+                    <div class="container-fluid">
+                      {% if term_department_name %}
+                        <h1 class="department-name">{{ term_department_name }}</h1>
+                      {% endif %}
+                      <h2>{{ term_banner_title }}</h2>
+                    </div>
+                  </div>
+                  <img src="{{ term_banner_image }}" alt="Banner Image" class="img-fluid"/>
+                </div>
+              {% elseif outreach_banner is not empty %}
                 <div class="inside-banner">
                   {% if banner_title %}
                     <div class="inside-banner-title">
@@ -89,13 +102,14 @@
                 </div>
               {% else %}
                 <div class="inside-banner inside-banner-without-image">
-                  {% if banner_title %}
-                    <div class="inside-banner-title">
-                      <div class="container-fluid">
-                        <h2>{{ banner_title }}</h2>
-                      </div>
+                  <div class="inside-banner-title">
+                    <div class="container-fluid">
+                      {% if term_department_name %}
+                        <h1 class="department-name">{{ term_department_name }}</h1>
+                      {% endif %}
+                      <h2>{{ term_banner_title ?: banner_title ?: (term ? term.name.value : 'Default Title') }}</h2>
                     </div>
-                  {% endif %}
+                  </div>
                   {{ drupal_entity('block_content', 161) }}
                 </div>
               {% endif %}
