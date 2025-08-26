@@ -3,7 +3,6 @@
     padding-top: 5px;
     padding-bottom: 5px;
     @include margin-left-right();
-  
 
     @include mymedia(768px) {
         padding-top: 0px;
@@ -64,7 +63,7 @@
                         a {
                             color: #fff;
                             text-decoration: none;
-                            &:hover{
+                            &:hover {
                                 color: #ffb66c;
                             }
                         }
@@ -96,7 +95,7 @@
                     a {
                         color: #fff;
                         text-decoration: none;
-                        &:hover{
+                        &:hover {
                             color: c.$iist-primary-color;
                         }
                     }
@@ -147,7 +146,7 @@
     .container-fluid {
         display: flex;
         gap: 20px;
-     
+
         align-items: center;
         flex-direction: column;
 
@@ -155,8 +154,7 @@
             flex-direction: row;
             gap: 50px;
         }
-        .aditya-logo{
-           
+        .aditya-logo {
         }
         .logo-box {
             display: flex;
@@ -167,7 +165,6 @@
                 gap: 40px;
             }
         }
-
 
         // .search-box {
         //     display: flex;
@@ -247,7 +244,6 @@
     background-color: c.$iist-secondary-color;
     @include margin-left-right();
 
-
     .container-fluid {
         display: flex;
         gap: 15px;
@@ -255,8 +251,6 @@
         align-items: center;
 
         #block-iist-bootstrap-mainnavigation {
-
-
             @include mymedia(1200px) {
                 flex: none;
             }
@@ -289,7 +283,6 @@
     }
 
     .tbm--mobile-show {
-
         .tbm-button {
             position: fixed;
             z-index: 100000;
@@ -323,9 +316,7 @@
             justify-content: center;
         }
 
-
         .tbm-item.level-1 {
-
             @include mymedia(1200px) {
                 border: 0px;
             }
@@ -354,8 +345,6 @@
                 }
             }
         }
-
-
 
         .tbm-submenu {
             z-index: 1000;
@@ -422,8 +411,6 @@
             }
         }
 
-
-
         .tbm-group-container {
             .tbm-subnav {
                 li {
@@ -444,7 +431,6 @@
                     &:hover {
                         padding-left: 10px;
                     }
-
                 }
             }
         }
@@ -454,9 +440,7 @@
         }
     }
 
-
     //////Mobile Menu Styles//////
-
 
     .tbm.tbm--mobile.tbm--mobile-show .tbm-collapse {
         display: block;
@@ -468,9 +452,6 @@
         bottom: 0;
         overflow: auto;
     }
-
-
-
 }
 
 .sticky-nav {
@@ -507,7 +488,6 @@
             color: c.$iist-white;
             font-family: f.$lato-bold;
             font-size: 1.5rem;
-
 
             @include mymedia(1280px) {
                 font-size: 2.7rem;
@@ -562,7 +542,6 @@
 }
 
 .director-menu {
-   
     background-color: c.$iist-primary-color;
 
     ul {
@@ -581,13 +560,12 @@
                     background-color: c.$iist-secondary-color;
                     text-decoration: none;
                 }
-
             }
         }
     }
 
     /* Ensure all submenus are hidden by default */
-    .nav-item.menu-item--expanded>.menu {
+    .nav-item.menu-item--expanded > .menu {
         display: none;
         position: absolute;
         left: 0;
@@ -608,7 +586,7 @@
     }
 
     /* Show submenu on hover */
-    .nav-item.menu-item--expanded:hover>.menu {
+    .nav-item.menu-item--expanded:hover > .menu {
         display: block;
     }
 
@@ -618,7 +596,6 @@
 
         a {
             transition: all 0.5s;
-
         }
 
         &:hover {
@@ -630,14 +607,14 @@
     }
 
     /* Optional: style for left sidebar behavior (if vertical menu) */
-    .nav.menu--vertical .nav-item.menu-item--expanded>.menu {
+    .nav.menu--vertical .nav-item.menu-item--expanded > .menu {
         position: relative;
         left: auto;
         top: auto;
         border: none;
     }
 
-    .menu-item--expanded>span.nav-link {
+    .menu-item--expanded > span.nav-link {
         position: relative;
 
         &::after {
@@ -648,5 +625,4 @@
             top: 2px;
         }
     }
-
 }

@@ -181,3 +181,19 @@
         }
     }
 }
+
+.taxonomy-term-details {
+    @include margin-left-right();
+
+    .taxonomy-term {
+        table {
+            .list-group-item {
+                padding: 0px;
+                .btn {
+                    background-color: c.$iist-primary-color;
+                    border-color: c.$iist-primary-color;
+                }
+            }
+        }
+    }
+}
