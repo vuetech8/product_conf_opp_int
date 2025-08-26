@@ -2118,28 +2118,6 @@ textarea {
   text-align: center;
 }
 
-.taxonomy-term-details {
-  padding-left: 0px;
-  padding-right: 0px;
-}
-@media (min-width: 1201px) {
-  .taxonomy-term-details {
-    padding-left: 50px;
-    padding-right: 50px;
-  }
-}
-@media (min-width: 1400px) {
-  .taxonomy-term-details {
-    padding-left: 70px;
-    padding-right: 70px;
-  }
-}
-@media (min-width: 1600px) {
-  .taxonomy-term-details {
-    padding-left: 150px;
-    padding-right: 150px;
-  }
-}
 .taxonomy-term-details .taxonomy-term table .list-group-item {
   padding: 0px;
 }

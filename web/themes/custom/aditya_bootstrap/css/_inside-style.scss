@@ -183,8 +183,6 @@
 }
 
 .taxonomy-term-details {
-    @include margin-left-right();
-
     .taxonomy-term {
         table {
             .list-group-item {
