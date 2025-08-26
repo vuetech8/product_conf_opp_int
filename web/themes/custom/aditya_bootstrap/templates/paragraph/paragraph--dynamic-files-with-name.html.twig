@@ -1,0 +1,49 @@
+{#
+/**
+ * @file
+ * Theme override to display a paragraph with dynamic files.
+ *
+ * Available variables:
+ * - paragraph: The paragraph entity.
+ * - content: All paragraph items.
+ * - attributes: HTML attributes for the containing element.
+ */
+#}
+{%
+  set classes = [
+    'paragraph',
+    'paragraph--type--dynamic-files-with-name',
+    'dynamic-files-wrapper'
+  ]
+%}
+<div{{ attributes.addClass(classes) }}>
+  {# Direct access to paragraph fields using correct field names #}
+  {% if paragraph.field_files and paragraph.field_title %}
+    {% set custom_name = paragraph.field_title.value %}
+    
+    {# Loop through all media files in field_files #}
+    {% for media_item in paragraph.field_files %}
+      {% if media_item.entity %}
+        {% set media = media_item.entity %}
+        
+        {# Get the file from the media entity #}
+        {% if media.field_media_document and media.field_media_document.entity %}
+          {% set file = media.field_media_document.entity %}
+          {% set file_url = file_url(file.uri.value) %}
+          
+          {# Simple clean link #}
+          <a href="{{ file_url }}" target="_blank">{{ custom_name }}</a>
+        {% elseif media.field_media_file and media.field_media_file.entity %}
+          {% set file = media.field_media_file.entity %}
+          {% set file_url = file_url(file.uri.value) %}
+          
+          {# Simple clean link #}
+          <a href="{{ file_url }}" target="_blank">{{ custom_name }}</a>
+        {% endif %}
+      {% endif %}
+    {% endfor %}
+  {% else %}
+    {# Fallback if fields are not available #}
+    {{ content }}
+  {% endif %}
+</div>
