@@ -1185,6 +1185,9 @@ textarea {
   display: -ms-flexbox;
   display: flex;
   gap: 20px;
+  -webkit-box-pack: center;
+      -ms-flex-pack: center;
+          justify-content: center;
   -webkit-box-align: center;
       -ms-flex-align: center;
           align-items: center;
@@ -1810,8 +1813,12 @@ textarea {
 }
 .about-section-block .about-row {
   display: grid;
-  grid-template-columns: 1fr 30%;
   gap: 40px;
+}
+@media (min-width: 1024px) {
+  .about-section-block .about-row {
+    grid-template-columns: 1fr 30%;
+  }
 }
 .about-section-block .about-row .about-col-block {
   max-width: 100%;
@@ -1937,8 +1944,12 @@ footer .footer-section1 {
 }
 footer .footer-section1 .container-fluid {
   display: grid;
-  grid-template-columns: repeat(4, 1fr);
   gap: 40px;
+}
+@media (min-width: 1024px) {
+  footer .footer-section1 .container-fluid {
+    grid-template-columns: repeat(4, 1fr);
+  }
 }
 footer .footer-section1 .container-fluid .item h4 {
   color: #FD9226;

@@ -2,13 +2,7 @@
     position: relative;
     margin: 0px !important;
 
-
     .hero-slider {
-
-
-
-
-
         .carousel-indicators {
             justify-content: start;
             margin-left: 12px;
@@ -67,7 +61,7 @@
                 display: none;
 
                 @include mymedia(1024px) {
-                    font-size:2rem;
+                    font-size: 2rem;
                     display: block;
                 }
             }
@@ -118,7 +112,7 @@
     }
 
     .block-content-homepage_hero_slider {
-          .carousel-control-next,
+        .carousel-control-next,
         .carousel-control-prev,
         .carousel-control-prev-icon {
             display: none;
@@ -133,18 +127,20 @@
 
     .about-row {
         display: grid;
-        grid-template-columns: 1fr 30%;
+
         gap: 40px;
+
+        @include mymedia(1024px) {
+            grid-template-columns: 1fr 30%;
+        }
 
         .about-col-block {
             max-width: 100%;
             width: 100%;
 
             .about-aditya-block {
-
                 h2 {
                     @include section-heading(c.$iist-primary-color, left, 25px);
-
                 }
             }
 
@@ -173,9 +169,6 @@
             max-width: 100%;
             width: 100%;
 
-
-
-
             .views-element-container {
                 margin-bottom: 0px !important;
             }
@@ -189,7 +182,6 @@
                     font-family: f.$lato-bold;
                 }
             }
-
 
             .item-list {
                 ul {
@@ -229,8 +221,4 @@
             }
         }
     }
-
-
-
-
 }

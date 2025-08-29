@@ -70,6 +70,13 @@
                     padding: 5px 25px;
                     border-radius: 50px;
                 }
+                p {
+                    display: flex;
+                    flex-direction: column;
+                    @include mymedia(600px) {
+                        flex-direction: row;
+                    }
+                }
             }
 
             .field--name-field-icon {
@@ -132,14 +139,60 @@
 .aditya-isro-vent-block {
     .views-view-responsive-grid {
         grid-gap: 20px;
+        row-gap: 25px;
+        display: grid;
+        grid-template-columns: repeat(1, 1fr);
+        @include mymedia(1024px) {
+            grid-template-columns: repeat(2, 1fr);
+        }
+        .views-view-responsive-grid__item {
+            background: #e7e7e7;
+            border-radius: 15px;
+            overflow: hidden;
+            .event-card {
+                .event-thumbnail {
+                    height: 436px;
+                    border-bottom-left-radius: 15px;
+                    border-bottom-right-radius: 15px;
+                    overflow: hidden;
+                    img {
+                        width: 100%;
+                        height: 100%;
+                        object-fit: cover;
+                    }
+                }
+                .event-info {
+                    padding: 15px;
+                    .event-title {
+                        font-size: 1.5rem;
+                        a {
+                            color: c.$iist-secondary-color;
+                            &:hover {
+                                color: c.$iist-primary-color;
+                            }
+                        }
+                    }
+                }
+            }
+        }
     }
 }
 
 .general-forms-section {
     .view-content {
         display: grid;
-        grid-template-columns: repeat(4, 1fr);
+
         grid-gap: 20px;
+        @include mymedia(768px) {
+            grid-template-columns: repeat(2, 1fr);
+        }
+        @include mymedia(1024px) {
+            grid-template-columns: repeat(3, 1fr);
+        }
+
+        @include mymedia(1200px) {
+            grid-template-columns: repeat(4, 1fr);
+        }
 
         .views-row {
             background-color: #f3f3f3;

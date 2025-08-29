@@ -10,8 +10,10 @@ footer {
 
         .container-fluid {
             display: grid;
-            grid-template-columns: repeat(4, 1fr);
             gap: 40px;
+            @include mymedia(1024px) {
+                grid-template-columns: repeat(4, 1fr);
+            }
 
             .item {
                 h4 {
