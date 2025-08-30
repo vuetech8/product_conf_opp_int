@@ -215,6 +215,9 @@
 
                         .btn-link {
                             color: c.$iist-primary-color;
+                            &:hover {
+                                color: c.$iist-secondary-color;
+                            }
                         }
                     }
                 }

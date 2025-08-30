@@ -43,6 +43,9 @@ footer {
                                 padding: 0px;
                                 color: #fff;
                                 text-decoration: none;
+                                &:hover {
+                                    color: #ffb66c;
+                                }
                             }
                             &:first-child {
                                 padding-top: 0px;

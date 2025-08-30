@@ -1912,6 +1912,9 @@ textarea {
 .about-section-block .about-row .latest-news-block .item-list ul li .btn-link {
   color: #FD9226;
 }
+.about-section-block .about-row .latest-news-block .item-list ul li .btn-link:hover {
+  color: #31849b;
+}
 
 footer {
   margin-top: 0px;
@@ -1980,6 +1983,9 @@ footer .footer-section1 .container-fluid .item .menu--footer--quick-links ul li 
   padding: 0px;
   color: #fff;
   text-decoration: none;
+}
+footer .footer-section1 .container-fluid .item .menu--footer--quick-links ul li a:hover {
+  color: #ffb66c;
 }
 footer .footer-section1 .container-fluid .item .menu--footer--quick-links ul li:first-child {
   padding-top: 0px;

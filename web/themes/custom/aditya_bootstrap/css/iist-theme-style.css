@@ -1912,6 +1912,9 @@ textarea {
 .about-section-block .about-row .latest-news-block .item-list ul li .btn-link {
   color: #FD9226;
 }
+.about-section-block .about-row .latest-news-block .item-list ul li .btn-link:hover {
+  color: #31849b;
+}
 
 .page-breadcum {
   background: none !important;
@@ -2189,16 +2192,34 @@ textarea {
 .general-forms-section .view-content .views-row .card .card-body .card-title {
   margin-top: 15px;
 }
+.general-forms-section .view-content .views-row .card .card-body .card-title a {
+  color: #31849b;
+}
+.general-forms-section .view-content .views-row .card .card-body .card-title a:hover {
+  color: #FD9226;
+}
 .general-forms-section .view-content .views-row .card .card-body .card-text {
   text-align: center;
 }
 
+.taxonomy-term-details .taxonomy-term table .list-group {
+  -webkit-box-orient: horizontal;
+  -webkit-box-direction: normal;
+      -ms-flex-direction: row;
+          flex-direction: row;
+  margin: 0px;
+  gap: 10px;
+}
 .taxonomy-term-details .taxonomy-term table .list-group-item {
   padding: 0px;
+  border: 0px;
 }
 .taxonomy-term-details .taxonomy-term table .list-group-item .btn {
   background-color: #FD9226;
   border-color: #FD9226;
+}
+.taxonomy-term-details .taxonomy-term table .list-group-item .btn:hover {
+  background-color: #31849b;
 }
 
 .card-grid .view-content {
@@ -2333,6 +2354,9 @@ footer .footer-section1 .container-fluid .item .menu--footer--quick-links ul li 
   padding: 0px;
   color: #fff;
   text-decoration: none;
+}
+footer .footer-section1 .container-fluid .item .menu--footer--quick-links ul li a:hover {
+  color: #ffb66c;
 }
 footer .footer-section1 .container-fluid .item .menu--footer--quick-links ul li:first-child {
   padding-top: 0px;

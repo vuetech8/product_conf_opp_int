@@ -224,6 +224,12 @@
                     }
                     .card-title {
                         margin-top: 15px;
+                        a {
+                            color: c.$iist-secondary-color;
+                            &:hover {
+                                color: c.$iist-primary-color;
+                            }
+                        }
                     }
 
                     .card-text {
@@ -238,11 +244,20 @@
 .taxonomy-term-details {
     .taxonomy-term {
         table {
+            .list-group {
+                flex-direction: row;
+                margin: 0px;
+                gap: 10px;
+            }
             .list-group-item {
                 padding: 0px;
+                border: 0px;
                 .btn {
                     background-color: c.$iist-primary-color;
                     border-color: c.$iist-primary-color;
+                    &:hover {
+                        background-color: c.$iist-secondary-color;
+                    }
                 }
             }
         }
