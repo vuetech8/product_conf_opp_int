@@ -1,0 +1,7 @@
+name: Menu New Tab
+type: module
+description: 'Adds a checkbox option to menu items to open links in a new tab.'
+core_version_requirement: ^10 || ^11
+package: Custom
+dependencies:
+  - drupal:menu_link_content

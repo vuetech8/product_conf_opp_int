@@ -1,0 +1,89 @@
+<?php
+
+/**
+ * @file
+ * Main module file for Menu New Tab module.
+ */
+
+use Drupal\Core\Form\FormStateInterface;
+
+/**
+ * Implements hook_form_FORM_ID_alter().
+ * 
+ * Adds a checkbox to menu link content forms to control new tab behavior.
+ */
+function menu_new_tab_form_menu_link_content_menu_link_content_form_alter(&$form, FormStateInterface $form_state, $form_id) {
+  $build_info = $form_state->getBuildInfo();
+  
+  if (isset($build_info['callback_object'])) {
+    $form_object = $build_info['callback_object'];
+    
+    if (method_exists($form_object, 'getEntity')) {
+      /** @var \Drupal\menu_link_content\Entity\MenuLinkContent $menu_link */
+      $menu_link = $form_object->getEntity();
+      
+      // Get current value from link options
+      $open_new_tab = FALSE;
+      if (!$menu_link->isNew()) {
+        $link_options = $menu_link->link->first()->options ?? [];
+        if (isset($link_options['attributes']['target']) && $link_options['attributes']['target'] === '_blank') {
+          $open_new_tab = TRUE;
+        }
+      }
+      
+      // Add checkbox field
+      $form['open_new_tab'] = [
+        '#type' => 'checkbox',
+        '#title' => \Drupal::translation()->translate('Open in new tab'),
+        '#description' => \Drupal::translation()->translate('Check this box to make the menu link open in a new tab/window.'),
+        '#default_value' => $open_new_tab,
+        '#weight' => 10,
+      ];
+      
+      // Add custom submit handler
+      $form['actions']['submit']['#submit'][] = 'menu_new_tab_menu_link_submit';
+    }
+  }
+}
+
+/**
+ * Custom submit handler for menu link content forms.
+ */
+function menu_new_tab_menu_link_submit(&$form, FormStateInterface $form_state) {
+  $build_info = $form_state->getBuildInfo();
+  
+  if (isset($build_info['callback_object'])) {
+    $form_object = $build_info['callback_object'];
+    
+    if (method_exists($form_object, 'getEntity')) {
+      /** @var \Drupal\menu_link_content\Entity\MenuLinkContent $menu_link */
+      $menu_link = $form_object->getEntity();
+      
+      // Get the checkbox value
+      $open_new_tab = $form_state->getValue('open_new_tab');
+      
+      // Get current link options
+      $link_field = $menu_link->link->first();
+      $options = $link_field->options ?? [];
+      
+      if ($open_new_tab) {
+        $options['attributes']['target'] = '_blank';
+        $options['attributes']['rel'] = 'noopener noreferrer';
+      } else {
+        // Remove target attributes if checkbox is unchecked
+        if (isset($options['attributes'])) {
+          unset($options['attributes']['target']);
+          unset($options['attributes']['rel']);
+          // Clean up empty attributes array
+          if (empty($options['attributes'])) {
+            unset($options['attributes']);
+          }
+        }
+      }
+      
+      // Update the link options
+      $link_field->options = $options;
+      $menu_link->save();
+    }
+  }
+}
