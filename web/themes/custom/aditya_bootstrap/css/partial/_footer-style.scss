@@ -10,8 +10,10 @@ footer {
 
         .container-fluid {
             display: grid;
-            grid-template-columns: repeat(4, 1fr);
             gap: 40px;
+            @include mymedia(1024px) {
+                grid-template-columns: repeat(4, 1fr);
+            }
 
             .item {
                 h4 {
@@ -41,6 +43,9 @@ footer {
                                 padding: 0px;
                                 color: #fff;
                                 text-decoration: none;
+                                &:hover {
+                                    color: #ffb66c;
+                                }
                             }
                             &:first-child {
                                 padding-top: 0px;
@@ -105,47 +110,40 @@ footer {
         padding-bottom: 10px;
         padding-top: 10px;
         color: #ccc;
+        text-align: center;
 
         .last-menu {
-            display: flex;
-            justify-content: space-between;
-            flex-direction: column;
-            align-items: center;
+            text-align: center;
+            // .bottom-last-menu {
+            //     ul {
+            //         @include unorder-list();
+            //         display: flex;
 
-            @include mymedia(768px) {
-                flex-direction: row;
-            }
+            //         flex-direction: column;
 
-            .bottom-last-menu {
-                ul {
-                    @include unorder-list();
-                    display: flex;
+            //         @include mymedia(768px) {
+            //             flex-direction: row;
+            //         }
 
-                    flex-direction: column;
+            //         li {
+            //             padding: 0px 0px;
 
-                    @include mymedia(768px) {
-                        flex-direction: row;
-                    }
+            //             @include mymedia(1024px) {
+            //                 padding: 0px 15px;
+            //             }
 
-                    li {
-                        padding: 0px 0px;
+            //             a {
+            //                 color: #000;
+            //                 text-decoration: none;
+            //                 padding: 0px;
+            //             }
 
-                        @include mymedia(1024px) {
-                            padding: 0px 15px;
-                        }
-
-                        a {
-                            color: #000;
-                            text-decoration: none;
-                            padding: 0px;
-                        }
-
-                        &:last-child {
-                            padding-right: 0px;
-                        }
-                    }
-                }
-            }
+            //             &:last-child {
+            //                 padding-right: 0px;
+            //             }
+            //         }
+            //     }
+            // }
         }
     }
 }

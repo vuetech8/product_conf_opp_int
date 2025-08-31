@@ -134,7 +134,7 @@
         <div id="main-wrapper" class="layout-main-wrapper">
             {% block content %}
             <div id="main">
-                <div class="row row-offcanvas row-offcanvas-left clearfix">
+                <div class="row-offcanvas row-offcanvas-left clearfix">
                     {% if page.sidebar_first %}
                     <div{{ sidebar_first_attributes }}>
                         <aside class="section" role="complementary">
@@ -149,9 +149,12 @@
                 {% endif %}
 
                 <main class="page-body">
-                    <section class="section container-fluid">
+                    <section class="section taxonomy-term-details">
+                      <div class="container-fluid">
                         <a id="main-content" tabindex="-1"></a>
                         {{ page.content }}
+                      </div>
+                      
                     </section>
                 </main>
                 {% if page.sidebar_second %}

@@ -5,6 +5,31 @@
 
 (function ($, Drupal, once) {
   "use strict";
+  //// scaling funtion
+
+  // function normalizeZoom() {
+  //   let scale = 1 / (window.devicePixelRatio || 1);
+
+  //   document.body.style.transform = `scale(${scale})`;
+  //   document.body.style.transformOrigin = "0 0";
+
+  //   // Fix width after scaling
+  //   document.body.style.width = 100 * window.devicePixelRatio + "%";
+  //   document.body.style.height = 100 * window.devicePixelRatio + "%";
+  // }
+
+  // normalizeZoom();
+  // window.addEventListener("resize", normalizeZoom);
+  //// scaling funtion end
+
+  $(function () {
+    $(".secondary-mobile-menu").on("click", function () {
+      $(".secondary-menu-box").show();
+    });
+    $(".secondary-mobile-menu-close").on("click", function () {
+      $(".secondary-menu-box").hide();
+    });
+  });
 
   // Fix for jQuery.type deprecation in newer jQuery versions
   if (typeof $.type !== "function") {
@@ -20,7 +45,7 @@
 
   /// Department scroll to sticky header
   $(window).scroll(function () {
-    if ($(this).scrollTop() > 350) {
+    if ($(this).scrollTop() > 450) {
       //alert();
       //   $(".department-hero-slider").hide();
       //$(".title-block").show();
@@ -77,14 +102,16 @@
         });
       });
 
-      // About video play
-      $(function () {
-        const $video = $("#heroVideo");
-        if ($video.length > 0) {
-          const video = $video.get(0);
-          const $playPauseBtn = $("#playPauseBtn");
-          const $icon = $playPauseBtn.find("i");
+      // About video play - moved into Drupal behaviors for proper dependency handling
+      once("videoPlayPause", "#heroVideo", context).forEach(function (
+        videoElement
+      ) {
+        const $video = $(videoElement);
+        const video = $video.get(0);
+        const $playPauseBtn = $("#playPauseBtn");
+        const $icon = $playPauseBtn.find("i");
 
+        if (video && $playPauseBtn.length > 0) {
           video.addEventListener("loadeddata", function () {
             updateIcon();
           });
@@ -99,6 +126,7 @@
 
           $playPauseBtn.on("click", function () {
             if (video.paused) {
+              video.muted = false; // Unmute the video when play is clicked
               video.play().then(updateIcon).catch(console.error);
             } else {
               video.pause();
@@ -161,6 +189,24 @@
         if (!isDarkMode) {
           // Enable Dark Mode: apply inline styles
           allElements.forEach((el) => {
+            // Skip images, videos, and other media elements
+            if (
+              el.tagName === "IMG" ||
+              el.tagName === "VIDEO" ||
+              el.tagName === "IFRAME" ||
+              el.tagName === "CANVAS" ||
+              el.tagName === "SVG"
+            ) {
+              // For images, add a filter to make them more visible in dark mode
+              if (el.tagName === "IMG") {
+                el.style.filter = "brightness(0.9) contrast(1.1)";
+                // Add a subtle border or background to help with visibility
+                el.style.border = "1px solid #333";
+                el.style.borderRadius = "4px";
+              }
+              return; // Skip applying background/color changes to media elements
+            }
+
             const bg = window.getComputedStyle(el).backgroundColor;
 
             // Apply only if element has visible background or text color
@@ -175,12 +221,23 @@
             }
           });
 
+          // Apply additional styles for better image visibility
+          const images = document.querySelectorAll("img");
+          images.forEach((img) => {
+            img.style.backgroundColor = "white";
+            img.style.padding = "2px";
+          });
+
           isDarkMode = true;
         } else {
           // Disable Dark Mode: remove inline styles
           allElements.forEach((el) => {
             el.style.backgroundColor = "";
             el.style.color = "";
+            el.style.filter = "";
+            el.style.border = "";
+            el.style.borderRadius = "";
+            el.style.padding = "";
 
             el.querySelectorAll("a").forEach((link) => {
               link.style.color = "";
@@ -191,26 +248,29 @@
         }
       });
 
-      // Font size control
-      const $content = $("#content");
-      let fontSize = 16;
+      ////////////////=========Font size control function ======================
+      const $html = $("html"); // Apply to the root element
+      let fontSize = 16; // Default font size (in pixels)
 
+      // Decrease font size
       $("#decrease-font").on("click", function (e) {
         e.preventDefault();
-        fontSize = Math.max(fontSize - 2, 8);
-        $content.css("font-size", fontSize + "px");
+        fontSize = Math.max(fontSize - 2, 8); // Minimum font size is 8px
+        $html.css("font-size", fontSize + "px");
       });
 
+      // Reset font size
       $("#reset-font").on("click", function (e) {
         e.preventDefault();
-        fontSize = 17.6;
-        $content.css("font-size", fontSize + "px");
+        fontSize = 16; // Reset to base font size (can adjust as needed)
+        $html.css("font-size", fontSize + "px");
       });
 
+      // Increase font size
       $("#increase-font").on("click", function (e) {
         e.preventDefault();
-        fontSize = Math.min(fontSize + 2, 40);
-        $content.css("font-size", fontSize + "px");
+        fontSize = Math.min(fontSize + 2, 40); // Maximum font size is 40px
+        $html.css("font-size", fontSize + "px");
       });
     },
   };
@@ -335,4 +395,26 @@
       });
     },
   };
+
+  ///// Child menu like department menu
+
+  $(function () {
+    $(".mobile-menu-toggle").on("click", function () {
+      //alert('hhh');
+      $(this).parents(".mobile-menu-wrapper").find(".mobile-menu-nav").show();
+    });
+  });
+  $(".mobile-menu-close").on("click", function () {
+    $(this).parents(".mobile-menu-nav").hide();
+  });
+
+  ///// Space Research mobile menu
+  $(function () {
+    $(".menu-icon i, .menu-icon span").on("click", function () {
+      $(this)
+        .parents(".left-navigation")
+        .find(".mobile-menu-toggle-block")
+        .toggle();
+    });
+  });
 })(jQuery, Drupal, once);
