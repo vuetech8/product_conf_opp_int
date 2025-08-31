@@ -43,7 +43,7 @@
             %}
             
             {% if item.below and menu_level < 2 %}
-              <a href="{{ item.url }}" class="{{ link_classes|join(' ') }}" data-bs-toggle="dropdown" aria-expanded="false">
+              <a href="{{ item.url }}" class="{{ link_classes|join(' ') }}" data-bs-toggle="dropdown" aria-expanded="false"{% if item.open_new_tab %} target="_blank" rel="noopener noreferrer"{% endif %}>
                 {{ item.title|raw }}
               </a>
               {% if menu_level < 2 %}
@@ -65,21 +65,21 @@
                       %}
                       
                       {% if subitem.below and menu_level < 1 %}
-                        <a href="{{ subitem.url }}" class="{{ sublink_classes|join(' ') }}">
+                        <a href="{{ subitem.url }}" class="{{ sublink_classes|join(' ') }}"{% if subitem.open_new_tab %} target="_blank" rel="noopener noreferrer"{% endif %}>
                           {{ subitem.title|raw }}
                         </a>
                         <ul class="dropdown-menu dropdown-submenu">
                           {% for subsubitem in subitem.below %}
                             {# This is level 3 - don't show any deeper levels #}
                             <li>
-                              <a class="dropdown-item{{ subsubitem.in_active_trail ? ' active' }}" href="{{ subsubitem.url }}">
+                              <a class="dropdown-item{{ subsubitem.in_active_trail ? ' active' }}" href="{{ subsubitem.url }}"{% if subsubitem.open_new_tab %} target="_blank" rel="noopener noreferrer"{% endif %}>
                                 {{ subsubitem.title|raw }}
                               </a>
                             </li>
                           {% endfor %}
                         </ul>
                       {% else %}
-                        <a href="{{ subitem.url }}" class="{{ sublink_classes|join(' ') }}">
+                        <a href="{{ subitem.url }}" class="{{ sublink_classes|join(' ') }}"{% if subitem.open_new_tab %} target="_blank" rel="noopener noreferrer"{% endif %}>
                           {{ subitem.title|raw }}
                         </a>
                       {% endif %}
@@ -88,7 +88,7 @@
                 </ul>
               {% endif %}
             {% else %}
-              <a href="{{ item.url }}" class="{{ link_classes|join(' ') }}">
+              <a href="{{ item.url }}" class="{{ link_classes|join(' ') }}"{% if item.open_new_tab %} target="_blank" rel="noopener noreferrer"{% endif %}>
                 {{ item.title|raw }}
               </a>
             {% endif %}

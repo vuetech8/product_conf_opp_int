@@ -787,6 +787,10 @@ function aditya_bootstrap_preprocess_menu(&$variables) {
         // Create a markup object that allows raw HTML
         $item['title'] = \Drupal\Core\Render\Markup::create($item['title']);
       }
+      
+      // Check if link should open in new tab
+      _aditya_bootstrap_process_new_tab_links($item);
+      
       // Also process any sub-items recursively
       if (!empty($item['below'])) {
         _aditya_bootstrap_process_menu_items_recursive($item['below']);
@@ -804,8 +808,112 @@ function _aditya_bootstrap_process_menu_items_recursive(&$items) {
       // Create a markup object that allows raw HTML
       $item['title'] = \Drupal\Core\Render\Markup::create($item['title']);
     }
+    
+    // Check if link should open in new tab
+    _aditya_bootstrap_process_new_tab_links($item);
+    
     if (!empty($item['below'])) {
       _aditya_bootstrap_process_menu_items_recursive($item['below']);
+    }
+  }
+}
+
+/**
+ * Helper function to check if a menu item should open in a new tab.
+ * 
+ * This function checks for several indicators:
+ * 1. URL parameter: ?newtab=1 or ?target=blank
+ * 2. Menu link options with target="_blank"
+ * 3. URL fragment: #newtab
+ */
+function _aditya_bootstrap_process_new_tab_links(&$item) {
+  if (isset($item['url'])) {
+    $url = $item['url'];
+    $should_open_new_tab = FALSE;
+    
+    // Method 1: Check URL options for target="_blank"
+    if ($url instanceof \Drupal\Core\Url) {
+      $options = $url->getOptions();
+      if (isset($options['attributes']['target']) && $options['attributes']['target'] === '_blank') {
+        $should_open_new_tab = TRUE;
+      }
+      
+      // Method 2: Check for URL parameters indicating new tab
+      if (isset($options['query'])) {
+        if (isset($options['query']['newtab']) || 
+            isset($options['query']['target']) && $options['query']['target'] === 'blank') {
+          $should_open_new_tab = TRUE;
+          
+          // Remove the parameter from the URL so it doesn't show in the browser
+          unset($options['query']['newtab']);
+          unset($options['query']['target']);
+          $url->setOptions($options);
+        }
+      }
+      
+      // Method 3: Check for fragment (#newtab)
+      if (isset($options['fragment']) && $options['fragment'] === 'newtab') {
+        $should_open_new_tab = TRUE;
+        // Remove the fragment
+        $options['fragment'] = '';
+        $url->setOptions($options);
+      }
+    }
+    
+    // Method 4: For external URLs, check the URI directly
+    if ($url instanceof \Drupal\Core\Url && $url->isExternal()) {
+      $uri = $url->getUri();
+      $parsed_url = parse_url($uri);
+      
+      // Check query parameters in external URLs
+      if (isset($parsed_url['query'])) {
+        parse_str($parsed_url['query'], $query_params);
+        if (isset($query_params['newtab']) || 
+            (isset($query_params['target']) && $query_params['target'] === 'blank')) {
+          $should_open_new_tab = TRUE;
+          
+          // Rebuild URL without the parameter
+          unset($query_params['newtab']);
+          unset($query_params['target']);
+          $new_query = http_build_query($query_params);
+          
+          $new_uri = $parsed_url['scheme'] . '://' . $parsed_url['host'];
+          if (isset($parsed_url['port'])) {
+            $new_uri .= ':' . $parsed_url['port'];
+          }
+          if (isset($parsed_url['path'])) {
+            $new_uri .= $parsed_url['path'];
+          }
+          if (!empty($new_query)) {
+            $new_uri .= '?' . $new_query;
+          }
+          if (isset($parsed_url['fragment']) && $parsed_url['fragment'] !== 'newtab') {
+            $new_uri .= '#' . $parsed_url['fragment'];
+          }
+          
+          $url = \Drupal\Core\Url::fromUri($new_uri);
+        }
+      }
+      
+      // Check fragment for external URLs
+      if (isset($parsed_url['fragment']) && $parsed_url['fragment'] === 'newtab') {
+        $should_open_new_tab = TRUE;
+      }
+    }
+    
+    // Apply target="_blank" if needed
+    if ($should_open_new_tab) {
+      if ($url instanceof \Drupal\Core\Url) {
+        $options = $url->getOptions();
+        $options['attributes']['target'] = '_blank';
+        $options['attributes']['rel'] = 'noopener noreferrer';
+        $url->setOptions($options);
+      }
+      
+      // Also add it to the item for template access
+      $item['attributes']['target'] = '_blank';
+      $item['attributes']['rel'] = 'noopener noreferrer';
+      $item['open_new_tab'] = TRUE;
     }
   }
 }
