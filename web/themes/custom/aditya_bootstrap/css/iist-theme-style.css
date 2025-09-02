@@ -1027,68 +1027,90 @@ textarea {
       -ms-flex-align: center;
           align-items: center;
 }
+.secondary-menu-section .container-fluid .secondary-menu .secondary-mobile-menu {
+  background-color: transparent;
+  color: #fff;
+  border: 0px;
+  font-size: 1.2rem;
+  border: 1px solid #fff;
+  line-height: 0px;
+  padding: 0px;
+}
+@media (min-width: 1024px) {
+  .secondary-menu-section .container-fluid .secondary-menu .secondary-mobile-menu {
+    display: none;
+  }
+}
 .secondary-menu-section .container-fluid .secondary-menu .secondary-menu-box {
-  display: none;
   position: fixed;
   left: 0;
   top: 0;
   background-color: #0077b5;
   padding: 50px 15px 15px 15px;
   bottom: 0;
-  z-index: 100;
+  z-index: 1200;
   width: 70%;
+  display: none;
 }
-.secondary-menu-section .container-fluid .secondary-menu .secondary-menu-box .secondar-mobile-menu-close {
+@media (min-width: 1024px) {
+  .secondary-menu-section .container-fluid .secondary-menu .secondary-menu-box {
+    display: -webkit-box;
+    display: -ms-flexbox;
+    display: flex;
+  }
+}
+.secondary-menu-section .container-fluid .secondary-menu .secondary-menu-box .secondary-mobile-menu-close {
   display: block;
-  font-size: 2rem;
+  font-size: 1.5rem;
   position: absolute;
   right: 0;
   top: 0;
   color: #fff;
+  background-color: transparent;
+  border: 0px;
 }
 @media (min-width: 1024px) {
-  .secondary-menu-section .container-fluid .secondary-menu .secondary-menu-box .secondar-mobile-menu-close {
+  .secondary-menu-section .container-fluid .secondary-menu .secondary-menu-box .secondary-mobile-menu-close {
     display: none;
   }
 }
 @media (min-width: 1024px) {
   .secondary-menu-section .container-fluid .secondary-menu .secondary-menu-box {
-    display: block;
+    display: block !important;
     position: relative;
     background-color: transparent;
     padding: 0px;
     width: 100%;
   }
 }
-.secondary-menu-section .container-fluid .secondary-menu .secondary-menu-box nav {
+.secondary-menu-section .container-fluid .secondary-menu .secondary-menu-box .nav {
   padding: 0px;
   margin: 0px;
   list-style-type: none;
   display: -webkit-box;
   display: -ms-flexbox;
   display: flex;
-  gap: 20px;
   -webkit-box-orient: vertical;
   -webkit-box-direction: normal;
       -ms-flex-direction: column;
           flex-direction: column;
 }
 @media (min-width: 1024px) {
-  .secondary-menu-section .container-fluid .secondary-menu .secondary-menu-box nav {
+  .secondary-menu-section .container-fluid .secondary-menu .secondary-menu-box .nav {
     -webkit-box-orient: horizontal;
     -webkit-box-direction: normal;
         -ms-flex-direction: row;
             flex-direction: row;
   }
 }
-.secondary-menu-section .container-fluid .secondary-menu .secondary-menu-box nav li {
+.secondary-menu-section .container-fluid .secondary-menu .secondary-menu-box .nav li {
   font-size: 0.9rem;
 }
-.secondary-menu-section .container-fluid .secondary-menu .secondary-menu-box nav li a {
+.secondary-menu-section .container-fluid .secondary-menu .secondary-menu-box .nav li a {
   color: #fff;
   text-decoration: none;
 }
-.secondary-menu-section .container-fluid .secondary-menu .secondary-menu-box nav li a:hover {
+.secondary-menu-section .container-fluid .secondary-menu .secondary-menu-box .nav li a:hover {
   color: #ffb66c;
 }
 .secondary-menu-section .container-fluid .secondary-menu .secondary-mobile-meun-icon {
@@ -1321,8 +1343,12 @@ textarea {
   color: #fff;
 }
 .navigation-section .tbm .tbm-has-width {
-  max-width: 350px;
   width: 100% !important;
+}
+@media (min-width: 1280px) {
+  .navigation-section .tbm .tbm-has-width {
+    max-width: 350px;
+  }
 }
 .navigation-section .tbm .tbm-group-title {
   text-transform: none;
@@ -2200,6 +2226,18 @@ textarea {
 }
 .general-forms-section .view-content .views-row .card .card-body .card-text {
   text-align: center;
+}
+
+.office-order .view-content .views-row {
+  background-color: #fee3e3;
+  padding: 25px;
+  margin: 0px;
+}
+.office-order .view-content .views-row .card .card-body .icon {
+  border: 2px solid #FD9226;
+}
+.office-order .view-content .views-row .card .card-body .card-title a {
+  color: #FD9226;
 }
 
 .taxonomy-term-details .taxonomy-term table .list-group {

@@ -240,6 +240,27 @@
         }
     }
 }
+.office-order {
+    .view-content {
+        .views-row {
+            background-color: #fee3e3;
+            padding: 25px;
+            margin: 0px;
+            .card {
+                .card-body {
+                    .icon {
+                        border: 2px solid c.$iist-primary-color;
+                    }
+                    .card-title {
+                        a {
+                            color: c.$iist-primary-color;
+                        }
+                    }
+                }
+            }
+        }
+    }
+}
 
 .taxonomy-term-details {
     .taxonomy-term {

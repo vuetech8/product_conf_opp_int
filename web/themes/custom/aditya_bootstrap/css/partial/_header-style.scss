@@ -15,24 +15,42 @@
         align-items: center;
 
         .secondary-menu {
+            .secondary-mobile-menu {
+                background-color: transparent;
+                color: #fff;
+                border: 0px;
+                font-size: 1.2rem;
+                border: 1px solid #fff;
+                line-height: 0px;
+                padding: 0px;
+
+                @include mymedia(1024px) {
+                    display: none;
+                }
+            }
             .secondary-menu-box {
-                display: none;
                 position: fixed;
                 left: 0;
                 top: 0;
                 background-color: #0077b5;
                 padding: 50px 15px 15px 15px;
                 bottom: 0;
-                z-index: 100;
+                z-index: 1200;
                 width: 70%;
+                display: none;
+                @include mymedia(1024px) {
+                    display: flex;
+                }
 
-                .secondar-mobile-menu-close {
+                .secondary-mobile-menu-close {
                     display: block;
-                    font-size: 2rem;
+                    font-size: 1.5rem;
                     position: absolute;
                     right: 0;
                     top: 0;
                     color: #fff;
+                    background-color: transparent;
+                    border: 0px;
 
                     @include mymedia(1024px) {
                         display: none;
@@ -40,17 +58,17 @@
                 }
 
                 @include mymedia(1024px) {
-                    display: block;
+                    display: block !important;
                     position: relative;
                     background-color: transparent;
                     padding: 0px;
                     width: 100%;
                 }
 
-                nav {
+                .nav {
                     @include unorder-list();
                     display: flex;
-                    gap: 20px;
+
                     flex-direction: column;
 
                     @include mymedia(1024px) {
@@ -327,8 +345,10 @@
         }
 
         .tbm-has-width {
-            max-width: 350px;
             width: 100% !important;
+            @include mymedia(1280px) {
+                max-width: 350px;
+            }
         }
 
         .tbm-group-title {
