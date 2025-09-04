@@ -152,7 +152,7 @@ function aditya_bootstrap_preprocess_page(&$variables) {
     }
     
     // Add support for general_forms vocabulary banner
-    if ($term && $term->bundle() == "general_forms") {
+    if ($term && $term->bundle() != ""/*"general_forms"*/) {
       // Pass the term object to the template
       $variables['term'] = $term;
       
