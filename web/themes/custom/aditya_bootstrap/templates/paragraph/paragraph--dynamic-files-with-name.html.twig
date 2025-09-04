@@ -1,49 +1,155 @@
 {#
 /**
  * @file
- * Theme override to display a paragraph with dynamic files.
+ * Theme override to display a "Dynamic Files with Name" paragraph.
  *
  * Available variables:
  * - paragraph: The paragraph entity.
  * - content: All paragraph items.
  * - attributes: HTML attributes for the containing element.
+ * - view_mode: View mode; for example, "preview" or "full".
+ *
+ * @see template_preprocess_paragraph()
  */
 #}
+
 {%
   set classes = [
     'paragraph',
-    'paragraph--type--dynamic-files-with-name',
-    'dynamic-files-wrapper'
+    'paragraph--type--' ~ paragraph.bundle|clean_class,
+    'paragraph--dynamic-files-with-name',
+    view_mode ? 'paragraph--view-mode--' ~ view_mode|clean_class,
+    not paragraph.isPublished() ? 'paragraph--unpublished'
   ]
 %}
+
 <div{{ attributes.addClass(classes) }}>
-  {# Direct access to paragraph fields using correct field names #}
-  {% if paragraph.field_files and paragraph.field_title %}
-    {% set custom_name = paragraph.field_title.value %}
-    
-    {# Loop through all media files in field_files #}
-    {% for media_item in paragraph.field_files %}
-      {% if media_item.entity %}
-        {% set media = media_item.entity %}
-        
-        {# Get the file from the media entity #}
-        {% if media.field_media_document and media.field_media_document.entity %}
-          {% set file = media.field_media_document.entity %}
-          {% set file_url = file_url(file.uri.value) %}
+  {# Get the custom file name from field_title (File Name field) #}
+  {% set custom_file_name = paragraph.field_title and paragraph.field_title.value ? paragraph.field_title.value|trim : null %}
+  
+  {# Loop through all files in this paragraph #}
+  {% if paragraph.field_files %}
+    <div class="dynamic-files-list">
+      {% for file_item in paragraph.field_files %}
+        {% if file_item.entity %}
+          {% set media = file_item.entity %}
           
-          {# Simple clean link #}
-          <a href="{{ file_url }}" target="_blank">{{ custom_name }}</a>
-        {% elseif media.field_media_file and media.field_media_file.entity %}
-          {% set file = media.field_media_file.entity %}
-          {% set file_url = file_url(file.uri.value) %}
-          
-          {# Simple clean link #}
-          <a href="{{ file_url }}" target="_blank">{{ custom_name }}</a>
+          {# Handle different media types #}
+          {% if media.field_media_document and media.field_media_document.entity %}
+            {% set file = media.field_media_document.entity %}
+            {% set file_url = file_url(file.uri.value) %}
+            {% set filename = file.filename.value %}
+            {% set mimetype = file.filemime.value %}
+            
+            {# Get file extension and type info #}
+            {% set file_extension = filename|split('.')|last|lower %}
+            {% set file_type = file_extension|upper %}
+            
+            {# Determine file type icon and class #}
+            {% set file_icon = 'fas fa-file' %}
+            {% set file_type_class = 'file-type-' ~ file_extension %}
+            
+            {% if file_extension in ['pdf'] %}
+              {% set file_icon = 'fas fa-file-pdf' %}
+              {% set file_type = 'PDF' %}
+            {% elseif file_extension in ['doc', 'docx'] %}
+              {% set file_icon = 'fas fa-file-word' %}
+              {% set file_type = 'DOC' %}
+            {% elseif file_extension in ['xls', 'xlsx'] %}
+              {% set file_icon = 'fas fa-file-excel' %}
+              {% set file_type = 'XLS' %}
+            {% elseif file_extension in ['ppt', 'pptx'] %}
+              {% set file_icon = 'fas fa-file-powerpoint' %}
+              {% set file_type = 'PPT' %}
+            {% elseif file_extension in ['jpg', 'jpeg', 'png', 'gif'] %}
+              {% set file_icon = 'fas fa-file-image' %}
+              {% set file_type = 'IMAGE' %}
+            {% elseif file_extension in ['zip', 'rar', '7z'] %}
+              {% set file_icon = 'fas fa-file-archive' %}
+              {% set file_type = 'ARCHIVE' %}
+            {% elseif file_extension in ['txt'] %}
+              {% set file_icon = 'fas fa-file-alt' %}
+              {% set file_type = 'TEXT' %}
+            {% endif %}
+            
+            {# Use custom file name if provided, otherwise show file type with icon #}
+            {% if custom_file_name and custom_file_name != 'default' %}
+              {% set display_name = custom_file_name %}
+              {% set show_icon = false %}
+            {% else %}
+              {% set display_name = file_type %}
+              {% set show_icon = true %}
+            {% endif %}
+            
+            <div class="file-link-item {{ file_type_class }}">
+              <a href="{{ file_url }}" target="_blank" class="file-download-link">
+                {% if show_icon %}
+                  <i class="{{ file_icon }}"></i> 
+                {% endif %}
+                {{ display_name }}
+              </a>
+            </div>
+            
+          {% elseif media.field_media_file and media.field_media_file.entity %}
+            {% set file = media.field_media_file.entity %}
+            {% set file_url = file_url(file.uri.value) %}
+            {% set filename = file.filename.value %}
+            {% set mimetype = file.filemime.value %}
+            
+            {# Get file extension and type info #}
+            {% set file_extension = filename|split('.')|last|lower %}
+            {% set file_type = file_extension|upper %}
+            
+            {# Determine file type icon and class #}
+            {% set file_icon = 'fas fa-file' %}
+            {% set file_type_class = 'file-type-' ~ file_extension %}
+            
+            {% if file_extension in ['pdf'] %}
+              {% set file_icon = 'fas fa-file-pdf' %}
+              {% set file_type = 'PDF' %}
+            {% elseif file_extension in ['doc', 'docx'] %}
+              {% set file_icon = 'fas fa-file-word' %}
+              {% set file_type = 'DOC' %}
+            {% elseif file_extension in ['xls', 'xlsx'] %}
+              {% set file_icon = 'fas fa-file-excel' %}
+              {% set file_type = 'XLS' %}
+            {% elseif file_extension in ['ppt', 'pptx'] %}
+              {% set file_icon = 'fas fa-file-powerpoint' %}
+              {% set file_type = 'PPT' %}
+            {% elseif file_extension in ['jpg', 'jpeg', 'png', 'gif'] %}
+              {% set file_icon = 'fas fa-file-image' %}
+              {% set file_type = 'IMAGE' %}
+            {% elseif file_extension in ['zip', 'rar', '7z'] %}
+              {% set file_icon = 'fas fa-file-archive' %}
+              {% set file_type = 'ARCHIVE' %}
+            {% elseif file_extension in ['txt'] %}
+              {% set file_icon = 'fas fa-file-alt' %}
+              {% set file_type = 'TEXT' %}
+            {% endif %}
+            
+            {# Use custom file name if provided, otherwise show file type with icon #}
+            {% if custom_file_name and custom_file_name != 'default' %}
+              {% set display_name = custom_file_name %}
+              {% set show_icon = false %}
+            {% else %}
+              {% set display_name = file_type %}
+              {% set show_icon = true %}
+            {% endif %}
+            
+            <div class="file-link-item {{ file_type_class }}">
+              <a href="{{ file_url }}" target="_blank" class="file-download-link">
+                {% if show_icon %}
+                  <i class="{{ file_icon }}"></i> 
+                {% endif %}
+                {{ display_name }}
+              </a>
+            </div>
+          {% endif %}
         {% endif %}
-      {% endif %}
-    {% endfor %}
+      {% endfor %}
+    </div>
   {% else %}
-    {# Fallback if fields are not available #}
+    {# Fallback to default content rendering #}
     {{ content }}
   {% endif %}
 </div>
