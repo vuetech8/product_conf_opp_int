@@ -37,61 +37,13 @@
           {# Handle different media types #}
           {% if media.field_media_document and media.field_media_document.entity %}
             {% set file = media.field_media_document.entity %}
-            {% set file_url = file_url(file.uri.value) %}
-            {% set filename = file.filename.value %}
-            {% set mimetype = file.filemime.value %}
-            
-            {# Get file extension and type info #}
-            {% set file_extension = filename|split('.')|last|lower %}
-            {% set file_type = file_extension|upper %}
-            
-            {# Determine file type icon and class #}
-            {% set file_icon = 'fas fa-file' %}
-            {% set file_type_class = 'file-type-' ~ file_extension %}
-            
-            {% if file_extension in ['pdf'] %}
-              {% set file_icon = 'fas fa-file-pdf' %}
-              {% set file_type = 'PDF' %}
-            {% elseif file_extension in ['doc', 'docx'] %}
-              {% set file_icon = 'fas fa-file-word' %}
-              {% set file_type = 'DOC' %}
-            {% elseif file_extension in ['xls', 'xlsx'] %}
-              {% set file_icon = 'fas fa-file-excel' %}
-              {% set file_type = 'XLS' %}
-            {% elseif file_extension in ['ppt', 'pptx'] %}
-              {% set file_icon = 'fas fa-file-powerpoint' %}
-              {% set file_type = 'PPT' %}
-            {% elseif file_extension in ['jpg', 'jpeg', 'png', 'gif'] %}
-              {% set file_icon = 'fas fa-file-image' %}
-              {% set file_type = 'IMAGE' %}
-            {% elseif file_extension in ['zip', 'rar', '7z'] %}
-              {% set file_icon = 'fas fa-file-archive' %}
-              {% set file_type = 'ARCHIVE' %}
-            {% elseif file_extension in ['txt'] %}
-              {% set file_icon = 'fas fa-file-alt' %}
-              {% set file_type = 'TEXT' %}
-            {% endif %}
-            
-            {# Use custom file name if provided, otherwise show file type with icon #}
-            {% if custom_file_name and custom_file_name != 'default' %}
-              {% set display_name = custom_file_name %}
-              {% set show_icon = false %}
-            {% else %}
-              {% set display_name = file_type %}
-              {% set show_icon = true %}
-            {% endif %}
-            
-            <div class="file-link-item {{ file_type_class }}">
-              <a href="{{ file_url }}" target="_blank" class="file-download-link">
-                {% if show_icon %}
-                  <i class="{{ file_icon }}"></i> 
-                {% endif %}
-                {{ display_name }}
-              </a>
-            </div>
-            
           {% elseif media.field_media_file and media.field_media_file.entity %}
             {% set file = media.field_media_file.entity %}
+          {% else %}
+            {% set file = null %}
+          {% endif %}
+          
+          {% if file %}
             {% set file_url = file_url(file.uri.value) %}
             {% set filename = file.filename.value %}
             {% set mimetype = file.filemime.value %}
@@ -101,43 +53,70 @@
             {% set file_type = file_extension|upper %}
             
             {# Determine file type icon and class #}
-            {% set file_icon = 'fas fa-file' %}
+            {% set file_icon = 'bi bi-file-earmark' %}
             {% set file_type_class = 'file-type-' ~ file_extension %}
             
             {% if file_extension in ['pdf'] %}
-              {% set file_icon = 'fas fa-file-pdf' %}
+              {% set file_icon = 'bi bi-file-earmark-pdf' %}
               {% set file_type = 'PDF' %}
             {% elseif file_extension in ['doc', 'docx'] %}
-              {% set file_icon = 'fas fa-file-word' %}
+              {% set file_icon = 'bi bi-file-earmark-word' %}
               {% set file_type = 'DOC' %}
             {% elseif file_extension in ['xls', 'xlsx'] %}
-              {% set file_icon = 'fas fa-file-excel' %}
+              {% set file_icon = 'bi bi-file-earmark-excel' %}
               {% set file_type = 'XLS' %}
             {% elseif file_extension in ['ppt', 'pptx'] %}
-              {% set file_icon = 'fas fa-file-powerpoint' %}
+              {% set file_icon = 'bi bi-file-earmark-slides' %}
               {% set file_type = 'PPT' %}
             {% elseif file_extension in ['jpg', 'jpeg', 'png', 'gif'] %}
-              {% set file_icon = 'fas fa-file-image' %}
+              {% set file_icon = 'bi bi-file-earmark-image' %}
               {% set file_type = 'IMAGE' %}
             {% elseif file_extension in ['zip', 'rar', '7z'] %}
-              {% set file_icon = 'fas fa-file-archive' %}
+              {% set file_icon = 'bi bi-file-earmark-zip' %}
               {% set file_type = 'ARCHIVE' %}
             {% elseif file_extension in ['txt'] %}
-              {% set file_icon = 'fas fa-file-alt' %}
+              {% set file_icon = 'bi bi-file-earmark-text' %}
               {% set file_type = 'TEXT' %}
+            {% elseif file_extension in ['mp4', 'avi', 'mov'] %}
+              {% set file_icon = 'bi bi-file-earmark-play' %}
+              {% set file_type = 'VIDEO' %}
+            {% elseif file_extension in ['mp3', 'wav'] %}
+              {% set file_icon = 'bi bi-file-earmark-music' %}
+              {% set file_type = 'AUDIO' %}
             {% endif %}
             
             {# Use custom file name if provided, otherwise show file type with icon #}
             {% if custom_file_name and custom_file_name != 'default' %}
               {% set display_name = custom_file_name %}
               {% set show_icon = false %}
+              {% set link_classes = 'file-download-link' %}
             {% else %}
               {% set display_name = file_type %}
               {% set show_icon = true %}
+              {# Add file type specific classes for styling #}
+              {% set bootstrap_class = '' %}
+              {% if file_extension == 'pdf' %}
+                {% set bootstrap_class = 'text-danger' %}
+              {% elseif file_extension in ['doc', 'docx'] %}
+                {% set bootstrap_class = 'text-primary' %}
+              {% elseif file_extension in ['xls', 'xlsx'] %}
+                {% set bootstrap_class = 'text-success' %}
+              {% elseif file_extension in ['ppt', 'pptx'] %}
+                {% set bootstrap_class = 'text-warning' %}
+              {% elseif file_extension in ['jpg', 'jpeg', 'png', 'gif'] %}
+                {% set bootstrap_class = 'text-info' %}
+              {% elseif file_extension in ['zip', 'rar', '7z'] %}
+                {% set bootstrap_class = 'text-secondary' %}
+              {% elseif file_extension in ['mp4', 'avi', 'mov', 'mp3', 'wav'] %}
+                {% set bootstrap_class = 'text-dark' %}
+              {% else %}
+                {% set bootstrap_class = 'text-muted' %}
+              {% endif %}
+              {% set link_classes = 'file-download-link file-link file-type-' ~ file_extension ~ ' ' ~ bootstrap_class %}
             {% endif %}
             
             <div class="file-link-item {{ file_type_class }}">
-              <a href="{{ file_url }}" target="_blank" class="file-download-link">
+              <a href="{{ file_url }}" target="_blank" class="{{ link_classes }}">
                 {% if show_icon %}
                   <i class="{{ file_icon }}"></i> 
                 {% endif %}
