@@ -284,3 +284,53 @@
         }
     }
 }
+
+.deputy-register-contact-block {
+    h2 {
+        color: c.$iist-primary-color;
+        font-family: f.$lato-bold;
+        margin-bottom: 25px;
+    }
+
+    ul {
+        @include unorder-list();
+        display: flex;
+        flex-wrap: wrap;
+        gap: 25px;
+
+        li {
+            display: flex;
+            align-items: center;
+
+            &::before {
+                font-family: bootstrap-icons !important;
+                width: 70px;
+                height: 70px;
+                border: 1px solid c.$iist-primary-color;
+                border-radius: 100%;
+                display: flex;
+                align-items: center;
+                justify-content: center;
+                font-size: 2rem;
+            }
+
+            &.email {
+                &::before {
+                    content: "\f32f";
+                }
+            }
+
+            &.phone {
+                &::before {
+                    content: "\f5c1";
+                }
+            }
+
+            &.fax {
+                &::before {
+                    content: "\f501";
+                }
+            }
+        }
+    }
+}
