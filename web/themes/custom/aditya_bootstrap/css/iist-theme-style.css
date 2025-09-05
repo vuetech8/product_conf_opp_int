@@ -2260,6 +2260,57 @@ textarea {
   background-color: #31849b;
 }
 
+.deputy-register-contact-block h2 {
+  color: #FD9226;
+  font-family: "Lato-Bold";
+  margin-bottom: 25px;
+}
+.deputy-register-contact-block ul {
+  padding: 0px;
+  margin: 0px;
+  list-style-type: none;
+  display: -webkit-box;
+  display: -ms-flexbox;
+  display: flex;
+  -ms-flex-wrap: wrap;
+      flex-wrap: wrap;
+  gap: 25px;
+}
+.deputy-register-contact-block ul li {
+  display: -webkit-box;
+  display: -ms-flexbox;
+  display: flex;
+  -webkit-box-align: center;
+      -ms-flex-align: center;
+          align-items: center;
+}
+.deputy-register-contact-block ul li::before {
+  font-family: bootstrap-icons !important;
+  width: 70px;
+  height: 70px;
+  border: 1px solid #FD9226;
+  border-radius: 100%;
+  display: -webkit-box;
+  display: -ms-flexbox;
+  display: flex;
+  -webkit-box-align: center;
+      -ms-flex-align: center;
+          align-items: center;
+  -webkit-box-pack: center;
+      -ms-flex-pack: center;
+          justify-content: center;
+  font-size: 2rem;
+}
+.deputy-register-contact-block ul li.email::before {
+  content: "\f32f";
+}
+.deputy-register-contact-block ul li.phone::before {
+  content: "\f5c1";
+}
+.deputy-register-contact-block ul li.fax::before {
+  content: "\f501";
+}
+
 .card-grid .view-content {
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(370px, 1fr));
