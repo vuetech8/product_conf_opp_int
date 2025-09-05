@@ -1,5 +1,0 @@
-name: Archive Toggle
-type: module
-description: Toggle current/archive Views blocks based on ?archive query param.
-core_version_requirement: ^10 || ^11
-package: Custom
