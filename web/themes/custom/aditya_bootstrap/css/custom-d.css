@@ -580,3 +580,20 @@ body.no-scroll {
 .department-seminar-and-conferences-section .container-fluid .semi-conference h3 {
     color: #FFF;
 }
+
+/* Default Banner Styles */
+.inside-banner img.default-banner {
+    opacity: 0.8;
+    filter: brightness(0.9);
+}
+
+.inside-banner img.default-banner:before {
+    content: '';
+    position: absolute;
+    top: 0;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    background: linear-gradient(135deg, rgba(49, 132, 155, 0.1), rgba(49, 132, 155, 0.05));
+    pointer-events: none;
+}

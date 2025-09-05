@@ -14,6 +14,21 @@ use Drupal\node\Entity\Node;
 use Drupal\taxonomy\Entity\Term;
 
 /**
+ * Helper function to get default banner image path.
+ */
+function _aditya_bootstrap_get_default_banner() {
+  $theme_path = \Drupal::service('extension.list.theme')->getPath('aditya_bootstrap');
+  $default_banner_path = '/' . $theme_path . '/images/inside-banner.jpg';
+  $absolute_path = \Drupal::root() . $default_banner_path;
+  
+  if (file_exists($absolute_path)) {
+    return $default_banner_path;
+  }
+  
+  return NULL;
+}
+
+/**
  * Implements hook_form_system_theme_settings_alter() for settings form.
  *
  * Replace Barrio setting options with subtheme ones.
@@ -117,6 +132,13 @@ function aditya_bootstrap_preprocess_page(&$variables) {
             $variables['banner_image_url'] = $url;
           }
         }
+      } else {
+        // Set default banner image if no banner is available
+        $default_banner = _aditya_bootstrap_get_default_banner();
+        if ($default_banner) {
+          $variables['banner_image_url'] = $default_banner;
+          $variables['is_default_banner'] = TRUE;
+        }
       }
     }
   }
@@ -139,17 +161,6 @@ function aditya_bootstrap_preprocess_page(&$variables) {
   if (\Drupal::routeMatch()->getRouteName() == 'entity.taxonomy_term.canonical') {
     $term_id = \Drupal::routeMatch()->getRawParameter('taxonomy_term');
     $term = Term::load($term_id);
-    if ($term && $term->bundle() == "outreach_type") {
-      $media = $term->get('field_banner_image')->entity;
-      if ($media && $media->hasField('field_media_image') && !$media->get('field_media_image')->isEmpty()) {
-        $image_file = $media->get('field_media_image')->entity;
-        if ($image_file) {
-          $path = \Drupal::service('file_url_generator')->generateAbsoluteString($image_file->getFileUri());
-          $variables['outreach_banner'] = $path;
-        }
-      }
-      $variables['banner_title'] = $term->name->value;
-    }
     
     // Add support for general_forms vocabulary banner
     if ($term && $term->bundle() != ""/*"general_forms"*/) {
@@ -165,6 +176,13 @@ function aditya_bootstrap_preprocess_page(&$variables) {
             $path = \Drupal::service('file_url_generator')->generateAbsoluteString($image_file->getFileUri());
             $variables['term_banner_image'] = $path;
           }
+        }
+      } else {
+        // Set default banner image if no banner is available for taxonomy terms
+        $default_banner = _aditya_bootstrap_get_default_banner();
+        if ($default_banner) {
+          $variables['term_banner_image'] = $default_banner;
+          $variables['is_default_banner'] = TRUE;
         }
       }
       
