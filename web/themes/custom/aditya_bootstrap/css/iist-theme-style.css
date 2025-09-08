@@ -2311,6 +2311,15 @@ textarea {
   content: "\f501";
 }
 
+.general-form-detail .view-header,
+.office-order .view-header {
+  text-align: right;
+}
+.general-form-detail h2,
+.office-order h2 {
+  color: #FD9226;
+}
+
 .card-grid .view-content {
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(370px, 1fr));
