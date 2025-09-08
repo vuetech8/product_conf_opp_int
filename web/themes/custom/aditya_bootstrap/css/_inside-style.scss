@@ -276,6 +276,7 @@
                 .btn {
                     background-color: c.$iist-primary-color;
                     border-color: c.$iist-primary-color;
+                    color: #fff !important;
                     &:hover {
                         background-color: c.$iist-secondary-color;
                     }
@@ -334,13 +335,14 @@
         }
     }
 }
-
+.taxonomy-term {
+    h2 {
+        color: c.$iist-primary-color;
+    }
+}
 .general-form-detail,
 .office-order {
     .view-header {
         text-align: right;
-    }
-    h2 {
-        color: c.$iist-primary-color;
     }
 }

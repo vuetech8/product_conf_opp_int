@@ -2255,6 +2255,7 @@ textarea {
 .taxonomy-term-details .taxonomy-term table .list-group-item .btn {
   background-color: #FD9226;
   border-color: #FD9226;
+  color: #fff !important;
 }
 .taxonomy-term-details .taxonomy-term table .list-group-item .btn:hover {
   background-color: #31849b;
@@ -2311,13 +2312,13 @@ textarea {
   content: "\f501";
 }
 
+.taxonomy-term h2 {
+  color: #FD9226;
+}
+
 .general-form-detail .view-header,
 .office-order .view-header {
   text-align: right;
-}
-.general-form-detail h2,
-.office-order h2 {
-  color: #FD9226;
 }
 
 .card-grid .view-content {
