@@ -1,0 +1,15 @@
+auto_assign_role.config:
+  path: '/admin/config/people/auto-assign-role'
+  defaults:
+    _form: '\Drupal\auto_assign_role\Form\AutoAssignRoleConfigForm'
+    _title: 'Auto Assign Role Settings'
+  requirements:
+    _permission: 'administer users'
+
+auto_assign_role.verify:
+  path: '/user/verify/{uid}/{token}'
+  defaults:
+    _controller: '\Drupal\auto_assign_role\Controller\VerificationController::verify'
+    _title: 'Verify Email'
+  requirements:
+    _access: 'TRUE'

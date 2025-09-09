@@ -1,0 +1,210 @@
+<?php
+
+/**
+ * @file
+ * Auto Assign Role module.
+ * 
+ * Automatically assigns roles to new user registrations and handles email verification.
+ */
+
+use Drupal\Core\Entity\EntityInterface;
+use Drupal\user\Entity\User;
+
+/**
+ * Implements hook_user_insert().
+ * 
+ * This hook is called when a new user account is created.
+ */
+function auto_assign_role_user_insert($account) {
+  // Get module configuration
+  $config = \Drupal::config('auto_assign_role.settings');
+  $enable_auto_assign = $config->get('enable_auto_assign') ?? TRUE;
+  $default_role = $config->get('default_role') ?: 'candidate';
+  $block_until_verified = $config->get('block_until_verified') ?? TRUE;
+  $send_verification_email = $config->get('send_verification_email') ?? TRUE;
+  
+  // Check if auto assignment is enabled
+  if (!$enable_auto_assign) {
+    return;
+  }
+  
+  // Check if this is a new user registration (not created by admin)
+  if (!$account->hasRole('administrator')) {
+    
+    // Check if the role exists
+    $role_storage = \Drupal::entityTypeManager()->getStorage('user_role');
+    $role = $role_storage->load($default_role);
+    
+    if ($role) {
+      // Add the role to the user
+      $account->addRole($default_role);
+      
+      // Block user until email verification if configured
+      if ($block_until_verified) {
+        $account->block();
+        
+        // Send verification email if configured
+        if ($send_verification_email) {
+          auto_assign_role_send_verification_email($account);
+        }
+        
+        \Drupal::logger('auto_assign_role')->info('User @username (@uid) blocked until email verification', [
+          '@username' => $account->getAccountName(),
+          '@uid' => $account->id(),
+        ]);
+      }
+      
+      $account->save();
+      
+      // Log the action
+      \Drupal::logger('auto_assign_role')->info('Automatically assigned @role role to user @username (@uid)', [
+        '@role' => $role->label(),
+        '@username' => $account->getAccountName(),
+        '@uid' => $account->id(),
+      ]);
+    }
+    else {
+      // Log error if role doesn't exist
+      \Drupal::logger('auto_assign_role')->error('Role @role does not exist. Cannot auto-assign to user @username (@uid)', [
+        '@role' => $default_role,
+        '@username' => $account->getAccountName(),
+        '@uid' => $account->id(),
+      ]);
+    }
+  }
+}
+
+/**
+ * Implements hook_user_login().
+ * 
+ * Activate user account on first login (email verification).
+ */
+function auto_assign_role_user_login($account) {
+  $config = \Drupal::config('auto_assign_role.settings');
+  $block_until_verified = $config->get('block_until_verified') ?? TRUE;
+  
+  // If user is blocked and email verification is enabled, activate them
+  if ($block_until_verified && $account->isBlocked()) {
+    $account->activate();
+    $account->save();
+    
+    \Drupal::messenger()->addMessage(\Drupal::translation()->translate('Your account has been activated! Welcome to the site.'));
+    
+    \Drupal::logger('auto_assign_role')->info('User @username (@uid) activated after email verification', [
+      '@username' => $account->getAccountName(),
+      '@uid' => $account->id(),
+    ]);
+  }
+}
+
+/**
+ * Implements hook_form_alter().
+ * 
+ * Modify user registration form to set default role as selected and add password fields.
+ */
+function auto_assign_role_form_alter(&$form, \Drupal\Core\Form\FormStateInterface $form_state, $form_id) {
+  // Target user registration form specifically
+  if ($form_id === 'user_register_form') {
+    $config = \Drupal::config('auto_assign_role.settings');
+    $default_role = $config->get('default_role') ?: 'candidate';
+    
+    // Ensure password field is always available
+    if (!isset($form['account']['pass'])) {
+      $form['account']['pass'] = [
+        '#type' => 'password_confirm',
+        '#title' => 'Password',
+        '#description' => 'Provide a password for the new account. It must be at least 8 characters long.',
+        '#required' => TRUE,
+        '#weight' => -1,
+      ];
+    }
+    
+    // Set default role as checked if it exists in the form
+    if (isset($form['account']['roles']['#options'][$default_role])) {
+      // Set the default role as checked
+      $form['account']['roles']['#default_value'] = [$default_role => $default_role];
+      
+      // Optionally hide the roles field for regular users
+      // $form['account']['roles']['#access'] = FALSE;
+    }
+    
+    // Ensure the user gets the role even if the field is not visible
+    $form['#submit'][] = 'auto_assign_role_user_register_submit';
+  }
+}
+
+/**
+ * Custom submit handler for user registration form.
+ */
+function auto_assign_role_user_register_submit($form, \Drupal\Core\Form\FormStateInterface $form_state) {
+  $config = \Drupal::config('auto_assign_role.settings');
+  $enable_auto_assign = $config->get('enable_auto_assign') ?? TRUE;
+  $default_role = $config->get('default_role') ?: 'candidate';
+  
+  if ($enable_auto_assign) {
+    // Ensure the default role is set if not already
+    $roles = $form_state->getValue('roles') ?: [];
+    if (!in_array($default_role, $roles)) {
+      $roles[] = $default_role;
+      $form_state->setValue('roles', $roles);
+    }
+  }
+}
+
+/**
+ * Send verification email to user.
+ */
+function auto_assign_role_send_verification_email($account) {
+  $mail_manager = \Drupal::service('plugin.manager.mail');
+  $module = 'auto_assign_role';
+  $key = 'verify_email';
+  $to = $account->getEmail();
+  $langcode = $account->getPreferredLangcode();
+  
+  // Create verification token
+  $token = hash('sha256', $account->getEmail() . $account->getCreatedTime());
+  $verification_url = \Drupal\Core\Url::fromRoute('auto_assign_role.verify', [
+    'uid' => $account->id(),
+    'token' => $token
+  ], ['absolute' => TRUE])->toString();
+  
+  $params = [
+    'account' => $account,
+    'verification_url' => $verification_url,
+    'subject' => 'Verify your email address - ' . \Drupal::config('system.site')->get('name'),
+  ];
+  
+  $result = $mail_manager->mail($module, $key, $to, $langcode, $params, NULL, TRUE);
+  
+  if ($result['result'] === TRUE) {
+    \Drupal::logger('auto_assign_role')->info('Verification email sent to @email for user @username', [
+      '@email' => $to,
+      '@username' => $account->getAccountName(),
+    ]);
+  }
+}
+
+/**
+ * Implements hook_mail().
+ */
+function auto_assign_role_mail($key, &$message, $params) {
+  switch ($key) {
+    case 'verify_email':
+      $message['from'] = \Drupal::config('system.site')->get('mail');
+      $message['subject'] = $params['subject'];
+      
+      $site_name = \Drupal::config('system.site')->get('name');
+      $verification_url = $params['verification_url'];
+      
+      $body = "Welcome to {$site_name}!\n\n";
+      $body .= "Your account has been created but needs to be verified before you can log in.\n\n";
+      $body .= "Please click the following link to verify your email address and activate your account:\n\n";
+      $body .= "{$verification_url}\n\n";
+      $body .= "If you did not create this account, please ignore this email.\n\n";
+      $body .= "Thank you,\n";
+      $body .= "{$site_name} Team";
+      
+      $message['body'][] = $body;
+      break;
+  }
+}
