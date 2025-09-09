@@ -17,7 +17,7 @@ use Drupal\taxonomy\Entity\Term;
  * Helper function to get default banner image path.
  */
 function _opportunity_bootstrap_get_default_banner() {
-  $theme_path = \Drupal::service('extension.list.theme')->getPath('aditya_bootstrap');
+  $theme_path = \Drupal::service('extension.list.theme')->getPath('opportunity_bootstrap');
   $default_banner_path = '/' . $theme_path . '/images/inside-banner.jpg';
   $absolute_path = \Drupal::root() . $default_banner_path;
   
@@ -75,7 +75,7 @@ function opportunity_bootstrap_preprocess_page(&$variables) {
     $variables['section_nav_items'] = $sidebar_nav_items;
     
     // Add section-specific CSS
-    $variables['#attached']['library'][] = 'aditya_bootstrap/section-styles';
+    $variables['#attached']['library'][] = 'opportunity_bootstrap/section-styles';
     
     // Set a flag to use the section template
     $variables['use_section_template'] = true;
@@ -441,7 +441,7 @@ function opportunity_bootstrap_theme_registry_alter(&$theme_registry)
   $twig = \Drupal::service('twig');
   $loader = $twig->getLoader();
   if ($loader instanceof \Twig\Loader\FilesystemLoader) {
-    $loader->addPath($path, 'aditya_bootstrap');
+    $loader->addPath($path, 'opportunity_bootstrap');
   }
 }
 

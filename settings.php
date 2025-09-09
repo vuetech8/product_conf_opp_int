@@ -893,9 +893,9 @@ $settings['migrate_node_migrate_type_classic'] = FALSE;
 #   include $app_root . '/' . $site_path . '/settings.local.php';
 # }
 $databases['default']['default'] = array (
-  'database' => 'iist_webdevu',
-  'username' => 'iist_webdevu',
-  'password' => 'iist_webdevp',
+  'database' => 'opportunity_webdevu11',
+  'username' => 'opportunity_webdevu11',
+  'password' => 'opportunity_webdevp11',
   'prefix' => '',
   'host' => 'database',
   'port' => '3306',
