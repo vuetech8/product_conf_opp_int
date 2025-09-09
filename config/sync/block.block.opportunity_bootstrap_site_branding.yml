@@ -1,13 +1,13 @@
-uuid: 59e6011e-d07b-4fc4-9d33-1ee3d468781d
+uuid: b9b2fd76-4a4e-4573-bf3f-07b21818039b
 langcode: en-gb
-status: false
+status: true
 dependencies:
   module:
     - system
   theme:
     - opportunity_bootstrap
 _core:
-  default_config_hash: _9KUdmewmus7DhrNFvD_fS6tBfw_GQK8yigFOJxfijM
+  default_config_hash: lE5hyDUbMWVcRxvlVMAwguAJFBiZH2Xf-59wmBIq9co
 id: opportunity_bootstrap_site_branding
 theme: opportunity_bootstrap
 region: header

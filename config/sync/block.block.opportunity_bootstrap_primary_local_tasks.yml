@@ -1,15 +1,15 @@
-uuid: c784a2cd-b946-4a7d-84d3-8859b43e1ec4
+uuid: dca26c21-a5ee-4b76-a08f-23272bf31f27
 langcode: en-gb
 status: true
 dependencies:
   theme:
     - opportunity_bootstrap
 _core:
-  default_config_hash: KQNvdJdeFcBVEYj1ysoACJUxlyMYqvAhsZwcjUu0eRM
+  default_config_hash: IsKUlBAi-gl90iZ3w0OI3XZvSYDrtxg4nF1aDhfLWIA
 id: opportunity_bootstrap_primary_local_tasks
 theme: opportunity_bootstrap
 region: content
-weight: -14
+weight: -5
 provider: null
 plugin: local_tasks_block
 settings:

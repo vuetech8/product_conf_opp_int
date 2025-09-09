@@ -1,0 +1,28 @@
+uuid: dc995309-035e-4177-b3cd-929c6c6915b4
+langcode: en-gb
+status: true
+dependencies:
+  config:
+    - block_content.type.grid_gallery
+    - field.storage.block_content.field_body
+    - filter.format.basic_html
+    - filter.format.full_html
+  module:
+    - text
+id: block_content.grid_gallery.field_body
+field_name: field_body
+entity_type: block_content
+bundle: grid_gallery
+label: Body
+description: ''
+required: false
+translatable: false
+default_value: {  }
+default_value_callback: ''
+settings:
+  display_summary: false
+  required_summary: false
+  allowed_formats:
+    - basic_html
+    - full_html
+field_type: text_with_summary

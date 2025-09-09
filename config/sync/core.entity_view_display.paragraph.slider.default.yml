@@ -1,0 +1,33 @@
+uuid: 84353464-4a07-4c00-bf4f-2d46c88f7027
+langcode: en-gb
+status: true
+dependencies:
+  config:
+    - field.field.paragraph.slider.field_description
+    - field.field.paragraph.slider.field_image
+    - paragraphs.paragraphs_type.slider
+id: paragraph.slider.default
+targetEntityType: paragraph
+bundle: slider
+mode: default
+content:
+  field_description:
+    type: basic_string
+    label: above
+    settings: {  }
+    third_party_settings: {  }
+    weight: 1
+    region: content
+  field_image:
+    type: entity_reference_label
+    label: above
+    settings:
+      link: true
+    third_party_settings: {  }
+    weight: 0
+    region: content
+hidden:
+  entity_print_view_epub: true
+  entity_print_view_pdf: true
+  entity_print_view_word_docx: true
+  search_api_excerpt: true

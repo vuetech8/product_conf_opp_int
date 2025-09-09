@@ -1,4 +1,4 @@
-uuid: d5b5ff9f-b230-42fb-a826-58feb3384e2f
+uuid: 292c6920-17ac-4e08-b3d1-78999b01a76e
 langcode: en-gb
 status: true
 dependencies:
@@ -6,6 +6,8 @@ dependencies:
     - system
   theme:
     - opportunity_bootstrap
+_core:
+  default_config_hash: xk8HAWIUZCzYFsUX2sNmTNDUxSoCdwrEI1tpTT5LW9s
 id: opportunity_bootstrap_breadcrumbs
 theme: opportunity_bootstrap
 region: breadcrumb

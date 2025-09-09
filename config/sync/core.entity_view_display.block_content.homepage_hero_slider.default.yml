@@ -1,0 +1,29 @@
+uuid: 90cb3f84-f8dc-4b0b-9f09-503a8dce703b
+langcode: en-gb
+status: true
+dependencies:
+  config:
+    - block_content.type.homepage_hero_slider
+    - field.field.block_content.homepage_hero_slider.field_slider
+  module:
+    - entity_reference_revisions
+id: block_content.homepage_hero_slider.default
+targetEntityType: block_content
+bundle: homepage_hero_slider
+mode: default
+content:
+  field_slider:
+    type: entity_reference_revisions_entity_view
+    label: hidden
+    settings:
+      view_mode: default
+      link: ''
+    third_party_settings: {  }
+    weight: 0
+    region: content
+hidden:
+  entity_print_view_epub: true
+  entity_print_view_pdf: true
+  entity_print_view_word_docx: true
+  langcode: true
+  search_api_excerpt: true

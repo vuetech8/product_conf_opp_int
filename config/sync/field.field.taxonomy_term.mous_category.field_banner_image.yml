@@ -1,0 +1,29 @@
+uuid: 23f45641-32df-49ff-8777-4ae2e7ecef1e
+langcode: en-gb
+status: true
+dependencies:
+  config:
+    - field.storage.taxonomy_term.field_banner_image
+    - media.type.image
+    - taxonomy.vocabulary.mous_category
+id: taxonomy_term.mous_category.field_banner_image
+field_name: field_banner_image
+entity_type: taxonomy_term
+bundle: mous_category
+label: banner_image
+description: ''
+required: false
+translatable: false
+default_value: {  }
+default_value_callback: ''
+settings:
+  handler: 'default:media'
+  handler_settings:
+    target_bundles:
+      image: image
+    sort:
+      field: _none
+      direction: ASC
+    auto_create: false
+    auto_create_bundle: ''
+field_type: entity_reference

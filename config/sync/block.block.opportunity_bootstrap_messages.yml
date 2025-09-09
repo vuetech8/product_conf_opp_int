@@ -1,4 +1,4 @@
-uuid: a23eede5-8f09-432b-841a-74ead213a2bc
+uuid: b8c8102a-7e83-424a-b4db-679c08dfd93d
 langcode: en-gb
 status: true
 dependencies:
@@ -7,7 +7,7 @@ dependencies:
   theme:
     - opportunity_bootstrap
 _core:
-  default_config_hash: Hpqs_1FM9qp6hT8-Wx2nsfOfS894jyl6OiV-Sk10Z_Y
+  default_config_hash: VZDxR0xdW-n-VWQRlRQjsiN-dgDS3-1Es-s1vXLfgsI
 id: opportunity_bootstrap_messages
 theme: opportunity_bootstrap
 region: highlighted

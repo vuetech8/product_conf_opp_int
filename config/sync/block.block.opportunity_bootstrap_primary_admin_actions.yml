@@ -1,15 +1,15 @@
-uuid: 35e4d4dc-ca9b-4838-8aa6-e28af5858b95
+uuid: 838d3fbc-6140-4ef2-88cb-82e3e19b1c0c
 langcode: en-gb
 status: true
 dependencies:
   theme:
     - opportunity_bootstrap
 _core:
-  default_config_hash: IvkM4tYgo7kgdopSiVElInFMi26qEqh3D2BqeVGN2gc
+  default_config_hash: MY-b6RFbUcofefyaeI8uMqaPh2bJOasn2y1bvGVF4dw
 id: opportunity_bootstrap_primary_admin_actions
 theme: opportunity_bootstrap
 region: content
-weight: -15
+weight: -6
 provider: null
 plugin: local_actions_block
 settings:

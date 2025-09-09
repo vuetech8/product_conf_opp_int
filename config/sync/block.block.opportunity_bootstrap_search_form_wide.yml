@@ -1,16 +1,16 @@
-uuid: 09c2f0d2-bfc3-469e-aea1-009295d741d7
+uuid: 51cb9a55-f899-4366-8efa-2cf1d7a3ddfc
 langcode: en-gb
-status: false
+status: true
 dependencies:
   module:
     - search
   theme:
     - opportunity_bootstrap
 _core:
-  default_config_hash: Zk02lFGeKQ_EV2YKoMWn7GJHx1CMLV5CSGzwytICPhU
+  default_config_hash: yLgqPzgEDODuqWtULettk0_f5ef8CbiNGY3xcDTEGwk
 id: opportunity_bootstrap_search_form_wide
 theme: opportunity_bootstrap
-region: top_header_form
+region: top_header
 weight: -7
 provider: null
 plugin: search_form_block

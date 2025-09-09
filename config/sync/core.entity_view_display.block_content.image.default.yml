@@ -1,0 +1,31 @@
+uuid: 6be62039-8707-440e-b0c8-72f713fe1d33
+langcode: en-gb
+status: true
+dependencies:
+  config:
+    - block_content.type.image
+    - field.field.block_content.image.field_block_image
+  module:
+    - media
+id: block_content.image.default
+targetEntityType: block_content
+bundle: image
+mode: default
+content:
+  field_block_image:
+    type: media_thumbnail
+    label: hidden
+    settings:
+      image_link: ''
+      image_style: ''
+      image_loading:
+        attribute: lazy
+    third_party_settings: {  }
+    weight: 0
+    region: content
+hidden:
+  entity_print_view_epub: true
+  entity_print_view_pdf: true
+  entity_print_view_word_docx: true
+  langcode: true
+  search_api_excerpt: true

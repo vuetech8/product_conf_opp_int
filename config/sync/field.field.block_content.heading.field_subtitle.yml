@@ -1,0 +1,19 @@
+uuid: a563dca8-4cdf-471b-ba8a-d7d926e48e66
+langcode: en-gb
+status: true
+dependencies:
+  config:
+    - block_content.type.heading
+    - field.storage.block_content.field_subtitle
+id: block_content.heading.field_subtitle
+field_name: field_subtitle
+entity_type: block_content
+bundle: heading
+label: field_subtitle
+description: ''
+required: false
+translatable: false
+default_value: {  }
+default_value_callback: ''
+settings: {  }
+field_type: string

@@ -1,0 +1,24 @@
+uuid: 26726723-70e8-4503-8f5d-32f80a00f819
+langcode: en-gb
+status: true
+dependencies:
+  module:
+    - taxonomy
+id: taxonomy
+label: Taxonomy
+type: 'canonical_entities:taxonomy_term'
+pattern: '[term:vocabulary]/[term:name]'
+selection_criteria:
+  faaf64c8-2254-4184-be46-a2e3297f3e1b:
+    id: 'entity_bundle:taxonomy_term'
+    negate: false
+    uuid: faaf64c8-2254-4184-be46-a2e3297f3e1b
+    context_mapping:
+      taxonomy_term: taxonomy_term
+    bundles:
+      department_office: department_office
+      general_forms: general_forms
+      mous_category: mous_category
+selection_logic: and
+weight: -5
+relationships: {  }

@@ -1,0 +1,60 @@
+uuid: a5cc1c19-afba-4de3-a130-625dbcff570e
+langcode: en-gb
+status: true
+dependencies:
+  config:
+    - block_content.type.grid_gallery
+    - field.field.block_content.grid_gallery.field_body
+    - field.field.block_content.grid_gallery.field_image_items
+  module:
+    - paragraphs
+    - text
+id: block_content.grid_gallery.default
+targetEntityType: block_content
+bundle: grid_gallery
+mode: default
+content:
+  field_body:
+    type: text_textarea_with_summary
+    weight: 26
+    region: content
+    settings:
+      rows: 9
+      summary_rows: 3
+      placeholder: ''
+      show_summary: false
+    third_party_settings: {  }
+  field_image_items:
+    type: paragraphs
+    weight: 27
+    region: content
+    settings:
+      title: Paragraph
+      title_plural: Paragraphs
+      edit_mode: open
+      closed_mode: summary
+      autocollapse: none
+      closed_mode_threshold: 0
+      add_mode: dropdown
+      form_display_mode: default
+      default_paragraph_type: ''
+      features:
+        collapse_edit_all: collapse_edit_all
+        duplicate: duplicate
+    third_party_settings: {  }
+  info:
+    type: string_textfield
+    weight: -5
+    region: content
+    settings:
+      size: 60
+      placeholder: ''
+    third_party_settings: {  }
+  langcode:
+    type: language_select
+    weight: 2
+    region: content
+    settings:
+      include_locked: true
+    third_party_settings: {  }
+hidden: {  }

@@ -1,8 +1,0 @@
-uuid: 75fefafc-6d35-4863-af8b-a8e2d045e88b
-langcode: en-gb
-status: true
-dependencies: {  }
-id: physics-navigation
-label: 'Physics Navigation'
-description: ''
-locked: false

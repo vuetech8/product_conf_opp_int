@@ -3,7 +3,7 @@ _core:
 langcode: en-gb
 uuid: f3e7b429-cca6-4d48-89ef-84b038987ac3
 name: 'IIST Opportunity Institute'
-mail: admin@opportunity.local
+mail: admin@aditya.local
 slogan: ''
 page:
   403: ''

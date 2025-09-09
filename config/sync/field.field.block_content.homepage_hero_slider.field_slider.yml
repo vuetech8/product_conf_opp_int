@@ -1,0 +1,55 @@
+uuid: c62c3f14-0322-45c6-9aa4-7bc39dcf18ac
+langcode: en-gb
+status: true
+dependencies:
+  config:
+    - block_content.type.homepage_hero_slider
+    - field.storage.block_content.field_slider
+    - paragraphs.paragraphs_type.slider
+  module:
+    - entity_reference_revisions
+id: block_content.homepage_hero_slider.field_slider
+field_name: field_slider
+entity_type: block_content
+bundle: homepage_hero_slider
+label: Slider
+description: ''
+required: false
+translatable: false
+default_value: {  }
+default_value_callback: ''
+settings:
+  handler: 'default:paragraph'
+  handler_settings:
+    target_bundles:
+      slider: slider
+    negate: 0
+    target_bundles_drag_drop:
+      accordion:
+        weight: 9
+        enabled: false
+      description_with_images:
+        weight: 10
+        enabled: false
+      dynamic_files_with_name:
+        weight: 12
+        enabled: false
+      heading:
+        weight: 11
+        enabled: false
+      icon_with_link:
+        weight: 12
+        enabled: false
+      slider:
+        weight: 13
+        enabled: true
+      social_icon:
+        weight: 14
+        enabled: false
+      tab_section:
+        weight: 15
+        enabled: false
+      tab_section_2:
+        weight: 16
+        enabled: false
+field_type: entity_reference_revisions

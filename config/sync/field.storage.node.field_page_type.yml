@@ -1,0 +1,30 @@
+uuid: 1d1741ad-8970-4123-a5f4-2a26dc3cd055
+langcode: en-gb
+status: true
+dependencies:
+  module:
+    - node
+    - options
+id: node.field_page_type
+field_name: field_page_type
+entity_type: node
+type: list_string
+settings:
+  allowed_values:
+    -
+      value: self
+      label: Self
+    -
+      value: direct_link
+      label: 'Direct Link'
+    -
+      value: file
+      label: File
+  allowed_values_function: ''
+module: options
+locked: false
+cardinality: 1
+translatable: true
+indexes: {  }
+persist_with_no_fields: false
+custom_storage: false

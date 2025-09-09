@@ -1,0 +1,52 @@
+uuid: fd08552d-a53f-48bb-a39d-e44c20ff08b2
+langcode: en-gb
+status: true
+dependencies:
+  config:
+    - block_content.type.grid_gallery
+    - field.storage.block_content.field_image_items
+    - paragraphs.paragraphs_type.description_with_images
+  module:
+    - entity_reference_revisions
+id: block_content.grid_gallery.field_image_items
+field_name: field_image_items
+entity_type: block_content
+bundle: grid_gallery
+label: field_image_items
+description: ''
+required: false
+translatable: false
+default_value: {  }
+default_value_callback: ''
+settings:
+  handler: 'default:paragraph'
+  handler_settings:
+    target_bundles:
+      description_with_images: description_with_images
+    negate: 0
+    target_bundles_drag_drop:
+      accordion:
+        weight: 9
+        enabled: false
+      description_with_images:
+        weight: 10
+        enabled: true
+      heading:
+        weight: 11
+        enabled: false
+      icon_with_link:
+        weight: 12
+        enabled: false
+      slider:
+        weight: 13
+        enabled: false
+      social_icon:
+        weight: 14
+        enabled: false
+      tab_section:
+        weight: 15
+        enabled: false
+      tab_section_2:
+        weight: 16
+        enabled: false
+field_type: entity_reference_revisions

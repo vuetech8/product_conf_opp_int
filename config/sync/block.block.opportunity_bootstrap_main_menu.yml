@@ -1,6 +1,6 @@
-uuid: e30e9c74-3784-4789-bf5e-25e6ecf2c6d2
+uuid: e9b0987a-c633-4634-a6c7-cf3236660c5c
 langcode: en-gb
-status: false
+status: true
 dependencies:
   config:
     - system.menu.main
@@ -9,7 +9,7 @@ dependencies:
   theme:
     - opportunity_bootstrap
 _core:
-  default_config_hash: GZw5q4eGboK2s39MGGnqPKZk0oSHSYtyHr66M-LogJY
+  default_config_hash: Vrn8CVbuNQkElxVQ1UJS57jzA7WHlZ_6EJMfWkspfr0
 id: opportunity_bootstrap_main_menu
 theme: opportunity_bootstrap
 region: primary_menu

@@ -1,8 +1,0 @@
-uuid: eaee0d60-45be-45ac-b522-5a50b2e8f9b7
-langcode: en-gb
-status: true
-dependencies: {  }
-id: mathematics-navigation
-label: 'Mathematics Navigation'
-description: ''
-locked: false

@@ -1,0 +1,31 @@
+uuid: 87bcbb92-c233-44be-9e63-3c446091854c
+langcode: en-gb
+status: true
+dependencies:
+  config:
+    - field.storage.paragraph.field_files
+    - media.type.document
+    - media.type.image
+    - paragraphs.paragraphs_type.dynamic_files_with_name
+id: paragraph.dynamic_files_with_name.field_files
+field_name: field_files
+entity_type: paragraph
+bundle: dynamic_files_with_name
+label: Files
+description: ''
+required: false
+translatable: false
+default_value: {  }
+default_value_callback: ''
+settings:
+  handler: 'default:media'
+  handler_settings:
+    target_bundles:
+      document: document
+      image: image
+    sort:
+      field: _none
+      direction: ASC
+    auto_create: false
+    auto_create_bundle: document
+field_type: entity_reference

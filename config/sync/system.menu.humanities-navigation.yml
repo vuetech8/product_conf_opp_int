@@ -1,8 +1,0 @@
-uuid: add2d301-bde6-45b9-9ae5-4a7c1067568d
-langcode: en-gb
-status: true
-dependencies: {  }
-id: humanities-navigation
-label: 'Humanities Navigation'
-description: ''
-locked: false
