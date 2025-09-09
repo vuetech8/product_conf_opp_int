@@ -1,0 +1,44 @@
+{# filepath: web/themes/custom/opportunity_bootstrap/templates/partials/footer.html.twig #}
+
+<footer>
+  {% if page.footer_first or page.footer_second or page.footer_third or page.footer_fourth %}
+  <section class="footer-section1 reverse-color">
+    <div class="container-fluid">
+      {% if page.footer_first %}
+        <div class="item">
+          {{ page.footer_first }}
+        </div>
+      {% endif %}
+      
+      {% if page.footer_second %}
+        <div class="item">
+          {{ page.footer_second }}
+        </div>
+      {% endif %}
+      
+      {% if page.footer_third %}
+        <div class="item">
+          {{ page.footer_third }}
+        </div>
+      {% endif %}
+      
+      {% if page.footer_fourth %}
+        <div class="item">
+          {{ page.footer_fourth }}
+        </div>
+      {% endif %}
+    </div>
+  </section>
+  {% endif %}
+ 
+
+  <section class="footer-section3">
+    <div class="container-fluid">
+      <div class="last-menu">
+        <div>Copyright © {{ "now"|date("Y") }} IIST. All Rights Reserved.</div>
+       
+      </div>
+    </div>
+  </section>
+</footer>
+

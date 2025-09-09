@@ -1,0 +1,22 @@
+uuid: a01eb79d-c41f-4194-9f10-04a09f83264d
+langcode: en-gb
+status: true
+dependencies:
+  module:
+    - system
+  theme:
+    - opportunity_bootstrap
+_core:
+  default_config_hash: 7YrIAeng5KOJ5-9OuWkA949G2ORGGLGonATgFK6VQTQ
+id: opportunity_bootstrap_content
+theme: opportunity_bootstrap
+region: content
+weight: -12
+provider: null
+plugin: system_main_block
+settings:
+  id: system_main_block
+  label: 'Main page content'
+  label_display: '0'
+  provider: system
+visibility: {  }
