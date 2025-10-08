@@ -1,0 +1,217 @@
+/**
+ * User Management Module Styles
+ */
+
+/* Dashboard Styles */
+.user-dashboard-wrapper {
+  background-color: #f8f9fa;
+  min-height: calc(100vh - 200px);
+  padding: 20px 0;
+}
+
+.dashboard-title {
+  color: #333;
+  font-weight: 600;
+}
+
+.dashboard-subtitle {
+  color: #666;
+  font-size: 1.1rem;
+}
+
+.dashboard-stat-card {
+  border: none;
+  box-shadow: 0 2px 4px rgba(0,0,0,0.1);
+  transition: transform 0.2s ease;
+}
+
+.dashboard-stat-card:hover {
+  transform: translateY(-2px);
+  box-shadow: 0 4px 8px rgba(0,0,0,0.15);
+}
+
+.dashboard-stat-card h3 {
+  font-size: 2.5rem;
+  margin-bottom: 0.5rem;
+}
+
+/* Applications Table Styles */
+.user-applications-wrapper {
+  background-color: #f8f9fa;
+  min-height: calc(100vh - 200px);
+  padding: 20px 0;
+}
+
+.table th {
+  background-color: #f1f3f4;
+  border: none;
+  font-weight: 600;
+  color: #333;
+}
+
+.table td {
+  border: none;
+  border-bottom: 1px solid #eee;
+  vertical-align: middle;
+}
+
+.table tr:hover {
+  background-color: #f8f9fa;
+}
+
+/* Job Details Styles */
+.job-details-wrapper {
+  background-color: #f8f9fa;
+  min-height: calc(100vh - 200px);
+  padding: 20px 0;
+}
+
+.job-description {
+  line-height: 1.6;
+  color: #444;
+}
+
+.job-description h2,
+.job-description h3,
+.job-description h4 {
+  margin-top: 1.5rem;
+  margin-bottom: 1rem;
+  color: #333;
+}
+
+.job-description ul,
+.job-description ol {
+  margin: 1rem 0;
+  padding-left: 2rem;
+}
+
+.job-description p {
+  margin-bottom: 1rem;
+}
+
+/* Badge Styles */
+.badge.bg-primary {
+  background-color: #0d6efd !important;
+}
+
+.badge.bg-warning {
+  background-color: #ffc107 !important;
+  color: #000 !important;
+}
+
+.badge.bg-success {
+  background-color: #198754 !important;
+}
+
+.badge.bg-danger {
+  background-color: #dc3545 !important;
+}
+
+.badge.bg-light {
+  background-color: #e9ecef !important;
+  color: #495057 !important;
+}
+
+/* Button Styles */
+.btn-outline-primary:hover {
+  color: #fff;
+  background-color: #0d6efd;
+  border-color: #0d6efd;
+}
+
+/* Card Enhancements */
+.card {
+  border: none;
+  box-shadow: 0 2px 4px rgba(0,0,0,0.1);
+  transition: box-shadow 0.2s ease;
+}
+
+.card:hover {
+  box-shadow: 0 4px 8px rgba(0,0,0,0.15);
+}
+
+.card-header {
+  background-color: #fff;
+  border-bottom: 2px solid #f1f3f4;
+  font-weight: 600;
+}
+
+/* List Group Enhancements */
+.list-group-item {
+  border: none;
+  border-bottom: 1px solid #f1f3f4 !important;
+}
+
+.list-group-item:last-child {
+  border-bottom: none !important;
+}
+
+/* Responsive Adjustments */
+@media (max-width: 768px) {
+  .dashboard-stat-card h3 {
+    font-size: 2rem;
+  }
+  
+  .user-dashboard-wrapper,
+  .user-applications-wrapper,
+  .job-details-wrapper {
+    padding: 10px 0;
+  }
+  
+  .table-responsive {
+    font-size: 0.9rem;
+  }
+  
+  .btn-group-sm > .btn {
+    font-size: 0.75rem;
+  }
+}
+
+/* Loading States */
+.loading {
+  opacity: 0.6;
+  pointer-events: none;
+}
+
+.loading::after {
+  content: '';
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  width: 20px;
+  height: 20px;
+  margin: -10px 0 0 -10px;
+  border: 2px solid #ccc;
+  border-top-color: #0d6efd;
+  border-radius: 50%;
+  animation: spin 1s linear infinite;
+}
+
+@keyframes spin {
+  to { transform: rotate(360deg); }
+}
+
+/* Status Icons */
+.status-icon {
+  display: inline-block;
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  margin-right: 8px;
+}
+
+.status-icon.submitted {
+  background-color: #0d6efd;
+}
+
+.status-icon.under-review {
+  background-color: #ffc107;
+}
+
+.status-icon.accepted {
+  background-color: #198754;
+}
+
+.status-icon.rejected {
+  background-color: #dc3545;
+}

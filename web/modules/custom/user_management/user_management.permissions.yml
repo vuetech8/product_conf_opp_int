@@ -1,0 +1,11 @@
+access user dashboard:
+  title: 'Access user dashboard'
+  description: 'Allows access to the user dashboard and job application features.'
+
+track job applications:
+  title: 'Track job applications'
+  description: 'Allows users to track their job application status.'
+
+manage own profile:
+  title: 'Manage own profile'
+  description: 'Allows users to manage their own profile information.'

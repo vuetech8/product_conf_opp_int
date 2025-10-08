@@ -1,0 +1,7 @@
+user_management:
+  css:
+    theme:
+      css/user_management.css: {}
+  dependencies:
+    - core/drupal
+    - core/jquery

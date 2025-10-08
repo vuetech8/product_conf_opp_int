@@ -1,0 +1,164 @@
+{#
+/**
+ * @file
+ * Template for job details and application page.
+ *
+ * Available variables:
+ * - node: The job node entity
+ * - webforms: Array of available webforms for application
+ */
+#}
+
+{{ attach_library('user_management/user_management') }}
+
+<div class="job-details-wrapper">
+  <div class="container-fluid">
+    <div class="row">
+      <div class="col-12">
+        <div class="d-flex justify-content-between align-items-center mb-4">
+          <h1>{{ node.getTitle() }}</h1>
+          <a href="{{ path('user_management.dashboard') }}" class="btn btn-secondary">
+            <i class="bi bi-arrow-left"></i> {{ 'Back to Dashboard'|t }}
+          </a>
+        </div>
+      </div>
+    </div>
+
+    <div class="row">
+      <!-- Job Details -->
+      <div class="col-lg-8 mb-4">
+        <div class="card">
+          <div class="card-header">
+            <h4 class="mb-0">{{ 'Job Details'|t }}</h4>
+          </div>
+          <div class="card-body">
+            <!-- Job Information -->
+            <div class="row mb-4">
+              {% if node.field_date and node.field_date.value %}
+                <div class="col-md-6">
+                  <strong>{{ 'Posted Date:'|t }}</strong><br>
+                  <span class="text-muted">{{ node.field_date.value|date('F j, Y') }}</span>
+                </div>
+              {% endif %}
+              
+              {% if node.field_last_date and node.field_last_date.value %}
+                <div class="col-md-6">
+                  <strong>{{ 'Application Deadline:'|t }}</strong><br>
+                  <span class="text-danger">{{ node.field_last_date.value|date('F j, Y') }}</span>
+                </div>
+              {% endif %}
+            </div>
+
+            <!-- Tags/Categories -->
+            {% if node.field_basic_tags and node.field_basic_tags|length > 0 %}
+              <div class="mb-4">
+                <strong>{{ 'Categories:'|t }}</strong><br>
+                {% for tag in node.field_basic_tags %}
+                  {% if tag.entity %}
+                    <span class="badge bg-primary me-2">{{ tag.entity.name.value }}</span>
+                  {% endif %}
+                {% endfor %}
+              </div>
+            {% endif %}
+
+            <!-- Job Description -->
+            {% if node.field_body and node.field_body.processed %}
+              <div class="mb-4">
+                <h5>{{ 'Job Description'|t }}</h5>
+                <div class="job-description">
+                  {{ node.field_body.processed|raw }}
+                </div>
+              </div>
+            {% endif %}
+
+            <!-- Attachments -->
+            {% if node.field_file and node.field_file.entity %}
+              <div class="mb-4">
+                <h5>{{ 'Attachments'|t }}</h5>
+                {% set file = node.field_file.entity %}
+                <a href="{{ file_url(file.uri.value) }}" class="btn btn-outline-secondary" target="_blank">
+                  <i class="bi bi-download"></i> {{ 'Download Details'|t }}
+                </a>
+              </div>
+            {% endif %}
+
+            <!-- Direct Link -->
+            {% if node.field_direct_link and node.field_direct_link.uri %}
+              <div class="mb-4">
+                <h5>{{ 'External Link'|t }}</h5>
+                <a href="{{ node.field_direct_link.uri }}" class="btn btn-primary" target="_blank">
+                  <i class="bi bi-link-45deg"></i> {{ node.field_direct_link.title ?: 'Visit External Site'|t }}
+                </a>
+              </div>
+            {% endif %}
+          </div>
+        </div>
+      </div>
+
+      <!-- Application Section -->
+      <div class="col-lg-4 mb-4">
+        <div class="card">
+          <div class="card-header">
+            <h4 class="mb-0">{{ 'Apply for This Position'|t }}</h4>
+          </div>
+          <div class="card-body">
+            {% if webforms %}
+              <p class="text-muted mb-3">{{ 'Choose the appropriate application form:'|t }}</p>
+              
+              {% for webform in webforms %}
+                <div class="d-grid gap-2 mb-3">
+                  <a href="{{ webform.url }}?job_node={{ node.id() }}&source=job_application" 
+                     class="btn btn-primary">
+                    <i class="bi bi-file-earmark-text"></i> {{ webform.title }}
+                  </a>
+                  {% if webform.description %}
+                    <small class="text-muted">{{ webform.description }}</small>
+                  {% endif %}
+                </div>
+              {% endfor %}
+
+              <hr>
+              <div class="alert alert-info small">
+                <i class="bi bi-info-circle"></i>
+                {{ 'Note: You can track your application status from your dashboard after submission.'|t }}
+              </div>
+
+            {% else %}
+              <div class="alert alert-warning">
+                <i class="bi bi-exclamation-triangle"></i>
+                {{ 'No application forms are currently available for this position.'|t }}
+              </div>
+            {% endif %}
+
+            <!-- Contact Information -->
+            <div class="mt-4">
+              <h6>{{ 'Need Help?'|t }}</h6>
+              <p class="small text-muted">
+                {{ 'If you have questions about this position or need assistance with your application, please contact our HR department.'|t }}
+              </p>
+              <a href="/contact" class="btn btn-outline-secondary btn-sm">
+                <i class="bi bi-envelope"></i> {{ 'Contact Us'|t }}
+              </a>
+            </div>
+          </div>
+        </div>
+
+        <!-- Application Tips -->
+        <div class="card mt-3">
+          <div class="card-header">
+            <h5 class="mb-0">{{ 'Application Tips'|t }}</h5>
+          </div>
+          <div class="card-body">
+            <ul class="small mb-0">
+              <li>{{ 'Review all job requirements carefully'|t }}</li>
+              <li>{{ 'Prepare all required documents in advance'|t }}</li>
+              <li>{{ 'Check the application deadline'|t }}</li>
+              <li>{{ 'Double-check all information before submitting'|t }}</li>
+              <li>{{ 'Save a copy of your application for your records'|t }}</li>
+            </ul>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>

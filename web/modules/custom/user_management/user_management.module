@@ -1,0 +1,200 @@
+<?php
+
+/**
+ * @file
+ * User Management module hooks and functionality.
+ */
+
+use Drupal\Core\Routing\RouteMatchInterface;
+use Drupal\Core\Form\FormStateInterface;
+use Drupal\user\UserInterface;
+use Symfony\Component\HttpFoundation\RedirectResponse;
+use Drupal\user\Entity\User;
+use Drupal\Core\Url;
+
+/**
+ * Implements hook_help().
+ */
+function user_management_help($route_name, RouteMatchInterface $route_match) {
+  switch ($route_name) {
+    case 'help.page.user_management':
+      return '<p>' . \Drupal::translation()->translate('User Management module provides dashboard and job application tracking for candidates.') . '</p>';
+  }
+}
+
+/**
+ * Implements hook_user_login().
+ */
+function user_management_user_login($account) {
+  // Only redirect candidates to dashboard, leave admins to go to admin area
+  if ($account->hasRole('candidate')) {
+    // Store welcome message in session for next request
+    $tempstore = \Drupal::service('tempstore.private')->get('user_management');
+    $tempstore->set('login_welcome_message', 'Welcome back, ' . $account->getDisplayName() . '!');
+    
+    // Set destination for redirect after login (this will be handled by the login form submit)
+    $request = \Drupal::request();
+    $destination = $request->query->get('destination');
+    
+    // Only set dashboard as destination if no other destination is specified
+    if (empty($destination) || $destination === '/user' || $destination === '/user/') {
+      $request->query->set('destination', '/user/dashboard');
+    }
+  }
+}
+
+/**
+ * Implements hook_user_logout().
+ */
+function user_management_user_logout($account) {
+  // Store logout message in session for next page load
+  $tempstore = \Drupal::service('tempstore.private')->get('user_management');
+  $tempstore->set('logout_message', 'You have been logged out successfully.');
+}
+
+/**
+ * Implements hook_form_alter().
+ */
+function user_management_form_user_login_form_alter(&$form, \Drupal\Core\Form\FormStateInterface $form_state, $form_id) {
+  // Add custom submit handler to handle candidate redirect
+  $form['#submit'][] = 'user_management_user_login_submit';
+}
+
+
+
+/**
+ * Custom submit handler for user login form.
+ */
+function user_management_user_login_submit($form, \Drupal\Core\Form\FormStateInterface $form_state) {
+  // This will be handled by the hook_user_login instead
+  // Just ensure the login process completes normally
+}
+
+/**
+ * Implements hook_user_insert().
+ */
+function user_management_user_insert(UserInterface $user) {
+  // Auto-assign candidate role to new user registrations
+  if (!$user->hasRole('candidate') && !$user->hasRole('administrator')) {
+    $user->addRole('candidate');
+    $user->save();
+  }
+}
+
+
+
+/**
+ * Implements hook_form_FORM_ID_alter() for user registration form.
+ */
+function user_management_form_user_register_form_alter(&$form, FormStateInterface $form_state, $form_id) {
+  // Auto-assign candidate role to new registrations
+  $form['#submit'][] = 'user_management_user_register_submit';
+}
+
+/**
+ * Custom submit handler for user registration.
+ */
+function user_management_user_register_submit(array &$form, FormStateInterface $form_state) {
+  // Check if email verification is required
+  $config = \Drupal::config('user.settings');
+  $verify_mail = $config->get('verify_mail');
+  
+  if ($verify_mail) {
+    // Add appropriate message and redirect to login page
+    \Drupal::messenger()->addStatus('Thank you for applying for an account. Your account is currently pending approval by the site administrator. In the meantime, a welcome message with further instructions has been sent to your email address.');
+    $form_state->setRedirect('user.login');
+  } else {
+    // Direct registration without email verification
+    \Drupal::messenger()->addStatus('Registration successful! You can now log in to access your dashboard.');
+    $form_state->setRedirect('user.login');
+  }
+}
+
+/**
+ * Implements hook_webform_submission_insert().
+ */
+function user_management_webform_submission_insert($webform_submission) {
+  $webform_id = $webform_submission->getWebform()->id();
+  
+  // Track job applications for webforms that start with 'job_application'
+  if (strpos($webform_id, 'job_application') === 0) {
+    $current_user = \Drupal::currentUser();
+    
+    if ($current_user->isAuthenticated()) {
+      // Get job node ID from URL parameters if available
+      $job_node_id = \Drupal::request()->query->get('job_node');
+      
+      $application_service = \Drupal::service('user_management.application_tracker');
+      $application_service->createJobApplication(
+        $current_user->id(),
+        $webform_id,
+        $webform_submission->id(),
+        $job_node_id
+      );
+    }
+  }
+}
+
+/**
+ * Implements hook_theme().
+ */
+function user_management_theme($existing, $type, $theme, $path) {
+  return [
+    'user_dashboard' => [
+      'variables' => [
+        'user' => NULL,
+        'recent_applications' => [],
+        'available_jobs' => [],
+      ],
+      'template' => 'user-dashboard',
+    ],
+    'user_dashboard_simple' => [
+      'variables' => [
+        'user' => NULL,
+        'recent_applications' => [],
+        'available_jobs' => [],
+        'base_url' => NULL,
+      ],
+      'template' => 'user-dashboard-simple',
+    ],
+    'user_applications' => [
+      'variables' => [
+        'user' => NULL,
+        'applications' => [],
+      ],
+      'template' => 'user-applications',
+    ],
+    'job_details' => [
+      'variables' => [
+        'job' => NULL,
+        'webforms' => [],
+      ],
+      'template' => 'job-details',
+    ],
+    'profile_management_page' => [
+      'variables' => [
+        'form' => NULL,
+        'user' => NULL,
+      ],
+      'template' => 'profile-management-page',
+    ],
+  ];
+}
+
+/**
+ * Implements hook_page_attachments().
+ */
+function user_management_page_attachments(array &$attachments) {
+  // Check if we're on the login page and there's a logout message
+  $route_match = \Drupal::routeMatch();
+  if ($route_match->getRouteName() == 'user.login') {
+    $tempstore = \Drupal::service('tempstore.private')->get('user_management');
+    $logout_message = $tempstore->get('logout_message');
+    
+    if ($logout_message) {
+      \Drupal::messenger()->addStatus($logout_message);
+      $tempstore->delete('logout_message');
+    }
+  }
+}
+
