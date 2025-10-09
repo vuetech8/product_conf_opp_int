@@ -164,7 +164,7 @@
     .container-fluid {
         display: flex;
         gap: 20px;
-        justify-content: center;
+        justify-content: space-between;
         align-items: center;
         flex-direction: column;
 
@@ -173,6 +173,11 @@
             gap: 50px;
         }
         .opportunity-logo {
+            background-color: c.$iist-primary-color;
+            color: #fff;
+            padding: 10px 35px;
+            font-size: 1.7rem;
+            font-family: f.$lato-bold;
         }
         .logo-box {
             display: flex;

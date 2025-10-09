@@ -1,6 +1,23 @@
+.hero-slider {
+    .carousel-caption {
+        top: 0;
+        bottom: 0;
+        display: flex;
+        align-items: center;
+        .desc {
+            font-family: f.$lato-bold;
+            font-size: 1.5rem;
+
+            @include mymedia(768px) {
+                font-size: 2.5rem;
+            }
+        }
+    }
+}
 .welcome-section {
     @include margin-left-right();
     @include all-section-padding-top-bttom();
+    align-items: center;
 }
 
 .why-work-head-section {
@@ -16,7 +33,7 @@
     @include margin-left-right();
     @include all-section-padding-top-bttom();
     padding-top: 0px !important;
-
+    margin: 0px;
     .col-lg-4 {
         display: flex;
         background-color: #ebebeb;
@@ -53,21 +70,44 @@
         .card {
             box-shadow: 0 0.5rem 1rem rgba(0, 0, 0, 0.15) !important;
             .card-title {
+                margin-bottom: 15px;
                 a {
                     color: #000;
                     font-size: 1.4rem;
                 }
             }
+            .card-body {
+                padding: 20px;
+            }
             .bottom-block {
                 display: flex;
                 justify-content: space-between;
+                color: #666666;
+                gap: 15px;
+                flex-direction: column;
+
+                @include mymedia(1024px) {
+                    flex-direction: row;
+                }
                 .left-block {
                     display: flex;
                     gap: 15px;
+                    flex-direction: column;
+                    @include mymedia(1024px) {
+                        flex-direction: row;
+                    }
 
                     .date {
                         display: flex;
                         gap: 8px;
+                    }
+                }
+                .right-block {
+                    a {
+                        background-color: c.$iist-secondary-color;
+                        color: #fff;
+                        padding: 4px 12px 6px 12px;
+                        border-radius: 50px;
                     }
                 }
             }

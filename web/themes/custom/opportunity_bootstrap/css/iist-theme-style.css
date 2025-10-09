@@ -142,7 +142,7 @@ ol li:last-child {
   font-weight: normal;
   font-variant: normal;
   font-size: inherit;
-  color: #C44727;
+  color: #c44727;
   text-align: center;
   margin-right: 0.5rem;
   font-weight: 900;
@@ -1207,9 +1207,9 @@ textarea {
   display: -ms-flexbox;
   display: flex;
   gap: 20px;
-  -webkit-box-pack: center;
-      -ms-flex-pack: center;
-          justify-content: center;
+  -webkit-box-pack: justify;
+      -ms-flex-pack: justify;
+          justify-content: space-between;
   -webkit-box-align: center;
       -ms-flex-align: center;
           align-items: center;
@@ -1226,6 +1226,13 @@ textarea {
             flex-direction: row;
     gap: 50px;
   }
+}
+.logo-search-section .container-fluid .opportunity-logo {
+  background-color: #FD9226;
+  color: #fff;
+  padding: 10px 35px;
+  font-size: 1.7rem;
+  font-family: "Lato-Bold";
 }
 .logo-search-section .container-fluid .logo-box {
   display: -webkit-box;
@@ -1702,11 +1709,34 @@ textarea {
   border-color: #FD9226;
 }
 
+.hero-slider .carousel-caption {
+  top: 0;
+  bottom: 0;
+  display: -webkit-box;
+  display: -ms-flexbox;
+  display: flex;
+  -webkit-box-align: center;
+      -ms-flex-align: center;
+          align-items: center;
+}
+.hero-slider .carousel-caption .desc {
+  font-family: "Lato-Bold";
+  font-size: 1.5rem;
+}
+@media (min-width: 768px) {
+  .hero-slider .carousel-caption .desc {
+    font-size: 2.5rem;
+  }
+}
+
 .welcome-section {
   padding-left: 0px;
   padding-right: 0px;
-  padding-top: 40px;
-  padding-bottom: 40px;
+  padding-top: 20px;
+  padding-bottom: 20px;
+  -webkit-box-align: center;
+      -ms-flex-align: center;
+          align-items: center;
 }
 @media (min-width: 1201px) {
   .welcome-section {
@@ -1728,22 +1758,22 @@ textarea {
 }
 @media (min-width: 1360px) {
   .welcome-section {
-    padding-top: 70px;
-    padding-bottom: 70px;
+    padding-top: 40px;
+    padding-bottom: 40px;
   }
 }
 @media (min-width: 1600px) {
   .welcome-section {
-    padding-top: 90px;
-    padding-bottom: 90px;
+    padding-top: 50px;
+    padding-bottom: 50px;
   }
 }
 
 .why-work-head-section {
   padding-left: 0px;
   padding-right: 0px;
-  padding-top: 40px;
-  padding-bottom: 40px;
+  padding-top: 20px;
+  padding-bottom: 20px;
   padding-bottom: 0px !important;
 }
 @media (min-width: 1201px) {
@@ -1766,14 +1796,14 @@ textarea {
 }
 @media (min-width: 1360px) {
   .why-work-head-section {
-    padding-top: 70px;
-    padding-bottom: 70px;
+    padding-top: 40px;
+    padding-bottom: 40px;
   }
 }
 @media (min-width: 1600px) {
   .why-work-head-section {
-    padding-top: 90px;
-    padding-bottom: 90px;
+    padding-top: 50px;
+    padding-bottom: 50px;
   }
 }
 .why-work-head-section h2 {
@@ -1812,9 +1842,10 @@ textarea {
 .home-page-why-block-grid {
   padding-left: 0px;
   padding-right: 0px;
-  padding-top: 40px;
-  padding-bottom: 40px;
+  padding-top: 20px;
+  padding-bottom: 20px;
   padding-top: 0px !important;
+  margin: 0px;
 }
 @media (min-width: 1201px) {
   .home-page-why-block-grid {
@@ -1836,14 +1867,14 @@ textarea {
 }
 @media (min-width: 1360px) {
   .home-page-why-block-grid {
-    padding-top: 70px;
-    padding-bottom: 70px;
+    padding-top: 40px;
+    padding-bottom: 40px;
   }
 }
 @media (min-width: 1600px) {
   .home-page-why-block-grid {
-    padding-top: 90px;
-    padding-bottom: 90px;
+    padding-top: 50px;
+    padding-bottom: 50px;
   }
 }
 .home-page-why-block-grid .col-lg-4 {
@@ -1871,8 +1902,8 @@ textarea {
 .home-page-job-list-section {
   padding-left: 0px;
   padding-right: 0px;
-  padding-top: 40px;
-  padding-bottom: 40px;
+  padding-top: 20px;
+  padding-bottom: 20px;
 }
 @media (min-width: 1201px) {
   .home-page-job-list-section {
@@ -1894,14 +1925,14 @@ textarea {
 }
 @media (min-width: 1360px) {
   .home-page-job-list-section {
-    padding-top: 70px;
-    padding-bottom: 70px;
+    padding-top: 40px;
+    padding-bottom: 40px;
   }
 }
 @media (min-width: 1600px) {
   .home-page-job-list-section {
-    padding-top: 90px;
-    padding-bottom: 90px;
+    padding-top: 50px;
+    padding-bottom: 50px;
   }
 }
 .home-page-job-list-section h2 {
@@ -1943,9 +1974,15 @@ textarea {
   -webkit-box-shadow: 0 0.5rem 1rem rgba(0, 0, 0, 0.15) !important;
           box-shadow: 0 0.5rem 1rem rgba(0, 0, 0, 0.15) !important;
 }
+.home-page-job-list-section .home-latest-job-list .card .card-title {
+  margin-bottom: 15px;
+}
 .home-page-job-list-section .home-latest-job-list .card .card-title a {
   color: #000;
   font-size: 1.4rem;
+}
+.home-page-job-list-section .home-latest-job-list .card .card-body {
+  padding: 20px;
 }
 .home-page-job-list-section .home-latest-job-list .card .bottom-block {
   display: -webkit-box;
@@ -1954,18 +1991,50 @@ textarea {
   -webkit-box-pack: justify;
       -ms-flex-pack: justify;
           justify-content: space-between;
+  color: #666666;
+  gap: 15px;
+  -webkit-box-orient: vertical;
+  -webkit-box-direction: normal;
+      -ms-flex-direction: column;
+          flex-direction: column;
+}
+@media (min-width: 1024px) {
+  .home-page-job-list-section .home-latest-job-list .card .bottom-block {
+    -webkit-box-orient: horizontal;
+    -webkit-box-direction: normal;
+        -ms-flex-direction: row;
+            flex-direction: row;
+  }
 }
 .home-page-job-list-section .home-latest-job-list .card .bottom-block .left-block {
   display: -webkit-box;
   display: -ms-flexbox;
   display: flex;
   gap: 15px;
+  -webkit-box-orient: vertical;
+  -webkit-box-direction: normal;
+      -ms-flex-direction: column;
+          flex-direction: column;
+}
+@media (min-width: 1024px) {
+  .home-page-job-list-section .home-latest-job-list .card .bottom-block .left-block {
+    -webkit-box-orient: horizontal;
+    -webkit-box-direction: normal;
+        -ms-flex-direction: row;
+            flex-direction: row;
+  }
 }
 .home-page-job-list-section .home-latest-job-list .card .bottom-block .left-block .date {
   display: -webkit-box;
   display: -ms-flexbox;
   display: flex;
   gap: 8px;
+}
+.home-page-job-list-section .home-latest-job-list .card .bottom-block .right-block a {
+  background-color: #31849b;
+  color: #fff;
+  padding: 4px 12px 6px 12px;
+  border-radius: 50px;
 }
 
 .page-breadcum {
