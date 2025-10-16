@@ -1,9 +1,0 @@
-name: Video Field Slider
-type: module
-description: 'Provides a video field slider formatter using Colorbox.'
-core_version_requirement: ^11
-package: Custom
-dependencies:
-  - media
-  - file
-  - colorbox

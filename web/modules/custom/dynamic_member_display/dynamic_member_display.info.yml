@@ -1,5 +1,0 @@
-name: 'Dynamic Member Display'
-type: module
-description: 'Provides a dynamic member display block with media upload and slider/list view.'
-core_version_requirement: ^10 || ^11
-package: Custom

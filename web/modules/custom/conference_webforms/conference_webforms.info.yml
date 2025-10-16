@@ -1,8 +1,0 @@
-name: Conference Webforms
-description: 'Provides webform templates for conference registration and abstract submission.'
-type: module
-package: Custom
-core_version_requirement: ^10 || ^11
-dependencies:
-  - drupal:webform
-  - conference_management:conference_management

@@ -1,7 +1,0 @@
-ajax_content_by_date.get_by_date:
-  path: '/ajax/content-by-date/{type}'
-  defaults:
-    _controller: '\Drupal\ajax_content_by_date\Controller\ContentByDateController::getContentByDate'
-    _title: 'Content By Date'
-  requirements:
-    _permission: 'access content'
