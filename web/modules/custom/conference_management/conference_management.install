@@ -1,0 +1,199 @@
+<?php
+
+/**
+ * @file
+ * Install, update and uninstall functions for the conference_management module.
+ */
+
+use Drupal\Core\Entity\Entity\EntityFormDisplay;
+use Drupal\Core\Entity\Entity\EntityViewDisplay;
+use Drupal\field\Entity\FieldConfig;
+use Drupal\field\Entity\FieldStorageConfig;
+use Drupal\node\Entity\NodeType;
+use Drupal\paragraphs\Entity\ParagraphsType;
+
+/**
+ * Implements hook_install().
+ */
+function conference_management_install() {
+  // Create Conference content type.
+  $conference_type = NodeType::create([
+    'type' => 'conference',
+    'name' => 'Conference',
+    'description' => 'Content type for managing conference events with flexible layouts.',
+    'help' => 'Use this content type to create conference pages with custom layouts.',
+    'new_revision' => TRUE,
+    'preview_mode' => 1,
+    'display_submitted' => TRUE,
+  ]);
+  $conference_type->save();
+
+  // Create paragraph types for conference sections.
+  $paragraph_types = [
+    'conference_speakers' => 'Conference Speakers',
+    'conference_committee' => 'Conference Committee', 
+    'conference_sessions' => 'Conference Sessions',
+    'important_dates' => 'Important Dates',
+  ];
+
+  foreach ($paragraph_types as $id => $label) {
+    if (!ParagraphsType::load($id)) {
+      $paragraph_type = ParagraphsType::create([
+        'id' => $id,
+        'label' => $label,
+      ]);
+      $paragraph_type->save();
+    }
+  }
+
+  // Create fields.
+  _conference_management_create_fields();
+  
+  // Configure form and view displays.
+  _conference_management_configure_displays();
+}
+
+/**
+ * Create fields for Conference content type.
+ */
+function _conference_management_create_fields() {
+  $fields = [
+    'field_conference_content' => [
+      'type' => 'entity_reference_revisions',
+      'label' => 'Conference Content Sections',
+      'description' => 'Add flexible content sections for your conference.',
+      'settings' => [
+        'target_type' => 'paragraph',
+      ],
+      'cardinality' => -1,
+    ],
+    'field_conference_dates' => [
+      'type' => 'daterange',
+      'label' => 'Conference Dates',
+      'description' => 'Start and end dates for the conference',
+      'required' => TRUE,
+      'settings' => [
+        'datetime_type' => 'date',
+      ],
+    ],
+    'field_conference_status' => [
+      'type' => 'list_string',
+      'label' => 'Conference Status',
+      'description' => 'Current status of the conference',
+      'required' => TRUE,
+      'settings' => [
+        'allowed_values' => [
+          'upcoming' => 'Upcoming',
+          'registration_open' => 'Registration Open',
+          'registration_closed' => 'Registration Closed',
+          'ongoing' => 'Ongoing',
+          'completed' => 'Completed',
+          'cancelled' => 'Cancelled',
+        ],
+      ],
+    ],
+    'field_registration_settings' => [
+      'type' => 'boolean',
+      'label' => 'Registration Settings',
+      'description' => 'Enable/disable registration for this conference',
+    ],
+    'field_abstract_submission' => [
+      'type' => 'boolean',
+      'label' => 'Abstract Submission',
+      'description' => 'Enable/disable abstract submission for this conference',
+    ],
+  ];
+
+  foreach ($fields as $field_name => $field_info) {
+    // Create field storage.
+    if (!FieldStorageConfig::loadByName('node', $field_name)) {
+      $field_storage = FieldStorageConfig::create([
+        'field_name' => $field_name,
+        'entity_type' => 'node',
+        'type' => $field_info['type'],
+        'cardinality' => $field_info['cardinality'] ?? 1,
+        'settings' => $field_info['settings'] ?? [],
+      ]);
+      $field_storage->save();
+    }
+
+    // Create field instance.
+    if (!FieldConfig::loadByName('node', 'conference', $field_name)) {
+      $field = FieldConfig::create([
+        'field_name' => $field_name,
+        'entity_type' => 'node',
+        'bundle' => 'conference',
+        'label' => $field_info['label'],
+        'description' => $field_info['description'],
+        'required' => $field_info['required'] ?? FALSE,
+        'settings' => $field_info['field_settings'] ?? [],
+      ]);
+      $field->save();
+    }
+  }
+}
+
+/**
+ * Configure form and view displays for Conference content type.
+ */
+function _conference_management_configure_displays() {
+  // Configure form display.
+  $form_display = EntityFormDisplay::load('node.conference.default');
+  if (!$form_display) {
+    $form_display = EntityFormDisplay::create([
+      'targetEntityType' => 'node',
+      'bundle' => 'conference',
+      'mode' => 'default',
+    ]);
+  }
+
+  $form_display->setComponent('field_conference_content', [
+    'type' => 'paragraphs',
+    'weight' => 3,
+  ]);
+  $form_display->setComponent('field_conference_dates', [
+    'type' => 'daterange_default',
+    'weight' => 4,
+  ]);
+  $form_display->setComponent('field_conference_status', [
+    'type' => 'options_select',
+    'weight' => 2,
+  ]);
+  $form_display->setComponent('field_registration_settings', [
+    'type' => 'boolean_checkbox',
+    'weight' => 5,
+  ]);
+  $form_display->setComponent('field_abstract_submission', [
+    'type' => 'boolean_checkbox',
+    'weight' => 6,
+  ]);
+  $form_display->save();
+
+  // Configure view display.
+  $view_display = EntityViewDisplay::load('node.conference.default');
+  if (!$view_display) {
+    $view_display = EntityViewDisplay::create([
+      'targetEntityType' => 'node',
+      'bundle' => 'conference',
+      'mode' => 'default',
+    ]);
+  }
+
+  $view_display->setComponent('field_conference_content', [
+    'type' => 'entity_reference_revisions_entity_view',
+    'label' => 'hidden',
+    'weight' => 1,
+  ]);
+  $view_display->save();
+}
+
+/**
+ * Implements hook_uninstall().
+ */
+function conference_management_uninstall() {
+  // Delete Conference content type and its fields.
+  $conference_type = NodeType::load('conference');
+  if ($conference_type) {
+    $conference_type->delete();
+  }
+}

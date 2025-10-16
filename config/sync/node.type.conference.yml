@@ -1,0 +1,23 @@
+uuid: 12345678-1234-1234-1234-123456789abc
+langcode: en-gb
+status: true
+dependencies:
+  module:
+    - menu_ui
+    - layout_builder
+    - paragraphs
+third_party_settings:
+  menu_ui:
+    available_menus:
+      - main
+    parent: 'main:'
+  layout_builder:
+    allow_custom: true
+    enabled: false
+name: Conference
+type: conference
+description: 'Content type for managing conference events with flexible layouts and content sections.'
+help: 'Use this content type to create conference pages with custom layouts including sliders, speakers, committees, and registration information.'
+new_revision: true
+preview_mode: 1
+display_submitted: true

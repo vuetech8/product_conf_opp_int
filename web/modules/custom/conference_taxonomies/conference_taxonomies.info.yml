@@ -1,0 +1,7 @@
+name: Conference Taxonomies
+description: 'Provides taxonomy vocabularies for conference categorization and organization.'
+type: module
+package: Custom
+core_version_requirement: ^10 || ^11
+dependencies:
+  - drupal:taxonomy

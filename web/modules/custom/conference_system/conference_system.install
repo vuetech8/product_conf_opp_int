@@ -1,0 +1,605 @@
+<?php
+
+/**
+ * @file
+ * Install, update and uninstall functions for the Conference System module.
+ */
+
+use Drupal\Core\Entity\Entity\EntityFormDisplay;
+use Drupal\Core\Entity\Entity\EntityViewDisplay;
+use Drupal\field\Entity\FieldConfig;
+use Drupal\field\Entity\FieldStorageConfig;
+use Drupal\node\Entity\NodeType;
+use Drupal\taxonomy\Entity\Term;
+use Drupal\taxonomy\Entity\Vocabulary;
+use Drupal\user\Entity\Role;
+
+/**
+ * Implements hook_install().
+ */
+function conference_system_install() {
+  // Create content types.
+  _conference_system_create_content_types();
+  
+  // Create taxonomies.
+  _conference_system_create_taxonomies();
+  
+  // Create user roles.
+  _conference_system_create_user_roles();
+  
+  // Create fields for all content types.
+  _conference_system_create_fields();
+  
+  // Configure displays.
+  _conference_system_configure_displays();
+  
+  \Drupal::messenger()->addStatus('Conference System installed successfully! You can now create conferences, speakers, committee members, and manage registrations.');
+}
+
+/**
+ * Create content types.
+ */
+function _conference_system_create_content_types() {
+  $content_types = [
+    'conference' => [
+      'name' => 'Conference',
+      'description' => 'Main conference entity with all conference information and settings.',
+    ],
+    'conference_speaker' => [
+      'name' => 'Conference Speaker',
+      'description' => 'Individual speakers for conferences with their profiles and session details.',
+    ],
+    'conference_committee' => [
+      'name' => 'Conference Committee Member',
+      'description' => 'Committee and organizing members for conferences.',
+    ],
+    'conference_abstract' => [
+      'name' => 'Conference Abstract',
+      'description' => 'Paper and presentation abstracts submitted for conferences.',
+    ],
+  ];
+
+  foreach ($content_types as $type => $info) {
+    if (!NodeType::load($type)) {
+      $node_type = NodeType::create([
+        'type' => $type,
+        'name' => $info['name'],
+        'description' => $info['description'],
+        'new_revision' => TRUE,
+        'preview_mode' => 1,
+        'display_submitted' => TRUE,
+      ]);
+      $node_type->save();
+    }
+  }
+}
+
+/**
+ * Create taxonomy vocabularies.
+ */
+function _conference_system_create_taxonomies() {
+  $vocabularies = [
+    'conference_categories' => [
+      'name' => 'Conference Categories',
+      'description' => 'Types of conferences (Academic, Industry, Workshop, etc.)',
+      'terms' => [
+        'Academic Conference',
+        'Industry Summit',
+        'Technical Workshop',
+        'Research Symposium',
+        'Virtual Conference',
+        'Hybrid Event',
+      ],
+    ],
+    'conference_topics' => [
+      'name' => 'Conference Topics',
+      'description' => 'Subject areas and tracks for conferences',
+      'terms' => [
+        'Artificial Intelligence',
+        'Machine Learning',
+        'Data Science',
+        'Cybersecurity',
+        'Software Engineering',
+        'Computer Networks',
+        'Database Systems',
+        'Human-Computer Interaction',
+      ],
+    ],
+    'speaker_expertise' => [
+      'name' => 'Speaker Expertise',
+      'description' => 'Areas of expertise for speakers',
+      'terms' => [
+        'Keynote Speaker',
+        'Technical Expert',
+        'Industry Leader',
+        'Academic Researcher',
+        'Panel Moderator',
+        'Workshop Facilitator',
+      ],
+    ],
+    'committee_roles' => [
+      'name' => 'Committee Roles',
+      'description' => 'Roles for committee members',
+      'terms' => [
+        'Conference Chair',
+        'Program Chair',
+        'Organizing Chair',
+        'Technical Committee',
+        'Advisory Board',
+        'Local Arrangements',
+        'Publicity Chair',
+        'Registration Chair',
+      ],
+    ],
+    'abstract_status' => [
+      'name' => 'Abstract Status',
+      'description' => 'Status values for abstract submissions',
+      'terms' => [
+        'Submitted',
+        'Under Review',
+        'Accepted',
+        'Rejected',
+        'Needs Revision',
+        'Withdrawn',
+      ],
+    ],
+  ];
+
+  foreach ($vocabularies as $vid => $vocab_info) {
+    if (!Vocabulary::load($vid)) {
+      $vocabulary = Vocabulary::create([
+        'vid' => $vid,
+        'name' => $vocab_info['name'],
+        'description' => $vocab_info['description'],
+      ]);
+      $vocabulary->save();
+
+      // Add default terms.
+      foreach ($vocab_info['terms'] as $term_name) {
+        Term::create([
+          'name' => $term_name,
+          'vid' => $vid,
+        ])->save();
+      }
+    }
+  }
+}
+
+/**
+ * Create user roles.
+ */
+function _conference_system_create_user_roles() {
+  $roles = [
+    'conference_attendee' => 'Conference Attendee',
+    'conference_organizer' => 'Conference Organizer',
+    'conference_speaker' => 'Conference Speaker',
+    'abstract_reviewer' => 'Abstract Reviewer',
+  ];
+
+  foreach ($roles as $role_id => $role_name) {
+    if (!Role::load($role_id)) {
+      Role::create([
+        'id' => $role_id,
+        'label' => $role_name,
+      ])->save();
+    }
+  }
+}
+
+/**
+ * Create fields for all content types.
+ */
+function _conference_system_create_fields() {
+  // Conference fields.
+  _conference_system_create_conference_fields();
+  
+  // Speaker fields.
+  _conference_system_create_speaker_fields();
+  
+  // Committee fields.
+  _conference_system_create_committee_fields();
+  
+  // Abstract fields.
+  _conference_system_create_abstract_fields();
+}
+
+/**
+ * Create conference fields.
+ */
+function _conference_system_create_conference_fields() {
+  $fields = [
+    'field_conference_dates' => [
+      'type' => 'daterange',
+      'label' => 'Conference Dates',
+      'description' => 'Start and end dates for the conference',
+      'required' => TRUE,
+      'settings' => ['datetime_type' => 'date'],
+    ],
+    'field_conference_venue' => [
+      'type' => 'string_long',
+      'label' => 'Venue Information',
+      'description' => 'Complete venue details including address',
+      'required' => FALSE,
+    ],
+    'field_conference_website' => [
+      'type' => 'link',
+      'label' => 'Conference Website',
+      'description' => 'Official conference website URL',
+      'required' => FALSE,
+    ],
+    'field_conference_category' => [
+      'type' => 'entity_reference',
+      'label' => 'Conference Category',
+      'description' => 'Type of conference',
+      'required' => TRUE,
+      'settings' => ['target_type' => 'taxonomy_term'],
+      'field_settings' => [
+        'handler_settings' => ['target_bundles' => ['conference_categories']],
+      ],
+    ],
+    'field_conference_topics' => [
+      'type' => 'entity_reference',
+      'label' => 'Conference Topics',
+      'description' => 'Main topics covered in the conference',
+      'required' => FALSE,
+      'cardinality' => -1,
+      'settings' => ['target_type' => 'taxonomy_term'],
+      'field_settings' => [
+        'handler_settings' => ['target_bundles' => ['conference_topics']],
+      ],
+    ],
+    'field_conference_status' => [
+      'type' => 'list_string',
+      'label' => 'Conference Status',
+      'description' => 'Current status of the conference',
+      'required' => TRUE,
+      'settings' => [
+        'allowed_values' => [
+          'planning' => 'Planning',
+          'upcoming' => 'Upcoming',
+          'registration_open' => 'Registration Open',
+          'registration_closed' => 'Registration Closed',
+          'ongoing' => 'Ongoing',
+          'completed' => 'Completed',
+          'cancelled' => 'Cancelled',
+        ],
+      ],
+    ],
+    'field_registration_enabled' => [
+      'type' => 'boolean',
+      'label' => 'Enable Registration',
+      'description' => 'Allow registration for this conference',
+      'required' => FALSE,
+    ],
+    'field_abstract_submission' => [
+      'type' => 'boolean',
+      'label' => 'Enable Abstract Submission',
+      'description' => 'Allow abstract submissions for this conference',
+      'required' => FALSE,
+    ],
+    'field_registration_fee' => [
+      'type' => 'decimal',
+      'label' => 'Registration Fee',
+      'description' => 'Registration fee amount',
+      'required' => FALSE,
+      'settings' => ['precision' => 10, 'scale' => 2],
+    ],
+    'field_conference_banner' => [
+      'type' => 'image',
+      'label' => 'Conference Banner',
+      'description' => 'Main banner image for the conference',
+      'required' => FALSE,
+    ],
+    'field_conference_description' => [
+      'type' => 'text_long',
+      'label' => 'Conference Description',
+      'description' => 'Detailed description of the conference',
+      'required' => FALSE,
+    ],
+  ];
+
+  foreach ($fields as $field_name => $field_info) {
+    _conference_system_create_field($field_name, 'conference', $field_info);
+  }
+}
+
+/**
+ * Create speaker fields.
+ */
+function _conference_system_create_speaker_fields() {
+  $fields = [
+    'field_speaker_conference' => [
+      'type' => 'entity_reference',
+      'label' => 'Conference',
+      'description' => 'Select the conference this speaker belongs to',
+      'required' => TRUE,
+      'settings' => ['target_type' => 'node'],
+      'field_settings' => [
+        'handler_settings' => ['target_bundles' => ['conference']],
+      ],
+    ],
+    'field_speaker_photo' => [
+      'type' => 'image',
+      'label' => 'Speaker Photo',
+      'description' => 'Professional photo of the speaker',
+      'required' => FALSE,
+    ],
+    'field_speaker_biography' => [
+      'type' => 'text_long',
+      'label' => 'Biography',
+      'description' => 'Speaker\'s professional biography',
+      'required' => TRUE,
+    ],
+    'field_speaker_expertise' => [
+      'type' => 'entity_reference',
+      'label' => 'Expertise Area',
+      'description' => 'Speaker\'s area of expertise',
+      'required' => FALSE,
+      'cardinality' => -1,
+      'settings' => ['target_type' => 'taxonomy_term'],
+      'field_settings' => [
+        'handler_settings' => ['target_bundles' => ['speaker_expertise']],
+      ],
+    ],
+    'field_speaker_organization' => [
+      'type' => 'string',
+      'label' => 'Organization',
+      'description' => 'Speaker\'s organization or institution',
+      'required' => FALSE,
+    ],
+    'field_speaker_designation' => [
+      'type' => 'string',
+      'label' => 'Designation',
+      'description' => 'Speaker\'s job title or designation',
+      'required' => FALSE,
+    ],
+    'field_speaker_email' => [
+      'type' => 'email',
+      'label' => 'Email Address',
+      'description' => 'Speaker\'s contact email',
+      'required' => FALSE,
+    ],
+    'field_speaker_website' => [
+      'type' => 'link',
+      'label' => 'Personal Website',
+      'description' => 'Speaker\'s personal or professional website',
+      'required' => FALSE,
+    ],
+    'field_presentation_title' => [
+      'type' => 'string',
+      'label' => 'Presentation Title',
+      'description' => 'Title of the speaker\'s presentation',
+      'required' => FALSE,
+    ],
+    'field_presentation_abstract' => [
+      'type' => 'text_long',
+      'label' => 'Presentation Abstract',
+      'description' => 'Abstract of the speaker\'s presentation',
+      'required' => FALSE,
+    ],
+    'field_session_datetime' => [
+      'type' => 'datetime',
+      'label' => 'Session Date & Time',
+      'description' => 'When the speaker will present',
+      'required' => FALSE,
+      'settings' => ['datetime_type' => 'datetime'],
+    ],
+  ];
+
+  foreach ($fields as $field_name => $field_info) {
+    _conference_system_create_field($field_name, 'conference_speaker', $field_info);
+  }
+}
+
+/**
+ * Create committee fields.
+ */
+function _conference_system_create_committee_fields() {
+  $fields = [
+    'field_committee_conference' => [
+      'type' => 'entity_reference',
+      'label' => 'Conference',
+      'description' => 'Select the conference this committee member belongs to',
+      'required' => TRUE,
+      'settings' => ['target_type' => 'node'],
+      'field_settings' => [
+        'handler_settings' => ['target_bundles' => ['conference']],
+      ],
+    ],
+    'field_committee_photo' => [
+      'type' => 'image',
+      'label' => 'Member Photo',
+      'description' => 'Photo of the committee member',
+      'required' => FALSE,
+    ],
+    'field_committee_role' => [
+      'type' => 'entity_reference',
+      'label' => 'Committee Role',
+      'description' => 'Role in the conference committee',
+      'required' => TRUE,
+      'settings' => ['target_type' => 'taxonomy_term'],
+      'field_settings' => [
+        'handler_settings' => ['target_bundles' => ['committee_roles']],
+      ],
+    ],
+    'field_committee_organization' => [
+      'type' => 'string',
+      'label' => 'Organization',
+      'description' => 'Member\'s organization or institution',
+      'required' => FALSE,
+    ],
+    'field_committee_designation' => [
+      'type' => 'string',
+      'label' => 'Designation',
+      'description' => 'Member\'s job title or designation',
+      'required' => FALSE,
+    ],
+    'field_committee_email' => [
+      'type' => 'email',
+      'label' => 'Email Address',
+      'description' => 'Committee member\'s contact email',
+      'required' => FALSE,
+    ],
+    'field_committee_bio' => [
+      'type' => 'text_long',
+      'label' => 'Brief Bio',
+      'description' => 'Brief professional biography',
+      'required' => FALSE,
+    ],
+  ];
+
+  foreach ($fields as $field_name => $field_info) {
+    _conference_system_create_field($field_name, 'conference_committee', $field_info);
+  }
+}
+
+/**
+ * Create abstract fields.
+ */
+function _conference_system_create_abstract_fields() {
+  $fields = [
+    'field_abstract_conference' => [
+      'type' => 'entity_reference',
+      'label' => 'Conference',
+      'description' => 'Select the conference for this abstract',
+      'required' => TRUE,
+      'settings' => ['target_type' => 'node'],
+      'field_settings' => [
+        'handler_settings' => ['target_bundles' => ['conference']],
+      ],
+    ],
+    'field_abstract_content' => [
+      'type' => 'text_long',
+      'label' => 'Abstract Content',
+      'description' => 'Full text of the abstract',
+      'required' => TRUE,
+    ],
+    'field_abstract_authors' => [
+      'type' => 'string_long',
+      'label' => 'Authors',
+      'description' => 'List of authors with affiliations',
+      'required' => TRUE,
+    ],
+    'field_abstract_keywords' => [
+      'type' => 'string',
+      'label' => 'Keywords',
+      'description' => 'Keywords separated by commas',
+      'required' => FALSE,
+    ],
+    'field_abstract_status' => [
+      'type' => 'entity_reference',
+      'label' => 'Submission Status',
+      'description' => 'Current status of the abstract',
+      'required' => TRUE,
+      'settings' => ['target_type' => 'taxonomy_term'],
+      'field_settings' => [
+        'handler_settings' => ['target_bundles' => ['abstract_status']],
+      ],
+    ],
+    'field_submission_date' => [
+      'type' => 'datetime',
+      'label' => 'Submission Date',
+      'description' => 'Date when abstract was submitted',
+      'required' => FALSE,
+      'settings' => ['datetime_type' => 'datetime'],
+    ],
+    'field_presentation_type' => [
+      'type' => 'list_string',
+      'label' => 'Presentation Type',
+      'description' => 'Type of presentation',
+      'required' => FALSE,
+      'settings' => [
+        'allowed_values' => [
+          'oral' => 'Oral Presentation',
+          'poster' => 'Poster Presentation',
+          'workshop' => 'Workshop',
+          'demo' => 'Demonstration',
+        ],
+      ],
+    ],
+  ];
+
+  foreach ($fields as $field_name => $field_info) {
+    _conference_system_create_field($field_name, 'conference_abstract', $field_info);
+  }
+}
+
+/**
+ * Helper function to create a field.
+ */
+function _conference_system_create_field($field_name, $bundle, $field_info) {
+  // Create field storage if it doesn't exist.
+  if (!FieldStorageConfig::loadByName('node', $field_name)) {
+    $field_storage = FieldStorageConfig::create([
+      'field_name' => $field_name,
+      'entity_type' => 'node',
+      'type' => $field_info['type'],
+      'cardinality' => $field_info['cardinality'] ?? 1,
+      'settings' => $field_info['settings'] ?? [],
+    ]);
+    $field_storage->save();
+  }
+
+  // Create field instance if it doesn't exist.
+  if (!FieldConfig::loadByName('node', $bundle, $field_name)) {
+    $field = FieldConfig::create([
+      'field_name' => $field_name,
+      'entity_type' => 'node',
+      'bundle' => $bundle,
+      'label' => $field_info['label'],
+      'description' => $field_info['description'],
+      'required' => $field_info['required'] ?? FALSE,
+      'settings' => $field_info['field_settings'] ?? [],
+    ]);
+    $field->save();
+  }
+}
+
+/**
+ * Configure form and view displays.
+ */
+function _conference_system_configure_displays() {
+  // Configure displays for each content type.
+  $content_types = ['conference', 'conference_speaker', 'conference_committee', 'conference_abstract'];
+  
+  foreach ($content_types as $bundle) {
+    // Create form display.
+    $form_display = EntityFormDisplay::load("node.{$bundle}.default");
+    if (!$form_display) {
+      $form_display = EntityFormDisplay::create([
+        'targetEntityType' => 'node',
+        'bundle' => $bundle,
+        'mode' => 'default',
+      ]);
+      $form_display->save();
+    }
+    
+    // Create view display.
+    $view_display = EntityViewDisplay::load("node.{$bundle}.default");
+    if (!$view_display) {
+      $view_display = EntityViewDisplay::create([
+        'targetEntityType' => 'node',
+        'bundle' => $bundle,
+        'mode' => 'default',
+      ]);
+      $view_display->save();
+    }
+  }
+}
+
+/**
+ * Implements hook_uninstall().
+ */
+function conference_system_uninstall() {
+  // Clean up content types and fields.
+  $content_types = ['conference', 'conference_speaker', 'conference_committee', 'conference_abstract'];
+  
+  foreach ($content_types as $type) {
+    $node_type = NodeType::load($type);
+    if ($node_type) {
+      $node_type->delete();
+    }
+  }
+  
+  \Drupal::messenger()->addStatus('Conference System uninstalled. Content types and configurations have been removed.');
+}

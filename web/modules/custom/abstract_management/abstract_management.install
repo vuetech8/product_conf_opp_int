@@ -1,0 +1,107 @@
+<?php
+
+/**
+ * @file
+ * Abstract Management module.
+ */
+
+use Drupal\field\Entity\FieldConfig;
+use Drupal\field\Entity\FieldStorageConfig;
+use Drupal\node\Entity\NodeType;
+
+/**
+ * Implements hook_install().
+ */
+function abstract_management_install() {
+  // Create Abstract content type.
+  $abstract_type = NodeType::create([
+    'type' => 'abstract',
+    'name' => 'Abstract',
+    'description' => 'Content type for conference abstract submissions.',
+    'help' => 'Use this content type for paper/presentation abstracts.',
+    'new_revision' => TRUE,
+    'preview_mode' => 1,
+    'display_submitted' => TRUE,
+  ]);
+  $abstract_type->save();
+
+  // Create fields for Abstract content type.
+  $fields = [
+    'field_conference_reference' => [
+      'type' => 'entity_reference',
+      'label' => 'Conference',
+      'description' => 'Select the conference for this abstract',
+      'required' => TRUE,
+      'settings' => [
+        'target_type' => 'node',
+      ],
+      'field_settings' => [
+        'handler_settings' => [
+          'target_bundles' => ['conference'],
+        ],
+      ],
+    ],
+    'field_abstract_content' => [
+      'type' => 'text_long',
+      'label' => 'Abstract Content',
+      'description' => 'The full text of your abstract',
+      'required' => TRUE,
+    ],
+    'field_authors' => [
+      'type' => 'string',
+      'label' => 'Authors',
+      'description' => 'List of authors (comma separated)',
+      'required' => TRUE,
+    ],
+    'field_submission_status' => [
+      'type' => 'list_string',
+      'label' => 'Submission Status',
+      'description' => 'Current status of the abstract',
+      'settings' => [
+        'allowed_values' => [
+          'submitted' => 'Submitted',
+          'under_review' => 'Under Review',
+          'accepted' => 'Accepted',
+          'rejected' => 'Rejected',
+          'needs_revision' => 'Needs Revision',
+        ],
+      ],
+    ],
+    'field_submission_date' => [
+      'type' => 'datetime',
+      'label' => 'Submission Date',
+      'description' => 'Date when abstract was submitted',
+      'settings' => [
+        'datetime_type' => 'datetime',
+      ],
+    ],
+  ];
+
+  foreach ($fields as $field_name => $field_info) {
+    // Create field storage.
+    if (!FieldStorageConfig::loadByName('node', $field_name)) {
+      $field_storage = FieldStorageConfig::create([
+        'field_name' => $field_name,
+        'entity_type' => 'node',
+        'type' => $field_info['type'],
+        'cardinality' => $field_info['cardinality'] ?? 1,
+        'settings' => $field_info['settings'] ?? [],
+      ]);
+      $field_storage->save();
+    }
+
+    // Create field instance.
+    if (!FieldConfig::loadByName('node', 'abstract', $field_name)) {
+      $field = FieldConfig::create([
+        'field_name' => $field_name,
+        'entity_type' => 'node',
+        'bundle' => 'abstract',
+        'label' => $field_info['label'],
+        'description' => $field_info['description'],
+        'required' => $field_info['required'] ?? FALSE,
+        'settings' => $field_info['field_settings'] ?? [],
+      ]);
+      $field->save();
+    }
+  }
+}

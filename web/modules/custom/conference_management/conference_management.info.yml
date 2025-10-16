@@ -1,0 +1,10 @@
+name: Conference Management
+description: 'Provides conference content types and functionality for multi-conference management.'
+type: module
+package: Custom
+core_version_requirement: ^10 || ^11
+dependencies:
+  - drupal:node
+  - paragraphs:paragraphs
+  - webform:webform
+  - datetime_range:datetime_range

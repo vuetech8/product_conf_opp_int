@@ -1,0 +1,55 @@
+{#
+/**
+ * @file
+ * Conference landing page template.
+ *
+ * Available variables:
+ * - conference: The conference node entity.
+ * - conference_sections: Conference content sections (paragraphs).
+ * - registration_link: URL for conference registration.
+ * - abstract_link: URL for abstract submission.
+ */
+#}
+
+<div class="conference-landing">
+  <div class="conference-header">
+    <div class="container">
+      <h1 class="conference-title">{{ conference.title.value }}</h1>
+      
+      {% if conference_dates_formatted %}
+        <div class="conference-dates">
+          <i class="fa fa-calendar"></i>
+          <span>{{ conference_dates_formatted.duration }}</span>
+        </div>
+      {% endif %}
+      
+      <div class="conference-status">
+        <span class="status-badge status-{{ conference_status }}">
+          {{ conference_status|title|replace('_', ' ') }}
+        </span>
+      </div>
+      
+      <div class="conference-actions">
+        {% if registration_enabled and registration_link %}
+          <a href="{{ registration_link }}" class="btn btn-primary btn-lg">
+            <i class="fa fa-user-plus"></i> Register Now
+          </a>
+        {% endif %}
+        
+        {% if abstract_enabled and abstract_link %}
+          <a href="{{ abstract_link }}" class="btn btn-secondary btn-lg">
+            <i class="fa fa-file-text"></i> Submit Abstract
+          </a>
+        {% endif %}
+      </div>
+    </div>
+  </div>
+  
+  <div class="conference-content">
+    <div class="container">
+      {% if conference_sections %}
+        {{ conference_sections }}
+      {% endif %}
+    </div>
+  </div>
+</div>

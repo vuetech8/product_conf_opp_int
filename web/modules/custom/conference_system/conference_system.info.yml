@@ -1,0 +1,18 @@
+name: Conference Management System
+description: 'Complete conference management system with conferences, speakers, committee members, registrations, and abstracts.'
+type: module
+package: Conference
+core_version_requirement: ^10 || ^11
+dependencies:
+  - drupal:node
+  - drupal:user
+  - drupal:taxonomy
+  - drupal:field
+  - drupal:datetime_range
+  - drupal:file
+  - drupal:image
+  - drupal:link
+  - drupal:options
+  - drupal:text
+  - webform:webform
+  - paragraphs:paragraphs

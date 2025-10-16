@@ -1,0 +1,16 @@
+uuid: 12345678-1234-1234-1234-123456789yz1
+langcode: en-gb
+status: true
+dependencies: {  }
+id: field_registration_settings
+field_name: field_registration_settings
+entity_type: node
+type: boolean
+settings: {  }
+module: core
+locked: false
+cardinality: 1
+translatable: false
+indexes: {  }
+persist_with_no_fields: false
+custom_storage: false

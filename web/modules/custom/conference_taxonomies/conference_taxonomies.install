@@ -1,0 +1,92 @@
+<?php
+
+/**
+ * @file
+ * Conference Taxonomies module for creating conference-related vocabularies.
+ */
+
+use Drupal\taxonomy\Entity\Term;
+use Drupal\taxonomy\Entity\Vocabulary;
+
+/**
+ * Implements hook_install().
+ */
+function conference_taxonomies_install() {
+  // Create Conference Categories vocabulary.
+  $vocabulary = Vocabulary::create([
+    'vid' => 'conference_categories',
+    'name' => 'Conference Categories',
+    'description' => 'Categories for different types of conferences',
+  ]);
+  $vocabulary->save();
+
+  // Add default terms to Conference Categories.
+  $categories = [
+    'Academic Conference',
+    'Technical Workshop',
+    'Research Symposium',
+    'Industry Summit',
+    'International Conference',
+    'Virtual Conference',
+  ];
+
+  foreach ($categories as $category) {
+    Term::create([
+      'name' => $category,
+      'vid' => 'conference_categories',
+    ])->save();
+  }
+
+  // Create Conference Topics vocabulary.
+  $topics_vocabulary = Vocabulary::create([
+    'vid' => 'conference_topics',
+    'name' => 'Conference Topics',
+    'description' => 'Topics and tracks for conference sessions',
+  ]);
+  $topics_vocabulary->save();
+
+  // Add default topics.
+  $topics = [
+    'Artificial Intelligence',
+    'Machine Learning',
+    'Data Science',
+    'Cybersecurity',
+    'Software Engineering',
+    'Computer Networks',
+    'Database Systems',
+    'Human-Computer Interaction',
+    'Computer Vision',
+    'Natural Language Processing',
+  ];
+
+  foreach ($topics as $topic) {
+    Term::create([
+      'name' => $topic,
+      'vid' => 'conference_topics',
+    ])->save();
+  }
+
+  // Create Abstract Status vocabulary.
+  $status_vocabulary = Vocabulary::create([
+    'vid' => 'abstract_status',
+    'name' => 'Abstract Status',
+    'description' => 'Status values for abstract submissions',
+  ]);
+  $status_vocabulary->save();
+
+  $statuses = [
+    'Submitted',
+    'Under Review',
+    'Accepted',
+    'Rejected',
+    'Needs Revision',
+    'Withdrawn',
+  ];
+
+  foreach ($statuses as $status) {
+    Term::create([
+      'name' => $status,
+      'vid' => 'abstract_status',
+    ])->save();
+  }
+}

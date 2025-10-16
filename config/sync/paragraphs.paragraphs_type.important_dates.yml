@@ -1,0 +1,10 @@
+uuid: 12345678-1234-1234-1234-123456789mno
+langcode: en-gb
+status: true
+dependencies: {  }
+id: important_dates
+label: 'Important Dates'
+icon_uuid: null
+icon_default: null
+description: 'Section for displaying important conference dates and deadlines.'
+behavior_plugins: {  }

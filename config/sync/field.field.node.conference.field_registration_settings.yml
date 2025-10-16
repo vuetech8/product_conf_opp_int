@@ -1,0 +1,23 @@
+uuid: 12345678-1234-1234-1234-123456789vwx
+langcode: en-gb
+status: true
+dependencies:
+  config:
+    - field.storage.node.field_registration_settings
+    - node.type.conference
+id: node.conference.field_registration_settings
+field_name: field_registration_settings
+entity_type: node
+bundle: conference
+label: 'Registration Settings'
+description: 'Enable/disable registration for this conference'
+required: false
+translatable: false
+default_value:
+  -
+    value: 0
+default_value_callback: ''
+settings:
+  on_label: 'Registration Enabled'
+  off_label: 'Registration Disabled'
+field_type: boolean

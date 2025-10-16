@@ -1,0 +1,23 @@
+uuid: 12345678-1234-1234-1234-123456789234
+langcode: en-gb
+status: true
+dependencies:
+  config:
+    - field.storage.node.field_abstract_submission
+    - node.type.conference
+id: node.conference.field_abstract_submission
+field_name: field_abstract_submission
+entity_type: node
+bundle: conference
+label: 'Abstract Submission'
+description: 'Enable/disable abstract submission for this conference'
+required: false
+translatable: false
+default_value:
+  -
+    value: 0
+default_value_callback: ''
+settings:
+  on_label: 'Abstract Submission Enabled'
+  off_label: 'Abstract Submission Disabled'
+field_type: boolean

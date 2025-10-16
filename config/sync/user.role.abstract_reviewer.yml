@@ -1,0 +1,21 @@
+uuid: 12345678-1234-1234-1234-123456789ghi
+langcode: en-gb
+status: true
+dependencies: {  }
+id: abstract_reviewer
+label: 'Abstract Reviewer'
+weight: 5
+is_admin: false
+permissions:
+  - 'access content'
+  - 'view published content'
+  - 'view unpublished content'
+  - 'view any abstract content'
+  - 'edit any abstract content'
+  - 'access user profiles'
+  - 'access administration pages'
+  - 'view the administration theme'
+  - 'use text format full_html'
+  - 'access webform submission log'
+  - 'view any webform submission'
+  - 'edit any webform submission'

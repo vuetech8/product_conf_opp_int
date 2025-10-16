@@ -1,0 +1,73 @@
+uuid: 12345678-1234-1234-1234-123456789abc
+langcode: en-gb
+status: true
+dependencies:
+  config:
+    - field.field.node.conference.field_abstract_submission
+    - field.field.node.conference.field_conference_content
+    - field.field.node.conference.field_conference_dates
+    - field.field.node.conference.field_conference_status
+    - field.field.node.conference.field_registration_settings
+    - node.type.conference
+  module:
+    - datetime_range
+    - entity_reference_revisions
+    - user
+id: node.conference.default
+targetEntityType: node
+bundle: conference
+mode: default
+content:
+  field_abstract_submission:
+    type: boolean
+    label: above
+    weight: 5
+    region: content
+    settings:
+      format: default
+      format_custom_false: ''
+      format_custom_true: ''
+    third_party_settings: {  }
+  field_conference_content:
+    type: entity_reference_revisions_entity_view
+    label: hidden
+    weight: 1
+    region: content
+    settings:
+      view_mode: default
+      link: ''
+    third_party_settings: {  }
+  field_conference_dates:
+    type: daterange_default
+    label: above
+    weight: 2
+    region: content
+    settings:
+      timezone_override: ''
+      format_type: medium
+      separator: ' to '
+    third_party_settings: {  }
+  field_conference_status:
+    type: list_default
+    label: above
+    weight: 3
+    region: content
+    settings: {  }
+    third_party_settings: {  }
+  field_registration_settings:
+    type: boolean
+    label: above
+    weight: 4
+    region: content
+    settings:
+      format: default
+      format_custom_false: ''
+      format_custom_true: ''
+    third_party_settings: {  }
+  links:
+    weight: 100
+    region: content
+    settings: {  }
+    third_party_settings: {  }
+hidden:
+  langcode: true
