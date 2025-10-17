@@ -1,0 +1,30 @@
+uuid: a52a9289-afd6-4649-a7d6-a19bf6bb9057
+langcode: en-gb
+status: true
+dependencies:
+  content:
+    - 'block_content:homepage_hero_slider:b8c7203c-9a8f-4e02-a58e-a03bd5690488'
+  module:
+    - block_content
+    - system
+  theme:
+    - opportunity_bootstrap
+id: opportunity_bootstrap_insidepage
+theme: opportunity_bootstrap
+region: homepage_hero
+weight: 0
+provider: null
+plugin: 'block_content:b8c7203c-9a8f-4e02-a58e-a03bd5690488'
+settings:
+  id: 'block_content:b8c7203c-9a8f-4e02-a58e-a03bd5690488'
+  label: 'Inside Page'
+  label_display: '0'
+  provider: block_content
+  status: true
+  info: ''
+  view_mode: full
+visibility:
+  request_path:
+    id: request_path
+    negate: true
+    pages: '<front>'

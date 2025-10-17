@@ -4,17 +4,12 @@ status: true
 dependencies:
   config:
     - core.entity_view_mode.node.full
-    - field.field.node.page.field_banner_image
-    - field.field.node.page.field_basic_tags
-    - field.field.node.page.field_body
-    - field.field.node.page.field_container_included
     - field.field.node.page.layout_builder__layout
     - node.type.page
   module:
     - layout_builder
     - layout_discovery
     - layout_library
-    - text
     - user
 third_party_settings:
   layout_builder:
@@ -36,21 +31,6 @@ third_party_settings:
                 entity: layout_builder.entity
             weight: 0
             additional: {  }
-          36858e19-7faf-41c1-abc2-a6b9895d2a03:
-            uuid: 36858e19-7faf-41c1-abc2-a6b9895d2a03
-            region: content
-            configuration:
-              id: 'field_block:node:page:field_body'
-              label_display: '0'
-              context_mapping:
-                entity: layout_builder.entity
-              formatter:
-                type: text_default
-                label: above
-                settings: {  }
-                third_party_settings: {  }
-            weight: 1
-            additional: {  }
         third_party_settings: {  }
   layout_library:
     enable: false
@@ -59,13 +39,6 @@ targetEntityType: node
 bundle: page
 mode: full
 content:
-  field_body:
-    type: text_default
-    label: above
-    settings: {  }
-    third_party_settings: {  }
-    weight: 101
-    region: content
   links:
     settings: {  }
     third_party_settings: {  }
@@ -75,9 +48,6 @@ hidden:
   entity_print_view_epub: true
   entity_print_view_pdf: true
   entity_print_view_word_docx: true
-  field_banner_image: true
-  field_basic_tags: true
-  field_container_included: true
   langcode: true
   layout_builder__layout: true
   search_api_excerpt: true

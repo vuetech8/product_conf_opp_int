@@ -1,0 +1,9 @@
+uuid: 610e7c88-74f5-4833-af48-3e58295b5f8e
+langcode: en-gb
+status: true
+dependencies: {  }
+name: 'Speaker Category'
+vid: speaker_category
+description: 'Categories of speakers for the conference'
+weight: 0
+new_revision: false

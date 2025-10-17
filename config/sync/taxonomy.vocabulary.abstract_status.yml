@@ -1,0 +1,9 @@
+uuid: 0cbc8255-9719-427c-b0d4-d60bd852099e
+langcode: en-gb
+status: true
+dependencies: {  }
+name: 'Abstract Status'
+vid: abstract_status
+description: 'Status values for abstract submissions'
+weight: 0
+new_revision: false

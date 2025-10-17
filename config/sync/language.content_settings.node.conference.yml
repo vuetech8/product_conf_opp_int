@@ -1,0 +1,11 @@
+uuid: 8486751c-1148-446a-87f8-91f0e2d0d944
+langcode: en-gb
+status: true
+dependencies:
+  config:
+    - node.type.conference
+id: node.conference
+target_entity_type_id: node
+target_bundle: conference
+default_langcode: site_default
+language_alterable: false
