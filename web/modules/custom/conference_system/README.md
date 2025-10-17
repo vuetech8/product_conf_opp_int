@@ -2,159 +2,142 @@
 
 ## Overview
 
-The Conference System module provides a comprehensive solution for managing multi-conference portals in Drupal. It uses a **single, unified Conference content type** that includes all necessary information for complete conference management - no separate content types needed!
+The Conference System module provides the foundation for managing multi-conference portals in Drupal. This is a **lightweight module** that provides helper functions and utilities - you'll create the Conference content type manually through the admin interface for better control and customization.
 
-## Features
+## Installation and Setup
 
-### Single Content Type Approach
+### 1. Module Installation
 
-**Conference** - One complete content type with everything you need:
+The module is already installed and provides:
+- Helper functions for conference management
+- Theme hooks for conference displays
+- Utility functions for webform integration
 
-#### Basic Conference Information
-- Conference name (title)
-- Conference dates (start and end)
-- Venue information
-- Conference website URL
-- Conference category and topics
-- Conference status (Planning, Upcoming, Registration Open, etc.)
-- Conference banner image
-- Detailed conference description
+### 2. Create Conference Content Type Manually
 
-#### Content Sections with Rich Text Editors
-- **Important Dates** - All key dates (abstract deadlines, registration deadlines, etc.)
-- **Speakers Information** - Keynote speakers, invited speakers with rich text formatting
-- **Committee Information** - Organizing committee, program committee with rich text formatting
-- **Contact Information** - Complete contact details for organizers
-- **Program Schedule** - Conference program and schedule with rich text formatting
+**Navigate to: Structure → Content types → Add content type**
 
-#### Webform Integration
-- **Registration Form Selection** - Choose which webform to use for registration
-- **Abstract Submission Form Selection** - Choose which webform for abstract submissions
-- **Travel Form Selection** - Choose which webform for travel arrangements
+Create a content type called "Conference" with the following recommended fields:
 
-#### Registration Settings
-- Enable/disable registration
-- Enable/disable abstract submission
-- Registration fee amount
-- Conference status management
+#### Basic Information Fields:
+- **Title** (built-in) - Conference name
+- **Body** (built-in) - Conference description
+- **Conference Dates** - Date range field for start/end dates
+- **Venue** - Text field for venue information
+- **Conference Status** - List field with options:
+  - Planning
+  - Upcoming  
+  - Registration Open
+  - Registration Closed
+  - Ongoing
+  - Completed
+  - Cancelled
 
-### Taxonomies for Organization
+#### Webform Selection Fields:
+- **Registration Form** - Entity reference to Webform
+- **Abstract Submission Form** - Entity reference to Webform  
+- **Travel Form** - Entity reference to Webform
 
-- **Conference Categories**: Academic Conference, Industry Summit, Technical Workshop, etc.
-- **Conference Topics**: AI, Machine Learning, Data Science, Cybersecurity, etc.
+#### Content Sections (Text fields with rich text editor):
+- **Important Dates** - Key dates and deadlines
+- **Speakers Information** - Speaker profiles and details
+- **Committee Information** - Organizing committee details
+- **Contact Information** - Contact details
+- **Program Schedule** - Conference program
 
-### User Roles for Access Control
+#### Additional Fields:
+- **Conference Banner** - Image field for banner
+- **Conference Website** - Link field for external website
+- **Registration Fee** - Decimal field for fees
+- **Enable Registration** - Boolean field
+- **Enable Abstract Submission** - Boolean field
 
-- **Conference Attendee**: Can register and view conferences
-- **Conference Organizer**: Can create and manage conferences
-- **Conference Speaker**: Can manage speaker information
-- **Abstract Reviewer**: Can review submissions
+### 3. Field Configuration Tips
 
-## Usage Instructions
+**For Webform Reference Fields:**
+1. Add field → Reference → Other → Webform
+2. Set reference type to "Webform"
+3. Configure as select list or autocomplete
 
-### Creating a Complete Conference
+**For Rich Text Fields:**
+1. Add field → Text → Text (formatted, long)
+2. Configure with your preferred text editor
+3. Allow HTML formatting for better content management
 
-1. **Navigate to Content → Add content → Conference**
-2. **Fill in basic information:**
-   - Conference title
-   - Conference dates (start and end)
-   - Venue information
-   - Category and topics
-   - Status
-   - Banner image and description
+**For Status Field:**
+1. Add field → List → List (text)
+2. Set allowed values as shown above
+3. Make it required with default value
 
-3. **Add content sections using rich text editors:**
-   - **Important Dates**: Write all key dates with formatting
-     ```
-     Abstract Submission Deadline: March 15, 2025
-     Registration Deadline: April 30, 2025
-     Conference Dates: May 15-17, 2025
-     ```
-   
-   - **Speakers Information**: Add speaker details with formatting
-     ```
-     Keynote Speakers:
-     Dr. Jane Smith - AI Research Director, Tech University
-     Prof. John Doe - Machine Learning Expert, Innovation Labs
-     ```
-   
-   - **Committee Information**: List committee members with roles
-     ```
-     Conference Chair: Dr. Alice Johnson
-     Program Chair: Prof. Bob Wilson
-     Organizing Committee: Dr. Carol Davis, Dr. David Brown
-     ```
+## Benefits of Manual Creation
 
-4. **Configure webforms:**
-   - Select registration webform
-   - Select abstract submission webform
-   - Select travel arrangement webform
+✅ **Full Control** - Customize field types, widgets, and display  
+✅ **No Conflicts** - Avoid automated setup issues  
+✅ **Better Performance** - Only create fields you actually need  
+✅ **Easy Maintenance** - Standard Drupal field management  
+✅ **Flexible Design** - Arrange fields exactly as you want  
 
-5. **Set registration options:**
-   - Enable/disable registration
-   - Set registration fees
-   - Enable abstract submissions
+## Usage After Setup
 
-### Benefits of This Approach
+### Creating Conferences
 
-✅ **Simplified Management** - Everything in one place  
-✅ **Easy Content Creation** - Rich text editors for all sections  
-✅ **Flexible Webform Integration** - Choose forms per conference  
-✅ **No Complex Relationships** - No need to link separate content  
-✅ **Better Performance** - Fewer database queries  
-✅ **Easier Maintenance** - One content type to manage  
+1. **Go to**: Content → Add content → Conference
+2. **Fill in** conference details including title and description
+3. **Set dates** using the date range field
+4. **Select webforms** for registration, abstracts, and travel
+5. **Add rich content** for speakers, committee, important dates
+6. **Configure settings** for registration and submissions
 
-## Conference Landing Pages
+### Managing Conference Content
 
-Each conference automatically gets a comprehensive landing page that includes:
+- **Edit conferences** through the standard content editing interface
+- **Organize fields** using the "Manage form display" and "Manage display" tabs
+- **Create views** to list conferences by status, date, or category
+- **Set permissions** for different user roles
 
-- Conference details and banner
-- Important dates section
-- Speakers information
-- Committee members
-- Registration forms (if enabled)
-- Abstract submission forms (if enabled)
-- Contact information
-- Program schedule
+## Module Functions Available
 
-## Administrative Functions
+The module provides several helper functions:
 
-### Helper Functions Available
-
-- `conference_system_get_conferences_by_status($status)` - Get conferences by status
 - `conference_system_is_registration_open($conference_id)` - Check registration status
-- `conference_system_is_abstract_submission_open($conference_id)` - Check submission status
+- `conference_system_is_abstract_submission_open($conference_id)` - Check submission status  
+- Form validation and preprocessing functions
+- Theme hooks for custom conference displays
 
-### Form Validation
+## Integration with Webform
 
-- Conference date validation (end date must be after start date)
-- Automatic status management
-- Form integration validation
+1. **Create webforms separately** using the Webform module
+2. **Reference webforms** in your conference content type
+3. **Display webforms** on conference pages automatically
+4. **Manage submissions** through the Webform interface
 
-## Integration with Webform Module
+## Theming and Display
 
-The system integrates seamlessly with the Webform module:
-
-1. **Create webforms separately** for registration, abstracts, travel
-2. **Select webforms** in each conference
-3. **Forms appear** on conference pages automatically
-4. **Manage submissions** through Webform module
+- Use **Layout Builder** for custom conference page layouts
+- Create **custom templates** using the provided theme hooks
+- **Style fields** using your theme's CSS
+- **Create blocks** to display conference information
 
 ## Next Steps
 
-1. **Create your first conference** using the simplified content type
-2. **Add rich content** using the text editors for speakers, committee, dates
-3. **Create webforms** for registration and submissions
-4. **Link webforms** to conferences
-5. **Publish and test** your conference portal
+1. ✅ **Module installed** - Conference System module is active
+2. 📝 **Create content type** - Go to Structure → Content types → Add content type
+3. 🔧 **Add fields** - Add the recommended fields above
+4. 📋 **Create webforms** - Set up registration and submission forms
+5. 🎨 **Customize display** - Configure how fields appear
+6. 🚀 **Create conferences** - Start adding your conferences!
 
 ## Support
 
-For issues or questions, check **Reports → Recent log messages** or contact your system administrator.
+- **Field setup help**: Structure → Content types → Conference → Manage fields
+- **Display configuration**: Structure → Content types → Conference → Manage display  
+- **Webform integration**: Structure → Webforms
+- **Permissions**: People → Permissions
 
 ---
 
-**Module Version**: 2.0 (Simplified Single Content Type)  
+**Module Version**: 2.1 (Manual Setup Approach)  
 **Drupal Version**: 11.x  
-**Dependencies**: Node, Field, Taxonomy, User, Webform  
+**Dependencies**: Node, Field, User  
+**Recommended**: Webform, Layout Builder  
 **Author**: Conference Management Team
