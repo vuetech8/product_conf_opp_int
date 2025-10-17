@@ -75,8 +75,8 @@ function conference_system_preprocess_node(&$variables) {
   if ($node->bundle() == 'conference') {
     // Add conference-specific variables.
     $variables['conference_status'] = $node->get('field_conference_status')->value;
-    $variables['registration_enabled'] = $node->get('field_registration_enabled')->value;
-    $variables['abstract_submission_enabled'] = $node->get('field_abstract_submission')->value;
+    $variables['registration_open'] = conference_system_is_registration_open($node->id());
+    $variables['abstract_submission_open'] = conference_system_is_abstract_submission_open($node->id());
     
     // Load related speakers.
     $speakers = \Drupal::entityTypeManager()
@@ -147,6 +147,42 @@ function conference_system_node_form_validate($form, FormStateInterface $form_st
     
     if ($start_date > $end_date) {
       $form_state->setErrorByName('field_conference_dates', t('Conference end date must be after the start date.'));
+    }
+  }
+  
+  // Validate registration period.
+  if (isset($values['field_registration_period'][0]['value']) && isset($values['field_registration_period'][0]['end_value'])) {
+    $reg_start = $values['field_registration_period'][0]['value'];
+    $reg_end = $values['field_registration_period'][0]['end_value'];
+    
+    if ($reg_start > $reg_end) {
+      $form_state->setErrorByName('field_registration_period', t('Registration end date must be after the start date.'));
+    }
+    
+    // Registration should end before or on conference start date
+    if (isset($values['field_conference_dates'][0]['value'])) {
+      $conf_start = $values['field_conference_dates'][0]['value'];
+      if ($reg_end > $conf_start) {
+        $form_state->setErrorByName('field_registration_period', t('Registration should end before the conference starts.'));
+      }
+    }
+  }
+  
+  // Validate abstract submission period.
+  if (isset($values['field_abstract_submission_period'][0]['value']) && isset($values['field_abstract_submission_period'][0]['end_value'])) {
+    $abs_start = $values['field_abstract_submission_period'][0]['value'];
+    $abs_end = $values['field_abstract_submission_period'][0]['end_value'];
+    
+    if ($abs_start > $abs_end) {
+      $form_state->setErrorByName('field_abstract_submission_period', t('Abstract submission end date must be after the start date.'));
+    }
+    
+    // Abstract submission should end before conference start date
+    if (isset($values['field_conference_dates'][0]['value'])) {
+      $conf_start = $values['field_conference_dates'][0]['value'];
+      if ($abs_end > $conf_start) {
+        $form_state->setErrorByName('field_abstract_submission_period', t('Abstract submission should end before the conference starts.'));
+      }
     }
   }
   
@@ -269,10 +305,20 @@ function conference_system_is_registration_open($conference_id) {
     return FALSE;
   }
   
-  $registration_enabled = $conference->get('field_registration_enabled')->value;
-  $status = $conference->get('field_conference_status')->value;
+  // Check if registration period field exists and has values
+  if (!$conference->hasField('field_registration_period') || $conference->get('field_registration_period')->isEmpty()) {
+    return FALSE;
+  }
   
-  return $registration_enabled && in_array($status, ['upcoming', 'registration_open']);
+  $registration_period = $conference->get('field_registration_period')->first();
+  $start_date = $registration_period->get('value')->getDateTime();
+  $end_date = $registration_period->get('end_value')->getDateTime();
+  $now = new \DateTime();
+  
+  // Check if current date is within registration period
+  $status = $conference->get('field_conference_status')->value;
+  return ($now >= $start_date && $now <= $end_date) && 
+         in_array($status, ['upcoming', 'registration_open']);
 }
 
 /**
@@ -284,8 +330,18 @@ function conference_system_is_abstract_submission_open($conference_id) {
     return FALSE;
   }
   
-  $abstract_enabled = $conference->get('field_abstract_submission')->value;
-  $status = $conference->get('field_conference_status')->value;
+  // Check if abstract submission period field exists and has values
+  if (!$conference->hasField('field_abstract_submission_period') || $conference->get('field_abstract_submission_period')->isEmpty()) {
+    return FALSE;
+  }
   
-  return $abstract_enabled && in_array($status, ['planning', 'upcoming', 'registration_open']);
+  $submission_period = $conference->get('field_abstract_submission_period')->first();
+  $start_date = $submission_period->get('value')->getDateTime();
+  $end_date = $submission_period->get('end_value')->getDateTime();
+  $now = new \DateTime();
+  
+  // Check if current date is within submission period
+  $status = $conference->get('field_conference_status')->value;
+  return ($now >= $start_date && $now <= $end_date) && 
+         in_array($status, ['planning', 'upcoming', 'registration_open']);
 }

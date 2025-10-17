@@ -38,19 +38,20 @@ Create a content type called "Conference" with the following recommended fields:
 - **Abstract Submission Form** - Entity reference to Webform  
 - **Travel Form** - Entity reference to Webform
 
-#### Content Sections (Text fields with rich text editor):
-- **Important Dates** - Key dates and deadlines
-- **Speakers Information** - Speaker profiles and details
-- **Committee Information** - Organizing committee details
-- **Contact Information** - Contact details
-- **Program Schedule** - Conference program
+#### Content Sections (Using Paragraphs):
+- **Conference Content** - Paragraph field with multiple paragraph types:
+  - Important Dates paragraph
+  - Speakers Information paragraph  
+  - Committee Information paragraph
+  - Contact Information paragraph
+  - Program Schedule paragraph
+  - Conference Banner paragraph
 
 #### Additional Fields:
-- **Conference Banner** - Image field for banner
 - **Conference Website** - Link field for external website
 - **Registration Fee** - Decimal field for fees
-- **Enable Registration** - Boolean field
-- **Enable Abstract Submission** - Boolean field
+- **Registration Period** - Date range field (start to end dates for registration)
+- **Abstract Submission Period** - Date range field (start to end dates for abstract submission)
 
 ### 3. Field Configuration Tips
 
@@ -59,10 +60,16 @@ Create a content type called "Conference" with the following recommended fields:
 2. Set reference type to "Webform"
 3. Configure as select list or autocomplete
 
-**For Rich Text Fields:**
-1. Add field → Text → Text (formatted, long)
-2. Configure with your preferred text editor
-3. Allow HTML formatting for better content management
+**For Paragraph Fields:**
+1. Add field → Reference → Other → Paragraph
+2. Set reference type to "Paragraph"
+3. Configure allowed paragraph types for content sections
+4. Enable unlimited values for multiple content sections
+
+**For Date Range Fields:**
+1. Add field → Date → Date range
+2. Configure date and time settings as needed
+3. Set required/optional based on your needs
 
 **For Status Field:**
 1. Add field → List → List (text)
@@ -99,10 +106,16 @@ Create a content type called "Conference" with the following recommended fields:
 
 The module provides several helper functions:
 
-- `conference_system_is_registration_open($conference_id)` - Check registration status
-- `conference_system_is_abstract_submission_open($conference_id)` - Check submission status  
+- `conference_system_is_registration_open($conference_id)` - Check if registration period is currently active
+- `conference_system_is_abstract_submission_open($conference_id)` - Check if abstract submission period is currently active  
+- `conference_system_get_conferences_by_status($status)` - Get conferences by their status
+- `conference_system_get_conference_speakers($conference_id)` - Get speakers for a conference
+- `conference_system_get_conference_committee($conference_id)` - Get committee members for a conference
+- `conference_system_get_conference_abstracts($conference_id, $status)` - Get abstracts for a conference
 - Form validation and preprocessing functions
 - Theme hooks for custom conference displays
+
+**Note:** The registration and abstract submission functions now work with date ranges instead of boolean values, providing more precise control over when these features are available.
 
 ## Integration with Webform
 
