@@ -43,19 +43,7 @@ function _conference_system_create_content_types() {
   $content_types = [
     'conference' => [
       'name' => 'Conference',
-      'description' => 'Main conference entity with all conference information and settings.',
-    ],
-    'conference_speaker' => [
-      'name' => 'Conference Speaker',
-      'description' => 'Individual speakers for conferences with their profiles and session details.',
-    ],
-    'conference_committee' => [
-      'name' => 'Conference Committee Member',
-      'description' => 'Committee and organizing members for conferences.',
-    ],
-    'conference_abstract' => [
-      'name' => 'Conference Abstract',
-      'description' => 'Paper and presentation abstracts submitted for conferences.',
+      'description' => 'Complete conference management with all information, speakers, committee, and form selections.',
     ],
   ];
 
@@ -190,17 +178,8 @@ function _conference_system_create_user_roles() {
  * Create fields for all content types.
  */
 function _conference_system_create_fields() {
-  // Conference fields.
+  // Conference fields - comprehensive single content type.
   _conference_system_create_conference_fields();
-  
-  // Speaker fields.
-  _conference_system_create_speaker_fields();
-  
-  // Committee fields.
-  _conference_system_create_committee_fields();
-  
-  // Abstract fields.
-  _conference_system_create_abstract_fields();
 }
 
 /**
@@ -208,6 +187,7 @@ function _conference_system_create_fields() {
  */
 function _conference_system_create_conference_fields() {
   $fields = [
+    // Basic Conference Information
     'field_conference_dates' => [
       'type' => 'daterange',
       'label' => 'Conference Dates',
@@ -219,7 +199,7 @@ function _conference_system_create_conference_fields() {
       'type' => 'string_long',
       'label' => 'Venue Information',
       'description' => 'Complete venue details including address',
-      'required' => FALSE,
+      'required' => TRUE,
     ],
     'field_conference_website' => [
       'type' => 'link',
@@ -265,6 +245,64 @@ function _conference_system_create_conference_fields() {
         ],
       ],
     ],
+    'field_conference_banner' => [
+      'type' => 'image',
+      'label' => 'Conference Banner',
+      'description' => 'Main banner image for the conference',
+      'required' => FALSE,
+    ],
+    'field_conference_description' => [
+      'type' => 'text_long',
+      'label' => 'Conference Description',
+      'description' => 'Detailed description of the conference',
+      'required' => TRUE,
+    ],
+    
+    // Important Dates Section
+    'field_important_dates' => [
+      'type' => 'text_long',
+      'label' => 'Important Dates',
+      'description' => 'All important dates with rich text editor (abstract submission, registration deadlines, etc.)',
+      'required' => FALSE,
+    ],
+    
+    // Speaker Information Section
+    'field_speakers_info' => [
+      'type' => 'text_long',
+      'label' => 'Speakers Information',
+      'description' => 'Information about keynote speakers, invited speakers, etc. with rich text editor',
+      'required' => FALSE,
+    ],
+    
+    // Committee Information Section  
+    'field_committee_info' => [
+      'type' => 'text_long',
+      'label' => 'Committee Information',
+      'description' => 'Information about organizing committee, program committee, etc. with rich text editor',
+      'required' => FALSE,
+    ],
+    
+    // Webform Selection Fields
+    'field_registration_webform' => [
+      'type' => 'webform',
+      'label' => 'Registration Form',
+      'description' => 'Select webform for conference registration',
+      'required' => FALSE,
+    ],
+    'field_abstract_webform' => [
+      'type' => 'webform',
+      'label' => 'Abstract Submission Form',
+      'description' => 'Select webform for abstract submissions',
+      'required' => FALSE,
+    ],
+    'field_travel_webform' => [
+      'type' => 'webform',
+      'label' => 'Travel Form',
+      'description' => 'Select webform for travel arrangements',
+      'required' => FALSE,
+    ],
+    
+    // Registration Settings
     'field_registration_enabled' => [
       'type' => 'boolean',
       'label' => 'Enable Registration',
@@ -284,243 +322,24 @@ function _conference_system_create_conference_fields() {
       'required' => FALSE,
       'settings' => ['precision' => 10, 'scale' => 2],
     ],
-    'field_conference_banner' => [
-      'type' => 'image',
-      'label' => 'Conference Banner',
-      'description' => 'Main banner image for the conference',
+    
+    // Additional Information
+    'field_conference_contact' => [
+      'type' => 'text_long',
+      'label' => 'Contact Information',
+      'description' => 'Contact details for conference organizers',
       'required' => FALSE,
     ],
-    'field_conference_description' => [
+    'field_program_schedule' => [
       'type' => 'text_long',
-      'label' => 'Conference Description',
-      'description' => 'Detailed description of the conference',
+      'label' => 'Program Schedule',
+      'description' => 'Conference program and schedule with rich text editor',
       'required' => FALSE,
     ],
   ];
 
   foreach ($fields as $field_name => $field_info) {
     _conference_system_create_field($field_name, 'conference', $field_info);
-  }
-}
-
-/**
- * Create speaker fields.
- */
-function _conference_system_create_speaker_fields() {
-  $fields = [
-    'field_speaker_conference' => [
-      'type' => 'entity_reference',
-      'label' => 'Conference',
-      'description' => 'Select the conference this speaker belongs to',
-      'required' => TRUE,
-      'settings' => ['target_type' => 'node'],
-      'field_settings' => [
-        'handler_settings' => ['target_bundles' => ['conference']],
-      ],
-    ],
-    'field_speaker_photo' => [
-      'type' => 'image',
-      'label' => 'Speaker Photo',
-      'description' => 'Professional photo of the speaker',
-      'required' => FALSE,
-    ],
-    'field_speaker_biography' => [
-      'type' => 'text_long',
-      'label' => 'Biography',
-      'description' => 'Speaker\'s professional biography',
-      'required' => TRUE,
-    ],
-    'field_speaker_expertise' => [
-      'type' => 'entity_reference',
-      'label' => 'Expertise Area',
-      'description' => 'Speaker\'s area of expertise',
-      'required' => FALSE,
-      'cardinality' => -1,
-      'settings' => ['target_type' => 'taxonomy_term'],
-      'field_settings' => [
-        'handler_settings' => ['target_bundles' => ['speaker_expertise']],
-      ],
-    ],
-    'field_speaker_organization' => [
-      'type' => 'string',
-      'label' => 'Organization',
-      'description' => 'Speaker\'s organization or institution',
-      'required' => FALSE,
-    ],
-    'field_speaker_designation' => [
-      'type' => 'string',
-      'label' => 'Designation',
-      'description' => 'Speaker\'s job title or designation',
-      'required' => FALSE,
-    ],
-    'field_speaker_email' => [
-      'type' => 'email',
-      'label' => 'Email Address',
-      'description' => 'Speaker\'s contact email',
-      'required' => FALSE,
-    ],
-    'field_speaker_website' => [
-      'type' => 'link',
-      'label' => 'Personal Website',
-      'description' => 'Speaker\'s personal or professional website',
-      'required' => FALSE,
-    ],
-    'field_presentation_title' => [
-      'type' => 'string',
-      'label' => 'Presentation Title',
-      'description' => 'Title of the speaker\'s presentation',
-      'required' => FALSE,
-    ],
-    'field_presentation_abstract' => [
-      'type' => 'text_long',
-      'label' => 'Presentation Abstract',
-      'description' => 'Abstract of the speaker\'s presentation',
-      'required' => FALSE,
-    ],
-    'field_session_datetime' => [
-      'type' => 'datetime',
-      'label' => 'Session Date & Time',
-      'description' => 'When the speaker will present',
-      'required' => FALSE,
-      'settings' => ['datetime_type' => 'datetime'],
-    ],
-  ];
-
-  foreach ($fields as $field_name => $field_info) {
-    _conference_system_create_field($field_name, 'conference_speaker', $field_info);
-  }
-}
-
-/**
- * Create committee fields.
- */
-function _conference_system_create_committee_fields() {
-  $fields = [
-    'field_committee_conference' => [
-      'type' => 'entity_reference',
-      'label' => 'Conference',
-      'description' => 'Select the conference this committee member belongs to',
-      'required' => TRUE,
-      'settings' => ['target_type' => 'node'],
-      'field_settings' => [
-        'handler_settings' => ['target_bundles' => ['conference']],
-      ],
-    ],
-    'field_committee_photo' => [
-      'type' => 'image',
-      'label' => 'Member Photo',
-      'description' => 'Photo of the committee member',
-      'required' => FALSE,
-    ],
-    'field_committee_role' => [
-      'type' => 'entity_reference',
-      'label' => 'Committee Role',
-      'description' => 'Role in the conference committee',
-      'required' => TRUE,
-      'settings' => ['target_type' => 'taxonomy_term'],
-      'field_settings' => [
-        'handler_settings' => ['target_bundles' => ['committee_roles']],
-      ],
-    ],
-    'field_committee_organization' => [
-      'type' => 'string',
-      'label' => 'Organization',
-      'description' => 'Member\'s organization or institution',
-      'required' => FALSE,
-    ],
-    'field_committee_designation' => [
-      'type' => 'string',
-      'label' => 'Designation',
-      'description' => 'Member\'s job title or designation',
-      'required' => FALSE,
-    ],
-    'field_committee_email' => [
-      'type' => 'email',
-      'label' => 'Email Address',
-      'description' => 'Committee member\'s contact email',
-      'required' => FALSE,
-    ],
-    'field_committee_bio' => [
-      'type' => 'text_long',
-      'label' => 'Brief Bio',
-      'description' => 'Brief professional biography',
-      'required' => FALSE,
-    ],
-  ];
-
-  foreach ($fields as $field_name => $field_info) {
-    _conference_system_create_field($field_name, 'conference_committee', $field_info);
-  }
-}
-
-/**
- * Create abstract fields.
- */
-function _conference_system_create_abstract_fields() {
-  $fields = [
-    'field_abstract_conference' => [
-      'type' => 'entity_reference',
-      'label' => 'Conference',
-      'description' => 'Select the conference for this abstract',
-      'required' => TRUE,
-      'settings' => ['target_type' => 'node'],
-      'field_settings' => [
-        'handler_settings' => ['target_bundles' => ['conference']],
-      ],
-    ],
-    'field_abstract_content' => [
-      'type' => 'text_long',
-      'label' => 'Abstract Content',
-      'description' => 'Full text of the abstract',
-      'required' => TRUE,
-    ],
-    'field_abstract_authors' => [
-      'type' => 'string_long',
-      'label' => 'Authors',
-      'description' => 'List of authors with affiliations',
-      'required' => TRUE,
-    ],
-    'field_abstract_keywords' => [
-      'type' => 'string',
-      'label' => 'Keywords',
-      'description' => 'Keywords separated by commas',
-      'required' => FALSE,
-    ],
-    'field_abstract_status' => [
-      'type' => 'entity_reference',
-      'label' => 'Submission Status',
-      'description' => 'Current status of the abstract',
-      'required' => TRUE,
-      'settings' => ['target_type' => 'taxonomy_term'],
-      'field_settings' => [
-        'handler_settings' => ['target_bundles' => ['abstract_status']],
-      ],
-    ],
-    'field_submission_date' => [
-      'type' => 'datetime',
-      'label' => 'Submission Date',
-      'description' => 'Date when abstract was submitted',
-      'required' => FALSE,
-      'settings' => ['datetime_type' => 'datetime'],
-    ],
-    'field_presentation_type' => [
-      'type' => 'list_string',
-      'label' => 'Presentation Type',
-      'description' => 'Type of presentation',
-      'required' => FALSE,
-      'settings' => [
-        'allowed_values' => [
-          'oral' => 'Oral Presentation',
-          'poster' => 'Poster Presentation',
-          'workshop' => 'Workshop',
-          'demo' => 'Demonstration',
-        ],
-      ],
-    ],
-  ];
-
-  foreach ($fields as $field_name => $field_info) {
-    _conference_system_create_field($field_name, 'conference_abstract', $field_info);
   }
 }
 
@@ -559,8 +378,8 @@ function _conference_system_create_field($field_name, $bundle, $field_info) {
  * Configure form and view displays.
  */
 function _conference_system_configure_displays() {
-  // Configure displays for each content type.
-  $content_types = ['conference', 'conference_speaker', 'conference_committee', 'conference_abstract'];
+  // Configure displays for conference content type only.
+  $content_types = ['conference'];
   
   foreach ($content_types as $bundle) {
     // Create form display.
@@ -591,8 +410,8 @@ function _conference_system_configure_displays() {
  * Implements hook_uninstall().
  */
 function conference_system_uninstall() {
-  // Clean up content types and fields.
-  $content_types = ['conference', 'conference_speaker', 'conference_committee', 'conference_abstract'];
+  // Clean up conference content type and fields.
+  $content_types = ['conference'];
   
   foreach ($content_types as $type) {
     $node_type = NodeType::load($type);
@@ -601,5 +420,5 @@ function conference_system_uninstall() {
     }
   }
   
-  \Drupal::messenger()->addStatus('Conference System uninstalled. Content types and configurations have been removed.');
+  \Drupal::messenger()->addStatus('Conference System uninstalled. Conference content type and configurations have been removed.');
 }
