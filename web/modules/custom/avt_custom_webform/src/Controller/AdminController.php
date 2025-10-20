@@ -144,6 +144,9 @@ class AdminController extends ControllerBase implements ContainerInjectionInterf
       // Get recent submissions with reference data
       $recent_submissions = $this->getRecentSubmissions(10);
       
+      // Get pending manual processing submissions
+      $pending_manual_submissions = $this->getPendingManualSubmissions();
+      
       // Get cleanup information
       $cleanup_info = $this->cleanupService->getCleanupInfo();
       
@@ -155,6 +158,7 @@ class AdminController extends ControllerBase implements ContainerInjectionInterf
         '#title' => $this->t('Reference Verification Dashboard'),
         '#stats' => $stats,
         '#recent_submissions' => $recent_submissions,
+        '#pending_manual_submissions' => $pending_manual_submissions,
         '#cleanup_info' => $cleanup_info,
         '#settings_form' => $settings_form,
         '#attached' => [
@@ -475,6 +479,95 @@ class AdminController extends ControllerBase implements ContainerInjectionInterf
   }
 
   /**
+   * Manually sends verification emails for a submission.
+   *
+   * @param int $submission_id
+   *   The webform submission ID.
+   * @param \Symfony\Component\HttpFoundation\Request $request
+   *   The HTTP request.
+   *
+   * @return \Symfony\Component\HttpFoundation\JsonResponse
+   *   JSON response indicating success or failure.
+   */
+  public function sendVerificationEmailsAjax(int $submission_id, Request $request): JsonResponse {
+    try {
+      // Check if user has permission
+      if (!$this->currentUser()->hasPermission('administer avt custom webform')) {
+        return new JsonResponse([
+          'success' => FALSE,
+          'error' => 'Access denied',
+        ], 403);
+      }
+
+      // Load the webform submission
+      /** @var \Drupal\webform\WebformSubmissionInterface $webform_submission */
+      $webform_submission = $this->entityTypeManager
+        ->getStorage('webform_submission')
+        ->load($submission_id);
+
+      if (!$webform_submission) {
+        return new JsonResponse([
+          'success' => FALSE,
+          'error' => 'Submission not found',
+        ], 404);
+      }
+
+      // Get webform configuration
+      $config = $this->config('avt_custom_webform.settings');
+      $webform_id = $webform_submission->getWebform()->id();
+      $reference_field_mapping = $config->get("reference_field_mapping.{$webform_id}") ?? [];
+
+      if (empty($reference_field_mapping['reference_field'])) {
+        return new JsonResponse([
+          'success' => FALSE,
+          'error' => 'No reference field mapping configured for this webform',
+        ], 400);
+      }
+
+      $webform_config = [
+        'reference_field' => $reference_field_mapping['reference_field'],
+        'reference_count' => $reference_field_mapping['reference_count'] ?? 3,
+        'email_subfield' => $reference_field_mapping['email_subfield'] ?? 'email',
+        'name_subfield' => $reference_field_mapping['name_subfield'] ?? 'name',
+        'position_subfield' => $reference_field_mapping['position_subfield'] ?? '',
+      ];
+
+      // Process references and send emails
+      $processed = $this->referenceService->processSubmissionReferences(
+        $webform_submission,
+        $webform_config
+      );
+
+      $processed_count = is_array($processed) ? count($processed) : 0;
+      
+      if ($processed_count > 0) {
+        return new JsonResponse([
+          'success' => TRUE,
+          'message' => "Successfully sent {$processed_count} verification emails",
+          'count' => $processed_count,
+        ]);
+      }
+      else {
+        return new JsonResponse([
+          'success' => FALSE,
+          'error' => 'No verification emails were sent. Check submission data and configuration.',
+        ], 400);
+      }
+
+    }
+    catch (\Exception $e) {
+      $this->logger()->error('Error sending verification emails: @error', [
+        '@error' => $e->getMessage(),
+      ]);
+
+      return new JsonResponse([
+        'success' => FALSE,
+        'error' => 'Internal server error',
+      ], 500);
+    }
+  }
+
+  /**
    * Gets dashboard statistics.
    *
    * @return array
@@ -640,6 +733,44 @@ class AdminController extends ControllerBase implements ContainerInjectionInterf
     }
     
     return $options;
+  }
+
+  /**
+   * Gets submissions pending manual verification email processing.
+   *
+   * @return array
+   *   Pending manual submissions data.
+   */
+  protected function getPendingManualSubmissions(): array {
+    // Get verification mode setting
+    $config = $this->config('avt_custom_webform.settings');
+    $verification_mode = $config->get('verification_mode') ?? 'automatic';
+    
+    if ($verification_mode !== 'manual') {
+      return [];
+    }
+
+    // Find submissions that have tokens but no emails have been sent yet
+    $query = $this->database->select('webform_submission', 'ws');
+    $query->join('avt_reference_verification_tokens', 't', 'ws.sid = t.webform_submission_id');
+    $query->fields('ws', ['sid', 'webform_id', 'created']);
+    $query->addExpression('COUNT(t.id)', 'reference_count');
+    $query->addExpression('SUM(CASE WHEN t.email_sent_at IS NOT NULL THEN 1 ELSE 0 END)', 'emails_sent_count');
+    $query->condition('t.email_sent_at', NULL, 'IS');
+    $query->groupBy('ws.sid');
+    $query->having('emails_sent_count = 0'); // No emails sent yet
+    $query->orderBy('ws.created', 'DESC');
+    $query->range(0, 20); // Limit to 20 pending items
+
+    $results = $query->execute()->fetchAll();
+    
+    // Get webform titles
+    foreach ($results as &$result) {
+      $webform = $this->entityTypeManager->getStorage('webform')->load($result->webform_id);
+      $result->webform_title = $webform ? $webform->label() : $result->webform_id;
+    }
+
+    return $results;
   }
 
 }

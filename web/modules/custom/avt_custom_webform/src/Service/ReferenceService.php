@@ -813,4 +813,71 @@ class ReferenceService {
     }
   }
 
+  /**
+   * Stores a webform submission for manual reference processing.
+   *
+   * This method extracts reference information from the submission but doesn't
+   * send verification emails, storing the data for manual admin review.
+   *
+   * @param \Drupal\webform\WebformSubmissionInterface $webform_submission
+   *   The webform submission.
+   * @param array $webform_config
+   *   Configuration array containing field mappings.
+   *
+   * @return bool
+   *   TRUE if successful, FALSE otherwise.
+   */
+  public function storeSubmissionForManualProcessing(WebformSubmissionInterface $webform_submission, array $webform_config): bool {
+    try {
+      $submission_data = $webform_submission->getData();
+      $reference_field = $webform_config['reference_field'];
+      
+      if (!isset($submission_data[$reference_field]) || !is_array($submission_data[$reference_field])) {
+        \Drupal::logger('avt_custom_webform')->warning('Reference field @field not found in submission @id', [
+          '@field' => $reference_field,
+          '@id' => $webform_submission->id(),
+        ]);
+        return FALSE;
+      }
+
+      $references = $submission_data[$reference_field];
+      $processed_count = 0;
+
+      foreach ($references as $index => $reference) {
+        if (!is_array($reference) || empty($reference[$webform_config['email_subfield']])) {
+          continue;
+        }
+
+        $email = $reference[$webform_config['email_subfield']];
+        $name = $reference[$webform_config['name_subfield']] ?? '';
+        $position = $reference[$webform_config['position_subfield']] ?? '';
+
+        // Create token but don't send email yet (manual processing)
+        $token_data = $this->tokenService->generateToken(
+          $webform_submission->id(),
+          $email,
+          $name,
+          $index,
+          $webform_submission->getWebform()->id()
+        );
+
+        if ($token_data) {
+          $processed_count++;
+          \Drupal::logger('avt_custom_webform')->info('Stored reference @email for manual processing (submission @id)', [
+            '@email' => $email,
+            '@id' => $webform_submission->id(),
+          ]);
+        }
+      }
+
+      return $processed_count > 0;
+
+    } catch (\Exception $e) {
+      \Drupal::logger('avt_custom_webform')->error('Error storing submission for manual processing: @error', [
+        '@error' => $e->getMessage(),
+      ]);
+      return FALSE;
+    }
+  }
+
 }

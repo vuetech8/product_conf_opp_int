@@ -266,6 +266,32 @@ class AdminSettingsForm extends ConfigFormBase {
       '#default_value' => $config->get('send_completion_notifications') ?? TRUE,
     ];
 
+    $form['email']['verification_mode'] = [
+      '#type' => 'radios',
+      '#title' => $this->t('Verification Email Mode'),
+      '#description' => $this->t('Choose when to send reference verification emails.'),
+      '#options' => [
+        'automatic' => $this->t('Automatic - Send immediately when form is submitted'),
+        'manual' => $this->t('Manual - Admin reviews and manually triggers sending'),
+      ],
+      '#default_value' => $config->get('verification_mode') ?? 'automatic',
+      '#required' => TRUE,
+    ];
+
+    $form['email']['auto_approve_threshold'] = [
+      '#type' => 'number',
+      '#title' => $this->t('Auto-Approval Threshold'),
+      '#description' => $this->t('Automatically approve applications when this many references are positive (0 to disable).'),
+      '#default_value' => $config->get('auto_approve_threshold') ?? 0,
+      '#min' => 0,
+      '#max' => 10,
+      '#states' => [
+        'visible' => [
+          ':input[name="email[verification_mode]"]' => ['value' => 'automatic'],
+        ],
+      ],
+    ];
+
     // Data Management
     $form['data'] = [
       '#type' => 'details',

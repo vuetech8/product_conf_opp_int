@@ -321,8 +321,12 @@ class ReferenceVerificationHandler extends WebformHandlerBase {
         return;
       }
 
+      // Check global verification mode setting
+      $verification_mode = $config->get('verification_mode') ?? 'automatic';
+      $should_auto_send = $this->configuration['auto_send_emails'] && ($verification_mode === 'automatic');
+
       // Process references if auto-send is enabled
-      if ($this->configuration['auto_send_emails']) {
+      if ($should_auto_send) {
         $webform_config = [
           'reference_field' => $this->configuration['reference_field'],
           'reference_count' => $this->configuration['reference_count'],
@@ -338,6 +342,15 @@ class ReferenceVerificationHandler extends WebformHandlerBase {
         else {
           // Process immediately
           $this->processReferences($webform_submission, $webform_config);
+        }
+      }
+      else {
+        // Store submission for manual processing later
+        if ($verification_mode === 'manual') {
+          $this->storeForManualProcessing($webform_submission);
+          $this->logger->info('Submission @id stored for manual reference verification processing', [
+            '@id' => $webform_submission->id(),
+          ]);
         }
       }
 
@@ -465,6 +478,48 @@ class ReferenceVerificationHandler extends WebformHandlerBase {
     $webform_id = $this->getWebform()->id();
     
     return in_array($webform_id, $enabled_webforms, TRUE);
+  }
+
+  /**
+   * Stores submission for manual processing later.
+   *
+   * @param \Drupal\webform\WebformSubmissionInterface $webform_submission
+   *   The webform submission to store.
+   */
+  protected function storeForManualProcessing(WebformSubmissionInterface $webform_submission): void {
+    try {
+      // Use the reference service to store submission with manual status
+      $webform_config = [
+        'reference_field' => $this->configuration['reference_field'],
+        'reference_count' => $this->configuration['reference_count'],
+        'email_subfield' => $this->configuration['email_subfield'],
+        'name_subfield' => $this->configuration['name_subfield'],
+        'position_subfield' => $this->configuration['position_subfield'] ?? '',
+      ];
+
+      // Extract references but don't send emails yet
+      $submission_data = $webform_submission->getData();
+      $reference_field = $webform_config['reference_field'];
+      
+      if (!isset($submission_data[$reference_field]) || !is_array($submission_data[$reference_field])) {
+        $this->logger->warning('Reference field @field not found or invalid in submission @id', [
+          '@field' => $reference_field,
+          '@id' => $webform_submission->id(),
+        ]);
+        return;
+      }
+
+      // Store in pending manual processing status
+      $this->referenceService->storeSubmissionForManualProcessing(
+        $webform_submission,
+        $webform_config
+      );
+
+    } catch (\Exception $e) {
+      $this->logger->error('Error storing submission for manual processing: @error', [
+        '@error' => $e->getMessage(),
+      ]);
+    }
   }
 
 }

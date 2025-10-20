@@ -95,3 +95,11 @@ avt_custom_webform.resend_verification:
   requirements:
     _access: 'TRUE'
   methods: [POST]
+
+avt_custom_webform.admin_send_verification:
+  path: '/admin/avt-custom-webform/send-verification/{submission_id}'
+  defaults:
+    _controller: 'Drupal\avt_custom_webform\Controller\AdminController::sendVerificationEmailsAjax'
+  requirements:
+    _permission: 'administer avt custom webform'
+  methods: [POST]
