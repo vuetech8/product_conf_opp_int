@@ -1,0 +1,378 @@
+<?php
+
+/**
+ * @file
+ * AVT Custom Webform module for IIST reference verification system.
+ */
+
+use Drupal\Core\Entity\EntityInterface;
+use Drupal\Core\Form\FormStateInterface;
+use Drupal\webform\WebformSubmissionInterface;
+
+// Load the email helper functions globally
+require_once __DIR__ . '/src/Helper/IistEmailHelper.php';
+
+/**
+ * Implements hook_theme().
+ */
+function avt_custom_webform_theme($existing, $type, $theme, $path) {
+  return [
+    'avt_verification_request_email' => [
+      'variables' => [
+        'candidate_name' => NULL,
+        'candidate_email' => NULL,
+        'reference_name' => NULL,
+        'verification_link' => NULL,
+        'expiry_date' => NULL,
+        'organization_name' => NULL,
+        'admin_email' => NULL,
+        'site_name' => NULL,
+        'position_applied' => NULL,
+      ],
+      'template' => 'avt-verification-request-email',
+    ],
+    'avt_verification_confirmation_email' => [
+      'variables' => [
+        'reference_name' => NULL,
+        'candidate_name' => NULL,
+        'submission_date' => NULL,
+        'organization_name' => NULL,
+        'admin_email' => NULL,
+      ],
+      'template' => 'avt-verification-confirmation-email',
+    ],
+    'avt_verification_reminder_email' => [
+      'variables' => [
+        'reference_name' => NULL,
+        'candidate_name' => NULL,
+        'verification_link' => NULL,
+        'days_remaining' => NULL,
+        'expiry_date' => NULL,
+        'organization_name' => NULL,
+        'admin_email' => NULL,
+      ],
+      'template' => 'avt-verification-reminder-email',
+    ],
+    'avt_admin_notification_email' => [
+      'variables' => [
+        'reference_name' => NULL,
+        'candidate_name' => NULL,
+        'position_applied' => NULL,
+        'completion_date' => NULL,
+        'dashboard_link' => NULL,
+        'organization_name' => NULL,
+      ],
+      'template' => 'avt-admin-notification-email',
+    ],
+    'avt_reference_verification_form' => [
+      'variables' => [
+        'token_data' => NULL,
+        'candidate_data' => NULL,
+        'reference_data' => NULL,
+        'form' => NULL,
+      ],
+      'template' => 'avt-reference-verification-form',
+    ],
+    'avt_reference_thank_you' => [
+      'variables' => [
+        'reference_name' => NULL,
+        'candidate_name' => NULL,
+        'submission_date' => NULL,
+        'organization_name' => NULL,
+      ],
+      'template' => 'avt-reference-thank-you',
+    ],
+  ];
+}
+
+/**
+ * Implements hook_mail().
+ */
+function avt_custom_webform_mail($key, &$message, $params) {
+  switch ($key) {
+    case 'verification_request':
+      $message['subject'] = $params['subject'];
+      $message['body'][] = $params['body'];
+      $message['headers'] = array_merge($message['headers'], $params['headers']);
+      break;
+
+    case 'verification_confirmation':
+      $message['subject'] = $params['subject'];
+      $message['body'][] = $params['body'];
+      break;
+
+    case 'verification_reminder':
+      $message['subject'] = $params['subject'];
+      $message['body'][] = $params['body'];
+      break;
+
+    case 'admin_notification':
+      $message['subject'] = $params['subject'];
+      $message['body'][] = $params['body'];
+      break;
+
+    case 'fallback_email':
+      $message['subject'] = $params['subject'];
+      $message['body'] = $params['body'];
+      break;
+  }
+}
+
+/**
+ * Implements hook_cron().
+ */
+function avt_custom_webform_cron() {
+  // Process email queue
+  $queue = \Drupal::queue('avt_custom_webform_email_queue');
+  $queue_worker = \Drupal::service('plugin.manager.queue_worker')->createInstance('avt_custom_webform_email_queue');
+  
+  $processed = 0;
+  $max_items = 50; // Process up to 50 emails per cron run
+  
+  while ($processed < $max_items && ($item = $queue->claimItem())) {
+    try {
+      $queue_worker->processItem($item->data);
+      $queue->deleteItem($item);
+      $processed++;
+    }
+    catch (Exception $e) {
+      \Drupal::logger('avt_custom_webform')->error('Queue processing failed: @message', [
+        '@message' => $e->getMessage(),
+      ]);
+      $queue->releaseItem($item);
+    }
+  }
+
+  // Run cleanup service
+  $cleanup_service = \Drupal::service('avt_custom_webform.cleanup');
+  $cleanup_service->cleanupExpiredTokens();
+  $cleanup_service->sendReminders();
+}
+
+/**
+ * Implements hook_webform_submission_insert().
+ */
+function avt_custom_webform_webform_submission_insert(WebformSubmissionInterface $webform_submission) {
+  // This will be handled by the WebformHandler, but we can add additional processing here if needed
+  \Drupal::logger('avt_custom_webform')->info('Webform submission created: @id', [
+    '@id' => $webform_submission->id(),
+  ]);
+}
+
+/**
+ * Implements hook_user_login().
+ */
+function avt_custom_webform_user_login($account) {
+  // Example of using the global email helper for user notifications
+  if ($account->hasRole('applicant')) {
+    $welcome_message = "
+      <h2>Welcome back to IIST Portal!</h2>
+      <p>Dear " . $account->getDisplayName() . ",</p>
+      <p>You have successfully logged into your IIST account.</p>
+      <p>You can check your application status and manage your profile from the dashboard.</p>
+    ";
+    
+    // Using the global email helper
+    $formatted_email = iist_format_email($welcome_message, [
+      'title' => 'Welcome Back'
+    ]);
+    
+    // Note: In production, you might want to make this optional or less frequent
+    // iist_send_email($account->getEmail(), 'Welcome Back to IIST', $formatted_email);
+  }
+}
+
+/**
+ * Implements hook_form_alter().
+ */
+function avt_custom_webform_form_alter(&$form, FormStateInterface $form_state, $form_id) {
+  // Add custom validation or modifications to webforms if needed
+  if (strpos($form_id, 'webform_') === 0) {
+    // Add custom styling or JavaScript
+    $form['#attached']['library'][] = 'avt_custom_webform/reference_verification';
+  }
+}
+
+// Note: Email and communication functions are now handled by avt_communication module
+// Use \Drupal::service('avt_communication.service') or the global helpers from avt_communication
+
+/**
+ * Implements hook_requirements().
+ */
+function avt_custom_webform_requirements($phase) {
+  $requirements = [];
+  
+  if ($phase == 'runtime') {
+    $config = \Drupal::config('avt_custom_webform.settings');
+    
+    // Check email API configuration
+    $api_enabled = $config->get('email_api.enabled');
+    $api_url = $config->get('email_api.url');
+    
+    if ($api_enabled && empty($api_url)) {
+      $requirements['avt_email_api'] = [
+        'title' => t('AVT Email API'),
+        'value' => t('Not configured'),
+        'description' => t('The email API is enabled but no URL is configured. Please configure the email API settings.'),
+        'severity' => REQUIREMENT_WARNING,
+      ];
+    } elseif ($api_enabled) {
+      $requirements['avt_email_api'] = [
+        'title' => t('AVT Email API'),
+        'value' => t('Configured'),
+        'description' => t('Email API is configured and ready: @url', ['@url' => $api_url]),
+        'severity' => REQUIREMENT_OK,
+      ];
+    }
+    
+    // Check database tables
+    $database = \Drupal::database();
+    $tables = [
+      'avt_reference_tokens',
+      'avt_reference_feedback',
+      'avt_webform_reference_config',
+      'avt_reference_queue'
+    ];
+    
+    $missing_tables = [];
+    foreach ($tables as $table) {
+      if (!$database->schema()->tableExists($table)) {
+        $missing_tables[] = $table;
+      }
+    }
+    
+    if (!empty($missing_tables)) {
+      $requirements['avt_database'] = [
+        'title' => t('AVT Database Tables'),
+        'value' => t('Missing tables'),
+        'description' => t('The following database tables are missing: @tables', ['@tables' => implode(', ', $missing_tables)]),
+        'severity' => REQUIREMENT_ERROR,
+      ];
+    } else {
+      $requirements['avt_database'] = [
+        'title' => t('AVT Database Tables'),
+        'value' => t('All tables present'),
+        'severity' => REQUIREMENT_OK,
+      ];
+    }
+  }
+  
+  return $requirements;
+}
+
+/**
+ * Implements hook_install().
+ */
+function avt_custom_webform_install() {
+  // Set default configuration
+  $config = \Drupal::configFactory()->getEditable('avt_custom_webform.settings');
+  $config
+    ->set('token_expiry_days', 14)
+    ->set('admin_email', \Drupal::config('system.site')->get('mail'))
+    ->set('organization_name', 'Indian Institute of Space Science and Technology')
+    ->set('reminder_intervals', [3, 7, 12])
+    ->set('email_api.enabled', TRUE)
+    ->set('email_api.url', 'http://172.20.10.112/mailapi/email_api.php')
+    ->set('email_api.fallback_to_drupal', TRUE)
+    ->set('email_api.timeout', 30)
+    ->set('email_api.default_from', 'noreply@iist.ac.in')
+    ->set('email_api.default_from_name', 'IIST Admissions')
+    ->set('email_api.bulk_batch_size', 10)
+    ->set('email_api.bulk_delay', 1)
+    ->save();
+    
+  \Drupal::messenger()->addStatus(t('AVT Custom Webform has been installed and configured with default settings.'));
+}
+
+/**
+ * Implements hook_uninstall().
+ */
+function avt_custom_webform_uninstall() {
+  // Clean up configuration
+  \Drupal::configFactory()->getEditable('avt_custom_webform.settings')->delete();
+  
+  // Note: Database tables will be removed by the schema
+  \Drupal::messenger()->addStatus(t('AVT Custom Webform has been uninstalled.'));
+}
+
+// ============================================================================
+// COMPATIBILITY FUNCTIONS FOR AVT COMMUNICATION MODULE
+// ============================================================================
+// These functions provide backward compatibility by redirecting calls
+// to the new AVT Communication module functions.
+
+/**
+ * Send SMS using AVT Communication service (compatibility function).
+ * 
+ * @deprecated Use avt_send_sms() from AVT Communication module instead.
+ */
+function iist_send_sms($phone, $message, array $options = []) {
+  if (function_exists('avt_send_sms')) {
+    return avt_send_sms($phone, $message, $options);
+  }
+  
+  \Drupal::logger('avt_custom_webform')->warning('AVT Communication module not available for SMS sending');
+  return ['success' => FALSE, 'message' => 'AVT Communication module not available'];
+}
+
+/**
+ * Send Email using AVT Communication service (compatibility function).
+ * 
+ * @deprecated Use avt_send_email() from AVT Communication module instead.
+ */
+function iist_send_email($to, $subject, $body, array $options = []) {
+  if (function_exists('avt_send_email')) {
+    return avt_send_email($to, $subject, $body, $options);
+  }
+  
+  \Drupal::logger('avt_custom_webform')->warning('AVT Communication module not available for Email sending');
+  return ['success' => FALSE, 'message' => 'AVT Communication module not available'];
+}
+
+/**
+ * Send OTP using AVT Communication service (compatibility function).
+ * 
+ * @deprecated Use avt_send_otp() from AVT Communication module instead.
+ */
+function iist_send_otp($phone, $otp, array $options = []) {
+  if (function_exists('avt_send_otp')) {
+    return avt_send_otp($phone, $otp, $options);
+  }
+  
+  \Drupal::logger('avt_custom_webform')->warning('AVT Communication module not available for OTP sending');
+  return ['success' => FALSE, 'message' => 'AVT Communication module not available'];
+}
+
+/**
+ * Send both SMS and Email (compatibility function).
+ * 
+ * @deprecated Use avt_send_both() from AVT Communication module instead.
+ */
+function iist_send_both($recipient, $messages, array $options = []) {
+  if (function_exists('avt_send_both')) {
+    return avt_send_both($recipient, $messages, $options);
+  }
+  
+  \Drupal::logger('avt_custom_webform')->warning('AVT Communication module not available for dual sending');
+  return [
+    'sms' => ['success' => FALSE, 'message' => 'AVT Communication module not available'],
+    'email' => ['success' => FALSE, 'message' => 'AVT Communication module not available']
+  ];
+}
+
+/**
+ * Send OTP to both SMS and Email (compatibility function).
+ * 
+ * @deprecated Use avt_send_otp_both() from AVT Communication module instead.
+ */
+function iist_send_otp_both($recipient, $otp, array $options = []) {
+  if (function_exists('avt_send_otp_both')) {
+    return avt_send_otp_both($recipient, $otp, $options);
+  }
+  
+  return iist_send_both($recipient, [
+    'sms' => $otp,
+    'email_subject' => 'OTP Verification',
+    'email_body' => "Your OTP is: {$otp}"
+  ], $options);
+}

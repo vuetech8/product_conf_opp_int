@@ -1,0 +1,466 @@
+uuid: 5f4e5564-e54c-4dc8-ad50-d65eb8a239e7
+langcode: en-gb
+status: open
+dependencies: {  }
+weight: 0
+open: null
+close: null
+uid: 1
+template: false
+archive: false
+id: post_doctoral_fellowship_pdf_abd
+title: 'Post-Doctoral Fellowship (PDF) : Abdul Kalam Postdoctoral Fellowship'
+description: ''
+categories: {  }
+elements: |-
+  post_doctoral_fellowship:
+    '#type': webform_wizard_page
+    '#title': 'Abdul Kalam Postdoctoral Fellowship'
+    '#open': true
+    processed_text:
+      '#type': processed_text
+      '#text': "<h2>Instructions to Applicants</h2><ul><li>Read the notification carefully for eligibility, qualifications, and required documents. Ensure that the email ID and mobile number you provide are active for communication.</li><li>After filling out the online form and uploading the documents, click on the 'Save Details'. You will be able to preview your form and modify the entries before final submission.</li><li>Once you click the 'Submit' button, further editing will not be possible.</li><li><a href=\"#\">Click</a> here to download the IIST Mentor Consent Form (for Abdul Kalam Postdoctoral Fellowship, SPRA and PDF/RA positions ONLY)</li><li>For any queries please drop an email to pdfcommittee@iist.ac.in</li></ul>"
+      '#format': full_html
+    department_applying_to:
+      '#type': select
+      '#title': 'Department applying to'
+      '#options':
+        'Aerospace Engineering': 'Aerospace Engineering'
+        Avionics: Avionics
+        Chemistry: Chemistry
+        'Earth & Space Sciences': 'Earth & Space Sciences'
+        'Humanities and Social Sciences': 'Humanities and Social Sciences'
+        Mathematics: Mathematics
+        Physics: Physics
+      '#required': true
+      '#unique': true
+      '#unique_entity': true
+    proposed_faculty_mentor:
+      '#type': select
+      '#title': 'Proposed Faculty Mentor'
+      '#options':
+        Shine: Shine
+      '#required': true
+      '#unique': true
+      '#unique_entity': true
+  post_doctoral_fellowship_pdf_senior_project_research_associate_s:
+    '#type': webform_wizard_page
+    '#title': 'Post-Doctoral Fellowship (PDF) : Abdul Kalam Postdoctoral Fellowship'
+    '#open': true
+    flexbox:
+      '#type': webform_flexbox
+      nationality:
+        '#type': select
+        '#title': Nationality
+        '#options':
+          Indian: Indian
+          NRI: NRI
+          PIO: PIO
+          Forign: Forign
+        '#required': true
+        '#unique': true
+        '#unique_entity': true
+      name:
+        '#type': textfield
+        '#title': Name
+        '#placeholder': 'Please Enter the name'
+        '#required': true
+        '#unique': true
+        '#unique_entity': true
+        '#unique_user': true
+    flexbox_01:
+      '#type': webform_flexbox
+      date_of_birth:
+        '#type': date
+        '#title': 'Date of Birth'
+        '#required': true
+        '#unique': true
+        '#unique_entity': true
+        '#unique_user': true
+      father_mother_spouse_name:
+        '#type': textfield
+        '#title': 'Father / Mother / Spouse Name'
+        '#required': true
+        '#unique': true
+        '#unique_entity': true
+        '#unique_user': true
+    flexbox_02:
+      '#type': webform_flexbox
+      gender:
+        '#type': webform_select_other
+        '#title': Gender
+        '#options':
+          Male: Male
+          Female: Female
+        '#required': true
+        '#unique': true
+        '#unique_entity': true
+        '#unique_user': true
+      category:
+        '#type': webform_select_other
+        '#title': Category
+        '#options':
+          Unreserved: 'Unreserved (UR)'
+          ews: 'Economically Weaker Section (EWS)'
+          obc: 'Other Backward Classes (OBC)'
+          sc: 'Scheduled Caste (SC)'
+          st: 'Scheduled Tribe (ST)'
+        '#required': true
+    flexbox_03:
+      '#type': webform_flexbox
+      email_id:
+        '#type': email
+        '#title': 'Email ID'
+        '#required': true
+        '#unique': true
+        '#unique_entity': true
+        '#unique_user': true
+      mobile_no:
+        '#type': tel
+        '#title': 'Mobile. No.'
+        '#autocomplete': ''
+        '#required': true
+        '#unique': true
+        '#unique_entity': true
+        '#unique_user': true
+        '#international': true
+        '#international_initial_country': IN
+    address:
+      '#type': webform_address
+      '#title': Address
+      '#required': true
+    if_employed:
+      '#type': select
+      '#title': 'If Employed?'
+      '#options':
+        'Central Govrnment': 'Central Govrnment'
+        'State Government': 'State Government'
+        'Public Sector Undertaking': 'Public Sector Undertaking'
+        'Autonomus Bodies': 'Autonomus Bodies'
+      '#required': true
+      '#unique': true
+      '#unique_entity': true
+    academics_record:
+      '#type': webform_custom_composite
+      '#title': 'Academics Record'
+      '#required': true
+      '#element':
+        programme:
+          '#type': select
+          '#options':
+            bachelor: Bachelor
+            master: Master
+          '#required': true
+          '#title': Programme
+        specialization:
+          '#type': textfield
+          '#title': Specialization
+        year:
+          '#type': date
+          '#title': Year
+        university:
+          '#type': textfield
+          '#title': 'university / Institute'
+        percentage:
+          '#type': number
+          '#title': '% OR'
+        cgpa:
+          '#type': number
+          '#title': CGPA
+    phd_related:
+      '#type': webform_custom_composite
+      '#title': 'PhD Related'
+      '#required': true
+      '#element':
+        titles:
+          '#type': textarea
+          '#title': ' Title'
+        supervisor:
+          '#type': textfield
+          '#title': Supervisor
+        univeristy:
+          '#type': textfield
+          '#title': 'Univeristy / Institute'
+        status:
+          '#type': select
+          '#options':
+            awarded: Awarded
+            submitted: Submitted
+          '#title': Status
+        date:
+          '#type': date
+          '#title': Date
+    post_phd_experience:
+      '#type': webform_custom_composite
+      '#title': 'Post PhD Experience (if yes, fill the below details)'
+      '#element':
+        position:
+          '#type': textfield
+          '#title': Position
+        from:
+          '#type': date
+          '#title': From
+        to:
+          '#type': date
+          '#title': TO
+        university:
+          '#type': textfield
+          '#title': University/Institute
+    references:
+      '#type': webform_custom_composite
+      '#title': 'References: Provide three names of which one has to be PhD Supervisor*'
+      '#multiple': 3
+      '#required': true
+      '#multiple__min_items': 3
+      '#multiple__empty_items': 3
+      '#element':
+        name:
+          '#type': textfield
+          '#required': true
+          '#title': Name
+        position:
+          '#type': textfield
+          '#required': true
+          '#title': Position
+        email:
+          '#type': webform_email_multiple
+          '#required': true
+          '#title': 'Email (Official)'
+        adress:
+          '#type': textarea
+          '#required': true
+          '#title': 'Address (Official)'
+    documents_to_be_uploaded:
+      '#type': fieldset
+      '#title': 'Documents to be uploaded'
+      '#open': true
+      '#required': true
+      cv_publication:
+        '#type': managed_file
+        '#title': 'CV + Publication List (with information on journal impact factor and quartile)'
+        '#required': true
+        '#unique': true
+        '#unique_entity': true
+        '#max_filesize': '2'
+        '#file_extensions': pdf
+        '#sanitize': true
+      summary:
+        '#type': managed_file
+        '#title': 'Summary of PhD Thesis (not exceeding one page)'
+        '#required': true
+        '#unique': true
+        '#unique_entity': true
+        '#max_filesize': '2'
+        '#file_extensions': pdf
+        '#sanitize': true
+      research_proposal:
+        '#type': managed_file
+        '#title': 'Research Proposal (not exceeding two pages), prepared in discussion with the proposed IIST mentor'
+        '#required': true
+        '#unique': true
+        '#unique_entity': true
+        '#max_filesize': '2'
+        '#file_extensions': pdf
+        '#sanitize': true
+      no_objection_certificate:
+        '#type': managed_file
+        '#title': 'No Objection Certificate'
+        '#unique': true
+        '#unique_entity': true
+        '#max_filesize': '2'
+        '#file_extensions': pdf
+        '#sanitize': true
+      iist_mentor:
+        '#type': managed_file
+        '#title': 'IIST Mentor Consent Form'
+        '#required': true
+        '#unique': true
+        '#unique_entity': true
+        '#max_filesize': '2'
+        '#file_extensions': pdf
+        '#sanitize': true
+css: ''
+javascript: ''
+settings:
+  ajax: false
+  ajax_scroll_top: form
+  ajax_progress_type: ''
+  ajax_effect: ''
+  ajax_speed: null
+  page: true
+  page_submit_path: ''
+  page_confirm_path: ''
+  page_theme_name: ''
+  form_title: both
+  form_submit_once: false
+  form_open_message: ''
+  form_close_message: ''
+  form_exception_message: ''
+  form_previous_submissions: true
+  form_confidential: false
+  form_confidential_message: ''
+  form_disable_remote_addr: false
+  form_convert_anonymous: false
+  form_prepopulate: false
+  form_prepopulate_source_entity: false
+  form_prepopulate_source_entity_required: false
+  form_prepopulate_source_entity_type: ''
+  form_unsaved: false
+  form_disable_back: false
+  form_submit_back: false
+  form_disable_autocomplete: false
+  form_novalidate: false
+  form_disable_inline_errors: false
+  form_required: false
+  form_autofocus: false
+  form_details_toggle: false
+  form_reset: false
+  form_access_denied: default
+  form_access_denied_title: ''
+  form_access_denied_message: ''
+  form_access_denied_attributes: {  }
+  form_file_limit: ''
+  form_attributes: {  }
+  form_method: ''
+  form_action: ''
+  share: false
+  share_node: false
+  share_theme_name: ''
+  share_title: true
+  share_page_body_attributes: {  }
+  submission_label: ''
+  submission_exception_message: ''
+  submission_locked_message: ''
+  submission_log: false
+  submission_excluded_elements: {  }
+  submission_exclude_empty: false
+  submission_exclude_empty_checkbox: false
+  submission_views: {  }
+  submission_views_replace: {  }
+  submission_user_columns: {  }
+  submission_user_duplicate: false
+  submission_access_denied: default
+  submission_access_denied_title: ''
+  submission_access_denied_message: ''
+  submission_access_denied_attributes: {  }
+  previous_submission_message: ''
+  previous_submissions_message: ''
+  autofill: false
+  autofill_message: ''
+  autofill_excluded_elements: {  }
+  wizard_progress_bar: true
+  wizard_progress_pages: false
+  wizard_progress_percentage: false
+  wizard_progress_link: false
+  wizard_progress_states: false
+  wizard_start_label: ''
+  wizard_preview_link: false
+  wizard_confirmation: true
+  wizard_confirmation_label: ''
+  wizard_auto_forward: true
+  wizard_auto_forward_hide_next_button: false
+  wizard_keyboard: true
+  wizard_track: ''
+  wizard_prev_button_label: ''
+  wizard_next_button_label: ''
+  wizard_toggle: false
+  wizard_toggle_show_label: ''
+  wizard_toggle_hide_label: ''
+  wizard_page_type: container
+  wizard_page_title_tag: h2
+  preview: 0
+  preview_label: ''
+  preview_title: ''
+  preview_message: ''
+  preview_attributes: {  }
+  preview_excluded_elements: {  }
+  preview_exclude_empty: true
+  preview_exclude_empty_checkbox: false
+  draft: none
+  draft_multiple: false
+  draft_auto_save: false
+  draft_saved_message: ''
+  draft_loaded_message: ''
+  draft_pending_single_message: ''
+  draft_pending_multiple_message: ''
+  confirmation_type: page
+  confirmation_url: ''
+  confirmation_title: ''
+  confirmation_message: ''
+  confirmation_attributes: {  }
+  confirmation_back: true
+  confirmation_back_label: ''
+  confirmation_back_attributes: {  }
+  confirmation_exclude_query: false
+  confirmation_exclude_token: false
+  confirmation_update: false
+  limit_total: null
+  limit_total_interval: null
+  limit_total_message: ''
+  limit_total_unique: false
+  limit_user: null
+  limit_user_interval: null
+  limit_user_message: ''
+  limit_user_unique: false
+  entity_limit_total: null
+  entity_limit_total_interval: null
+  entity_limit_user: null
+  entity_limit_user_interval: null
+  purge: none
+  purge_days: null
+  results_disabled: false
+  results_disabled_ignore: false
+  results_customize: false
+  token_view: false
+  token_update: false
+  token_delete: false
+  serial_disabled: false
+access:
+  create:
+    roles:
+      - anonymous
+      - authenticated
+    users: {  }
+    permissions: {  }
+  view_any:
+    roles: {  }
+    users: {  }
+    permissions: {  }
+  update_any:
+    roles: {  }
+    users: {  }
+    permissions: {  }
+  delete_any:
+    roles: {  }
+    users: {  }
+    permissions: {  }
+  purge_any:
+    roles: {  }
+    users: {  }
+    permissions: {  }
+  view_own:
+    roles: {  }
+    users: {  }
+    permissions: {  }
+  update_own:
+    roles: {  }
+    users: {  }
+    permissions: {  }
+  delete_own:
+    roles: {  }
+    users: {  }
+    permissions: {  }
+  administer:
+    roles: {  }
+    users: {  }
+    permissions: {  }
+  test:
+    roles: {  }
+    users: {  }
+    permissions: {  }
+  configuration:
+    roles: {  }
+    users: {  }
+    permissions: {  }
+handlers: {  }
+variants: {  }

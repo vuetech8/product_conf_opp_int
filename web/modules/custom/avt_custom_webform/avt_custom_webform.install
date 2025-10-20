@@ -1,0 +1,478 @@
+<?php
+
+/**
+ * @file
+ * Install, update and uninstall functions for the avt_custom_webform module.
+ */
+
+use Drupal\Core\Database\Database;
+
+// Note: hook_install() is implemented in avt_custom_webform.module
+
+// Note: hook_uninstall() is implemented in avt_custom_webform.module
+
+/**
+ * Implements hook_schema().
+ */
+function avt_custom_webform_schema() {
+  $schema = [];
+
+  // Table for storing verification tokens
+  $schema['avt_reference_verification_tokens'] = [
+    'description' => 'Stores verification tokens for reference checking',
+    'fields' => [
+      'id' => [
+        'type' => 'serial',
+        'not null' => TRUE,
+        'description' => 'Primary Key: Unique token ID.',
+      ],
+      'webform_id' => [
+        'type' => 'varchar',
+        'length' => 255,
+        'not null' => TRUE,
+        'description' => 'The webform machine name.',
+      ],
+      'submission_id' => [
+        'type' => 'int',
+        'not null' => TRUE,
+        'description' => 'The webform submission ID.',
+      ],
+      'reference_index' => [
+        'type' => 'int',
+        'size' => 'tiny',
+        'not null' => TRUE,
+        'description' => 'The reference index (1, 2, 3, etc.).',
+      ],
+      'reference_email' => [
+        'type' => 'varchar',
+        'length' => 255,
+        'not null' => TRUE,
+        'description' => 'The reference email address.',
+      ],
+      'reference_name' => [
+        'type' => 'varchar',
+        'length' => 255,
+        'not null' => TRUE,
+        'description' => 'The reference name.',
+      ],
+      'verification_token' => [
+        'type' => 'varchar',
+        'length' => 255,
+        'not null' => TRUE,
+        'description' => 'The unique verification token.',
+      ],
+      'status' => [
+        'type' => 'varchar',
+        'length' => 50,
+        'not null' => TRUE,
+        'default' => 'pending',
+        'description' => 'Token status: pending, completed, expired.',
+      ],
+      'created_timestamp' => [
+        'type' => 'int',
+        'not null' => TRUE,
+        'description' => 'Unix timestamp when token was created.',
+      ],
+      'expires_timestamp' => [
+        'type' => 'int',
+        'not null' => TRUE,
+        'description' => 'Unix timestamp when token expires.',
+      ],
+      'completed_timestamp' => [
+        'type' => 'int',
+        'not null' => FALSE,
+        'description' => 'Unix timestamp when verification was completed.',
+      ],
+      'email_sent_timestamp' => [
+        'type' => 'int',
+        'not null' => FALSE,
+        'description' => 'Unix timestamp when verification email was sent.',
+      ],
+      'reminder_count' => [
+        'type' => 'int',
+        'size' => 'tiny',
+        'not null' => TRUE,
+        'default' => 0,
+        'description' => 'Number of reminder emails sent.',
+      ],
+    ],
+    'primary key' => ['id'],
+    'unique keys' => [
+      'verification_token' => ['verification_token'],
+    ],
+    'indexes' => [
+      'submission_id' => ['submission_id'],
+      'reference_email' => ['reference_email'],
+      'status' => ['status'],
+      'expires_timestamp' => ['expires_timestamp'],
+      'webform_submission' => ['webform_id', 'submission_id'],
+    ],
+  ];
+
+  // Table for storing reference feedback
+  $schema['avt_reference_feedback'] = [
+    'description' => 'Stores feedback from references',
+    'fields' => [
+      'id' => [
+        'type' => 'serial',
+        'not null' => TRUE,
+        'description' => 'Primary Key: Unique feedback ID.',
+      ],
+      'token_id' => [
+        'type' => 'int',
+        'not null' => TRUE,
+        'description' => 'Foreign key to avt_reference_verification_tokens table.',
+      ],
+      'verification_status' => [
+        'type' => 'varchar',
+        'length' => 50,
+        'not null' => TRUE,
+        'description' => 'Verification status: approve, reject.',
+      ],
+      'feedback_text' => [
+        'type' => 'text',
+        'not null' => FALSE,
+        'description' => 'Reference feedback text.',
+      ],
+      'reference_rating' => [
+        'type' => 'int',
+        'size' => 'tiny',
+        'not null' => FALSE,
+        'description' => 'Reference rating 1-5.',
+      ],
+      'reference_phone' => [
+        'type' => 'varchar',
+        'length' => 50,
+        'not null' => FALSE,
+        'description' => 'Reference contact phone number.',
+      ],
+      'additional_data' => [
+        'type' => 'text',
+        'not null' => FALSE,
+        'description' => 'Additional reference data in JSON format.',
+      ],
+      'submitted_timestamp' => [
+        'type' => 'int',
+        'not null' => TRUE,
+        'description' => 'Unix timestamp when feedback was submitted.',
+      ],
+      'reference_ip' => [
+        'type' => 'varchar',
+        'length' => 45,
+        'not null' => FALSE,
+        'description' => 'IP address of reference.',
+      ],
+      'user_agent' => [
+        'type' => 'varchar',
+        'length' => 512,
+        'not null' => FALSE,
+        'description' => 'User agent string of reference browser.',
+      ],
+    ],
+    'primary key' => ['id'],
+    'indexes' => [
+      'token_id' => ['token_id'],
+      'verification_status' => ['verification_status'],
+      'submitted_timestamp' => ['submitted_timestamp'],
+    ],
+    'foreign keys' => [
+      'token_id' => [
+        'table' => 'avt_reference_verification_tokens',
+        'columns' => ['token_id' => 'id'],
+      ],
+    ],
+  ];
+
+  // Table for tracking webform configurations
+  $schema['avt_webform_reference_config'] = [
+    'description' => 'Stores reference configuration for each webform',
+    'fields' => [
+      'id' => [
+        'type' => 'serial',
+        'not null' => TRUE,
+        'description' => 'Primary Key: Unique config ID.',
+      ],
+      'webform_id' => [
+        'type' => 'varchar',
+        'length' => 255,
+        'not null' => TRUE,
+        'description' => 'The webform machine name.',
+      ],
+      'required_references' => [
+        'type' => 'int',
+        'size' => 'tiny',
+        'not null' => TRUE,
+        'default' => 3,
+        'description' => 'Number of required references.',
+      ],
+      'allow_user_choice' => [
+        'type' => 'int',
+        'size' => 'tiny',
+        'not null' => TRUE,
+        'default' => 0,
+        'description' => 'Allow user to choose number of references.',
+      ],
+      'additional_fields' => [
+        'type' => 'text',
+        'not null' => FALSE,
+        'description' => 'Additional fields configuration in JSON format.',
+      ],
+      'email_template' => [
+        'type' => 'varchar',
+        'length' => 255,
+        'not null' => FALSE,
+        'description' => 'Custom email template name.',
+      ],
+      'token_expiry_days' => [
+        'type' => 'int',
+        'size' => 'tiny',
+        'not null' => TRUE,
+        'default' => 30,
+        'description' => 'Token expiry time in days.',
+      ],
+      'reminder_enabled' => [
+        'type' => 'int',
+        'size' => 'tiny',
+        'not null' => TRUE,
+        'default' => 1,
+        'description' => 'Enable reminder emails.',
+      ],
+      'reminder_days' => [
+        'type' => 'int',
+        'size' => 'tiny',
+        'not null' => TRUE,
+        'default' => 7,
+        'description' => 'Days before sending reminder.',
+      ],
+      'created_timestamp' => [
+        'type' => 'int',
+        'not null' => TRUE,
+        'description' => 'Unix timestamp when config was created.',
+      ],
+      'updated_timestamp' => [
+        'type' => 'int',
+        'not null' => TRUE,
+        'description' => 'Unix timestamp when config was last updated.',
+      ],
+    ],
+    'primary key' => ['id'],
+    'unique keys' => [
+      'webform_id' => ['webform_id'],
+    ],
+    'indexes' => [
+      'webform_id_idx' => ['webform_id'],
+    ],
+  ];
+
+  // Queue table for delayed processing.
+  $schema['avt_reference_queue'] = [
+    'description' => 'Queue for delayed reference processing.',
+    'fields' => [
+      'id' => [
+        'type' => 'serial',
+        'not null' => TRUE,
+        'description' => 'Unique queue item ID.',
+      ],
+      'submission_id' => [
+        'type' => 'int',
+        'unsigned' => TRUE,
+        'not null' => TRUE,
+        'description' => 'Webform submission ID.',
+      ],
+      'config_data' => [
+        'type' => 'text',
+        'size' => 'big',
+        'not null' => TRUE,
+        'description' => 'JSON-encoded configuration data.',
+      ],
+      'scheduled_time' => [
+        'type' => 'int',
+        'not null' => TRUE,
+        'description' => 'Unix timestamp when processing should occur.',
+      ],
+      'status' => [
+        'type' => 'varchar',
+        'length' => 50,
+        'not null' => TRUE,
+        'default' => 'pending',
+        'description' => 'Queue item status: pending, processing, completed, failed.',
+      ],
+      'attempts' => [
+        'type' => 'int',
+        'size' => 'tiny',
+        'not null' => TRUE,
+        'default' => 0,
+        'description' => 'Number of processing attempts.',
+      ],
+      'created' => [
+        'type' => 'int',
+        'not null' => TRUE,
+        'description' => 'Unix timestamp when item was queued.',
+      ],
+      'processed' => [
+        'type' => 'int',
+        'not null' => FALSE,
+        'description' => 'Unix timestamp when item was processed.',
+      ],
+      'error_message' => [
+        'type' => 'text',
+        'not null' => FALSE,
+        'description' => 'Error message if processing failed.',
+      ],
+    ],
+    'primary key' => ['id'],
+    'indexes' => [
+      'submission_id' => ['submission_id'],
+      'scheduled_time' => ['scheduled_time'],
+      'status' => ['status'],
+      'status_scheduled' => ['status', 'scheduled_time'],
+    ],
+  ];
+
+  return $schema;
+}
+
+/**
+ * Update 8001: Add reminder functionality fields.
+ */
+function avt_custom_webform_update_8001() {
+  $schema = Database::getConnection()->schema();
+  
+  // Add reminder fields to tokens table
+  if (!$schema->fieldExists('avt_reference_verification_tokens', 'email_sent_timestamp')) {
+    $field = [
+      'type' => 'int',
+      'not null' => FALSE,
+      'description' => 'Unix timestamp when verification email was sent.',
+    ];
+    $schema->addField('avt_reference_verification_tokens', 'email_sent_timestamp', $field);
+  }
+  
+  if (!$schema->fieldExists('avt_reference_verification_tokens', 'reminder_count')) {
+    $field = [
+      'type' => 'int',
+      'size' => 'tiny',
+      'not null' => TRUE,
+      'default' => 0,
+      'description' => 'Number of reminder emails sent.',
+    ];
+    $schema->addField('avt_reference_verification_tokens', 'reminder_count', $field);
+  }
+}
+
+/**
+ * Update 8002: Add additional tracking fields to feedback table.
+ */
+function avt_custom_webform_update_8002() {
+  $schema = Database::getConnection()->schema();
+  
+  if (!$schema->fieldExists('avt_reference_feedback', 'additional_data')) {
+    $field = [
+      'type' => 'text',
+      'not null' => FALSE,
+      'description' => 'Additional reference data in JSON format.',
+    ];
+    $schema->addField('avt_reference_feedback', 'additional_data', $field);
+  }
+  
+  if (!$schema->fieldExists('avt_reference_feedback', 'user_agent')) {
+    $field = [
+      'type' => 'varchar',
+      'length' => 512,
+      'not null' => FALSE,
+      'description' => 'User agent string of reference browser.',
+    ];
+    $schema->addField('avt_reference_feedback', 'user_agent', $field);
+  }
+}
+
+/**
+ * Update 8003: Create webform reference configuration table.
+ */
+function avt_custom_webform_update_8003() {
+  $schema = Database::getConnection()->schema();
+  
+  if (!$schema->tableExists('avt_webform_reference_config')) {
+    $table_schema = [
+      'description' => 'Stores reference configuration for each webform',
+      'fields' => [
+        'id' => [
+          'type' => 'serial',
+          'not null' => TRUE,
+          'description' => 'Primary Key: Unique config ID.',
+        ],
+        'webform_id' => [
+          'type' => 'varchar',
+          'length' => 255,
+          'not null' => TRUE,
+          'description' => 'The webform machine name.',
+        ],
+        'required_references' => [
+          'type' => 'int',
+          'size' => 'tiny',
+          'not null' => TRUE,
+          'default' => 3,
+          'description' => 'Number of required references.',
+        ],
+        'allow_user_choice' => [
+          'type' => 'int',
+          'size' => 'tiny',
+          'not null' => TRUE,
+          'default' => 0,
+          'description' => 'Allow user to choose number of references.',
+        ],
+        'additional_fields' => [
+          'type' => 'text',
+          'not null' => FALSE,
+          'description' => 'Additional fields configuration in JSON format.',
+        ],
+        'email_template' => [
+          'type' => 'varchar',
+          'length' => 255,
+          'not null' => FALSE,
+          'description' => 'Custom email template name.',
+        ],
+        'token_expiry_days' => [
+          'type' => 'int',
+          'size' => 'tiny',
+          'not null' => TRUE,
+          'default' => 30,
+          'description' => 'Token expiry time in days.',
+        ],
+        'reminder_enabled' => [
+          'type' => 'int',
+          'size' => 'tiny',
+          'not null' => TRUE,
+          'default' => 1,
+          'description' => 'Enable reminder emails.',
+        ],
+        'reminder_days' => [
+          'type' => 'int',
+          'size' => 'tiny',
+          'not null' => TRUE,
+          'default' => 7,
+          'description' => 'Days before sending reminder.',
+        ],
+        'created_timestamp' => [
+          'type' => 'int',
+          'not null' => TRUE,
+          'description' => 'Unix timestamp when config was created.',
+        ],
+        'updated_timestamp' => [
+          'type' => 'int',
+          'not null' => TRUE,
+          'description' => 'Unix timestamp when config was last updated.',
+        ],
+      ],
+      'primary key' => ['id'],
+      'unique keys' => [
+        'webform_id' => ['webform_id'],
+      ],
+      'indexes' => [
+        'webform_id_idx' => ['webform_id'],
+      ],
+    ];
+    
+    $schema->createTable('avt_webform_reference_config', $table_schema);
+  }
+}

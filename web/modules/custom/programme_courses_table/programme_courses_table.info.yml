@@ -1,9 +1,0 @@
-name: 'Programme Courses Table'
-type: module
-description: 'Displays semester-wise courses for a programme.'
-core_version_requirement: ^9 || ^10 || ^11
-package: Custom
-dependencies:
-  - node
-  - taxonomy
-author: Balvir Sah

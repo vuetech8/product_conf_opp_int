@@ -1,0 +1,94 @@
+# Main AVT Settings Section
+avt_settings.main:
+  title: '🚀 AVT Settings'
+  description: 'AVT System Configuration - All modules and settings in one place'
+  parent: system.admin_config_system
+  route_name: avt_communication.overview
+  weight: 5
+
+# AVT Communication Subsection
+avt_settings.communication:
+  title: '📡 Communication System'
+  description: 'Universal SMS and Email API management for all projects'
+  parent: avt_settings.main
+  route_name: avt_communication.dashboard
+  weight: 10
+
+avt_settings.communication.dashboard:
+  title: '🚀 Communication Dashboard'
+  description: 'All-in-one SMS & Email management interface'
+  parent: avt_settings.communication
+  route_name: avt_communication.dashboard
+  weight: 10
+
+avt_settings.communication.sms:
+  title: '📱 SMS Configuration'
+  description: 'Configure BSNL SMS API settings'
+  parent: avt_settings.communication
+  route_name: avt_communication.sms_config
+  weight: 20
+
+avt_settings.communication.email:
+  title: '📧 Email Configuration'
+  description: 'Configure Email API settings'
+  parent: avt_settings.communication
+  route_name: avt_communication.email_config
+  weight: 30
+
+avt_settings.communication.test:
+  title: '🧪 API Testing'
+  description: 'Test SMS and Email API connectivity'
+  parent: avt_settings.communication
+  route_name: avt_communication.test
+  weight: 40
+
+avt_settings.communication.debug:
+  title: '🔍 Debug & Diagnostics'
+  description: 'Debug API connections and troubleshoot issues'
+  parent: avt_settings.communication
+  route_name: avt_communication.debug
+  weight: 45
+
+avt_settings.communication.advanced:
+  title: '⚙️ Advanced Settings'
+  description: 'Advanced communication configuration'
+  parent: avt_settings.communication
+  route_name: avt_communication.settings
+  weight: 50
+
+# AVT Custom Webform Subsection (if module exists)
+avt_settings.webform:
+  title: '📝 Custom Webform System'
+  description: 'Reference verification and webform management'
+  parent: avt_settings.main
+  route_name: avt_custom_webform.admin_settings
+  weight: 20
+
+avt_settings.webform.settings:
+  title: '⚙️ Webform Settings'
+  description: 'Configure webform system settings'
+  parent: avt_settings.webform
+  route_name: avt_custom_webform.admin_settings
+  weight: 10
+
+avt_settings.webform.communication_settings:
+  title: '📡 Communication Settings'
+  description: 'Legacy communication settings (now uses AVT Communication)'
+  parent: avt_settings.webform
+  route_name: avt_custom_webform.communication_settings
+  weight: 20
+
+avt_settings.webform.test:
+  title: '🧪 Communication Test'
+  description: 'Test webform communication features'
+  parent: avt_settings.webform
+  route_name: avt_custom_webform.communication_test
+  weight: 30
+
+# User Guide Section
+avt_settings.guide:
+  title: '📚 User Guide & Documentation'
+  description: 'Complete documentation and navigation help'
+  parent: avt_settings.main
+  route_name: avt_communication.user_guide
+  weight: 100

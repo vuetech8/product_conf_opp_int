@@ -1,0 +1,427 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>{{ 'Reference Verification Complete - IIST'|t }}</title>
+    <style>
+        /* Email-safe CSS styles */
+        body {
+            margin: 0;
+            padding: 0;
+            font-family: Arial, Helvetica, sans-serif;
+            font-size: 16px;
+            line-height: 1.6;
+            color: #333333;
+            background-color: #f8f9fa;
+        }
+        
+        .email-container {
+            max-width: 600px;
+            margin: 0 auto;
+            background-color: #ffffff;
+            box-shadow: 0 2px 10px rgba(0, 0, 0, 0.1);
+        }
+        
+        .email-header {
+            background-color: #28a745;
+            color: #ffffff;
+            padding: 30px;
+            text-align: center;
+        }
+        
+        .success-icon {
+            width: 60px;
+            height: 60px;
+            background-color: rgba(255, 255, 255, 0.2);
+            border-radius: 50%;
+            margin: 0 auto 20px auto;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 30px;
+        }
+        
+        .iist-logo {
+            max-width: 180px;
+            height: auto;
+            margin-bottom: 20px;
+        }
+        
+        .email-title {
+            margin: 0;
+            font-size: 24px;
+            font-weight: bold;
+        }
+        
+        .email-subtitle {
+            margin: 10px 0 0 0;
+            font-size: 16px;
+            opacity: 0.9;
+        }
+        
+        .email-body {
+            padding: 40px 30px;
+        }
+        
+        .greeting {
+            font-size: 18px;
+            color: #28a745;
+            margin-bottom: 20px;
+            font-weight: bold;
+        }
+        
+        .content-section {
+            margin-bottom: 30px;
+        }
+        
+        .success-message {
+            background-color: #d4edda;
+            border: 1px solid #c3e6cb;
+            border-radius: 8px;
+            padding: 20px;
+            margin: 20px 0;
+            text-align: center;
+        }
+        
+        .success-message .icon {
+            font-size: 48px;
+            color: #28a745;
+            margin-bottom: 15px;
+        }
+        
+        .success-message h3 {
+            color: #155724;
+            margin: 0 0 15px 0;
+            font-size: 20px;
+        }
+        
+        .success-message p {
+            color: #155724;
+            margin: 0;
+        }
+        
+        .reference-details {
+            background-color: #f8f9fa;
+            padding: 20px;
+            border-radius: 8px;
+            border-left: 4px solid #28a745;
+            margin: 20px 0;
+        }
+        
+        .reference-details h3 {
+            margin: 0 0 15px 0;
+            color: #003f7f;
+            font-size: 18px;
+        }
+        
+        .info-row {
+            display: table;
+            width: 100%;
+            margin-bottom: 10px;
+        }
+        
+        .info-label {
+            display: table-cell;
+            width: 35%;
+            font-weight: bold;
+            color: #555555;
+            padding-right: 15px;
+        }
+        
+        .info-value {
+            display: table-cell;
+            color: #333333;
+        }
+        
+        .next-steps {
+            background-color: #e3f2fd;
+            padding: 20px;
+            border-radius: 8px;
+            border-left: 4px solid #0066cc;
+            margin: 20px 0;
+        }
+        
+        .next-steps h4 {
+            margin: 0 0 15px 0;
+            color: #0066cc;
+        }
+        
+        .next-steps ul {
+            margin: 10px 0;
+            padding-left: 20px;
+        }
+        
+        .next-steps li {
+            margin-bottom: 8px;
+        }
+        
+        .contact-info {
+            margin-top: 30px;
+            padding-top: 20px;
+            border-top: 1px solid #dee2e6;
+        }
+        
+        .contact-info h4 {
+            color: #003f7f;
+            margin-bottom: 15px;
+        }
+        
+        .appreciation-note {
+            background-color: #fff8e1;
+            border: 1px solid #ffe082;
+            border-radius: 6px;
+            padding: 20px;
+            margin: 20px 0;
+            text-align: center;
+            color: #f57f17;
+        }
+        
+        .reference-summary {
+            background-color: #ffffff;
+            border: 1px solid #dee2e6;
+            border-radius: 8px;
+            padding: 20px;
+            margin: 20px 0;
+        }
+        
+        .reference-summary h4 {
+            margin: 0 0 15px 0;
+            color: #003f7f;
+            border-bottom: 1px solid #dee2e6;
+            padding-bottom: 10px;
+        }
+        
+        .email-footer {
+            background-color: #495057;
+            color: #ffffff;
+            padding: 30px;
+            text-align: center;
+            font-size: 14px;
+        }
+        
+        .footer-links {
+            margin-bottom: 20px;
+        }
+        
+        .footer-links a {
+            color: #ffffff;
+            text-decoration: none;
+            margin: 0 15px;
+        }
+        
+        .footer-links a:hover {
+            text-decoration: underline;
+        }
+        
+        .footer-address {
+            margin: 15px 0;
+            line-height: 1.4;
+        }
+        
+        /* Mobile responsiveness */
+        @media only screen and (max-width: 600px) {
+            .email-container {
+                width: 100% !important;
+            }
+            
+            .email-header,
+            .email-body,
+            .email-footer {
+                padding: 20px !important;
+            }
+            
+            .email-title {
+                font-size: 20px !important;
+            }
+            
+            .reference-details {
+                padding: 15px !important;
+            }
+            
+            .info-row {
+                display: block !important;
+            }
+            
+            .info-label {
+                display: block !important;
+                width: 100% !important;
+                font-weight: bold;
+                margin-bottom: 5px;
+                padding-right: 0 !important;
+            }
+            
+            .info-value {
+                display: block !important;
+                margin-bottom: 15px;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="email-container">
+        <!-- Header -->
+        <div class="email-header">
+            <div class="success-icon">✓</div>
+            {% if iist_logo_url %}
+                <img src="{{ iist_logo_url }}" alt="IIST Logo" class="iist-logo">
+            {% endif %}
+            <h1 class="email-title">{{ 'Reference Verification Complete'|t }}</h1>
+            <p class="email-subtitle">{{ 'Thank you for your contribution'|t }}</p>
+        </div>
+
+        <!-- Body -->
+        <div class="email-body">
+            <div class="greeting">
+                {{ 'Dear'|t }} {{ reference_name|default('Reference Provider'|t) }},
+            </div>
+
+            <!-- Success Message -->
+            <div class="success-message">
+                <div class="icon">🎉</div>
+                <h3>{{ 'Reference Successfully Submitted!'|t }}</h3>
+                <p>{{ 'Your reference has been successfully recorded in our system.'|t }}</p>
+            </div>
+
+            <div class="content-section">
+                <p>{{ 'Thank you for taking the time to provide a reference for our applicant. Your input is invaluable in helping us make informed decisions about our candidates.'|t }}</p>
+            </div>
+
+            <!-- Reference Details -->
+            <div class="reference-details">
+                <h3>{{ 'Reference Details'|t }}</h3>
+                
+                {% if applicant_name %}
+                    <div class="info-row">
+                        <div class="info-label">{{ 'Applicant Name'|t }}:</div>
+                        <div class="info-value">{{ applicant_name }}</div>
+                    </div>
+                {% endif %}
+                
+                {% if program_name %}
+                    <div class="info-row">
+                        <div class="info-label">{{ 'Program'|t }}:</div>
+                        <div class="info-value">{{ program_name }}</div>
+                    </div>
+                {% endif %}
+                
+                <div class="info-row">
+                    <div class="info-label">{{ 'Reference Field'|t }}:</div>
+                    <div class="info-value">{{ reference_field|replace({'_': ' '})|title }}</div>
+                </div>
+                
+                <div class="info-row">
+                    <div class="info-label">{{ 'Submitted On'|t }}:</div>
+                    <div class="info-value">{{ submission_date|date('F j, Y \\a\\t g:i A T') }}</div>
+                </div>
+                
+                {% if reference_id %}
+                    <div class="info-row">
+                        <div class="info-label">{{ 'Reference ID'|t }}:</div>
+                        <div class="info-value">#{{ reference_id }}</div>
+                    </div>
+                {% endif %}
+            </div>
+
+            <!-- Reference Summary (if available) -->
+            {% if feedback_summary %}
+                <div class="reference-summary">
+                    <h4>{{ 'Reference Summary'|t }}</h4>
+                    
+                    {% if feedback_summary.overall_rating %}
+                        <div class="info-row">
+                            <div class="info-label">{{ 'Overall Rating'|t }}:</div>
+                            <div class="info-value">{{ feedback_summary.overall_rating }}/10</div>
+                        </div>
+                    {% endif %}
+                    
+                    {% if feedback_summary.relationship_type %}
+                        <div class="info-row">
+                            <div class="info-label">{{ 'Relationship'|t }}:</div>
+                            <div class="info-value">{{ feedback_summary.relationship_type|title|replace({'_': ' '}) }}</div>
+                        </div>
+                    {% endif %}
+                    
+                    {% if feedback_summary.recommendation %}
+                        <div class="info-row">
+                            <div class="info-label">{{ 'Recommendation'|t }}:</div>
+                            <div class="info-value">{{ feedback_summary.recommendation|title|replace({'_': ' '}) }}</div>
+                        </div>
+                    {% endif %}
+                </div>
+            {% endif %}
+
+            <!-- What Happens Next -->
+            <div class="next-steps">
+                <h4>{{ 'What Happens Next?'|t }}</h4>
+                <ul>
+                    <li>{{ 'Your reference will be reviewed by our admissions committee'|t }}</li>
+                    <li>{{ 'The information will be considered along with other application materials'|t }}</li>
+                    <li>{{ 'The applicant will be notified of the admission decision in due course'|t }}</li>
+                    <li>{{ 'All reference information is kept strictly confidential'|t }}</li>
+                </ul>
+            </div>
+
+            <!-- Appreciation Note -->
+            <div class="appreciation-note">
+                <strong>{{ 'Your Time and Effort Are Appreciated!'|t }}</strong>
+                <br>
+                {{ 'Thank you for contributing to the growth of space science and technology education in India.'|t }}
+            </div>
+
+            <div class="content-section">
+                <p>{{ 'If you have any questions about the reference process or need clarification about anything, please feel free to reach out to us.'|t }}</p>
+                
+                <p>{{ 'We appreciate your continued support of IIST and our mission to advance space science and technology education.'|t }}</p>
+            </div>
+
+            <!-- Contact Information -->
+            <div class="contact-info">
+                <h4>{{ 'Contact Information'|t }}</h4>
+                <p>{{ 'If you need to make any corrections or have questions:'|t }}</p>
+                <ul style="list-style: none; padding-left: 0;">
+                    <li><strong>{{ 'Email'|t }}:</strong> <a href="mailto:{{ admin_email|default('admissions@iist.ac.in') }}" style="color: #003f7f;">{{ admin_email|default('admissions@iist.ac.in') }}</a></li>
+                    <li><strong>{{ 'Phone'|t }}:</strong> {{ admin_phone|default('+91-471-2568336') }}</li>
+                    <li><strong>{{ 'Office Hours'|t }}:</strong> {{ 'Monday to Friday, 9:00 AM to 5:00 PM IST'|t }}</li>
+                </ul>
+            </div>
+
+            {% if additional_references_needed %}
+                <div style="background-color: #e8f4fd; padding: 20px; border-radius: 8px; margin: 20px 0; border-left: 4px solid #0066cc;">
+                    <h4 style="color: #0066cc; margin: 0 0 10px 0;">{{ 'Additional Information'|t }}</h4>
+                    <p style="margin: 0;">{{ 'Please note that the applicant may still be awaiting additional references from other providers. The application will be complete once all required references are received.'|t }}</p>
+                </div>
+            {% endif %}
+
+            <div style="margin-top: 30px; padding-top: 20px; border-top: 2px solid #28a745; text-align: center;">
+                <p style="font-weight: bold; color: #28a745; margin: 0;">
+                    {{ 'Once again, thank you for your valuable contribution to our admissions process!'|t }}
+                </p>
+            </div>
+        </div>
+
+        <!-- Footer -->
+        <div class="email-footer">
+            <div class="footer-links">
+                <a href="https://www.iist.ac.in">{{ 'IIST Website'|t }}</a>
+                <a href="https://www.iist.ac.in/admissions">{{ 'Admissions'|t }}</a>
+                <a href="https://www.iist.ac.in/academics">{{ 'Academics'|t }}</a>
+                <a href="https://www.iist.ac.in/contact">{{ 'Contact Us'|t }}</a>
+            </div>
+            
+            <div class="footer-address">
+                <strong>{{ 'Indian Institute of Space Science and Technology'|t }}</strong><br>
+                {{ 'Valiamala, Thiruvananthapuram'|t }}<br>
+                {{ 'Kerala 695547, India'|t }}<br>
+                {{ 'Phone'|t }}: +91-471-2568336 | {{ 'Email'|t }}: info@iist.ac.in
+            </div>
+            
+            <div style="margin-top: 20px; font-size: 12px; opacity: 0.8;">
+                {{ 'This is an automated confirmation from the IIST Reference Verification System.'|t }}
+                <br>
+                {{ 'Please keep this email for your records.'|t }}
+            </div>
+        </div>
+    </div>
+</body>
+</html>

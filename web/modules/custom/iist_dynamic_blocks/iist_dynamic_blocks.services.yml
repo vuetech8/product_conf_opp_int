@@ -1,4 +1,0 @@
-services:
-  iist_dynamic_blocks.events_service:
-    class: Drupal\iist_dynamic_blocks\Service\DynamicEventsService
-    arguments: ['@entity_type.manager', '@datetime.time']

@@ -1,0 +1,9 @@
+uuid: ed33f962-5434-43d9-a6a1-ce5e6ed79b8d
+langcode: en-gb
+status: true
+dependencies: {  }
+name: 'Job Opportunity'
+vid: job_opportunity
+description: null
+weight: 0
+new_revision: false

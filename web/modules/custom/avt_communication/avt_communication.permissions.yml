@@ -1,0 +1,8 @@
+administer avt communication:
+  title: 'Administer AVT Communication'
+  description: 'Configure SMS and Email API settings for AVT Communication module'
+  restrict access: true
+
+use avt communication:
+  title: 'Use AVT Communication'
+  description: 'Send SMS and Email via AVT Communication service'

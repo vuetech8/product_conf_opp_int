@@ -1,0 +1,21 @@
+uuid: 0f57b4b4-0f67-4444-9b85-ae2d7579c449
+langcode: en-gb
+status: true
+dependencies:
+  config:
+    - field.storage.node.field_last_date
+    - node.type.news
+  module:
+    - datetime
+id: node.news.field_last_date
+field_name: field_last_date
+entity_type: node
+bundle: news
+label: 'Last Date'
+description: ''
+required: true
+translatable: false
+default_value: {  }
+default_value_callback: ''
+settings: {  }
+field_type: datetime

@@ -1,0 +1,29 @@
+uuid: 20152bff-8e2f-48b6-ab8e-7489ae04462f
+langcode: en-gb
+status: true
+dependencies:
+  config:
+    - field.storage.node.field_basic_tags
+    - node.type.news
+    - taxonomy.vocabulary.job_opportunity
+id: node.news.field_basic_tags
+field_name: field_basic_tags
+entity_type: node
+bundle: news
+label: Category
+description: ''
+required: false
+translatable: false
+default_value: {  }
+default_value_callback: ''
+settings:
+  handler: 'default:taxonomy_term'
+  handler_settings:
+    target_bundles:
+      job_opportunity: job_opportunity
+    sort:
+      field: name
+      direction: asc
+    auto_create: false
+    auto_create_bundle: job_opportunity
+field_type: entity_reference

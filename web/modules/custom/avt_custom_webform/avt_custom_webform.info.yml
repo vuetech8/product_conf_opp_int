@@ -1,0 +1,17 @@
+name: AVT Custom Webform
+description: 'AVT Custom webform module for handling automated reference verification emails and feedback collection with dynamic field support'
+type: module
+core_version_requirement: ^10 || ^11
+package: AVT Custom
+
+dependencies:
+  - drupal:webform
+  - drupal:webform_ui
+  - drupal:token
+  - drupal:user
+  - drupal:system
+  - drupal:field
+  - drupal:file
+  - avt_communication:avt_communication
+
+configure: avt_custom_webform.admin_settings

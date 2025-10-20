@@ -1,0 +1,60 @@
+avt_communication.settings:
+  type: config_object
+  label: 'AVT Communication Settings'
+  mapping:
+    sms:
+      type: mapping
+      label: 'SMS Configuration'
+      mapping:
+        enabled:
+          type: boolean
+          label: 'Enable SMS Service'
+        api_url:
+          type: string
+          label: 'SMS API URL'
+        bearer_token:
+          type: string
+          label: 'Bearer Token'
+        header:
+          type: string
+          label: 'SMS Header/Sender ID'
+        entity_id:
+          type: string
+          label: 'Entity ID'
+        default_template_id:
+          type: string
+          label: 'Default Template ID'
+        message_type:
+          type: string
+          label: 'Message Type'
+        timeout:
+          type: integer
+          label: 'Request Timeout'
+    email:
+      type: mapping
+      label: 'Email Configuration'
+      mapping:
+        enabled:
+          type: boolean
+          label: 'Enable Email Service'
+        api_url:
+          type: string
+          label: 'Email API URL'
+        timeout:
+          type: integer
+          label: 'Request Timeout'
+        default_from:
+          type: email
+          label: 'Default From Email'
+        default_from_name:
+          type: string
+          label: 'Default From Name'
+        default_bcc_id:
+          type: email
+          label: 'Default BCC Email'
+        default_bcc_name:
+          type: string
+          label: 'Default BCC Name'
+        fallback_to_drupal:
+          type: boolean
+          label: 'Fallback to Drupal Mail'

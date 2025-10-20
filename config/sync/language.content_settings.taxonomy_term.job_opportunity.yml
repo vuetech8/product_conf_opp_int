@@ -1,0 +1,11 @@
+uuid: d05eef20-3238-445b-87fe-4f42a4c0d6f8
+langcode: en-gb
+status: true
+dependencies:
+  config:
+    - taxonomy.vocabulary.job_opportunity
+id: taxonomy_term.job_opportunity
+target_entity_type_id: taxonomy_term
+target_bundle: job_opportunity
+default_langcode: site_default
+language_alterable: false

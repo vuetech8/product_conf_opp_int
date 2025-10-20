@@ -1,0 +1,25 @@
+uuid: d2a93675-d313-4292-8acb-be4523258a0e
+langcode: en-gb
+status: true
+dependencies:
+  config:
+    - system.menu.footer
+  module:
+    - system
+  theme:
+    - opportunity_bootstrap
+id: opportunity_bootstrap_footer
+theme: opportunity_bootstrap
+region: footer_fifth
+weight: 0
+provider: null
+plugin: 'system_menu_block:footer'
+settings:
+  id: 'system_menu_block:footer'
+  label: Footer
+  label_display: visible
+  provider: system
+  level: 1
+  depth: 0
+  expand_all_items: false
+visibility: {  }

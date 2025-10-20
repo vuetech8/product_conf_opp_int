@@ -1,8 +1,0 @@
-name: 'IQAC Tab Blocks'
-type: module
-description: 'Provides blocks for IQAC reports and student satisfaction survey data grouped by taxonomy.'
-core_version_requirement: ^11
-package: Custom
-dependencies:
-  - node
-  - taxonomy

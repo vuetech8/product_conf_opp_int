@@ -1,7 +1,0 @@
-custom_breadcrumb.settings:
-  path: '/admin/config/user-interface/custom-breadcrumb'
-  defaults:
-    _form: '\Drupal\custom_breadcrumb\Form\CustomBreadcrumbSettingsForm'
-    _title: 'Custom Breadcrumb Settings'
-  requirements:
-    _permission: 'administer site configuration'

@@ -1,0 +1,30 @@
+uuid: 3847b9dd-cf27-4fa3-821e-df07dbbec773
+langcode: en-gb
+status: true
+dependencies:
+  content:
+    - 'block_content:homepage_hero_slider:6b6c1684-a943-41ed-a9fb-3e1d0df51820'
+  module:
+    - block_content
+    - system
+  theme:
+    - opportunity_bootstrap
+id: opportunity_bootstrap_heroslider
+theme: opportunity_bootstrap
+region: homepage_hero
+weight: 0
+provider: null
+plugin: 'block_content:6b6c1684-a943-41ed-a9fb-3e1d0df51820'
+settings:
+  id: 'block_content:6b6c1684-a943-41ed-a9fb-3e1d0df51820'
+  label: 'Hero Slider'
+  label_display: '0'
+  provider: block_content
+  status: true
+  info: ''
+  view_mode: full
+visibility:
+  request_path:
+    id: request_path
+    negate: false
+    pages: '<front>'

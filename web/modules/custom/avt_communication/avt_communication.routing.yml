@@ -1,0 +1,160 @@
+avt_communication.settings:
+  path: '/admin/config/system/avt-communication'
+  defaults:
+    _title: 'AVT Communication Settings'
+    _form: '\Drupal\avt_communication\Form\AvtCommunicationSettingsForm'
+  requirements:
+    _permission: 'administer avt communication'
+
+avt_communication.test:
+  path: '/admin/config/system/avt-communication/test'
+  defaults:
+    _title: 'AVT Communication Test'
+    _controller: '\Drupal\avt_communication\Controller\AvtCommunicationTestController::testPage'
+  requirements:
+    _permission: 'administer avt communication'
+
+avt_communication.test_sms:
+  path: '/admin/config/system/avt-communication/test/sms'
+  defaults:
+    _controller: '\Drupal\avt_communication\Controller\AvtCommunicationTestController::testSms'
+  methods: [POST]
+  requirements:
+    _permission: 'administer avt communication'
+
+avt_communication.test_email:
+  path: '/admin/config/system/avt-communication/test/email'
+  defaults:
+    _controller: '\Drupal\avt_communication\Controller\AvtCommunicationTestController::testEmail'
+  methods: [POST]
+  requirements:
+    _permission: 'administer avt communication'
+
+avt_communication.dashboard:
+  path: '/admin/config/system/avt-communication/dashboard'
+  defaults:
+    _title: 'AVT Communication Dashboard'
+    _controller: '\Drupal\avt_communication\Controller\AvtCommunicationDashboardController::dashboard'
+  requirements:
+    _permission: 'administer avt communication'
+
+avt_communication.dashboard_save_sms:
+  path: '/admin/config/system/avt-communication/dashboard/save-sms'
+  defaults:
+    _controller: '\Drupal\avt_communication\Controller\AvtCommunicationDashboardController::saveSmsConfig'
+  methods: [POST]
+  requirements:
+    _permission: 'administer avt communication'
+    _csrf_token: 'TRUE'
+
+avt_communication.dashboard_save_email:
+  path: '/admin/config/system/avt-communication/dashboard/save-email'
+  defaults:
+    _controller: '\Drupal\avt_communication\Controller\AvtCommunicationDashboardController::saveEmailConfig'
+  methods: [POST]
+  requirements:
+    _permission: 'administer avt communication'
+    _csrf_token: 'TRUE'
+
+avt_communication.dashboard_test_sms:
+  path: '/admin/config/system/avt-communication/dashboard/test-sms'
+  defaults:
+    _controller: '\Drupal\avt_communication\Controller\AvtCommunicationDashboardController::testSms'
+  methods: [POST]
+  requirements:
+    _permission: 'administer avt communication'
+    _csrf_token: 'TRUE'
+
+avt_communication.dashboard_test_email:
+  path: '/admin/config/system/avt-communication/dashboard/test-email'
+  defaults:
+    _controller: '\Drupal\avt_communication\Controller\AvtCommunicationDashboardController::testEmail'
+  methods: [POST]
+  requirements:
+    _permission: 'administer avt communication'
+    _csrf_token: 'TRUE'
+
+# AVT Settings Overview
+avt_communication.overview:
+  path: '/admin/config/system/avt-settings'
+  defaults:
+    _title: 'AVT Settings Overview'
+    _controller: '\Drupal\avt_communication\Controller\AvtOverviewController::overview'
+  requirements:
+    _permission: 'administer avt communication'
+
+# SMS Configuration Page
+avt_communication.sms_config:
+  path: '/admin/config/system/avt-settings/sms'
+  defaults:
+    _title: 'SMS Configuration'
+    _controller: '\Drupal\avt_communication\Controller\AvtConfigController::smsConfig'
+  requirements:
+    _permission: 'administer avt communication'
+
+# Email Configuration Page
+avt_communication.email_config:
+  path: '/admin/config/system/avt-settings/email'
+  defaults:
+    _title: 'Email Configuration'
+    _controller: '\Drupal\avt_communication\Controller\AvtConfigController::emailConfig'
+  requirements:
+    _permission: 'administer avt communication'
+
+# User Guide Page
+avt_communication.user_guide:
+  path: '/admin/config/system/avt-communication/user-guide'
+  defaults:
+    _controller: '\Drupal\avt_communication\Controller\AvtGuideController::userGuide'
+    _title: '📚 User Guide & Documentation'
+  requirements:
+    _permission: 'administer avt communication'
+
+# AJAX endpoints for configuration saving
+avt_communication.save_sms_config:
+  path: '/admin/config/system/avt-communication/save-sms-config'
+  defaults:
+    _controller: '\Drupal\avt_communication\Controller\AvtConfigController::saveSmsConfig'
+  requirements:
+    _permission: 'administer avt communication'
+    _method: 'POST'
+
+avt_communication.save_email_config:
+  path: '/admin/config/system/avt-communication/save-email-config'
+  defaults:
+    _controller: '\Drupal\avt_communication\Controller\AvtConfigController::saveEmailConfig'
+  requirements:
+    _permission: 'administer avt communication'
+    _method: 'POST'
+
+avt_communication.debug:
+  path: '/admin/config/system/avt-communication/debug'
+  defaults:
+    _title: 'AVT Communication Debug'
+    _controller: '\Drupal\avt_communication\Controller\AvtCommunicationDebugController::debugPage'
+  requirements:
+    _permission: 'administer avt communication'
+
+avt_communication.debug_email_connection:
+  path: '/admin/config/system/avt-communication/debug/email-connection'
+  defaults:
+    _controller: '\Drupal\avt_communication\Controller\AvtCommunicationDebugController::testEmailConnection'
+  methods: [POST]
+  requirements:
+    _permission: 'administer avt communication'
+
+avt_communication.debug_sms_connection:
+  path: '/admin/config/system/avt-communication/debug/sms-connection'
+  defaults:
+    _controller: '\Drupal\avt_communication\Controller\AvtCommunicationDebugController::testSmsConnection'
+  methods: [POST]
+  requirements:
+    _permission: 'administer avt communication'
+
+avt_communication.debug_ping:
+  path: '/admin/config/system/avt-communication/debug/ping'
+  defaults:
+    _controller: '\Drupal\avt_communication\Controller\AvtCommunicationDebugController::pingEmailServer'
+  methods: [POST]
+  requirements:
+    _permission: 'administer avt communication'

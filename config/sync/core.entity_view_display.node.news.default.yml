@@ -3,10 +3,12 @@ langcode: en-gb
 status: true
 dependencies:
   config:
+    - field.field.node.news.field_basic_tags
     - field.field.node.news.field_body
     - field.field.node.news.field_date
     - field.field.node.news.field_direct_link
     - field.field.node.news.field_file
+    - field.field.node.news.field_last_date
     - field.field.node.news.field_page_type
     - node.type.news
   module:
@@ -20,6 +22,14 @@ targetEntityType: node
 bundle: news
 mode: default
 content:
+  field_basic_tags:
+    type: entity_reference_label
+    label: above
+    settings:
+      link: true
+    third_party_settings: {  }
+    weight: 109
+    region: content
   field_body:
     type: text_default
     label: above
@@ -56,6 +66,15 @@ content:
       link: false
     third_party_settings: {  }
     weight: 107
+    region: content
+  field_last_date:
+    type: datetime_default
+    label: above
+    settings:
+      timezone_override: ''
+      format_type: medium
+    third_party_settings: {  }
+    weight: 108
     region: content
   field_page_type:
     type: list_default

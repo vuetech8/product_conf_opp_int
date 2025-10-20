@@ -1,6 +1,0 @@
-services:
-  custom_breadcrumb.custom_menu_breadcrumb_builder:
-    class: Drupal\custom_breadcrumb\Breadcrumb\CustomMenuBreadcrumbBuilder
-    arguments: ['@menu.active_trail', '@plugin.manager.menu.link', '@config.factory']
-    tags:
-      - { name: breadcrumb_builder, priority: 100 }

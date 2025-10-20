@@ -1,0 +1,106 @@
+{#
+/**
+ * @file
+ * Template for verification error pages.
+ *
+ * Available variables:
+ * - title: The page title.
+ * - message: The error message.
+ * - submission_id: The submission ID if available.
+ * - reference_field: The reference field if available.
+ * - attributes: HTML attributes for the wrapper element.
+ *
+ * @ingroup themeable
+ */
+#}
+
+<div{{ attributes.addClass('avt-verification-error', 'reference-verification') }}>
+  <div class="error-header">
+    <div class="iist-branding">
+      <h1 class="page-title">{{ title }}</h1>
+      <div class="institution-info">
+        <p class="institution-name">Indian Institute of Space Science and Technology (IIST)</p>
+      </div>
+    </div>
+  </div>
+
+  <div class="error-content">
+    <div class="error-message-wrapper">
+      <div class="error-icon">
+        <i class="icon-exclamation-triangle" aria-hidden="true"></i>
+      </div>
+      
+      <div class="error-message">
+        {% if message %}
+          <p class="lead">{{ message }}</p>
+        {% else %}
+          <p class="lead">{{ 'There was an issue with your verification request.'|t }}</p>
+        {% endif %}
+      </div>
+    </div>
+
+    <div class="error-help">
+      <h2>{{ 'What Can You Do?'|t }}</h2>
+      
+      <div class="help-sections">
+        <div class="help-section">
+          <h3>{{ 'Common Issues'|t }}</h3>
+          <ul class="help-list">
+            <li>{{ 'The verification link may have expired'|t }}</li>
+            <li>{{ 'The verification may have already been completed'|t }}</li>
+            <li>{{ 'The link may have been copied incorrectly'|t }}</li>
+            <li>{{ 'There may be a temporary system issue'|t }}</li>
+          </ul>
+        </div>
+        
+        <div class="help-section">
+          <h3>{{ 'Next Steps'|t }}</h3>
+          <ul class="help-list">
+            <li>{{ 'Check that you used the complete verification link from the email'|t }}</li>
+            <li>{{ 'Try refreshing this page'|t }}</li>
+            <li>{{ 'Contact the candidate to request a new verification link'|t }}</li>
+            <li>{{ 'If the problem persists, contact IIST support'|t }}</li>
+          </ul>
+        </div>
+      </div>
+    </div>
+
+    <div class="error-actions">
+      <div class="action-buttons">
+        <button onclick="window.location.reload()" class="button button--primary">
+          {{ 'Try Again'|t }}
+        </button>
+        
+        <a href="{{ url('<front>') }}" class="button button--secondary">
+          {{ 'IIST Website'|t }}
+        </a>
+      </div>
+    </div>
+  </div>
+
+  <div class="error-footer">
+    <div class="footer-content">
+      <div class="contact-info">
+        <h4>{{ 'Need Assistance?'|t }}</h4>
+        <p>{{ 'If you continue to experience issues, please contact:'|t }}</p>
+        <div class="contact-details">
+          <p>
+            <strong>Email:</strong> <a href="mailto:pdfcommittee@iist.ac.in">pdfcommittee@iist.ac.in</a><br>
+            <strong>Phone:</strong> +91 471 256 8100
+          </p>
+          <p class="contact-note">
+            {{ 'Please include the verification link and any error messages when contacting support.'|t }}
+          </p>
+        </div>
+      </div>
+      
+      <div class="technical-info">
+        {% if submission_id %}
+          <p class="tech-details">
+            <small>{{ 'Reference ID'|t }}: {{ submission_id }}</small>
+          </p>
+        {% endif %}
+      </div>
+    </div>
+  </div>
+</div>
