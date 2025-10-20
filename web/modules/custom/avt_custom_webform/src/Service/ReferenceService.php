@@ -4,6 +4,7 @@ namespace Drupal\avt_custom_webform\Service;
 
 use Drupal\avt_custom_webform\Helper\AvtCommunicationHelper;
 use Drupal\avt_custom_webform\Service\TokenService;
+use Drupal\Core\Config\ConfigFactoryInterface;
 use Drupal\Core\Database\Connection;
 use Drupal\Core\Entity\EntityTypeManagerInterface;
 use Drupal\webform\Entity\WebformSubmission;
@@ -43,13 +44,21 @@ class ReferenceService {
   protected $entityTypeManager;
 
   /**
+   * The config factory.
+   *
+   * @var \Drupal\Core\Config\ConfigFactoryInterface
+   */
+  protected $configFactory;
+
+  /**
    * Constructs a ReferenceService object.
    */
-  public function __construct(Connection $database, TokenService $token_service, AvtCommunicationHelper $communication_helper, EntityTypeManagerInterface $entity_type_manager) {
+  public function __construct(Connection $database, TokenService $token_service, AvtCommunicationHelper $communication_helper, EntityTypeManagerInterface $entity_type_manager, ConfigFactoryInterface $config_factory) {
     $this->database = $database;
     $this->tokenService = $token_service;
     $this->communicationHelper = $communication_helper;
     $this->entityTypeManager = $entity_type_manager;
+    $this->configFactory = $config_factory;
   }
 
   /**
@@ -365,21 +374,65 @@ class ReferenceService {
     $pending_count = $this->tokenService->getPendingTokensCount($submission_id);
     
     if ($pending_count === 0) {
-      // All references completed - send notification
+      // All references completed - check for auto-approval
       try {
         $submission = WebformSubmission::load($submission_id);
 
         if ($submission) {
           $candidate_data = $this->extractCandidateData($submission->getData());
+          $config = $this->configFactory->get('avt_custom_webform.settings');
+          $auto_approve_threshold = $config->get('auto_approve_threshold') ?? 0;
+          $positive_count = $this->countPositiveReferences($submission_id);
+          $auto_approved = false;
           
-          // Send admin notification that all references are completed
+          // Check if auto-approval should be triggered
+          if ($auto_approve_threshold > 0 && $positive_count >= $auto_approve_threshold) {
+            // Auto-approve the application
+            $this->updateApplicationStatus($submission, 'approved', "Auto-approved based on {$positive_count} positive reference(s).");
+            $auto_approved = true;
+            
+            \Drupal::logger('avt_custom_webform')->info('Application @id auto-approved with @count positive references (threshold: @threshold)', [
+              '@id' => $submission_id,
+              '@count' => $positive_count,
+              '@threshold' => $auto_approve_threshold,
+            ]);
+          }
+          
+          // Send admin notification
           $admin_subject = 'All References Completed - ' . $submission->getWebform()->label();
-          $admin_body = "All references have been completed for application:\n\n";
+          
+          if ($auto_approved) {
+            $admin_subject = '✅ Auto-Approved Application - ' . $submission->getWebform()->label();
+            $admin_body = "🎉 APPLICATION AUTO-APPROVED\n\n";
+            $admin_body .= "This application has been automatically approved based on positive reference feedback.\n\n";
+          } else {
+            $admin_body = "All references have been completed for application:\n\n";
+          }
+          
           $admin_body .= "Submission ID: " . $submission_id . "\n";
           $admin_body .= "Form: " . $submission->getWebform()->label() . "\n";
           $admin_body .= "Candidate: " . ($candidate_data['name'] ?? 'Unknown') . "\n";
-          $admin_body .= "Completed on: " . date('Y-m-d H:i:s') . "\n\n";
-          $admin_body .= "You can now proceed with the application review.\n\nIIST";
+          $admin_body .= "Completed on: " . date('Y-m-d H:i:s') . "\n";
+          $admin_body .= "Positive References: {$positive_count}\n";
+          
+          if ($auto_approve_threshold > 0) {
+            $admin_body .= "Auto-Approval Threshold: {$auto_approve_threshold}\n";
+          }
+          
+          $admin_body .= "\n";
+          
+          if ($auto_approved) {
+            $admin_body .= "✅ Status: AUTOMATICALLY APPROVED\n";
+            $admin_body .= "The application status has been updated in the system.\n\n";
+            $admin_body .= "You can review the approval at: /admin/avt-custom-webform/submission/{$submission_id}\n\nIIST";
+          } else {
+            if ($auto_approve_threshold === 0) {
+              $admin_body .= "Manual review required (auto-approval disabled).\n\n";
+            } else {
+              $admin_body .= "Manual review required ({$positive_count} positive references, threshold: {$auto_approve_threshold}).\n\n";
+            }
+            $admin_body .= "You can now proceed with the application review.\n\nIIST";
+          }
           
           $this->communicationHelper->sendMail(
             'admin@iist.ac.in',
@@ -394,6 +447,79 @@ class ReferenceService {
       catch (\Exception $e) {
         \Drupal::logger('avt_custom_webform')->error('Failed to process all references completed: @message', ['@message' => $e->getMessage()]);
       }
+    }
+  }
+
+  /**
+   * Count positive (approved/verified) references for a submission.
+   *
+   * @param int $submission_id
+   *   The webform submission ID.
+   *
+   * @return int
+   *   Number of positive references.
+   */
+  protected function countPositiveReferences($submission_id) {
+    $query = $this->database->select('avt_reference_feedback', 'f');
+    $query->join('avt_reference_verification_tokens', 't', 'f.token_id = t.id');
+    
+    $count = $query
+      ->condition('t.webform_submission_id', $submission_id)
+      ->condition('f.verification_status', ['verified', 'approved'], 'IN')
+      ->countQuery()
+      ->execute()
+      ->fetchField();
+      
+    return (int) $count;
+  }
+
+  /**
+   * Update application status in webform submission.
+   *
+   * @param \Drupal\webform\WebformSubmissionInterface $submission
+   *   The webform submission.
+   * @param string $status
+   *   The status to set (approved, rejected, pending, under_review, etc.).
+   * @param string $notes
+   *   Optional admin notes.
+   */
+  protected function updateApplicationStatus($submission, $status, $notes = '') {
+    try {
+      $data = $submission->getData();
+      
+      // Update admin status field
+      $data['admin_status'] = $status;
+      
+      // Add auto-approval note if this was automated
+      if ($status === 'approved' && empty($notes)) {
+        $positive_count = $this->countPositiveReferences($submission->id());
+        $notes = "Auto-approved: {$positive_count} positive reference(s) received.";
+      }
+      
+      // Update admin notes if provided
+      if (!empty($notes)) {
+        $existing_notes = $data['admin_notes'] ?? '';
+        $timestamp = date('Y-m-d H:i:s');
+        $new_note = "[{$timestamp}] {$notes}";
+        
+        $data['admin_notes'] = $existing_notes 
+          ? $existing_notes . "\n\n" . $new_note 
+          : $new_note;
+      }
+      
+      // Set status change timestamp
+      $data['admin_status_updated'] = time();
+      
+      $submission->setData($data);
+      $submission->save();
+      
+      \Drupal::logger('avt_custom_webform')->info('Application status updated to @status for submission @id', [
+        '@status' => $status,
+        '@id' => $submission->id(),
+      ]);
+    }
+    catch (\Exception $e) {
+      \Drupal::logger('avt_custom_webform')->error('Failed to update application status: @message', ['@message' => $e->getMessage()]);
     }
   }
 

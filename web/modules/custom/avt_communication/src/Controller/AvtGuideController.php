@@ -952,6 +952,25 @@ drush pml | grep avt</pre>
                   <p>System notifies admins of completed verifications</p>
                 </div>
               </div>
+              <div class="workflow-arrow">→</div>
+              <div class="workflow-step">
+                <span class="step-number">5</span>
+                <div class="step-content">
+                  <h4>Auto-Approval Check</h4>
+                  <p>System checks positive references against threshold and may auto-approve</p>
+                </div>
+              </div>
+            </div>
+            
+            <div class="auto-approval-info">
+              <h4>🤖 Auto-Approval Details</h4>
+              <ul>
+                <li><strong>Threshold Check:</strong> When all references are complete, system counts positive ("verified"/"approved") references</li>
+                <li><strong>Automatic Decision:</strong> If positive count ≥ threshold, application status is automatically set to "approved"</li>
+                <li><strong>Manual Review:</strong> If threshold = 0 or positive count < threshold, manual admin review required</li>
+                <li><strong>Enhanced Notifications:</strong> Admin emails clearly indicate auto-approval status and reference summary</li>
+                <li><strong>Audit Trail:</strong> All decisions logged with timestamps, reference counts, and approval reasons</li>
+              </ul>
             </div>
           </div>
 
@@ -1007,6 +1026,17 @@ drush pml | grep avt</pre>
                   <li><strong>Token Replacement:</strong> Use dynamic tokens like [applicant_name], [verification_link], etc.</li>
                   <li><strong>HTML Support:</strong> Enable HTML formatting for professional emails</li>
                   <li><strong>Fallback Settings:</strong> Drupal mail when API unavailable</li>
+                </ul>
+              </div>
+              <div class="config-group">
+                <h4>🤖 Auto-Approval System</h4>
+                <ul>
+                  <li><strong>Auto-Approval Threshold:</strong> Automatically approve applications when this many references are positive</li>
+                  <li><strong>Configuration:</strong> Set at <a href="/admin/config/avt/settings">/admin/config/avt/settings</a> (0 to disable auto-approval)</li>
+                  <li><strong>Positive References:</strong> References marked as "verified" or "approved" count toward threshold</li>
+                  <li><strong>Manual Override:</strong> Admins can still manually review auto-approved applications</li>
+                  <li><strong>Audit Trail:</strong> All auto-approvals are logged with timestamp and reference count</li>
+                  <li><strong>Email Notifications:</strong> Admins receive enhanced notifications indicating auto-approval status</li>
                 </ul>
               </div>
               <div class="config-group">
