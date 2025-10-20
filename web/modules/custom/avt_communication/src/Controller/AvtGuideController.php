@@ -887,7 +887,17 @@ drush pml | grep avt</pre>
                 </ul>
               </div>
               <div class="step">
-                <h4>Step 3: Webform Settings</h4>
+                <h4>Step 3: Configure Email Templates</h4>
+                <p>Customize email body content for reference verification:</p>
+                <ul>
+                  <li>Visit: <a href="/admin/config/avt/settings">/admin/config/avt/settings</a></li>
+                  <li>Configure verification, reminder, confirmation, and admin notification email bodies</li>
+                  <li>Use available tokens: [applicant_name], [reference_name], [verification_link], etc.</li>
+                  <li>Enable HTML email format for professional appearance</li>
+                </ul>
+              </div>
+              <div class="step">
+                <h4>Step 4: Webform Settings</h4>
                 <p>Configure webform-specific settings:</p>
                 <ul>
                   <li>Visit: /admin/config/avt-custom-webform/settings</li>
@@ -897,7 +907,7 @@ drush pml | grep avt</pre>
                 </ul>
               </div>
               <div class="step">
-                <h4>Step 4: Add Handler to Webform</h4>
+                <h4>Step 5: Add Handler to Webform</h4>
                 <p>Add the reference verification handler to your webform:</p>
                 <ul>
                   <li>Go to your webform → Settings → Emails/Handlers</li>
@@ -993,7 +1003,9 @@ drush pml | grep avt</pre>
                 <h4>📧 Email Configuration</h4>
                 <ul>
                   <li><strong>Admin Email:</strong> Where to send completion notifications</li>
-                  <li><strong>Email Templates:</strong> Customize verification request messages</li>
+                  <li><strong>Email Body Templates:</strong> Configure custom email content at <a href="/admin/config/avt/settings">/admin/config/avt/settings</a></li>
+                  <li><strong>Token Replacement:</strong> Use dynamic tokens like [applicant_name], [verification_link], etc.</li>
+                  <li><strong>HTML Support:</strong> Enable HTML formatting for professional emails</li>
                   <li><strong>Fallback Settings:</strong> Drupal mail when API unavailable</li>
                 </ul>
               </div>
@@ -1013,7 +1025,39 @@ drush pml | grep avt</pre>
             <div class="customization-options">
               <div class="custom-group">
                 <h4>📧 Email Templates</h4>
-                <p>Customize email templates for different scenarios:</p>
+                <p><strong>Admin-Configurable Email Bodies:</strong> Configure email content directly from admin panel at <code>/admin/config/avt/settings</code></p>
+                <div class="email-config-details">
+                  <h5>📝 Email Body Configuration</h5>
+                  <ul>
+                    <li><strong>Verification Request Email:</strong> Customize body content with dynamic tokens</li>
+                    <li><strong>Reminder Email Body:</strong> Configure follow-up message content</li>
+                    <li><strong>Confirmation Email Body:</strong> Set success notification message</li>
+                    <li><strong>Admin Notification Email:</strong> Customize admin alert content</li>
+                  </ul>
+                  
+                  <h5>🔧 Available Tokens</h5>
+                  <div class="token-list">
+                    <ul>
+                      <li><code>[applicant_name]</code> - Name of the applicant</li>
+                      <li><code>[reference_name]</code> - Reference person name</li>
+                      <li><code>[reference_email]</code> - Reference person email</li>
+                      <li><code>[verification_link]</code> - Unique verification URL</li>
+                      <li><code>[opportunity_title]</code> - Title of the opportunity/position</li>
+                      <li><code>[deadline_date]</code> - Reference submission deadline</li>
+                      <li><code>[site_name]</code> - Website name</li>
+                    </ul>
+                  </div>
+                  
+                  <h5>⚙️ Configuration Options</h5>
+                  <ul>
+                    <li><strong>HTML Email Format:</strong> Enable/disable HTML formatting support</li>
+                    <li><strong>Token Replacement:</strong> Automatic substitution with fallback defaults</li>
+                    <li><strong>Professional Templates:</strong> Pre-configured professional email formats</li>
+                    <li><strong>Live Preview:</strong> Test tokens and formatting before saving</li>
+                  </ul>
+                </div>
+                
+                <p><strong>Template Files (Advanced Customization):</strong></p>
                 <ul>
                   <li><strong>Verification Request:</strong> avt-verification-request-email.html.twig</li>
                   <li><strong>Reminder Email:</strong> avt-verification-reminder-email.html.twig</li>

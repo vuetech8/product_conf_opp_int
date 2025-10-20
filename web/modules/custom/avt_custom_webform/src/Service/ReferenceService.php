@@ -98,15 +98,27 @@ class ReferenceService {
 
     // Send admin notification for new application
     if (!empty($results)) {
+      // Send admin notification using configurable template
+      $config = \Drupal::config('avt_custom_webform.settings');
       $admin_subject = 'New Application Submitted - ' . $webform->label();
-      $admin_body = "New application submitted:\n\n";
-      $admin_body .= "Submission ID: " . $submission->id() . "\n";
-      $admin_body .= "Form: " . $webform->label() . "\n";
-      $admin_body .= "Created: " . date('Y-m-d H:i:s', $submission->getCreatedTime()) . "\n";
-      $admin_body .= "Number of references: " . count($results) . "\n";
       
+      // Process admin notification email body template
+      $template_variables = [
+        'applicant_name' => $candidate_data['name'] ?? 'Applicant',
+        'reference_name' => 'Multiple References',
+        'verification_url' => '#',
+        'expires_at' => date('Y-m-d H:i:s'),
+        'admin_email' => $config->get('default_sender_email') ?? 'admissions@iist.ac.in',
+        'webform_title' => $webform->label(),
+        'completion_date' => date('Y-m-d H:i:s', $submission->getCreatedTime()),
+        'dashboard_link' => '/admin/avt-reference',
+      ];
+      
+      $admin_body = $this->processEmailTemplate('admin_notification_body', $template_variables);
+      
+      $admin_email = $config->get('default_sender_email') ?? 'admin@iist.ac.in';
       $this->communicationHelper->sendMail(
-        'admin@iist.ac.in', // You may want to make this configurable
+        $admin_email,
         $admin_subject,
         $admin_body
       );
@@ -166,14 +178,28 @@ class ReferenceService {
       'created' => $submission->getCreatedTime(),
     ];
 
-    // Send verification email
-    $verification_subject = 'Reference Verification Required - ' . $submission_data['webform_title'];
-    $verification_body = "Dear " . $reference_data['name'] . ",\n\n";
-    $verification_body .= "You have been requested to provide a reference for an application.\n";
-    $verification_body .= "Please click the link below to complete the reference verification:\n\n";
-    $verification_body .= $token_data['verification_url'] . "\n\n";
-    $verification_body .= "This link will expire on " . date('Y-m-d H:i:s', $token_data['expires_at']) . "\n\n";
-    $verification_body .= "Thank you for your cooperation.\n\nIIST";
+    // Send verification email using configurable template
+    $config = \Drupal::config('avt_custom_webform.settings');
+    $verification_subject = $config->get('email_subject') ?? 'Reference Verification Required for [applicant_name]';
+    
+    // Replace subject tokens
+    $subject_tokens = [
+      '[applicant_name]' => $candidate_data['name'] ?? 'Applicant',
+      '[webform_title]' => $submission_data['webform_title'],
+    ];
+    $verification_subject = str_replace(array_keys($subject_tokens), array_values($subject_tokens), $verification_subject);
+    
+    // Process email body template
+    $template_variables = [
+      'applicant_name' => $candidate_data['name'] ?? 'Applicant',
+      'reference_name' => $reference_data['name'],
+      'verification_url' => $token_data['verification_url'],
+      'expires_at' => date('Y-m-d H:i:s', $token_data['expires_at']),
+      'admin_email' => $config->get('default_sender_email') ?? 'admissions@iist.ac.in',
+      'webform_title' => $submission_data['webform_title'],
+    ];
+    
+    $verification_body = $this->processEmailTemplate('verification_request_body', $template_variables);
     
     $email_result = $this->communicationHelper->sendMail(
       $reference_data['email'],
@@ -299,16 +325,26 @@ class ReferenceService {
       if ($submission) {
         $candidate_data = $this->extractCandidateData($submission->getData());
         
-        // Send reference completion notification
-        $completion_subject = 'Reference Feedback Completed';
-        $completion_body = "Dear " . ($candidate_data['name'] ?? 'Candidate') . ",\n\n";
-        $completion_body .= "A reference has completed their feedback for your application.\n";
-        $completion_body .= "Reference Token: " . $token_data['token'] . "\n";
-        $completion_body .= "Feedback submitted on: " . date('Y-m-d H:i:s') . "\n\n";
-        $completion_body .= "Thank you.\n\nIIST";
+        // Send reference completion notification using configurable template
+        $config = \Drupal::config('avt_custom_webform.settings');
+        $completion_subject = 'Reference Verification Complete - Thank You';
         
+        // Process confirmation email body template
+        $template_variables = [
+          'applicant_name' => $candidate_data['name'] ?? 'Applicant',
+          'reference_name' => $token_data['reference_name'] ?? 'Reference Provider',
+          'verification_url' => '#',
+          'expires_at' => date('Y-m-d H:i:s', $token_data['expires_at']),
+          'admin_email' => $config->get('default_sender_email') ?? 'admissions@iist.ac.in',
+          'webform_title' => $submission->getWebform()->label(),
+          'submission_date' => date('Y-m-d H:i:s'),
+        ];
+        
+        $completion_body = $this->processEmailTemplate('confirmation_body', $template_variables);
+        
+        // Send to reference provider (not candidate) 
         $this->communicationHelper->sendMail(
-          $candidate_data['email'] ?? 'admin@iist.ac.in',
+          $token_data['reference_email'] ?? 'admin@iist.ac.in',
           $completion_subject,
           $completion_body
         );
@@ -616,14 +652,21 @@ class ReferenceService {
             'email' => $token_data['reference_email'],
           ];
 
-          // Send reminder email
+          // Send reminder email using configurable template
+          $config = \Drupal::config('avt_custom_webform.settings');
           $reminder_subject = 'Reminder: Reference Verification Required';
-          $reminder_body = "Dear " . $reference_data['name'] . ",\n\n";
-          $reminder_body .= "This is a reminder that you have a pending reference verification.\n";
-          $reminder_body .= "Please complete your reference feedback using the link below:\n\n";
-          $reminder_body .= $token_data['verification_url'] . "\n\n";
-          $reminder_body .= "This link will expire on " . date('Y-m-d H:i:s', $token_data['expires_at']) . "\n\n";
-          $reminder_body .= "Thank you for your cooperation.\n\nIIST";
+          
+          // Process reminder email body template
+          $template_variables = [
+            'applicant_name' => $candidate_data['name'] ?? 'Applicant',
+            'reference_name' => $reference_data['name'],
+            'verification_url' => $token_data['verification_url'],
+            'expires_at' => date('Y-m-d H:i:s', $token_data['expires_at']),
+            'admin_email' => $config->get('default_sender_email') ?? 'admissions@iist.ac.in',
+            'webform_title' => $submission->getWebform()->label(),
+          ];
+          
+          $reminder_body = $this->processEmailTemplate('reminder_body', $template_variables);
           
           $sent_result = $this->communicationHelper->sendMail(
             $reference_data['email'],
@@ -761,13 +804,24 @@ class ReferenceService {
         'token' => $new_token,
       ];
 
-      // Send verification email
+      // Send verification email using configurable template
+      $config = \Drupal::config('avt_custom_webform.settings');
       $verification_subject = 'Reference Verification Required (Resent)';
-      $verification_body = "Dear Reference Provider,\n\n";
-      $verification_body .= "You have been requested to provide a reference for an application.\n";
-      $verification_body .= "Please click the link below to complete the reference verification:\n\n";
-      $verification_body .= $reference_data['verification_url'] ?? 'Please contact admin for the verification link' . "\n\n";
-      $verification_body .= "Thank you for your cooperation.\n\nIIST";
+      
+      // Get token data for the new token
+      $token_data = $this->tokenService->validateToken($new_token);
+      
+      // Process email body template
+      $template_variables = [
+        'applicant_name' => 'Applicant', // Could be enhanced to get actual name from submission
+        'reference_name' => 'Reference Provider',
+        'verification_url' => $token_data['verification_url'] ?? 'Please contact admin for the verification link',
+        'expires_at' => $token_data ? date('Y-m-d H:i:s', $token_data['expires_at']) : 'N/A',
+        'admin_email' => $config->get('default_sender_email') ?? 'admissions@iist.ac.in',
+        'webform_title' => 'Application',
+      ];
+      
+      $verification_body = $this->processEmailTemplate('verification_request_body', $template_variables);
       
       $email_result = $this->communicationHelper->sendMail(
         $reference_email,
@@ -877,6 +931,90 @@ class ReferenceService {
         '@error' => $e->getMessage(),
       ]);
       return FALSE;
+    }
+  }
+
+  /**
+   * Process email template with token replacement.
+   * 
+   * @param string $template_key
+   *   Template configuration key (verification_request_body, reminder_body, etc.).
+   * @param array $variables
+   *   Variables for token replacement.
+   * 
+   * @return string
+   *   Processed email body.
+   */
+  protected function processEmailTemplate(string $template_key, array $variables): string {
+    $config = \Drupal::config('avt_custom_webform.settings');
+    
+    // Get template from config or fall back to default
+    $template = $config->get("email_templates.{$template_key}");
+    
+    if (empty($template)) {
+      return $this->getDefaultTemplate($template_key, $variables);
+    }
+    
+    // Replace tokens in template
+    $tokens = [
+      '[applicant_name]' => $variables['applicant_name'] ?? 'Applicant',
+      '[reference_name]' => $variables['reference_name'] ?? 'Reference Provider',
+      '[verification_url]' => $variables['verification_url'] ?? '#',
+      '[expires_at]' => $variables['expires_at'] ?? 'N/A',
+      '[admin_email]' => $variables['admin_email'] ?? 'admin@iist.ac.in',
+      '[webform_title]' => $variables['webform_title'] ?? 'Application',
+      '[completion_date]' => $variables['completion_date'] ?? date('Y-m-d'),
+      '[submission_date]' => $variables['submission_date'] ?? date('Y-m-d'),
+      '[dashboard_link]' => $variables['dashboard_link'] ?? '/admin/avt-reference',
+    ];
+    
+    return str_replace(array_keys($tokens), array_values($tokens), $template);
+  }
+
+  /**
+   * Get default email template if none configured.
+   * 
+   * @param string $template_key
+   *   Template key.
+   * @param array $variables
+   *   Variables for template.
+   * 
+   * @return string
+   *   Default template content.
+   */
+  protected function getDefaultTemplate(string $template_key, array $variables): string {
+    switch ($template_key) {
+      case 'verification_request_body':
+        return "Dear " . ($variables['reference_name'] ?? 'Reference Provider') . ",\n\n" .
+               "You have been requested to provide a reference for an application.\n" .
+               "Please click the link below to complete the reference verification:\n\n" .
+               ($variables['verification_url'] ?? '#') . "\n\n" .
+               "This link will expire on " . ($variables['expires_at'] ?? 'N/A') . "\n\n" .
+               "Thank you for your cooperation.\n\nIIST";
+               
+      case 'reminder_body':
+        return "Dear " . ($variables['reference_name'] ?? 'Reference Provider') . ",\n\n" .
+               "This is a reminder that you have a pending reference verification.\n" .
+               "Please complete your reference feedback using the link below:\n\n" .
+               ($variables['verification_url'] ?? '#') . "\n\n" .
+               "This link will expire on " . ($variables['expires_at'] ?? 'N/A') . "\n\n" .
+               "Thank you for your cooperation.\n\nIIST";
+               
+      case 'confirmation_body':
+        return "Dear " . ($variables['reference_name'] ?? 'Reference Provider') . ",\n\n" .
+               "Thank you for completing the reference verification for " . ($variables['applicant_name'] ?? 'the applicant') . ".\n" .
+               "Your reference has been successfully submitted and recorded.\n\n" .
+               "Best regards,\nIIST Admissions Team";
+               
+      case 'admin_notification_body':
+        return "A new reference verification has been completed.\n\n" .
+               "Applicant: " . ($variables['applicant_name'] ?? 'N/A') . "\n" .
+               "Reference Provider: " . ($variables['reference_name'] ?? 'N/A') . "\n" .
+               "Completed: " . ($variables['completion_date'] ?? date('Y-m-d')) . "\n\n" .
+               "This is an automated notification from AVT Custom Webform.";
+               
+      default:
+        return "Email content not configured.";
     }
   }
 

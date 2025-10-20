@@ -142,22 +142,41 @@ Navigate to **People** › **Permissions** and configure:
 
 ## System Configuration
 
-### Email Templates Configuration
-Located at `/admin/avt-reference/settings/emails`
+### Email Templates Configuration ✨ **NEW: Admin-Configurable Bodies**
+Located at `/admin/avt-reference/settings` → **Email Settings** → **Email Body Templates**
+
+**🎯 MAJOR UPDATE:** Email content is now **fully configurable from admin panel** - no more hardcoded templates!
 
 #### 1. **Verification Request Email**
 - **Purpose**: Initial email sent to references
 - **Trigger**: Webform submission with reference information
-- **Variables Available**: `{{ applicant_name }}`, `{{ verification_url }}`, `{{ expires_at }}`
+- **Admin Control**: ✅ Subject + ✅ **Full Body Content**
+- **Available Tokens**: `[applicant_name]`, `[verification_url]`, `[expires_at]`, `[reference_name]`, `[webform_title]`, `[admin_email]`
 
-#### 2. **Confirmation Email**
+#### 2. **Reminder Email**
+- **Purpose**: Sent for pending verifications  
+- **Trigger**: Automated based on reminder intervals
+- **Admin Control**: ✅ Subject + ✅ **Full Body Content**
+- **Available Tokens**: `[applicant_name]`, `[verification_url]`, `[expires_at]`, `[reference_name]`, `[webform_title]`, `[admin_email]`
+
+#### 3. **Confirmation Email**
 - **Purpose**: Sent after reference completes verification
 - **Trigger**: Reference form submission
-- **Variables Available**: `{{ reference_name }}`, `{{ submission_date }}`, `{{ applicant_name }}`
+- **Admin Control**: ✅ Subject + ✅ **Full Body Content**
+- **Available Tokens**: `[reference_name]`, `[submission_date]`, `[applicant_name]`, `[webform_title]`, `[admin_email]`
 
-#### 3. **Reminder Email**
-- **Purpose**: Sent for pending verifications
-- **Trigger**: Automated based on reminder intervals
+#### 4. **Admin Notification Email**
+- **Purpose**: Notifies admins of reference completions
+- **Trigger**: Reference verification completion
+- **Admin Control**: ✅ Subject + ✅ **Full Body Content**
+- **Available Tokens**: `[applicant_name]`, `[reference_name]`, `[completion_date]`, `[dashboard_link]`, `[webform_title]`
+
+#### **🔧 Template Features**
+- **Token System**: Automatic replacement of placeholders with real data
+- **HTML Support**: Toggle between HTML and plain text emails
+- **Default Fallbacks**: Professional defaults if templates not configured
+- **Real-time Preview**: See exactly what recipients will receive
+- **Validation**: Automatic checking of token syntax
 - **Variables Available**: `{{ days_remaining }}`, `{{ verification_url }}`, `{{ applicant_name }}`
 
 #### 4. **Admin Notification Email**

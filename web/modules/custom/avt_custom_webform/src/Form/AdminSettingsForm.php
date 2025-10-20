@@ -10,6 +10,7 @@ use Drupal\Core\Entity\EntityTypeManagerInterface;
 use Drupal\Core\Form\ConfigFormBase;
 use Drupal\Core\Form\FormStateInterface;
 use Drupal\Core\Messenger\MessengerInterface;
+use Drupal\webform\Entity\Webform;
 use Symfony\Component\DependencyInjection\ContainerInterface;
 
 /**
@@ -208,9 +209,24 @@ class AdminSettingsForm extends ConfigFormBase {
         '#type' => 'select',
         '#title' => $this->t('Reference Field'),
         '#description' => $this->t('Select the field that contains reference information.'),
-        '#options' => $webform_fields,
+        '#options' => $webform_fields + ['_manual' => $this->t('✏️ Enter Custom Field Name (not listed above)')],
         '#default_value' => $config->get("reference_field_mapping.{$webform_id}.reference_field") ?? '',
         '#empty_option' => $this->t('- Select Field -'),
+      ];
+
+      $form['webforms']['reference_field_mapping'][$webform_id]['custom_field_name'] = [
+        '#type' => 'textfield',
+        '#title' => $this->t('Custom Field Machine Name'),
+        '#description' => $this->t('Enter the exact machine name of your reference field if not detected above.'),
+        '#default_value' => $config->get("reference_field_mapping.{$webform_id}.custom_field_name") ?? '',
+        '#states' => [
+          'visible' => [
+            ':input[name="webforms[reference_field_mapping][' . $webform_id . '][reference_field]"]' => ['value' => '_manual'],
+          ],
+          'required' => [
+            ':input[name="webforms[reference_field_mapping][' . $webform_id . '][reference_field]"]' => ['value' => '_manual'],
+          ],
+        ],
       ];
 
       $form['webforms']['reference_field_mapping'][$webform_id]['reference_count'] = [
@@ -250,6 +266,125 @@ class AdminSettingsForm extends ConfigFormBase {
       '#description' => $this->t('Subject line for verification emails. Use [applicant_name] and [webform_title] tokens.'),
       '#default_value' => $config->get('email_subject') ?? 'Reference Verification Request for [applicant_name]',
       '#required' => TRUE,
+    ];
+
+    // Email Body Templates Section
+    $form['email']['templates'] = [
+      '#type' => 'details',
+      '#title' => $this->t('Email Body Templates'),
+      '#description' => $this->t('Configure custom email content for different types of emails. Available tokens: [applicant_name], [reference_name], [verification_url], [expires_at], [admin_email], [webform_title]'),
+      '#open' => FALSE,
+    ];
+
+    $default_verification_body = $this->t('Dear [reference_name],
+
+You have been named as a reference for an application to the Indian Institute of Space Science and Technology (IIST). We would appreciate your assistance in providing a reference for the following applicant:
+
+**Applicant:** [applicant_name]
+**Program:** [webform_title]
+
+Please complete your reference verification by clicking the link below:
+[verification_url]
+
+**Important:** This verification link will expire on [expires_at]. Please complete your reference before this deadline.
+
+If you have any questions, please contact us at [admin_email].
+
+Thank you for your cooperation.
+
+Best regards,
+IIST Admissions Team');
+
+    $form['email']['templates']['verification_request_body'] = [
+      '#type' => 'textarea',
+      '#title' => $this->t('Verification Request Email Body'),
+      '#description' => $this->t('Email content sent to references for initial verification requests.'),
+      '#default_value' => $config->get('email_templates.verification_request_body') ?? $default_verification_body,
+      '#rows' => 12,
+      '#required' => TRUE,
+    ];
+
+    $default_reminder_body = $this->t('Dear [reference_name],
+
+This is a friendly reminder that you have a pending reference verification for:
+
+**Applicant:** [applicant_name]  
+**Program:** [webform_title]
+
+Your verification is still pending and will expire on [expires_at]. Please complete your reference as soon as possible by clicking the link below:
+
+[verification_url]
+
+If you need assistance or have questions, please contact us at [admin_email].
+
+Thank you for your cooperation.
+
+Best regards,
+IIST Admissions Team');
+
+    $form['email']['templates']['reminder_body'] = [
+      '#type' => 'textarea', 
+      '#title' => $this->t('Reminder Email Body'),
+      '#description' => $this->t('Email content for reminder messages sent to references.'),
+      '#default_value' => $config->get('email_templates.reminder_body') ?? $default_reminder_body,
+      '#rows' => 10,
+      '#required' => TRUE,
+    ];
+
+    $default_confirmation_body = $this->t('Dear [reference_name],
+
+Thank you for completing the reference verification for [applicant_name].
+
+Your reference has been successfully submitted and recorded. The applicant will be notified that your verification is complete.
+
+**Reference Details:**
+- Applicant: [applicant_name]
+- Program: [webform_title] 
+- Completed: [submission_date]
+
+If you need to make any corrections or have questions, please contact us at [admin_email].
+
+Thank you for your time and support.
+
+Best regards,
+IIST Admissions Team');
+
+    $form['email']['templates']['confirmation_body'] = [
+      '#type' => 'textarea',
+      '#title' => $this->t('Confirmation Email Body'), 
+      '#description' => $this->t('Email content sent to references after successful verification completion.'),
+      '#default_value' => $config->get('email_templates.confirmation_body') ?? $default_confirmation_body,
+      '#rows' => 10,
+      '#required' => TRUE,
+    ];
+
+    $default_admin_notification_body = $this->t('A new reference verification has been completed.
+
+**Details:**
+- Applicant: [applicant_name]
+- Reference Provider: [reference_name] 
+- Program: [webform_title]
+- Completed: [completion_date]
+
+You can review the complete reference details in the admin dashboard:
+[dashboard_link]
+
+This is an automated notification from the AVT Custom Webform Reference Verification System.');
+
+    $form['email']['templates']['admin_notification_body'] = [
+      '#type' => 'textarea',
+      '#title' => $this->t('Admin Notification Email Body'),
+      '#description' => $this->t('Email content sent to administrators when a reference verification is completed.'),
+      '#default_value' => $config->get('email_templates.admin_notification_body') ?? $default_admin_notification_body,
+      '#rows' => 8,
+      '#required' => TRUE,
+    ];
+
+    $form['email']['templates']['use_html_emails'] = [
+      '#type' => 'checkbox',
+      '#title' => $this->t('Use HTML Email Format'),
+      '#description' => $this->t('Enable HTML formatting in emails. When disabled, emails will be sent as plain text.'),
+      '#default_value' => $config->get('email_templates.use_html_emails') ?? TRUE,
     ];
 
     $form['email']['enable_quick_links'] = [
@@ -362,11 +497,29 @@ class AdminSettingsForm extends ConfigFormBase {
     $field_mappings = $form_state->getValue(['webforms', 'reference_field_mapping']) ?? [];
     
     foreach ($enabled_webforms as $webform_id => $enabled) {
-      if ($enabled && empty($field_mappings[$webform_id]['reference_field'])) {
-        $form_state->setErrorByName("webforms][reference_field_mapping][$webform_id][reference_field",
-          $this->t('Please select a reference field for the enabled webform: @webform', [
-            '@webform' => $form['webforms']['reference_field_mapping'][$webform_id]['#title'],
-          ]));
+      if ($enabled) {
+        $reference_field = $field_mappings[$webform_id]['reference_field'] ?? '';
+        $custom_field_name = $field_mappings[$webform_id]['custom_field_name'] ?? '';
+        
+        // Validate field selection
+        if (empty($reference_field)) {
+          $form_state->setErrorByName("webforms][reference_field_mapping][$webform_id][reference_field",
+            $this->t('Please select a reference field for the enabled webform: @webform', [
+              '@webform' => $form['webforms']['reference_field_mapping'][$webform_id]['#title'],
+            ]));
+        }
+        // If manual entry selected, validate custom field name
+        elseif ($reference_field === '_manual' && empty($custom_field_name)) {
+          $form_state->setErrorByName("webforms][reference_field_mapping][$webform_id][custom_field_name",
+            $this->t('Please enter a custom field machine name for webform: @webform', [
+              '@webform' => $form['webforms']['reference_field_mapping'][$webform_id]['#title'],
+            ]));
+        }
+        // Validate custom field name format
+        elseif ($reference_field === '_manual' && !preg_match('/^[a-z_][a-z0-9_]*$/', $custom_field_name)) {
+          $form_state->setErrorByName("webforms][reference_field_mapping][$webform_id][custom_field_name",
+            $this->t('Field machine name must contain only lowercase letters, numbers, and underscores, starting with a letter or underscore.'));
+        }
       }
     }
   }
@@ -395,7 +548,14 @@ class AdminSettingsForm extends ConfigFormBase {
     $field_mappings = [];
     foreach ($enabled_webforms as $webform_id => $enabled) {
       if ($enabled && !empty($values['webforms']['reference_field_mapping'][$webform_id])) {
-        $field_mappings[$webform_id] = $values['webforms']['reference_field_mapping'][$webform_id];
+        $mapping = $values['webforms']['reference_field_mapping'][$webform_id];
+        
+        // If manual entry was selected, use the custom field name
+        if ($mapping['reference_field'] === '_manual' && !empty($mapping['custom_field_name'])) {
+          $mapping['reference_field'] = $mapping['custom_field_name'];
+        }
+        
+        $field_mappings[$webform_id] = $mapping;
       }
     }
     $config->set('reference_field_mapping', $field_mappings);
@@ -404,6 +564,13 @@ class AdminSettingsForm extends ConfigFormBase {
     $config->set('email_subject', $values['email']['email_subject']);
     $config->set('enable_quick_links', $values['email']['enable_quick_links']);
     $config->set('send_completion_notifications', $values['email']['send_completion_notifications']);
+
+    // Save email templates
+    $config->set('email_templates.verification_request_body', $values['email']['templates']['verification_request_body']);
+    $config->set('email_templates.reminder_body', $values['email']['templates']['reminder_body']);
+    $config->set('email_templates.confirmation_body', $values['email']['templates']['confirmation_body']);
+    $config->set('email_templates.admin_notification_body', $values['email']['templates']['admin_notification_body']);
+    $config->set('email_templates.use_html_emails', $values['email']['templates']['use_html_emails']);
 
     // Save data management settings
     $config->set('feedback_retention_days', $values['data']['feedback_retention_days']);
@@ -457,20 +624,101 @@ class AdminSettingsForm extends ConfigFormBase {
         return [];
       }
       
-      // For now, return common reference field names
-      // TODO: Implement dynamic field detection when proper webform API is available
-      $options = [
-        'references' => 'References',
-        'referee_details' => 'Referee Details', 
-        'reference_contacts' => 'Reference Contacts',
-        'recommenders' => 'Recommenders',
-      ];
+      $options = [];
+      
+      // Get all webform elements  
+      if (!$webform instanceof Webform) {
+        // Fallback to defaults if not a proper webform
+        return [
+          'references' => 'References',
+          'referee_details' => 'Referee Details', 
+          'reference_contacts' => 'Reference Contacts',
+          'recommenders' => 'Recommenders',
+        ];
+      }
+      
+      $elements = $webform->getElementsInitialized();
+      
+      foreach ($elements as $key => $element) {
+        if (isset($element['#type'])) {
+          $type = $element['#type'];
+          $title = $element['#title'] ?? ucwords(str_replace('_', ' ', $key));
+          
+          // 1. DETECT ALL COMPOSITE FIELDS (regardless of name)
+          if ($type === 'webform_composite') {
+            // Add ALL composite fields - user can decide which ones are for references
+            $options[$key] = $title . ' (Composite)';
+            
+            // Check if it looks like a reference field (has email + name subfields)
+            if (isset($element['#element']) && is_array($element['#element'])) {
+              $has_email = FALSE;
+              $has_name = FALSE;
+              
+              foreach ($element['#element'] as $subkey => $subelement) {
+                if (isset($subelement['#type'])) {
+                  if ($subelement['#type'] === 'email' || 
+                      strpos(strtolower($subkey), 'email') !== FALSE || 
+                      strpos(strtolower($subkey), 'mail') !== FALSE) {
+                    $has_email = TRUE;
+                  }
+                  if (strpos(strtolower($subkey), 'name') !== FALSE || 
+                      strpos(strtolower($subkey), 'contact') !== FALSE ||
+                      strpos(strtolower($subkey), 'person') !== FALSE) {
+                    $has_name = TRUE;
+                  }
+                }
+              }
+              
+              // Mark as likely reference field if has email + name
+              if ($has_email && $has_name) {
+                $options[$key] = $title . ' ⭐ (Likely Reference Field)';
+              }
+            }
+          }
+          
+          // 2. DETECT FIELDSETS THAT MIGHT CONTAIN REFERENCES
+          elseif (in_array($type, ['fieldset', 'container', 'details'])) {
+            // Check if fieldset contains multiple elements that could be references
+            if (isset($element['#element']) && is_array($element['#element'])) {
+              $options[$key] = $title . ' (Fieldset)';
+            }
+          }
+          
+          // 3. DETECT ANY FIELDS WITH REFERENCE-LIKE NAMES (broad search)
+          elseif (preg_match('/(refer|recomm|contact|people|person|support|endors|valid|witness|guarant)/i', $key)) {
+            $options[$key] = $title . ' (Detected by Name)';
+          }
+          
+          // 4. DETECT MULTIPLE/REPEATABLE FIELDS
+          elseif (isset($element['#multiple']) && $element['#multiple']) {
+            // Any multiple field could potentially be references
+            $options[$key] = $title . ' (Multiple Field)';
+          }
+        }
+      }
+    
+      // If no dynamic fields found, provide common defaults
+      if (empty($options)) {
+        $options = [
+          'references' => 'References',
+          'referee_details' => 'Referee Details', 
+          'reference_contacts' => 'Reference Contacts',
+          'recommenders' => 'Recommenders',
+        ];
+      }
       
       return $options;
     }
     catch (\Exception $e) {
       $this->messenger->addError($this->t('Error loading webform fields: @error', ['@error' => $e->getMessage()]));
-      return [];
+      
+      // Return defaults on error
+      return [
+        'references' => 'References',
+        'referee_details' => 'Referee Details', 
+        'reference_contacts' => 'Reference Contacts',
+        'recommenders' => 'Recommenders',
+      ];
     }
   }
 
