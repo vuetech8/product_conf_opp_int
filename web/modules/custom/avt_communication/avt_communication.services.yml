@@ -1,0 +1,6 @@
+services:
+  avt_communication.service:
+    class: Drupal\avt_communication\Service\AvtCommunicationService
+    arguments: ['@http_client', '@config.factory', '@logger.factory', '@renderer']
+    tags:
+      - { name: 'communication_service' }
