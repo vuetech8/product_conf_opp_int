@@ -1,0 +1,23 @@
+name: 'AVT Internship Management System'
+type: module
+description: 'Comprehensive internship management system for Summer Internships, Year Round Internships, and Ph.D. Visiting Students with automated workflows and email notifications.'
+core_version_requirement: ^10 || ^11
+package: 'AVT Internship'
+version: '1.0.0'
+dependencies:
+  - drupal:node
+  - drupal:user
+  - drupal:taxonomy
+  - drupal:field
+  - drupal:datetime_range
+  - drupal:file
+  - drupal:image
+  - drupal:link
+  - drupal:options
+  - drupal:text
+  - drupal:telephone
+  - webform:webform
+  - drupal:views
+  - drupal:menu_link_content
+  - avt_communication:avt_communication
+configure: avt_internship.settings

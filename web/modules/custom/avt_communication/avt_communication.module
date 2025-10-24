@@ -1,0 +1,228 @@
+<?php
+
+/**
+ * @file
+ * Global helper functions for AVT Communication.
+ * 
+ * These functions provide easy access to communication services
+ * from anywhere in Drupal without needing to use classes or services.
+ * Perfect for quick integration in templates, hooks, or custom code.
+ */
+
+use Drupal\avt_communication\Helper\AvtCommunicationHelper;
+
+/**
+ * Send SMS using AVT Communication service.
+ * 
+ * @param string $phone
+ *   Target phone number.
+ * @param string $message
+ *   SMS message or OTP.
+ * @param array $options
+ *   Additional options.
+ * 
+ * @return array
+ *   Result array with success status and details.
+ */
+function avt_send_sms($phone, $message, array $options = []) {
+  return AvtCommunicationHelper::sendSms($phone, $message, $options);
+}
+
+/**
+ * Send Email using AVT Communication service.
+ * 
+ * @param string $to
+ *   Recipient email address.
+ * @param string $subject
+ *   Email subject.
+ * @param string $body
+ *   Email body.
+ * @param array $options
+ *   Additional options.
+ * 
+ * @return array
+ *   Result array with success status and details.
+ */
+function avt_send_email($to, $subject, $body, array $options = []) {
+  return AvtCommunicationHelper::sendEmail($to, $subject, $body, $options);
+}
+
+/**
+ * Send OTP via SMS.
+ * 
+ * @param string $phone
+ *   Target phone number.
+ * @param string $otp
+ *   OTP code.
+ * @param array $options
+ *   Additional options.
+ * 
+ * @return array
+ *   Result array.
+ */
+function avt_send_otp($phone, $otp, array $options = []) {
+  return AvtCommunicationHelper::sendOtp($phone, $otp, $options);
+}
+
+/**
+ * Send both SMS and Email to a recipient.
+ * 
+ * @param array $recipient
+ *   Recipient data with 'phone', 'email', and optional 'name'.
+ * @param array $messages
+ *   Messages data with 'sms', 'email_subject', 'email_body'.
+ * @param array $options
+ *   Additional options.
+ * 
+ * @return array
+ *   Results array with 'sms' and 'email' results.
+ */
+function avt_send_both($recipient, $messages, array $options = []) {
+  return AvtCommunicationHelper::sendBoth($recipient, $messages, $options);
+}
+
+/**
+ * Send OTP to both SMS and Email.
+ * 
+ * @param array $recipient
+ *   Recipient with phone and/or email.
+ * @param string $otp
+ *   OTP code.
+ * @param array $options
+ *   Additional options.
+ * 
+ * @return array
+ *   Results for both SMS and Email.
+ */
+function avt_send_otp_both($recipient, $otp, array $options = []) {
+  return AvtCommunicationHelper::sendOtpBoth($recipient, $otp, $options);
+}
+
+/**
+ * Send notification SMS with template variables.
+ * 
+ * @param string $phone
+ *   Target phone number.
+ * @param array $template_vars
+ *   Template variables.
+ * @param array $options
+ *   Additional options.
+ * 
+ * @return array
+ *   Result array.
+ */
+function avt_send_notification($phone, array $template_vars, array $options = []) {
+  return AvtCommunicationHelper::sendNotification($phone, $template_vars, $options);
+}
+
+/**
+ * Test SMS API functionality.
+ * 
+ * @param string $test_phone
+ *   Phone number to test with.
+ * 
+ * @return array
+ *   Test result.
+ */
+function avt_test_sms($test_phone) {
+  return AvtCommunicationHelper::testSms($test_phone);
+}
+
+/**
+ * Test Email API functionality.
+ * 
+ * @param string $test_email
+ *   Email address to test with.
+ * 
+ * @return array
+ *   Test result.
+ */
+function avt_test_email($test_email) {
+  return AvtCommunicationHelper::testEmail($test_email);
+}
+
+/**
+ * Check if SMS service is available.
+ * 
+ * @return bool
+ *   TRUE if SMS is available, FALSE otherwise.
+ */
+function avt_sms_available() {
+  return AvtCommunicationHelper::isSmsAvailable();
+}
+
+/**
+ * Check if Email service is available.
+ * 
+ * @return bool
+ *   TRUE if Email is available, FALSE otherwise.
+ */
+function avt_email_available() {
+  return AvtCommunicationHelper::isEmailAvailable();
+}
+
+/**
+ * Get communication service status.
+ * 
+ * @return array
+ *   Status array with service availability.
+ */
+function avt_communication_status() {
+  return AvtCommunicationHelper::getServiceStatus();
+}
+
+/**
+ * Get SMS configuration (safe for display).
+ * 
+ * @return array
+ *   SMS configuration.
+ */
+function avt_get_sms_config() {
+  return AvtCommunicationHelper::getSmsConfig();
+}
+
+/**
+ * Get Email configuration.
+ * 
+ * @return array
+ *   Email configuration.
+ */
+function avt_get_email_config() {
+  return AvtCommunicationHelper::getEmailConfig();
+}
+
+/**
+ * Send bulk SMS to multiple recipients.
+ * 
+ * @param array $recipients
+ *   Array of recipient data.
+ * @param array $template_vars
+ *   Template variables.
+ * @param array $options
+ *   Additional options.
+ * 
+ * @return array
+ *   Bulk results summary.
+ */
+function avt_send_bulk_sms(array $recipients, array $template_vars = [], array $options = []) {
+  return AvtCommunicationHelper::sendBulkSms($recipients, $template_vars, $options);
+}
+
+/**
+ * Send bulk emails to multiple recipients.
+ * 
+ * @param array $recipients
+ *   Array of recipient data.
+ * @param string $subject
+ *   Email subject.
+ * @param string $body
+ *   Email body.
+ * @param array $options
+ *   Additional options.
+ * 
+ * @return array
+ *   Bulk results summary.
+ */
+function avt_send_bulk_email(array $recipients, $subject, $body, array $options = []) {
+  return AvtCommunicationHelper::sendBulkEmail($recipients, $subject, $body, $options);
+}

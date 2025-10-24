@@ -1,0 +1,17 @@
+avt_communication.dashboard:
+  title: '🚀 Dashboard'
+  route_name: avt_communication.dashboard
+  base_route: avt_communication.dashboard
+  weight: 0
+
+avt_communication.settings_tab:
+  title: '⚙️ Advanced Settings'
+  route_name: avt_communication.settings
+  base_route: avt_communication.dashboard
+  weight: 10
+
+avt_communication.test_tab:
+  title: '🧪 API Testing'
+  route_name: avt_communication.test
+  base_route: avt_communication.dashboard
+  weight: 20

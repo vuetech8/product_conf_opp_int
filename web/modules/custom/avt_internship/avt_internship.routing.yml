@@ -1,0 +1,35 @@
+avt_internship.supervisor_recommendation:
+  path: '/internship/supervisor-recommendation/{token}'
+  defaults:
+    _controller: '\Drupal\avt_internship\Controller\SupervisorRecommendationController::recommendationForm'
+    _title: 'Supervisor Recommendation Form'
+  requirements:
+    _access: 'TRUE'
+  methods: [GET, POST]
+
+avt_internship.dashboard:
+  path: '/internship/dashboard'
+  defaults:
+    _controller: '\Drupal\avt_internship\Controller\InternshipDashboardController::dashboard'
+    _title: 'Internship Dashboard'
+  requirements:
+    _permission: 'access content'
+  methods: [GET]
+
+avt_internship.faculty_dashboard:
+  path: '/faculty/internship-dashboard'
+  defaults:
+    _controller: '\Drupal\avt_internship\Controller\InternshipDashboardController::facultyDashboard'
+    _title: 'Faculty Dashboard'
+  requirements:
+    _role: 'faculty'
+  methods: [GET]
+
+avt_internship.admin_settings:
+  path: '/admin/config/internship/settings'
+  defaults:
+    _form: '\Drupal\avt_internship\Form\InternshipSettingsForm'
+    _title: 'Internship Settings'
+  requirements:
+    _permission: 'administer site configuration'
+  methods: [GET, POST]

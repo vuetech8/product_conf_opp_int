@@ -1,0 +1,291 @@
+<?php
+
+/**
+ * @file
+ * Contains avt_internship.module.
+ *
+ * AVT Internship Management System
+ * 
+ * This module provides comprehensive internship management for:
+ * - Summer Internships (with topic selection and preference workflow)
+ * - Year Round Internships (continuous application process)
+ * - Ph.D. Visiting Students (with recommendation letter workflow)
+ */
+
+use Drupal\Core\Routing\RouteMatchInterface;
+
+/**
+ * Implements hook_help().
+ */
+function avt_internship_help($route_name, RouteMatchInterface $route_match) {
+  switch ($route_name) {
+    case 'help.page.avt_internship':
+      $output = '';
+      $output .= '<h3>' . t('About') . '</h3>';
+      $output .= '<p>' . t('The AVT Internship Management System provides a comprehensive platform for managing three types of internships:') . '</p>';
+      $output .= '<ul>';
+      $output .= '<li>' . t('<strong>Summer Internships:</strong> Topic-based internships with faculty-defined topics, student preferences, and selection workflow.') . '</li>';
+      $output .= '<li>' . t('<strong>Year Round Internships:</strong> Continuous application process with faculty approval workflow.') . '</li>';
+      $output .= '<li>' . t('<strong>Ph.D. Visiting Students:</strong> Research visits with recommendation letter requirements and approval workflow.') . '</li>';
+      $output .= '</ul>';
+      $output .= '<p>' . t('For detailed implementation and user guides, please refer to the documentation in the docs/ folder of this module.') . '</p>';
+      return $output;
+
+    default:
+  }
+}
+
+/**
+ * Implements hook_theme().
+ */
+function avt_internship_theme() {
+  return [
+    'internship_dashboard' => [
+      'variables' => ['content' => NULL],
+      'template' => 'internship-dashboard',
+    ],
+    'internship_offer_letter' => [
+      'variables' => [
+        'candidate_name' => NULL,
+        'internship_type' => NULL,
+        'topic' => NULL,
+        'faculty' => NULL,
+        'period' => NULL,
+      ],
+      'template' => 'internship-offer-letter',
+    ],
+    'internship_certificate' => [
+      'variables' => [
+        'candidate_name' => NULL,
+        'internship_type' => NULL,
+        'topic' => NULL,
+        'faculty' => NULL,
+        'completion_date' => NULL,
+      ],
+      'template' => 'internship-certificate',
+    ],
+  ];
+}
+
+/**
+ * Implements hook_webform_submission_insert().
+ * 
+ * Automatically send notifications when internship applications are submitted.
+ */
+function avt_internship_webform_submission_insert(\Drupal\webform\WebformSubmissionInterface $webform_submission) {
+  $webform = $webform_submission->getWebform();
+  $webform_id = $webform->id();
+  
+  // Check if this is an internship application form
+  $internship_forms = [
+    'summer_internship_application',
+    'year_round_internship_application',
+    'phd_visiting_student_application',
+  ];
+  
+  if (in_array($webform_id, $internship_forms)) {
+    // Get submission data
+    $data = $webform_submission->getData();
+    
+    // Determine internship type from webform ID
+    $internship_type = str_replace('_application', '', $webform_id);
+    
+    // Prepare application data
+    $application_data = [
+      'first_name' => $data['first_name'] ?? '',
+      'last_name' => $data['last_name'] ?? '',
+      'email' => $data['email'] ?? '',
+      'phone' => $data['phone'] ?? '',
+      'institution' => $data['institution'] ?? '',
+      'course' => $data['course'] ?? '',
+      'application_id' => $webform_submission->id(),
+    ];
+    
+    // Send application confirmation
+    $notification_service = \Drupal::service('avt_internship.notification');
+    $notification_service->sendApplicationConfirmation($application_data, $internship_type);
+    
+    // Send faculty notification (if applicable)
+    if (isset($data['topic_preference_1']) || isset($data['faculty_preference'])) {
+      // Get faculty data based on topic or direct preference
+      $faculty_data = avt_internship_get_faculty_data($data, $internship_type);
+      
+      if ($faculty_data) {
+        $notification_service->sendFacultyNotification($faculty_data, $application_data, $internship_type);
+      }
+    }
+    
+    // For PhD visiting students, also notify thesis supervisor for recommendation
+    if ($internship_type == 'phd_visiting_student' && !empty($data['supervisor_email'])) {
+      avt_internship_send_supervisor_notification($data, $webform_submission->id());
+    }
+  }
+}
+
+/**
+ * Helper function to get faculty data from submission.
+ */
+function avt_internship_get_faculty_data($submission_data, $internship_type) {
+  $faculty_data = [];
+  
+  try {
+    if ($internship_type == 'summer_internship' && isset($submission_data['topic_preference_1'])) {
+      // Get faculty from topic
+      $topic_id = $submission_data['topic_preference_1'];
+      if ($topic_id) {
+        $topic_node = \Drupal::entityTypeManager()->getStorage('node')->load($topic_id);
+        if ($topic_node && $topic_node->hasField('field_faculty')) {
+          $faculty_user = $topic_node->get('field_faculty')->entity;
+          if ($faculty_user) {
+            $faculty_data = [
+              'name' => $faculty_user->getDisplayName(),
+              'email' => $faculty_user->getEmail(),
+              'phone' => $faculty_user->hasField('field_phone') ? $faculty_user->get('field_phone')->value : '',
+            ];
+          }
+        }
+      }
+    }
+    elseif (isset($submission_data['faculty_preference'])) {
+      // Direct faculty preference for year round and PhD
+      $faculty_id = $submission_data['faculty_preference'];
+      if ($faculty_id) {
+        $faculty_user = \Drupal::entityTypeManager()->getStorage('user')->load($faculty_id);
+        if ($faculty_user) {
+          $faculty_data = [
+            'name' => $faculty_user->getDisplayName(),
+            'email' => $faculty_user->getEmail(),
+            'phone' => $faculty_user->hasField('field_phone') ? $faculty_user->get('field_phone')->value : '',
+          ];
+        }
+      }
+    }
+  } catch (Exception $e) {
+    \Drupal::logger('avt_internship')->error('Error getting faculty data: @message', ['@message' => $e->getMessage()]);
+  }
+  
+  return $faculty_data;
+}
+
+/**
+ * Send supervisor notification for PhD visiting student applications.
+ */
+function avt_internship_send_supervisor_notification($submission_data, $application_id) {
+  $supervisor_email = $submission_data['supervisor_email'];
+  $supervisor_name = $submission_data['supervisor_name'] ?? 'Dear Supervisor';
+  $student_name = ($submission_data['first_name'] ?? '') . ' ' . ($submission_data['last_name'] ?? '');
+  
+  // Generate secure recommendation link
+  $recommendation_url = \Drupal::url('avt_internship.supervisor_recommendation', [
+    'token' => avt_internship_generate_recommendation_token($application_id, $supervisor_email)
+  ], ['absolute' => TRUE]);
+  
+  $subject = t('Recommendation Request for PhD Visiting Student - @student', ['@student' => $student_name]);
+  $body = t('
+    <h3>Recommendation Request</h3>
+    
+    <p>Dear @supervisor,</p>
+    
+    <p>Your student <strong>@student</strong> has applied for the Ph.D. Visiting Student program at Indian Institute of Space Science and Technology (IIST).</p>
+    
+    <p>We require your recommendation letter for the application review process.</p>
+    
+    <div style="background: #E3F2FD; padding: 20px; margin: 20px 0; border-left: 4px solid #2196F3;">
+      <h4>Action Required:</h4>
+      <ol>
+        <li>Click the secure link below to access the recommendation form</li>
+        <li>Fill in your assessment of the student</li>
+        <li>Upload your recommendation letter</li>
+        <li>Submit the form before the deadline</li>
+      </ol>
+    </div>
+    
+    <p style="text-align: center; margin: 30px 0;">
+      <a href="@recommendation_url" style="background: #2196F3; color: white; padding: 15px 30px; text-decoration: none; border-radius: 5px; display: inline-block;">
+        Submit Recommendation
+      </a>
+    </p>
+    
+    <p><strong>Important:</strong> This link is secure and unique to this application. Please complete the recommendation within 7 days.</p>
+    
+    <p>For any questions, please contact the Internship Coordinator at internships@iist.ac.in</p>
+    
+    <hr>
+    <p>Best regards,<br>
+    <strong>IIST Internship Team</strong><br>
+    Indian Institute of Space Science and Technology</p>
+  ', [
+    '@supervisor' => $supervisor_name,
+    '@student' => $student_name,
+    '@recommendation_url' => $recommendation_url,
+  ]);
+  
+  // Send email using AVT Communication
+  if (function_exists('avt_send_email')) {
+    avt_send_email($supervisor_email, $subject, $body, $supervisor_name);
+  }
+}
+
+/**
+ * Generate secure token for recommendation form access.
+ */
+function avt_internship_generate_recommendation_token($application_id, $supervisor_email) {
+  $data = $application_id . ':' . $supervisor_email . ':' . time();
+  return \Drupal::csrfToken()->get($data);
+}
+
+/**
+ * Helper function to send internship selection notifications.
+ * 
+ * Usage: avt_internship_send_selection_notification($candidate_data, $internship_data, 'selected');
+ */
+function avt_internship_send_selection_notification($candidate_data, $internship_data, $status) {
+  $notification_service = \Drupal::service('avt_internship.notification');
+  return $notification_service->sendSelectionNotification($candidate_data, $internship_data, $status);
+}
+
+/**
+ * Helper function to send OTP for internship verification.
+ * 
+ * Usage: avt_internship_send_otp('9497265942', 'user@example.com', '123456', 'joining');
+ */
+function avt_internship_send_otp($phone, $email, $otp, $purpose = 'verification') {
+  $notification_service = \Drupal::service('avt_internship.notification');
+  return $notification_service->sendOtpNotification($phone, $email, $otp, $purpose);
+}
+
+/**
+ * Helper function to generate OTP.
+ */
+function avt_internship_generate_otp($length = 6) {
+  return str_pad(random_int(0, pow(10, $length) - 1), $length, '0', STR_PAD_LEFT);
+}
+
+/**
+ * Check if AVT Communication services are available.
+ */
+function avt_internship_communication_status() {
+  if (function_exists('avt_communication_status')) {
+    return avt_communication_status();
+  }
+  
+  return [
+    'sms' => FALSE,
+    'email' => FALSE,
+    'both' => FALSE,
+    'any' => FALSE,
+  ];
+}
+
+/**
+ * Implements hook_mail().
+ */
+function avt_internship_mail($key, &$message, $params) {
+  switch ($key) {
+    case 'notification':
+      $message['subject'] = $params['subject'];
+      $message['body'][] = $params['body'];
+      $message['headers']['Content-Type'] = 'text/html; charset=UTF-8;';
+      break;
+  }
+}

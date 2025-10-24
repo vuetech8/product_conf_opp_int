@@ -1,0 +1,11 @@
+name: AVT Communication
+type: module
+description: 'Universal SMS and Email communication service for IIST/AVT projects. Provides unified BSNL SMS and Email API integration that can be used across all Drupal sites and projects.'
+core_version_requirement: ^10 || ^11
+package: AVT
+version: 1.0.0
+
+dependencies:
+  - drupal:system (>=10.0.0)
+
+configure: avt_communication.settings
