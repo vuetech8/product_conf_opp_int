@@ -1,0 +1,19 @@
+uuid: 54caa1d3-077b-4c26-9b50-5f2adb5c1d95
+langcode: en-gb
+status: true
+dependencies:
+  config:
+    - field.storage.node.field_organization_affiliation
+    - node.type.conference_speaker
+id: node.conference_speaker.field_organization_affiliation
+field_name: field_organization_affiliation
+entity_type: node
+bundle: conference_speaker
+label: Organization/Affiliation
+description: ''
+required: false
+translatable: false
+default_value: {  }
+default_value_callback: ''
+settings: {  }
+field_type: string

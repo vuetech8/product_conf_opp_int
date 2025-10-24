@@ -1,0 +1,19 @@
+uuid: 0517cdfd-4562-4a45-94e8-e3f58ee5991d
+langcode: en-gb
+status: true
+dependencies:
+  module:
+    - link
+    - node
+id: node.field_conference_website
+field_name: field_conference_website
+entity_type: node
+type: link
+settings: {  }
+module: link
+locked: false
+cardinality: 1
+translatable: true
+indexes: {  }
+persist_with_no_fields: false
+custom_storage: false

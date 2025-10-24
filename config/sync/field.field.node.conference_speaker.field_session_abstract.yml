@@ -1,0 +1,26 @@
+uuid: c5fd5677-c916-4161-87f8-48b193d86bef
+langcode: en-gb
+status: true
+dependencies:
+  config:
+    - field.storage.node.field_session_abstract
+    - filter.format.basic_html
+    - filter.format.full_html
+    - node.type.conference_speaker
+  module:
+    - text
+id: node.conference_speaker.field_session_abstract
+field_name: field_session_abstract
+entity_type: node
+bundle: conference_speaker
+label: 'Session Abstract'
+description: ''
+required: false
+translatable: false
+default_value: {  }
+default_value_callback: ''
+settings:
+  allowed_formats:
+    - basic_html
+    - full_html
+field_type: text_long

@@ -1,0 +1,11 @@
+uuid: 3b38f35f-f651-452d-baa6-7129a1290f46
+langcode: en-gb
+status: true
+dependencies:
+  config:
+    - node.type.conference_committee
+id: node.conference_committee
+target_entity_type_id: node
+target_bundle: conference_committee
+default_langcode: site_default
+language_alterable: false

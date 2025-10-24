@@ -1,0 +1,18 @@
+uuid: 0a33399b-6921-46ae-b479-881dcaf65eec
+langcode: en-gb
+status: true
+dependencies:
+  config:
+    - node.type.conference
+id: node.conference.title
+field_name: title
+entity_type: node
+bundle: conference
+label: 'Conference name'
+description: ''
+required: true
+translatable: true
+default_value: {  }
+default_value_callback: ''
+settings: {  }
+field_type: string

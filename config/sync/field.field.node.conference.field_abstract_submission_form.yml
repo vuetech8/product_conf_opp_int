@@ -1,0 +1,25 @@
+uuid: 07797db7-ec86-43d3-b533-95b6737c7df2
+langcode: en-gb
+status: true
+dependencies:
+  config:
+    - field.storage.node.field_abstract_submission_form
+    - node.type.conference
+  module:
+    - webform
+id: node.conference.field_abstract_submission_form
+field_name: field_abstract_submission_form
+entity_type: node
+bundle: conference
+label: 'Abstract Submission Form'
+description: ''
+required: false
+translatable: false
+default_value: {  }
+default_value_callback: ''
+settings:
+  handler: 'default:webform'
+  handler_settings:
+    target_bundles: null
+    auto_create: false
+field_type: webform

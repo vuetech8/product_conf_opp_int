@@ -14,5 +14,3 @@ dependencies:
   - drupal:link
   - drupal:options
   - drupal:text
-  - webform:webform
-  - paragraphs:paragraphs

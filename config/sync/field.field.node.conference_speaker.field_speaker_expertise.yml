@@ -1,0 +1,26 @@
+uuid: 2c7b03fa-8a9a-4a56-8a0e-bcbff0428362
+langcode: en-gb
+status: true
+dependencies:
+  config:
+    - field.storage.node.field_speaker_expertise
+    - filter.format.basic_html
+    - filter.format.full_html
+    - node.type.conference_speaker
+  module:
+    - text
+id: node.conference_speaker.field_speaker_expertise
+field_name: field_speaker_expertise
+entity_type: node
+bundle: conference_speaker
+label: 'Speaker Expertise'
+description: ''
+required: false
+translatable: false
+default_value: {  }
+default_value_callback: ''
+settings:
+  allowed_formats:
+    - basic_html
+    - full_html
+field_type: text_long

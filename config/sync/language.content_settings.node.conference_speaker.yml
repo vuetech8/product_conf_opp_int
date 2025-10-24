@@ -1,0 +1,11 @@
+uuid: 0bacca28-867d-4745-9ef3-65845770c5c7
+langcode: en-gb
+status: true
+dependencies:
+  config:
+    - node.type.conference_speaker
+id: node.conference_speaker
+target_entity_type_id: node
+target_bundle: conference_speaker
+default_langcode: site_default
+language_alterable: false

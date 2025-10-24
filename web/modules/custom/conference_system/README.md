@@ -390,14 +390,82 @@ Abstract Reviewers: field_abstract_reviewers (Entity reference → User, unlimit
 
 1. ✅ **Module installed** - Conference System module is active
 2. ✅ **Taxonomies created** - Abstract Status, Committee Roles, Speaker Category
-3. 📝 **Create Conference content type** - Go to Structure → Content types → Add content type
-4. 🔧 **Add Conference fields** - Add the required fields listed above
-5. 📝 **Create Speaker content type** - Conference Speaker with required fields
-6. 📝 **Create Committee content type** - Conference Committee with required fields  
-7. 🎯 **Set up Abstract Management** - Create webforms for abstract submissions (recommended approach)
-8. 📋 **Create additional webforms** - Set up registration and other submission forms
-9. 🎨 **Customize display** - Configure how fields appear
-10. 🚀 **Create conferences** - Start adding your conferences!
+3. ✅ **Create Conference content type** - Conference content type created
+4. ✅ **Add Conference fields** - All required fields added
+5. ✅ **Create Speaker content type** - Conference Speaker with required fields created
+6. ✅ **Create Committee content type** - Conference Committee with required fields created  
+7. 🔧 **Fix field requirements** - Make key reference fields required
+8. 🧪 **Test module functionality** - Verify helper functions work correctly
+9. 📝 **Create sample content** - Test with real conference data
+10. 🎯 **Set up webforms** - Create registration and abstract submission forms
+11. 🎨 **Configure displays** - Set up views and display modes
+12. 🚀 **Go live** - Launch your conference management system!
+
+## Post-Setup Configuration Tasks
+
+### 🔧 **Immediate Tasks (Required)**
+
+#### 1. Fix Field Requirements (5 minutes)
+Make key reference fields required for better data integrity:
+
+**Conference Speaker Content Type:**
+1. Go to `Structure → Content types → Conference Speaker → Manage fields`
+2. Edit `Speaker Conference` field → Check **Required field** → Save
+
+**Conference Committee Content Type:**
+1. Go to `Structure → Content types → Conference Committee → Manage fields`  
+2. Edit `Committee Conference` field → Check **Required field** → Save
+
+#### 2. Test Module Functions (10 minutes)
+Verify the conference system helper functions work:
+```bash
+# Check module is enabled
+lando drush pm:list | grep conference_system
+
+# Clear cache to ensure functions are loaded
+lando drush cr
+```
+
+### 📝 **Content Creation Tasks**
+
+#### 3. Create Sample Conference (15 minutes)
+Test your setup with sample data:
+1. Go to `Content → Add content → Conference`
+2. Fill in all required fields (see **Creating a New Conference** section below)
+3. Save and verify all fields display correctly
+
+#### 4. Create Sample Speaker & Committee (10 minutes)
+1. Create a speaker linked to your conference
+2. Create a committee member linked to your conference  
+3. Verify the relationships work correctly
+
+### 🔗 **Webform Integration Tasks**
+
+#### 5. Create Registration Webform (30 minutes)
+1. Go to `Structure → Webforms → Add webform`
+2. Create "Conference Registration Form" 
+3. Add fields: Name, Email, Phone, Institution, Category
+4. Link to conference via `Registration Form` field
+
+#### 6. Create Abstract Submission Webform (45 minutes)
+Following the webform-based approach:
+1. Create "Abstract Submission Form"
+2. Add fields: Title, Author, Email, Institution, Abstract Content, Keywords
+3. Set up evaluation workflow
+4. Link to conference via `Abstract Submission Form` field
+
+### 🎨 **Display & Views Tasks**
+
+#### 7. Configure Content Displays (20 minutes)
+1. Set up view modes: `Structure → Display modes → View modes`
+2. Configure field displays: `Structure → Content types → [Type] → Manage display`
+3. Create custom templates if needed
+
+#### 8. Create Public Views (60 minutes)
+1. **Conference Listing View**: Display all conferences by status
+2. **Speaker Directory**: Show speakers for each conference
+3. **Committee Members**: Display committee by conference
+4. **Upcoming Events**: Filter conferences by dates
 
 ## Support
 
@@ -421,6 +489,261 @@ If you encounter errors when trying to reuse the body field:
 - **Don't create new body fields** - use the existing shared one
 - **Clear cache** after any field configuration changes
 - **Check field permissions** if fields don't appear as expected
+
+## 🚀 Creating a New Conference: Complete Workflow
+
+### **Phase 1: Conference Setup (10-15 minutes)**
+
+#### Step 1: Create the Conference Node
+1. **Navigate to**: `Content → Add content → Conference`
+2. **Fill in Core Information**:
+   ```
+   Title: "IIST Annual Conference 2025"
+   Body: Comprehensive conference description with:
+   - Conference theme and objectives
+   - Target audience
+   - Key highlights
+   - Background information
+   ```
+
+#### Step 2: Configure Dates & Timeline
+3. **Set Conference Dates**:
+   ```
+   Conference Dates: December 15-17, 2025 (start to end)
+   Registration Period: October 1 - December 10, 2025
+   Abstract Submission Period: August 1 - November 15, 2025
+   ```
+
+4. **Set Conference Status**:
+   ```
+   Choose from: Planning → Upcoming → Registration Open → 
+   Registration Closed → Ongoing → Completed → Cancelled
+   ```
+
+#### Step 3: Add Location & Details  
+5. **Conference Information**:
+   ```
+   Venue: "IIST Campus, Thiruvananthapuram, Kerala, India"
+   Conference Website: https://conference.iist.ac.in
+   Registration Fee: 5000.00 (optional)
+   ```
+
+#### Step 4: Content Sections
+6. **Add Rich Content** (use rich text fields):
+   ```
+   Important Dates:
+   - Abstract Submission Deadline: November 15, 2025
+   - Registration Deadline: December 10, 2025  
+   - Conference Dates: December 15-17, 2025
+
+   Contact Information:
+   - Email: conference@iist.ac.in
+   - Phone: +91-471-2568000
+   - Address: IIST Campus, Valiamala
+
+   Program Schedule:
+   - Day 1: Registration & Opening Ceremony
+   - Day 2: Technical Sessions & Keynotes
+   - Day 3: Panel Discussions & Closing
+
+   Additional Information:
+   - Accommodation arrangements
+   - Travel information
+   - Local attractions
+   ```
+
+7. **Save Conference** - Your base conference is ready!
+
+### **Phase 2: Webform Integration (20-30 minutes)**
+
+#### Step 5: Create Registration Webform
+1. **Go to**: `Structure → Webforms → Add webform`
+2. **Create**: "Conference Name - Registration Form"
+3. **Add Fields**:
+   ```
+   Personal Information:
+   - Full Name (text, required)
+   - Email (email, required)
+   - Phone (tel, required)
+   - Institution/Organization (text, required)
+   
+   Registration Details:
+   - Registration Category (select: Student/Faculty/Industry/Other)
+   - Dietary Requirements (textarea, optional)
+   - Accommodation Required (radios: Yes/No)
+   - Special Assistance (textarea, optional)
+   
+   Payment Information:
+   - Registration Fee Category (select with different amounts)
+   - Payment Method (select: Online/Bank Transfer/Demand Draft)
+   ```
+
+4. **Configure Webform**:
+   - Set submission limits if needed
+   - Configure email notifications
+   - Set up confirmation messages
+   - Enable draft saving
+
+5. **Link to Conference**:
+   - Edit your Conference node
+   - Select the registration webform in `Registration Form` field
+   - Save
+
+#### Step 6: Create Abstract Submission Webform
+1. **Create Webform**: "Conference Name - Abstract Submission"
+2. **Add Fields**:
+   ```
+   Abstract Information:
+   - Abstract Title (text, required)
+   - Abstract Content (textarea with rich text, required)
+   - Keywords (text, required)
+   - Category/Track (select list - conference specific)
+   
+   Author Information:
+   - Primary Author Name (text, required)
+   - Primary Author Email (email, required)
+   - Primary Author Institution (text, required)
+   - Co-authors (textarea for additional authors)
+   
+   Supporting Materials:
+   - Abstract PDF (file upload, PDF only)
+   - Supporting Documents (file upload, multiple)
+   
+   Submission Details:
+   - Presentation Preference (select: Oral/Poster/Either)
+   - Special Requirements (textarea)
+   ```
+
+3. **Configure Evaluation**:
+   - Set submission deadline
+   - Configure review workflow
+   - Set up status notifications
+   - Enable reviewer assignments
+
+4. **Link to Conference**:
+   - Edit Conference node
+   - Select abstract webform in `Abstract Submission Form` field
+
+#### Step 7: Create Travel/Accommodation Form (Optional)
+Follow similar process for travel assistance requests.
+
+### **Phase 3: Team Setup (15-20 minutes)**
+
+#### Step 8: Add Conference Speakers
+1. **Go to**: `Content → Add content → Conference Speaker`
+2. **For each speaker**:
+   ```
+   Speaker Information:
+   Title: "Dr. John Smith"
+   Body: "Comprehensive speaker bio including:
+   - Educational background
+   - Professional experience  
+   - Research interests
+   - Notable achievements"
+   
+   Conference Details:
+   Speaker Conference: [Select your conference]
+   Speaker Category: [Keynote/Invited/Regular]
+   
+   Session Information:
+   Session Title: "Future of Satellite Technology"
+   Session Abstract: "Detailed session description..."
+   Session DateTime: December 16, 2025 - 10:00 AM
+   
+   Contact & Affiliation:
+   Email: john.smith@university.edu
+   Organization: "Space Research Institute"
+   Speaker Expertise: "Satellite systems, Space technology"
+   
+   Media:
+   Thumbnail: [Upload speaker photo]
+   ```
+
+3. **Repeat** for all conference speakers
+
+#### Step 9: Add Committee Members  
+1. **Go to**: `Content → Add content → Conference Committee`
+2. **For each member**:
+   ```
+   Member Information:
+   Title: "Dr. Jane Doe"
+   Body: "Committee member bio and role description"
+   
+   Conference Assignment:
+   Committee Conference: [Select your conference]
+   Committee Role: [Chair/Co-chair/Organizing/Technical/etc.]
+   
+   Contact Information:
+   Email: jane.doe@iist.ac.in
+   Institution: "IIST"
+   
+   Photo:
+   Thumbnail: [Upload member photo]
+   ```
+
+### **Phase 4: Testing & Validation (10 minutes)**
+
+#### Step 10: Test Complete Workflow
+1. **Test Registration**:
+   - Visit conference page
+   - Fill out registration form
+   - Verify email confirmations
+
+2. **Test Abstract Submission**:
+   - Submit a test abstract
+   - Check submission confirmations
+   - Verify admin notifications
+
+3. **Test Module Functions**:
+   - Verify speaker listings appear
+   - Check committee member displays
+   - Test date-based functions
+
+#### Step 11: Configure Display & Views
+1. **Set up Conference Landing Page**:
+   - Use Layout Builder or custom templates
+   - Display speakers, committee, dates
+   - Embed registration forms
+
+2. **Create Public Views**:
+   - Conference listing page
+   - Speaker directory 
+   - Committee pages
+
+### **Phase 5: Launch Preparation (5-10 minutes)**
+
+#### Step 12: Final Checklist
+- ✅ All conference information complete
+- ✅ Webforms tested and functional  
+- ✅ Speakers and committee added
+- ✅ Email notifications working
+- ✅ Registration process tested
+- ✅ Abstract submission tested
+- ✅ Public pages displaying correctly
+- ✅ Mobile responsiveness checked
+
+#### Step 13: Go Live!
+1. **Announce Conference**: Update conference status to "Registration Open"
+2. **Share Links**: Distribute registration and submission links
+3. **Monitor Submissions**: Use Webform admin to track registrations
+4. **Manage Content**: Regular updates to conference information
+
+## 🔄 **Ongoing Management Tasks**
+
+### **Daily Tasks:**
+- Monitor new registrations and submissions
+- Respond to attendee inquiries
+- Update conference information as needed
+
+### **Weekly Tasks:**
+- Review abstract submissions
+- Update speaker and committee information
+- Monitor registration numbers and capacity
+
+### **Monthly Tasks:**
+- Generate registration reports
+- Update conference status as timeline progresses
+- Prepare for conference execution
 
 ---
 

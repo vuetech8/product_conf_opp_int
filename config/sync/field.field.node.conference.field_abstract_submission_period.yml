@@ -1,0 +1,21 @@
+uuid: f1f1e996-0960-4c4a-9a6f-e97efef75662
+langcode: en-gb
+status: true
+dependencies:
+  config:
+    - field.storage.node.field_abstract_submission_period
+    - node.type.conference
+  module:
+    - datetime_range
+id: node.conference.field_abstract_submission_period
+field_name: field_abstract_submission_period
+entity_type: node
+bundle: conference
+label: 'Abstract Submission Period'
+description: ''
+required: true
+translatable: false
+default_value: {  }
+default_value_callback: ''
+settings: {  }
+field_type: daterange

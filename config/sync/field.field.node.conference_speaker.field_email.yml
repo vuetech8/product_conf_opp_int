@@ -1,0 +1,19 @@
+uuid: e82f3b4c-ecaa-42a3-a932-38336a14684c
+langcode: en-gb
+status: true
+dependencies:
+  config:
+    - field.storage.node.field_email
+    - node.type.conference_speaker
+id: node.conference_speaker.field_email
+field_name: field_email
+entity_type: node
+bundle: conference_speaker
+label: Email
+description: ''
+required: false
+translatable: false
+default_value: {  }
+default_value_callback: ''
+settings: {  }
+field_type: email

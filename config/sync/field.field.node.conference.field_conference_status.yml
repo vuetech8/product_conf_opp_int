@@ -1,0 +1,21 @@
+uuid: b53e7c2e-4dfc-4a93-8391-a3dc09f81571
+langcode: en-gb
+status: true
+dependencies:
+  config:
+    - field.storage.node.field_conference_status
+    - node.type.conference
+  module:
+    - options
+id: node.conference.field_conference_status
+field_name: field_conference_status
+entity_type: node
+bundle: conference
+label: 'Conference Status'
+description: ''
+required: true
+translatable: false
+default_value: {  }
+default_value_callback: ''
+settings: {  }
+field_type: list_string

@@ -1,0 +1,19 @@
+uuid: c62c7dbb-881d-453e-b6a6-39f6c1358e23
+langcode: en-gb
+status: true
+dependencies:
+  module:
+    - node
+    - text
+id: node.field_additional_information
+field_name: field_additional_information
+entity_type: node
+type: text_with_summary
+settings: {  }
+module: text
+locked: false
+cardinality: 1
+translatable: true
+indexes: {  }
+persist_with_no_fields: false
+custom_storage: false

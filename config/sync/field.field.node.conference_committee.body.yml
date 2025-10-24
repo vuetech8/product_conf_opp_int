@@ -1,0 +1,28 @@
+uuid: 117e1008-4946-4ef6-8717-5193ba8b771d
+langcode: en-gb
+status: true
+dependencies:
+  config:
+    - field.storage.node.body
+    - filter.format.basic_html
+    - filter.format.full_html
+    - node.type.conference_committee
+  module:
+    - text
+id: node.conference_committee.body
+field_name: body
+entity_type: node
+bundle: conference_committee
+label: Body
+description: ''
+required: false
+translatable: false
+default_value: {  }
+default_value_callback: ''
+settings:
+  display_summary: false
+  required_summary: false
+  allowed_formats:
+    - basic_html
+    - full_html
+field_type: text_with_summary

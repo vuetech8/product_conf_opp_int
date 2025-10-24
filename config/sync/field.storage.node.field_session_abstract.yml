@@ -1,0 +1,19 @@
+uuid: d8f4777a-9d62-4419-8978-92633127019f
+langcode: en-gb
+status: true
+dependencies:
+  module:
+    - node
+    - text
+id: node.field_session_abstract
+field_name: field_session_abstract
+entity_type: node
+type: text_long
+settings: {  }
+module: text
+locked: false
+cardinality: 1
+translatable: true
+indexes: {  }
+persist_with_no_fields: false
+custom_storage: false

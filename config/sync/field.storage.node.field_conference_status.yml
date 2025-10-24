@@ -1,0 +1,42 @@
+uuid: 4f1bfb3f-74c4-4c78-b639-639a9dcee8ec
+langcode: en-gb
+status: true
+dependencies:
+  module:
+    - node
+    - options
+id: node.field_conference_status
+field_name: field_conference_status
+entity_type: node
+type: list_string
+settings:
+  allowed_values:
+    -
+      value: planning
+      label: Planning
+    -
+      value: upcoming
+      label: Upcoming
+    -
+      value: registration_open
+      label: 'Registration Open'
+    -
+      value: registration_closed
+      label: 'Registration Closed'
+    -
+      value: ongoing
+      label: Ongoing
+    -
+      value: completed
+      label: Completed
+    -
+      value: cancelled
+      label: Cancelled
+  allowed_values_function: ''
+module: options
+locked: false
+cardinality: 1
+translatable: true
+indexes: {  }
+persist_with_no_fields: false
+custom_storage: false

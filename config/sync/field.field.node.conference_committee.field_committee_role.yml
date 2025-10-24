@@ -1,0 +1,29 @@
+uuid: 8280ab64-7a24-4131-945b-8edeb9c26c02
+langcode: en-gb
+status: true
+dependencies:
+  config:
+    - field.storage.node.field_committee_role
+    - node.type.conference_committee
+    - taxonomy.vocabulary.committee_roles
+id: node.conference_committee.field_committee_role
+field_name: field_committee_role
+entity_type: node
+bundle: conference_committee
+label: 'Committee Role'
+description: ''
+required: false
+translatable: false
+default_value: {  }
+default_value_callback: ''
+settings:
+  handler: 'default:taxonomy_term'
+  handler_settings:
+    target_bundles:
+      committee_roles: committee_roles
+    sort:
+      field: name
+      direction: asc
+    auto_create: false
+    auto_create_bundle: ''
+field_type: entity_reference

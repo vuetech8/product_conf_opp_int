@@ -1,0 +1,29 @@
+uuid: 3d60a465-1f27-40e4-8115-d4f40992b66b
+langcode: en-gb
+status: true
+dependencies:
+  config:
+    - field.storage.node.field_thumbnail
+    - media.type.image
+    - node.type.conference_speaker
+id: node.conference_speaker.field_thumbnail
+field_name: field_thumbnail
+entity_type: node
+bundle: conference_speaker
+label: Thumbnail
+description: ''
+required: false
+translatable: false
+default_value: {  }
+default_value_callback: ''
+settings:
+  handler: 'default:media'
+  handler_settings:
+    target_bundles:
+      image: image
+    sort:
+      field: _none
+      direction: ASC
+    auto_create: false
+    auto_create_bundle: ''
+field_type: entity_reference

@@ -1,0 +1,21 @@
+uuid: 507d80cf-5d1a-4667-ab63-ec09a64a972d
+langcode: en-gb
+status: true
+dependencies:
+  config:
+    - field.storage.node.field_session_datetime
+    - node.type.conference_speaker
+  module:
+    - datetime
+id: node.conference_speaker.field_session_datetime
+field_name: field_session_datetime
+entity_type: node
+bundle: conference_speaker
+label: 'Session DateTime'
+description: ''
+required: false
+translatable: false
+default_value: {  }
+default_value_callback: ''
+settings: {  }
+field_type: datetime
