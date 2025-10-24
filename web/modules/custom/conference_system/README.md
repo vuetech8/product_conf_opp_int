@@ -140,7 +140,7 @@ Create a content type called "Conference Speaker" with these **required fields**
   - **Required**: No
   - **Note**: Module validates this date falls within conference dates
 
-**Speaker Details:**
+**Speaker Details:** 
 - **Speaker Category** - Entity reference to Speaker Category taxonomy
 - **Speaker Expertise** - Text area for expertise description
 - **Contact Email** - Email field
@@ -165,33 +165,53 @@ Create a content type called "Conference Committee" with these **required fields
 - **Institution/Organization** - Text field
 - **Contact Email** - Email field
 
-#### Conference Abstract Content Type
+#### Conference Abstract Management (Webform-Based Approach) ⭐ **RECOMMENDED**
 
-Create a content type called "Conference Abstract" with these **required fields**:
+**Important**: Instead of creating a "Conference Abstract" content type, use a **Webform-based approach** for better scalability, flexibility, and evaluation workflows.
 
-**Abstract Information:**
-- **Title** (built-in) - Abstract title
-- **Body** (built-in) - Abstract content
-- **Abstract Conference** - Entity reference to Conference nodes
-  - **Field name**: `field_abstract_conference`
+**Why Webform Over Content Type?**
+- ✅ **Dynamic Fields**: Different abstract requirements per conference
+- ✅ **Better Performance**: Optimized for high-volume submissions  
+- ✅ **Evaluation System**: Built-in review and approval workflows
+- ✅ **No Account Required**: Anonymous submissions with email verification
+- ✅ **Easy Management**: Bulk operations, reviewer assignments, status tracking
+
+**Conference Fields for Abstract Management:**
+Add these fields to your **Conference content type**:
+
+- **Abstract Submission Form** - Entity reference to Webform
+  - **Field name**: `field_abstract_submission_form`
   - **Field type**: Entity reference
-  - **Reference type**: Content → Conference
-  - **Required**: Yes
-
-**Status and Dates:**
-- **Abstract Status** - Entity reference to Abstract Status taxonomy
-- **Submission Date** - Date with time
-  - **Field name**: `field_submission_date`
-  - **Field type**: Date
-  - **Settings**: Include time
+  - **Reference type**: Webform
   - **Required**: No
-  - **Note**: Module auto-sets this on creation
+  - **Description**: Conference-specific abstract submission form
 
-**Author Information:**
-- **Author Name** - Text field
-- **Author Email** - Email field
-- **Author Institution** - Text field
-- **Co-authors** - Text area for additional authors
+- **Abstract Evaluation Settings** - Text (formatted, long)
+  - **Field name**: `field_abstract_evaluation_settings`
+  - **Field type**: Text (formatted, long)
+  - **Required**: No
+  - **Description**: JSON configuration for evaluation workflow
+
+- **Abstract Reviewers** - Entity reference to Users
+  - **Field name**: `field_abstract_reviewers`
+  - **Field type**: Entity reference
+  - **Reference type**: User
+  - **Unlimited values**: Yes
+  - **Required**: No
+  - **Description**: Users assigned to review abstracts
+
+**Implementation Steps:**
+1. **Create Conference-Specific Webforms**: Each conference gets its own abstract submission form
+2. **Configure Evaluation Workflow**: Set up review processes and approval stages  
+3. **Assign Reviewers**: Define who can evaluate submissions
+4. **Management Dashboard**: Use admin interface to manage submissions
+5. **Optional Content Creation**: Convert accepted abstracts to content nodes for public display
+
+**Alternative: Hybrid Approach**
+If you still need abstract content nodes for public display:
+1. Use **Webforms for submission collection** (primary system)
+2. **Automatically create content nodes** for accepted abstracts only
+3. This reduces database overhead while maintaining public display capabilities
 
 ## Benefits of Manual Creation
 
@@ -218,10 +238,10 @@ The module functions expect these exact field names to work properly:
 **Committee Content Type:**
 - `field_committee_conference` (Entity reference to Conference)
 
-**Abstract Content Type:**
-- `field_abstract_conference` (Entity reference to Conference)
-- `field_submission_date` (Date with time)
-- `field_abstract_status` (Entity reference to Abstract Status taxonomy)  
+**Conference Abstract Management (Webform-Based):**
+- `field_abstract_submission_form` (Entity reference to Webform)
+- `field_abstract_evaluation_settings` (Text formatted long - JSON config)
+- `field_abstract_reviewers` (Entity reference to Users, unlimited)  
 
 ## Usage After Setup
 
@@ -254,18 +274,110 @@ The module provides several helper functions:
 - `conference_system_get_conferences_by_status($status)` - Get conferences by their status
 - `conference_system_get_conference_speakers($conference_id)` - Get speakers for a conference
 - `conference_system_get_conference_committee($conference_id)` - Get committee members for a conference
-- `conference_system_get_conference_abstracts($conference_id, $status)` - Get abstracts for a conference
+- `conference_system_get_conference_abstract_submissions($conference_id, $status)` - Get webform submissions for conference abstracts
 - Form validation and preprocessing functions
 - Theme hooks for custom conference displays
 
 **Note:** The registration and abstract submission functions now work with date ranges instead of boolean values, providing more precise control over when these features are available.
 
-## Integration with Webform
+## Advanced Abstract Management System
+
+### Webform-Based Abstract Submission (Recommended)
+
+**Why This Approach is Better:**
+- 🎯 **Conference-Specific Fields**: Each conference can have different abstract requirements
+- 📊 **Built-in Evaluation**: Review, scoring, and approval workflows included
+- 🚀 **High Performance**: Handles thousands of submissions efficiently
+- 👥 **No User Accounts**: Anonymous submissions with email verification
+- 📧 **Smart Notifications**: Automatic emails to authors and reviewers
+- 📋 **Bulk Management**: Process multiple abstracts simultaneously
+
+### Setting Up Abstract Management
+
+#### Step 1: Configure Conference Abstract Fields
+Add these fields to your **Conference** content type:
+
+```
+Abstract Submission Form: field_abstract_submission_form (Entity reference → Webform)
+Evaluation Settings: field_abstract_evaluation_settings (Text long)
+Abstract Reviewers: field_abstract_reviewers (Entity reference → User, unlimited)
+```
+
+#### Step 2: Create Conference-Specific Abstract Forms
+
+1. **Go to**: Structure → Webforms → Add webform
+2. **Name**: "Conference Name - Abstract Submission"
+3. **Add standard fields**:
+   - Abstract Title (Text)
+   - Author Name (Text, required)
+   - Author Email (Email, required)
+   - Author Institution (Text)
+   - Co-authors (Textarea)
+   - Abstract Content (Textarea with rich text)
+   - Keywords (Text)
+   - Category/Track (Select list - conference specific)
+   - File Upload (for PDF abstracts)
+
+4. **Configure submission settings**:
+   - Enable draft saving
+   - Set submission limits
+   - Configure confirmation emails
+
+#### Step 3: Link Form to Conference
+
+1. **Edit your Conference node**
+2. **Select the webform** in "Abstract Submission Form" field
+3. **Configure reviewers** in "Abstract Reviewers" field
+4. **Set evaluation settings** (JSON format):
+
+```json
+{
+  "workflow": {
+    "submitted": "Under Review",
+    "under_review": "Being Evaluated", 
+    "accepted": "Accepted",
+    "rejected": "Not Accepted",
+    "published": "Published"
+  },
+  "evaluation_criteria": [
+    {"name": "Relevance", "weight": 30},
+    {"name": "Originality", "weight": 25},
+    {"name": "Methodology", "weight": 25},
+    {"name": "Clarity", "weight": 20}
+  ],
+  "auto_notifications": true,
+  "reviewer_assignments": "round_robin"
+}
+```
+
+### Managing Abstract Submissions
+
+#### Reviewer Dashboard
+- **View all submissions** for assigned conferences
+- **Rate abstracts** based on evaluation criteria
+- **Add review comments** and recommendations
+- **Track review progress** and deadlines
+
+#### Admin Management
+- **Bulk status updates** (accept/reject multiple abstracts)
+- **Reviewer assignment** and workload balancing  
+- **Statistical reports** (submission rates, acceptance rates)
+- **Export data** for external processing
+- **Email communications** to authors and reviewers
+
+#### Author Experience
+- **Simple submission process** without needing user accounts
+- **Draft saving capability** for complex abstracts
+- **Email confirmations** and status updates
+- **File upload support** for supplementary materials
+- **Edit submissions** before deadline (if enabled)
+
+### Integration with Webform
 
 1. **Create webforms separately** using the Webform module
-2. **Reference webforms** in your conference content type
+2. **Reference webforms** in your conference content type  
 3. **Display webforms** on conference pages automatically
-4. **Manage submissions** through the Webform interface
+4. **Manage submissions** through enhanced Webform interface with evaluation tools
 
 ## Theming and Display
 
@@ -282,8 +394,8 @@ The module provides several helper functions:
 4. 🔧 **Add Conference fields** - Add the required fields listed above
 5. 📝 **Create Speaker content type** - Conference Speaker with required fields
 6. 📝 **Create Committee content type** - Conference Committee with required fields  
-7. 📝 **Create Abstract content type** - Conference Abstract with required fields
-8. 📋 **Create webforms** - Set up registration and submission forms
+7. 🎯 **Set up Abstract Management** - Create webforms for abstract submissions (recommended approach)
+8. 📋 **Create additional webforms** - Set up registration and other submission forms
 9. 🎨 **Customize display** - Configure how fields appear
 10. 🚀 **Create conferences** - Start adding your conferences!
 

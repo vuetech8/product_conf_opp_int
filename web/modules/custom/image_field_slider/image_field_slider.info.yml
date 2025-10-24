@@ -1,8 +1,0 @@
-name: Image Field Slider
-type: module
-description: 'Provides a reusable image field slider formatter using Slick.'
-core_version_requirement: ^11
-package: Custom
-dependencies:
-  - node
-  - slick
