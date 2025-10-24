@@ -1,7 +1,0 @@
-<div{{ attributes.addClass('image-slider') }} style="width: {{ slider_width|escape('html_attr') }}; height: {{ slider_height|escape('html_attr') }};">
-  {% for image in images %}
-    <div class="slide">
-      <img src="{{ image|escape('html_attr') }}" alt="slider image">
-    </div>
-  {% endfor %}
-</div>
