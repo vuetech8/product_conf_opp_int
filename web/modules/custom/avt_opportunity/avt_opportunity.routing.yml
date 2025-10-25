@@ -1,0 +1,52 @@
+avt_opportunity.admin_dashboard:
+  path: '/admin/content/opportunity'
+  defaults:
+    _controller: '\Drupal\avt_opportunity\Controller\OpportunityAdminController::dashboard'
+    _title: 'Opportunity Management Dashboard'
+  requirements:
+    _permission: 'administer content'
+  methods: [GET]
+
+avt_opportunity.user_guide:
+  path: '/admin/content/opportunity/guide'
+  defaults:
+    _controller: '\Drupal\avt_opportunity\Controller\OpportunityGuideController::userGuide'
+    _title: 'Opportunity System User Guide'
+  requirements:
+    _permission: 'administer content'
+  methods: [GET]
+
+avt_opportunity.guide_section:
+  path: '/admin/content/opportunity/guide/{section}'
+  defaults:
+    _controller: '\Drupal\avt_opportunity\Controller\OpportunityGuideController::guideSection'
+    _title: 'Opportunity Setup Guide'
+  requirements:
+    _permission: 'administer content'
+  methods: [GET]
+
+avt_opportunity.content_types:
+  path: '/admin/content/opportunity/content-types'
+  defaults:
+    _controller: '\Drupal\avt_opportunity\Controller\OpportunityContentTypesController::contentTypes'
+    _title: 'Content Types Setup'
+  requirements:
+    _permission: 'administer site configuration'
+
+avt_opportunity.webforms:
+  path: '/admin/content/opportunity/webforms'
+  defaults:
+    _controller: '\Drupal\avt_opportunity\Controller\OpportunityWebformsController::webforms'
+    _title: 'Opportunity Webform Generator'
+  requirements:
+    _permission: 'administer content'
+  methods: [GET]
+
+avt_opportunity.settings:
+  path: '/admin/content/opportunity/settings'
+  defaults:
+    _form: '\Drupal\avt_opportunity\Form\OpportunitySettingsForm'
+    _title: 'Opportunity System Settings'
+  requirements:
+    _permission: 'administer site configuration'
+  methods: [GET, POST]

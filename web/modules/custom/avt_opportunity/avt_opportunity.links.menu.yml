@@ -1,0 +1,34 @@
+avt_opportunity.admin:
+  title: 'Opportunity Management'
+  description: 'Manage opportunity system settings and content'
+  parent: system.admin_content
+  route_name: avt_opportunity.admin_dashboard
+  weight: -10
+
+avt_opportunity.user_guide:
+  title: 'User Guide'
+  description: 'Opportunity system setup and usage guide'
+  parent: avt_opportunity.admin
+  route_name: avt_opportunity.user_guide
+  weight: -5
+
+avt_opportunity.content_types:
+  title: 'Content Type Generator'
+  description: 'Generate opportunity-related content types'
+  parent: avt_opportunity.admin
+  route_name: avt_opportunity.content_types
+  weight: -3
+
+avt_opportunity.webforms:
+  title: 'Webform Generator'
+  description: 'Generate opportunity application webforms'
+  parent: avt_opportunity.admin
+  route_name: avt_opportunity.webforms
+  weight: -2
+
+avt_opportunity.settings:
+  title: 'Settings'
+  description: 'Configure opportunity system settings'
+  parent: avt_opportunity.admin
+  route_name: avt_opportunity.settings
+  weight: 10

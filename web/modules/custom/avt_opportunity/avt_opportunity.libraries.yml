@@ -1,0 +1,31 @@
+avt_opportunity/admin:
+  css:
+    theme:
+      css/opportunity-admin.css: {}
+  js:
+    js/opportunity-admin.js: {}
+  dependencies:
+    - core/drupal
+
+avt_opportunity/guide:
+  css:
+    theme:
+      css/opportunity-guide.css: {}
+  js:
+    js/opportunity-guide.js: {}
+  dependencies:
+    - core/drupal
+
+avt_opportunity/content-types:
+  css:
+    theme:
+      css/opportunity-content-types.css: {}
+  dependencies:
+    - core/drupal
+
+avt_opportunity/webforms:
+  css:
+    theme:
+      css/opportunity-webforms.css: {}
+  dependencies:
+    - core/drupal

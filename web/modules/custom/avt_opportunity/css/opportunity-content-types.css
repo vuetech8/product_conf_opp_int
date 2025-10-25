@@ -1,0 +1,133 @@
+/* Opportunity Content Types Styles */
+
+.content-types-header {
+  text-align: center;
+  margin-bottom: 30px;
+  padding: 30px;
+  background: linear-gradient(135deg, #FF6B35 0%, #F7931E 100%);
+  color: white;
+  border-radius: 15px;
+  box-shadow: 0 8px 32px rgba(31, 38, 135, 0.37);
+}
+
+.content-types-header h1 {
+  margin: 0 0 15px 0;
+  font-size: 2.5rem;
+  font-weight: 300;
+}
+
+.content-types-header p {
+  margin: 0;
+  font-size: 1.1rem;
+  opacity: 0.9;
+}
+
+/* Status indicators */
+.status-success {
+  color: #28a745;
+  background: #d4edda;
+  padding: 15px;
+  border-radius: 8px;
+  margin-bottom: 20px;
+  border-left: 4px solid #28a745;
+}
+
+.status-warning {
+  color: #856404;
+  background: #fff3cd;
+  padding: 15px;
+  border-radius: 8px;
+  margin-bottom: 20px;
+  border-left: 4px solid #ffc107;
+}
+
+/* Field instructions */
+.field-list {
+  background: #f8f9fa;
+  border-radius: 8px;
+  padding: 20px;
+  margin: 20px 0;
+}
+
+.field-list h5 {
+  color: #495057;
+  margin: 20px 0 10px 0;
+  font-size: 1.1rem;
+  font-weight: 600;
+  border-bottom: 2px solid #dee2e6;
+  padding-bottom: 5px;
+}
+
+.field-list h5:first-child {
+  margin-top: 0;
+}
+
+.field-list ul {
+  margin: 0 0 15px 0;
+  padding-left: 20px;
+}
+
+.field-list li {
+  margin-bottom: 8px;
+  color: #6c757d;
+  line-height: 1.5;
+}
+
+.field-list li strong {
+  color: #495057;
+}
+
+/* Action buttons */
+.action-buttons {
+  display: flex;
+  gap: 10px;
+  margin-top: 20px;
+  flex-wrap: wrap;
+}
+
+.button {
+  padding: 10px 20px;
+  border-radius: 5px;
+  text-decoration: none;
+  display: inline-block;
+  font-weight: 500;
+  transition: all 0.2s ease;
+  border: none;
+  cursor: pointer;
+}
+
+.button--primary {
+  background: #FF6B35;
+  color: white;
+}
+
+.button--primary:hover {
+  background: #E55A2B;
+  color: white;
+  transform: translateY(-1px);
+}
+
+.button {
+  background: #6c757d;
+  color: white;
+}
+
+.button:hover {
+  background: #545b62;
+  color: white;
+}
+
+/* Responsive Design */
+@media (max-width: 768px) {
+  .content-types-header {
+    padding: 20px;
+  }
+  
+  .content-types-header h1 {
+    font-size: 2rem;
+  }
+  
+  .action-buttons {
+    flex-direction: column;
+  }
+}

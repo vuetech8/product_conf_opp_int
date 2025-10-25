@@ -1,0 +1,11 @@
+name: AVT Opportunity System
+type: module
+description: 'Admin interface and user guide for AVT Opportunity Management System'
+core_version_requirement: ^9 || ^10 || ^11
+package: AVT Systems
+dependencies:
+  - drupal:system
+  - drupal:node
+  - drupal:user
+  - drupal:field
+  - webform:webform
