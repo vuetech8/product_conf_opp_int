@@ -1,0 +1,20 @@
+avt_internship.admin:
+  title: 'Internship Management'
+  description: 'Manage internship programs, applications, and settings'
+  route_name: avt_internship.admin_dashboard
+  parent: system.admin_content
+  weight: -10
+
+avt_internship.guide:
+  title: 'User Guide'
+  description: 'Complete setup and usage instructions'
+  route_name: avt_internship.user_guide
+  parent: avt_internship.admin
+  weight: -5
+
+avt_internship.settings:
+  title: 'Internship Settings'
+  description: 'Configure internship system settings'
+  route_name: avt_internship.admin_settings
+  parent: system.admin_config_system
+  weight: -5

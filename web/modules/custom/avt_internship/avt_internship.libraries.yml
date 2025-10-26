@@ -1,0 +1,37 @@
+admin-dashboard:
+  version: 1.x
+  css:
+    theme:
+      css/internship-admin.css: {}
+  js:
+    js/internship-admin.js: {}
+  dependencies:
+    - core/drupal
+    - core/jquery
+
+user-guide:
+  version: 1.x
+  css:
+    theme:
+      css/internship-guide.css: {}
+  js:
+    js/internship-guide.js: {}
+  dependencies:
+    - core/drupal
+    - core/jquery
+
+content-types:
+  version: 1.x
+  css:
+    theme:
+      css/internship-content-types.css: {}
+  dependencies:
+    - core/drupal
+
+webforms:
+  version: 1.x
+  css:
+    theme:
+      css/internship-webforms.css: {}
+  dependencies:
+    - core/drupal

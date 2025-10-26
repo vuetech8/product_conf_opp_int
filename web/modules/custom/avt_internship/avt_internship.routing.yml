@@ -1,3 +1,4 @@
+# Supervisor recommendation system
 avt_internship.supervisor_recommendation:
   path: '/internship/supervisor-recommendation/{token}'
   defaults:
@@ -7,6 +8,27 @@ avt_internship.supervisor_recommendation:
     _access: 'TRUE'
   methods: [GET, POST]
 
+# Main admin dashboard
+avt_internship.admin_dashboard:
+  path: '/admin/internship'
+  defaults:
+    _controller: '\Drupal\avt_internship\Controller\InternshipAdminController::dashboard'
+    _title: 'Internship Management Dashboard'
+  requirements:
+    _permission: 'administer content'
+  methods: [GET]
+
+# User guide and documentation
+avt_internship.user_guide:
+  path: '/admin/internship/guide'
+  defaults:
+    _controller: '\Drupal\avt_internship\Controller\InternshipGuideController::userGuide'
+    _title: 'Internship System User Guide'
+  requirements:
+    _permission: 'administer content'
+  methods: [GET]
+
+# Student/General dashboard
 avt_internship.dashboard:
   path: '/internship/dashboard'
   defaults:
@@ -16,6 +38,7 @@ avt_internship.dashboard:
     _permission: 'access content'
   methods: [GET]
 
+# Faculty-specific dashboard
 avt_internship.faculty_dashboard:
   path: '/faculty/internship-dashboard'
   defaults:
@@ -25,6 +48,7 @@ avt_internship.faculty_dashboard:
     _role: 'faculty'
   methods: [GET]
 
+# System settings
 avt_internship.admin_settings:
   path: '/admin/config/internship/settings'
   defaults:

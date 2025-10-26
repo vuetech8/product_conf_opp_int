@@ -1,0 +1,439 @@
+/* AVT Internship Management System - User Guide Styles */
+
+.guide-header {
+  background: linear-gradient(135deg, #28a745 0%, #155724 100%);
+  color: white;
+  padding: 2rem;
+  margin-bottom: 2rem;
+  border-radius: 8px;
+  text-align: center;
+}
+
+.guide-header h1 {
+  margin: 0 0 0.5rem 0;
+  font-size: 2.2rem;
+  font-weight: 300;
+}
+
+.guide-header p {
+  margin: 0;
+  font-size: 1.1rem;
+  opacity: 0.9;
+}
+
+/* Table of Contents */
+.guide-toc {
+  background: #f8f9fa;
+  padding: 1.5rem;
+  border-radius: 8px;
+  border: 1px solid #dee2e6;
+  max-width: 100%;
+  max-height: calc(100vh - 200px);
+  overflow-y: auto;
+  position: sticky;
+  top: 20px;
+  align-self: start;
+}
+
+.guide-toc h2 {
+  margin-top: 0;
+  color: #333;
+  border-bottom: 2px solid #007bff;
+  padding-bottom: 0.5rem;
+  cursor: pointer;
+  position: relative;
+  user-select: none;
+  transition: background-color 0.2s ease;
+  border-radius: 4px;
+  padding: 0.5rem;
+  margin: -0.5rem -0.5rem 0.5rem -0.5rem;
+}
+
+.guide-toc h2:hover {
+  background-color: rgba(0, 123, 255, 0.1);
+}
+
+.guide-toc h2:after {
+  content: "▼";
+  float: right;
+  font-size: 0.8rem;
+  transition: transform 0.3s ease;
+  color: #007bff;
+}
+
+.guide-toc.collapsed h2:after {
+  transform: rotate(-90deg);
+}
+
+.toc-list {
+  list-style: none;
+  padding: 0;
+  margin: 1rem 0 0 0;
+  transition: max-height 0.3s ease;
+  overflow: hidden;
+}
+
+.guide-toc.collapsed .toc-list {
+  max-height: 0;
+  margin: 0;
+}
+
+.toc-list li {
+  margin: 0.5rem 0;
+}
+
+.toc-list a {
+  color: #007bff;
+  text-decoration: none;
+  padding: 0.25rem 0.5rem;
+  border-radius: 4px;
+  display: block;
+  transition: all 0.3s ease;
+  font-size: 0.95rem;
+}
+
+.toc-list a:hover {
+  background: #007bff;
+  color: white;
+  text-decoration: none;
+}
+
+/* Guide Layout */
+.guide-container {
+  display: grid;
+  grid-template-columns: 300px 1fr;
+  gap: 2rem;
+  align-items: start;
+}
+
+@media (max-width: 1024px) {
+  .guide-container {
+    grid-template-columns: 1fr;
+  }
+}
+
+/* Guide Content */
+.guide-content {
+  background: white;
+  padding: 2rem;
+  border-radius: 8px;
+  border: 1px solid #dee2e6;
+  line-height: 1.6;
+  min-height: 500px;
+}
+
+.guide-section {
+  margin-bottom: 3rem;
+  padding-bottom: 2rem;
+  border-bottom: 1px solid #dee2e6;
+}
+
+.guide-section:last-child {
+  border-bottom: none;
+  margin-bottom: 0;
+  padding-bottom: 0;
+}
+
+.guide-section h2 {
+  color: #2c5aa0;
+  border-left: 4px solid #007bff;
+  padding-left: 1rem;
+  margin-bottom: 1.5rem;
+}
+
+.guide-section h3 {
+  color: #495057;
+  margin-top: 2rem;
+  margin-bottom: 1rem;
+}
+
+.guide-section h4 {
+  color: #6c757d;
+  margin-top: 1.5rem;
+  margin-bottom: 0.75rem;
+}
+
+/* Program Types Cards */
+.program-types {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(250px, 1fr));
+  gap: 1.5rem;
+  margin: 1.5rem 0;
+}
+
+.program-card {
+  background: #f8f9fa;
+  padding: 1.5rem;
+  border-radius: 8px;
+  border: 1px solid #dee2e6;
+  border-top: 4px solid #007bff;
+}
+
+.program-card h3 {
+  margin-top: 0;
+  color: #2c5aa0;
+}
+
+.program-card ul {
+  margin: 1rem 0 0 0;
+  padding-left: 1.5rem;
+}
+
+.program-card li {
+  margin: 0.5rem 0;
+  color: #495057;
+}
+
+/* Code Blocks */
+.code-block {
+  background: #2d3748;
+  color: #e2e8f0;
+  padding: 1.5rem;
+  border-radius: 6px;
+  margin: 1rem 0;
+  overflow-x: auto;
+}
+
+.code-block code {
+  background: transparent;
+  color: inherit;
+  font-family: 'Courier New', monospace;
+  font-size: 0.9rem;
+  line-height: 1.4;
+  white-space: pre;
+}
+
+/* Configuration Checklist */
+.config-checklist {
+  background: #d1ecf1;
+  padding: 1.5rem;
+  border-radius: 6px;
+  border-left: 4px solid #17a2b8;
+  margin: 1rem 0;
+}
+
+.config-checklist h4 {
+  margin-top: 0;
+  color: #0c5460;
+}
+
+.config-checklist ul {
+  margin: 1rem 0 0 0;
+  padding-left: 1.5rem;
+}
+
+.config-checklist li {
+  margin: 0.5rem 0;
+  color: #0c5460;
+}
+
+/* Roles Table */
+.roles-table {
+  overflow-x: auto;
+  margin: 1rem 0;
+}
+
+.roles-table table {
+  width: 100%;
+  border-collapse: collapse;
+  background: white;
+  border: 1px solid #dee2e6;
+}
+
+.roles-table th,
+.roles-table td {
+  padding: 0.75rem;
+  text-align: left;
+  border-bottom: 1px solid #dee2e6;
+}
+
+.roles-table th {
+  background: #f8f9fa;
+  color: #495057;
+  font-weight: 600;
+}
+
+.roles-table tr:hover {
+  background: #f8f9fa;
+}
+
+/* Form Setup Cards */
+.form-setup {
+  background: #fff3cd;
+  padding: 1.5rem;
+  border-radius: 6px;
+  border-left: 4px solid #ffc107;
+  margin: 1rem 0;
+}
+
+.form-setup p {
+  margin: 0.5rem 0;
+}
+
+.form-setup ul {
+  margin: 1rem 0 0 0;
+  padding-left: 1.5rem;
+}
+
+/* Workflow States */
+.workflow-states {
+  margin: 1.5rem 0;
+}
+
+.state-flow {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-wrap: wrap;
+  gap: 1rem;
+  padding: 1.5rem;
+  background: #f8f9fa;
+  border-radius: 8px;
+  border: 1px solid #dee2e6;
+}
+
+.state {
+  background: #007bff;
+  color: white;
+  padding: 0.75rem 1rem;
+  border-radius: 20px;
+  font-size: 0.9rem;
+  font-weight: 500;
+  white-space: nowrap;
+}
+
+.arrow {
+  font-size: 1.5rem;
+  color: #6c757d;
+  font-weight: bold;
+}
+
+/* Issue Cards */
+.issue-card {
+  background: #f8d7da;
+  padding: 1.5rem;
+  border-radius: 6px;
+  border-left: 4px solid #dc3545;
+  margin: 1rem 0;
+}
+
+.issue-card h4 {
+  margin-top: 0;
+  color: #721c24;
+}
+
+.issue-card p {
+  color: #721c24;
+  font-weight: 600;
+  margin: 0.5rem 0;
+}
+
+.issue-card ul {
+  margin: 1rem 0 0 0;
+  padding-left: 1.5rem;
+}
+
+.issue-card li {
+  margin: 0.5rem 0;
+  color: #721c24;
+}
+
+.issue-card code {
+  background: rgba(0,0,0,0.1);
+  padding: 0.2rem 0.4rem;
+  border-radius: 3px;
+  font-size: 0.9rem;
+}
+
+/* Guide Footer */
+.guide-footer {
+  background: #e9ecef;
+  padding: 2rem;
+  border-radius: 8px;
+  margin-top: 3rem;
+  text-align: center;
+}
+
+.guide-footer h2 {
+  color: #495057;
+  margin-top: 0;
+}
+
+.guide-footer ul {
+  display: inline-block;
+  text-align: left;
+  margin: 1rem 0;
+}
+
+/* Responsive Design */
+@media (max-width: 1024px) {
+  .guide-container {
+    grid-template-columns: 1fr;
+  }
+  
+  .guide-toc {
+    position: relative;
+    top: auto;
+    max-height: 250px;
+    margin-bottom: 1.5rem;
+  }
+}
+
+@media (max-width: 768px) {
+  .guide-header h1 {
+    font-size: 1.8rem;
+  }
+  
+  .program-types {
+    grid-template-columns: 1fr;
+  }
+  
+  .state-flow {
+    flex-direction: column;
+  }
+  
+  .arrow {
+    transform: rotate(90deg);
+  }
+  
+  .guide-toc {
+    max-height: 200px;
+    padding: 1rem;
+    position: relative;
+    top: auto;
+  }
+  
+  .guide-toc.collapsed {
+    max-height: 60px;
+  }
+  
+  .toc-list a {
+    font-size: 0.9rem;
+    padding: 0.2rem 0.4rem;
+  }
+  
+  .roles-table {
+    font-size: 0.9rem;
+  }
+  
+  .guide-content {
+    padding: 1.5rem;
+  }
+}
+
+/* Print Styles */
+@media print {
+  .guide-toc {
+    display: none;
+  }
+  
+  .guide-section {
+    break-inside: avoid;
+  }
+  
+  .code-block {
+    background: #f8f9fa !important;
+    color: #333 !important;
+    border: 1px solid #dee2e6;
+  }
+}

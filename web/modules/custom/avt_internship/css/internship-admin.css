@@ -1,0 +1,256 @@
+/* AVT Internship Management System - Admin Dashboard Styles */
+
+.internship-dashboard-header {
+  background: linear-gradient(135deg, #2c5aa0 0%, #1a365d 100%);
+  color: white;
+  padding: 2rem;
+  margin-bottom: 2rem;
+  border-radius: 8px;
+  text-align: center;
+}
+
+.internship-dashboard-header h1 {
+  margin: 0 0 0.5rem 0;
+  font-size: 2.5rem;
+  font-weight: 300;
+}
+
+.internship-dashboard-header p {
+  margin: 0;
+  font-size: 1.2rem;
+  opacity: 0.9;
+}
+
+/* Quick Actions Section */
+.internship-quick-actions {
+  background: #f8f9fa;
+  padding: 1.5rem;
+  border-radius: 8px;
+  margin-bottom: 2rem;
+  border: 1px solid #dee2e6;
+}
+
+.internship-quick-actions h2 {
+  margin-top: 0;
+  color: #333;
+  border-bottom: 2px solid #007bff;
+  padding-bottom: 0.5rem;
+}
+
+.internship-quick-actions .item-list ul {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(250px, 1fr));
+  gap: 1rem;
+  list-style: none;
+  padding: 0;
+  margin: 1rem 0 0 0;
+}
+
+.internship-quick-actions .item-list li {
+  margin: 0;
+}
+
+.internship-quick-actions .button {
+  display: block;
+  width: 100%;
+  padding: 1rem;
+  text-align: center;
+  text-decoration: none;
+  border-radius: 6px;
+  font-weight: 500;
+  transition: all 0.3s ease;
+  border: 2px solid #007bff;
+}
+
+.internship-quick-actions .button--primary {
+  background: #007bff;
+  color: white;
+}
+
+.internship-quick-actions .button--action {
+  background: #28a745;
+  color: white;
+  border-color: #28a745;
+}
+
+.internship-quick-actions .button:hover {
+  transform: translateY(-2px);
+  box-shadow: 0 4px 8px rgba(0,0,0,0.1);
+}
+
+/* Statistics Section */
+.internship-statistics {
+  margin-bottom: 2rem;
+}
+
+.internship-statistics h2 {
+  color: #333;
+  border-bottom: 2px solid #17a2b8;
+  padding-bottom: 0.5rem;
+}
+
+.stats-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+  gap: 1rem;
+  margin-top: 1rem;
+}
+
+.stat-card {
+  background: white;
+  padding: 1.5rem;
+  border-radius: 8px;
+  text-align: center;
+  border: 1px solid #dee2e6;
+  box-shadow: 0 2px 4px rgba(0,0,0,0.05);
+  transition: transform 0.2s ease;
+}
+
+.stat-card:hover {
+  transform: translateY(-2px);
+  box-shadow: 0 4px 8px rgba(0,0,0,0.1);
+}
+
+.stat-number {
+  font-size: 2.5rem;
+  font-weight: bold;
+  color: #007bff;
+  margin-bottom: 0.5rem;
+}
+
+.stat-label {
+  font-size: 0.9rem;
+  color: #6c757d;
+  text-transform: uppercase;
+  letter-spacing: 0.5px;
+}
+
+/* Content Management Section */
+.internship-content-management {
+  background: #fff;
+  padding: 1.5rem;
+  border-radius: 8px;
+  border: 1px solid #dee2e6;
+  margin-bottom: 2rem;
+}
+
+.internship-content-management h2 {
+  color: #333;
+  margin-top: 0;
+  border-bottom: 2px solid #ffc107;
+  padding-bottom: 0.5rem;
+}
+
+.internship-content-management .item-list ul {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+  gap: 1rem;
+  list-style: none;
+  padding: 0;
+  margin: 1rem 0 0 0;
+}
+
+.admin-link {
+  display: block;
+  padding: 1rem;
+  background: #f8f9fa;
+  color: #495057;
+  text-decoration: none;
+  border-radius: 6px;
+  border: 1px solid #dee2e6;
+  transition: all 0.3s ease;
+}
+
+.admin-link:hover {
+  background: #e9ecef;
+  color: #212529;
+  text-decoration: none;
+}
+
+/* Reports Section */
+.internship-reports {
+  background: #fff;
+  padding: 1.5rem;
+  border-radius: 8px;
+  border: 1px solid #dee2e6;
+  margin-bottom: 2rem;
+}
+
+.internship-reports h2 {
+  color: #333;
+  margin-top: 0;
+  border-bottom: 2px solid #dc3545;
+  padding-bottom: 0.5rem;
+}
+
+.internship-reports .item-list ul {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+  gap: 1rem;
+  list-style: none;
+  padding: 0;
+  margin: 1rem 0 0 0;
+}
+
+.report-link {
+  display: block;
+  padding: 1rem;
+  background: #fff3cd;
+  color: #856404;
+  text-decoration: none;
+  border-radius: 6px;
+  border: 1px solid #ffeaa7;
+  transition: all 0.3s ease;
+}
+
+.report-link:hover {
+  background: #ffeaa7;
+  color: #533f03;
+  text-decoration: none;
+}
+
+/* System Information */
+.internship-system-info {
+  background: #e9ecef;
+  padding: 1.5rem;
+  border-radius: 8px;
+  border: 1px solid #ced4da;
+}
+
+.internship-system-info h2 {
+  color: #333;
+  margin-top: 0;
+  border-bottom: 2px solid #6c757d;
+  padding-bottom: 0.5rem;
+}
+
+.system-info p {
+  margin: 0.5rem 0;
+  color: #495057;
+}
+
+.system-info strong {
+  color: #212529;
+}
+
+/* Responsive Design */
+@media (max-width: 768px) {
+  .internship-dashboard-header h1 {
+    font-size: 2rem;
+  }
+  
+  .internship-dashboard-header p {
+    font-size: 1rem;
+  }
+  
+  .stats-grid,
+  .internship-quick-actions .item-list ul,
+  .internship-content-management .item-list ul,
+  .internship-reports .item-list ul {
+    grid-template-columns: 1fr;
+  }
+  
+  .stat-number {
+    font-size: 2rem;
+  }
+}
