@@ -163,7 +163,7 @@ class AdminController extends ControllerBase implements ContainerInjectionInterf
         '#settings_form' => $settings_form,
         '#attached' => [
           'library' => [
-            'avt_custom_webform/admin',
+            'avt_custom_webform/avt_admin_interface',
           ],
         ],
       ];
@@ -261,7 +261,7 @@ class AdminController extends ControllerBase implements ContainerInjectionInterf
       
       // Build query with filters
       $query = $this->database->select('avt_reference_verification_tokens', 't');
-      $query->leftJoin('webform_submission', 'ws', 't.webform_submission_id = ws.sid');
+      $query->leftJoin('webform_submission', 'ws', 't.submission_id = ws.sid');
       $query->leftJoin('avt_reference_feedback', 'f', 't.id = f.token_id');
       
       $query->fields('t');
@@ -437,7 +437,7 @@ class AdminController extends ControllerBase implements ContainerInjectionInterf
       }
 
       // Check if already used
-      if ($token_data['status'] === 'used') {
+      if ($token_data['status'] === 'completed') {
         return new JsonResponse([
           'success' => FALSE,
           'error' => 'Verification already completed',
@@ -446,7 +446,7 @@ class AdminController extends ControllerBase implements ContainerInjectionInterf
 
       // Resend verification email
       $new_token = $this->referenceService->resendVerificationEmail(
-        $token_data['webform_submission_id'],
+        $token_data['submission_id'],
         $token_data['reference_field'],
         $token_data['reference_email']
       );
@@ -577,7 +577,7 @@ class AdminController extends ControllerBase implements ContainerInjectionInterf
     // Total submissions with references
     $total_submissions = $this->database->select('avt_reference_verification_tokens')
       ->distinct()
-      ->fields('avt_reference_verification_tokens', ['webform_submission_id'])
+      ->fields('avt_reference_verification_tokens', ['submission_id'])
       ->countQuery()
       ->execute()
       ->fetchField();
@@ -591,14 +591,14 @@ class AdminController extends ControllerBase implements ContainerInjectionInterf
 
     // Completed verifications
     $completed_verifications = $this->database->select('avt_reference_verification_tokens')
-      ->condition('status', 'used')
+      ->condition('status', 'completed')
       ->countQuery()
       ->execute()
       ->fetchField();
 
     // Expired tokens
     $expired_tokens = $this->database->select('avt_reference_verification_tokens')
-      ->condition('expires_at', time(), '<')
+      ->condition('expires_timestamp', time(), '<')
       ->condition('status', 'pending')
       ->countQuery()
       ->execute()
@@ -636,10 +636,10 @@ class AdminController extends ControllerBase implements ContainerInjectionInterf
    */
   protected function getRecentSubmissions(int $limit = 10): array {
     $query = $this->database->select('webform_submission', 'ws');
-    $query->join('avt_reference_verification_tokens', 't', 'ws.sid = t.webform_submission_id');
+    $query->join('avt_reference_verification_tokens', 't', 'ws.sid = t.submission_id');
     $query->fields('ws', ['sid', 'webform_id', 'created']);
     $query->addExpression('COUNT(t.id)', 'reference_count');
-    $query->addExpression('SUM(CASE WHEN t.status = "used" THEN 1 ELSE 0 END)', 'completed_count');
+    $query->addExpression('SUM(CASE WHEN t.status = "completed" THEN 1 ELSE 0 END)', 'completed_count');
     $query->groupBy('ws.sid');
     $query->orderBy('ws.created', 'DESC');
     $query->range(0, $limit);
@@ -667,8 +667,8 @@ class AdminController extends ControllerBase implements ContainerInjectionInterf
   protected function getReferenceTokens(int $submission_id): array {
     return $this->database->select('avt_reference_verification_tokens')
       ->fields('avt_reference_verification_tokens')
-      ->condition('webform_submission_id', $submission_id)
-      ->orderBy('created_at', 'DESC')
+      ->condition('submission_id', $submission_id)
+      ->orderBy('created_timestamp', 'DESC')
       ->execute()
       ->fetchAll();
   }
@@ -683,12 +683,13 @@ class AdminController extends ControllerBase implements ContainerInjectionInterf
    *   Feedback data.
    */
   protected function getSubmissionFeedback(int $submission_id): array {
-    return $this->database->select('avt_reference_feedback')
-      ->fields('avt_reference_feedback')
-      ->condition('webform_submission_id', $submission_id)
-      ->orderBy('created_at', 'DESC')
-      ->execute()
-      ->fetchAll();
+    $query = $this->database->select('avt_reference_feedback', 'f');
+    $query->join('avt_reference_verification_tokens', 't', 'f.token_id = t.id');
+    $query->fields('f');
+    $query->condition('t.submission_id', $submission_id);
+    $query->orderBy('f.submitted_timestamp', 'DESC');
+    
+    return $query->execute()->fetchAll();
   }
 
   /**
@@ -703,10 +704,10 @@ class AdminController extends ControllerBase implements ContainerInjectionInterf
   protected function getReferenceStatusSummary(int $submission_id): array {
     $query = $this->database->select('avt_reference_verification_tokens', 't');
     $query->addExpression('COUNT(*)', 'total_references');
-    $query->addExpression('SUM(CASE WHEN status = "used" THEN 1 ELSE 0 END)', 'completed');
+    $query->addExpression('SUM(CASE WHEN status = "completed" THEN 1 ELSE 0 END)', 'completed');
     $query->addExpression('SUM(CASE WHEN status = "pending" THEN 1 ELSE 0 END)', 'pending');
-    $query->addExpression('SUM(CASE WHEN expires_at < :now AND status = "pending" THEN 1 ELSE 0 END)', 'expired', [':now' => time()]);
-    $query->condition('webform_submission_id', $submission_id);
+    $query->addExpression('SUM(CASE WHEN expires_timestamp < :now AND status = "pending" THEN 1 ELSE 0 END)', 'expired', [':now' => time()]);
+    $query->condition('submission_id', $submission_id);
 
     $result = $query->execute()->fetchAssoc();
     
@@ -752,11 +753,11 @@ class AdminController extends ControllerBase implements ContainerInjectionInterf
 
     // Find submissions that have tokens but no emails have been sent yet
     $query = $this->database->select('webform_submission', 'ws');
-    $query->join('avt_reference_verification_tokens', 't', 'ws.sid = t.webform_submission_id');
+    $query->join('avt_reference_verification_tokens', 't', 'ws.sid = t.submission_id');
     $query->fields('ws', ['sid', 'webform_id', 'created']);
     $query->addExpression('COUNT(t.id)', 'reference_count');
-    $query->addExpression('SUM(CASE WHEN t.email_sent_at IS NOT NULL THEN 1 ELSE 0 END)', 'emails_sent_count');
-    $query->condition('t.email_sent_at', NULL, 'IS');
+    $query->addExpression('SUM(CASE WHEN t.email_sent_timestamp IS NOT NULL THEN 1 ELSE 0 END)', 'emails_sent_count');
+    $query->condition('t.email_sent_timestamp', NULL, 'IS');
     $query->groupBy('ws.sid');
     $query->having('emails_sent_count = 0'); // No emails sent yet
     $query->orderBy('ws.created', 'DESC');

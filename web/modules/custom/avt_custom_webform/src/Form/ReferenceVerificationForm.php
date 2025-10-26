@@ -402,7 +402,7 @@ class ReferenceVerificationForm extends FormBase {
 
     // Check if token is still valid
     $token_data = $this->tokenService->validateToken($form_state->getValue('token'));
-    if (!$token_data || $token_data['status'] === 'used') {
+    if (!$token_data || $token_data['status'] === 'completed') {
       $form_state->setError($form, 
         $this->t('This verification link has expired or has already been used.'));
     }

@@ -19,15 +19,20 @@
   <div class="dashboard-header">
     <h1 class="dashboard-title">{{ title }}</h1>
     <div class="header-actions">
-      <a href="{{ url('avt_custom_webform.admin.references') }}" class="button button--primary">
-        {{ 'View All References'|t }}
+      <a href="{{ url('avt_custom_webform.admin_reports') }}" class="button button--primary">
+        {{ 'View Reports'|t }}
       </a>
-      <a href="{{ url('avt_custom_webform.admin.cleanup') }}" class="button button--secondary">
+      <a href="{{ url('avt_custom_webform.admin_cleanup') }}" class="button button--secondary">
         {{ 'Manage Cleanup'|t }}
       </a>
     </div>
   </div>
 
+  <div class="debug-info">
+    <p>Dashboard loaded successfully!</p>
+    <p>Stats available: {{ stats ? 'Yes' : 'No' }}</p>
+  </div>
+  
   {% if stats %}
     <div class="dashboard-stats">
       <h2 class="section-title">{{ 'System Overview'|t }}</h2>
@@ -109,7 +114,7 @@
                   {% for submission in recent_submissions %}
                     <tr class="submission-row">
                       <td class="submission-id">
-                        <a href="{{ url('avt_custom_webform.admin.submission', {'submission_id': submission.sid}) }}">
+                        <a href="{{ url('avt_custom_webform.admin_application', {'submission_id': submission.sid}) }}">
                           #{{ submission.sid }}
                         </a>
                       </td>
@@ -127,7 +132,7 @@
                         </div>
                       </td>
                       <td class="actions">
-                        <a href="{{ url('avt_custom_webform.admin.submission', {'submission_id': submission.sid}) }}" 
+                        <a href="{{ url('avt_custom_webform.admin_application', {'submission_id': submission.sid}) }}" 
                            class="action-link" title="{{ 'View Details'|t }}">
                           <i class="icon-eye" aria-hidden="true"></i>
                         </a>
@@ -183,11 +188,11 @@
         <div class="quick-actions">
           <h3 class="section-title">{{ 'Quick Actions'|t }}</h3>
           <div class="action-links">
-            <a href="{{ url('avt_custom_webform.admin.references') }}" class="action-button">
+            <a href="{{ url('avt_custom_webform.admin_reports') }}" class="action-button">
               <i class="icon-list" aria-hidden="true"></i>
-              {{ 'All References'|t }}
+              {{ 'View Reports'|t }}
             </a>
-            <a href="{{ url('avt_custom_webform.admin.cleanup') }}" class="action-button">
+            <a href="{{ url('avt_custom_webform.admin_cleanup') }}" class="action-button">
               <i class="icon-trash" aria-hidden="true"></i>
               {{ 'Data Cleanup'|t }}
             </a>

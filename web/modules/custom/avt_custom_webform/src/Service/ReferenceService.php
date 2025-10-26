@@ -464,7 +464,7 @@ class ReferenceService {
     $query->join('avt_reference_verification_tokens', 't', 'f.token_id = t.id');
     
     $count = $query
-      ->condition('t.webform_submission_id', $submission_id)
+      ->condition('t.submission_id', $submission_id)
       ->condition('f.verification_status', ['verified', 'approved'], 'IN')
       ->countQuery()
       ->execute()
@@ -866,11 +866,21 @@ class ReferenceService {
    */
   public function getReferenceFeedback(int $submission_id, string $reference_field, string $reference_email): ?array {
     try {
+      // First get the token ID for this reference
+      $token_result = $this->database->select('avt_reference_verification_tokens', 't')
+        ->fields('t', ['id'])
+        ->condition('submission_id', $submission_id)
+        ->condition('reference_email', $reference_email)
+        ->execute();
+      
+      $token_data = $token_result->fetchAssoc();
+      if (!$token_data) {
+        return NULL;
+      }
+      
       $query = $this->database->select('avt_reference_feedback', 'f')
         ->fields('f')
-        ->condition('webform_submission_id', $submission_id)
-        ->condition('reference_field', $reference_field)
-        ->condition('reference_email', $reference_email)
+        ->condition('token_id', $token_data['id'])
         ->execute();
 
       $result = $query->fetchAssoc();

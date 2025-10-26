@@ -82,6 +82,17 @@ function avt_custom_webform_theme($existing, $type, $theme, $path) {
       ],
       'template' => 'avt-reference-thank-you',
     ],
+    'avt_admin_dashboard' => [
+      'variables' => [
+        'title' => NULL,
+        'stats' => NULL,
+        'recent_submissions' => NULL,
+        'pending_manual_submissions' => NULL,
+        'cleanup_info' => NULL,
+        'settings_form' => NULL,
+      ],
+      'template' => 'avt-admin-dashboard',
+    ],
   ];
 }
 

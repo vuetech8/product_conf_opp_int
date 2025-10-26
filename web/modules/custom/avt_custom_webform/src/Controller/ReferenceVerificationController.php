@@ -128,14 +128,14 @@ class ReferenceVerificationController extends ControllerBase implements Containe
       }
 
       // Check if already submitted
-      if ($token_data['status'] === 'used') {
+      if ($token_data['status'] === 'completed') {
         $this->messenger->addWarning($this->t('This verification has already been completed.'));
         
         return [
           '#theme' => 'avt_verification_completed',
           '#title' => $this->t('Verification Already Completed'),
           '#message' => $this->t('Thank you! You have already provided your verification for this application.'),
-          '#submission_id' => $token_data['webform_submission_id'],
+          '#submission_id' => $token_data['submission_id'],
           '#reference_field' => $token_data['reference_field'],
           '#attached' => [
             'library' => [
@@ -146,7 +146,7 @@ class ReferenceVerificationController extends ControllerBase implements Containe
       }
 
       // Get submission details for context
-      $submission_data = $this->referenceService->getSubmissionData($token_data['webform_submission_id']);
+      $submission_data = $this->referenceService->getSubmissionData($token_data['submission_id']);
       if (!$submission_data) {
         $this->logger()->error('Submission not found for token @token', [
           '@token' => $token,
@@ -277,7 +277,7 @@ class ReferenceVerificationController extends ControllerBase implements Containe
       }
 
       // Check if already used
-      if ($token_data['status'] === 'used') {
+      if ($token_data['status'] === 'completed') {
         $this->messenger->addWarning($this->t('This verification has already been completed.'));
         return new RedirectResponse(Url::fromRoute('avt_custom_webform.verify', ['token' => $token])->toString());
       }
@@ -352,7 +352,7 @@ class ReferenceVerificationController extends ControllerBase implements Containe
         ->addCacheContexts(['url.path'])
         ->addCacheTags([
           'avt_webform_token:' . $token,
-          'webform_submission:' . $token_data['webform_submission_id'],
+          'webform_submission:' . $token_data['submission_id'],
         ]);
 
     }
@@ -393,7 +393,7 @@ class ReferenceVerificationController extends ControllerBase implements Containe
       }
 
       $feedback = $this->referenceService->getReferenceFeedback(
-        $token_data['webform_submission_id'],
+        $token_data['submission_id'],
         $token_data['reference_field'],
         $token_data['reference_email']
       );
@@ -404,7 +404,7 @@ class ReferenceVerificationController extends ControllerBase implements Containe
           'token_status' => $token_data['status'],
           'has_feedback' => !empty($feedback),
           'feedback' => $feedback,
-          'expires_at' => $token_data['expires_at'],
+          'expires_at' => $token_data['expires_timestamp'],
         ]),
         Response::HTTP_OK,
         ['Content-Type' => 'application/json']
@@ -454,7 +454,7 @@ class ReferenceVerificationController extends ControllerBase implements Containe
       }
 
       // Check if token is still valid for resending
-      if ($token_data['status'] === 'used') {
+      if ($token_data['status'] === 'completed') {
         return new Response(
           json_encode([
             'status' => 'error',
@@ -467,7 +467,7 @@ class ReferenceVerificationController extends ControllerBase implements Containe
 
       // Regenerate token and resend email
       $new_token = $this->referenceService->resendVerificationEmail(
-        $token_data['webform_submission_id'],
+        $token_data['submission_id'],
         $token_data['reference_field'],
         $token_data['reference_email']
       );
