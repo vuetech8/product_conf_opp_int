@@ -905,3 +905,13 @@ $databases['default']['default'] = array (
   'autoload' => 'core/modules/mysql/src/Driver/Database/mysql/',
 );
 $settings['config_sync_directory'] = '../config/sync';
+
+// File system configuration
+// Public files (accessible via web browser)
+$settings['file_public_path'] = 'sites/default/files';
+
+// Private files (secure, not directly accessible via web)
+$settings['file_private_path'] = 'sites/default/files/private';
+
+// Temporary file path
+$settings['file_temp_path'] = '/tmp';

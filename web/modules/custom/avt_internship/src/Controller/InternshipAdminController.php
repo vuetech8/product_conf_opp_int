@@ -17,94 +17,127 @@ class InternshipAdminController extends ControllerBase {
   public function dashboard() {
     $build = [];
 
-    // Dashboard header
+    // Clean header like user guide
     $build['header'] = [
-      '#markup' => '<div class="internship-dashboard-header">
+      '#markup' => '<div class="dashboard-header">
         <h1>🎓 AVT Internship Management System</h1>
         <p>Manage Summer Internships, Year Round Programs, and Ph.D. Visiting Students from this central dashboard.</p>
       </div>',
     ];
 
-    // Quick actions section
+    // Dashboard container
+    $build['container'] = [
+      '#markup' => '<div class="dashboard-container">',
+    ];
+
+    // Quick Actions Section
     $build['quick_actions'] = [
       '#type' => 'container',
-      '#attributes' => ['class' => ['internship-quick-actions']],
+      '#attributes' => ['class' => ['dashboard-section', 'quick-actions']],
       'title' => [
-        '#markup' => '<h2>🚀 Quick Actions</h2>',
+        '#markup' => '<h2 class="section-title">🚀 Quick Actions</h2>',
       ],
       'actions' => [
-        '#theme' => 'item_list',
-        '#items' => [
-          Link::createFromRoute('📖 User Guide & Documentation', 'avt_internship.user_guide', [], [
-            'attributes' => ['class' => ['button', 'button--primary']],
-          ]),
-          Link::createFromRoute('⚡ Quick Setup Wizard', 'avt_internship.quick_setup', [], [
-            'attributes' => ['class' => ['button', 'button--action']],
-          ]),
-          Link::createFromRoute('🏗️ Content Type Manager', 'avt_internship.content_types', [], [
-            'attributes' => ['class' => ['button']],
-          ]),
-          Link::createFromRoute('📝 Webform Generator', 'avt_internship.webforms', [], [
-            'attributes' => ['class' => ['button']],
-          ]),
-          Link::createFromRoute('⚙️ System Settings', 'avt_internship.admin_settings', [], [
-            'attributes' => ['class' => ['button']],
-          ]),
+        '#type' => 'container',
+        '#attributes' => ['class' => ['action-buttons']],
+        'guide' => [
+          '#markup' => Link::createFromRoute('📖 User Guide', 'avt_internship.user_guide', [], [
+            'attributes' => ['class' => ['btn', 'btn-primary']],
+          ])->toString(),
+        ],
+        'setup' => [
+          '#markup' => Link::createFromRoute('⚡ Quick Setup', 'avt_internship.quick_setup', [], [
+            'attributes' => ['class' => ['btn', 'btn-success']],
+          ])->toString(),
+        ],
+        'content' => [
+          '#markup' => Link::createFromRoute('🏗️ Content Types', 'avt_internship.content_types', [], [
+            'attributes' => ['class' => ['btn', 'btn-outline-secondary']],
+          ])->toString(),
+        ],
+        'forms' => [
+          '#markup' => Link::createFromRoute('📝 Webforms', 'avt_internship.webforms', [], [
+            'attributes' => ['class' => ['btn', 'btn-outline-info']],
+          ])->toString(),
+        ],
+        'settings' => [
+          '#markup' => Link::createFromRoute('⚙️ Settings', 'avt_internship.admin_settings', [], [
+            'attributes' => ['class' => ['btn', 'btn-outline-warning']],
+          ])->toString(),
+        ],
+        'avt_tools' => [
+          '#markup' => Link::createFromRoute('🚀 AVT Tools', 'avt_communication.overview', [], [
+            'attributes' => ['class' => ['btn', 'btn-outline-danger']],
+          ])->toString(),
         ],
       ],
     ];
 
-    // Statistics section
+    // Statistics Section
     $build['statistics'] = [
       '#type' => 'container',
-      '#attributes' => ['class' => ['internship-statistics']],
+      '#attributes' => ['class' => ['dashboard-section', 'statistics']],
       'title' => [
-        '#markup' => '<h2>📊 System Statistics</h2>',
+        '#markup' => '<h2 class="section-title">📊 System Statistics</h2>',
       ],
       'stats' => [
         '#markup' => $this->getStatistics(),
       ],
     ];
 
-    // Content management section
+    // Content Management Section  
     $build['content_management'] = [
       '#type' => 'container',
-      '#attributes' => ['class' => ['internship-content-management']],
+      '#attributes' => ['class' => ['dashboard-section', 'content-management']],
       'title' => [
-        '#markup' => '<h2>📋 Content Management</h2>',
+        '#markup' => '<h2 class="section-title">📋 Content Management</h2>',
       ],
       'links' => [
-        '#theme' => 'item_list',
-        '#items' => [
-          Link::createFromRoute('View All Applications', 'view.internship_applications.page_1', [], [
-            'attributes' => ['class' => ['admin-link']],
-          ]),
-          Link::createFromRoute('Manage Internship Topics', 'view.internship_topics.page_1', [], [
-            'attributes' => ['class' => ['admin-link']],
-          ]),
-          Link::createFromRoute('User Management', 'entity.user.collection', [], [
-            'attributes' => ['class' => ['admin-link']],
-          ]),
-          Link::createFromRoute('Webform Submissions', 'entity.webform.collection', [], [
-            'attributes' => ['class' => ['admin-link']],
-          ]),
+        '#type' => 'container',
+        '#attributes' => ['class' => ['management-buttons']],
+        'all_content' => [
+          '#markup' => Link::createFromRoute('📄 All Content', 'system.admin_content', [], [
+            'attributes' => ['class' => ['btn', 'btn-outline-primary']],
+          ])->toString(),
+        ],
+        'content_types' => [
+          '#markup' => Link::createFromRoute('🏗️ Content Types', 'avt_internship.content_types', [], [
+            'attributes' => ['class' => ['btn', 'btn-outline-secondary']],
+          ])->toString(),
+        ],
+        'users' => [
+          '#markup' => Link::createFromRoute('👥 Users', 'entity.user.collection', [], [
+            'attributes' => ['class' => ['btn', 'btn-outline-info']],
+          ])->toString(),
+        ],
+        'webforms' => [
+          '#markup' => Link::createFromRoute('📝 Webforms', 'avt_internship.webforms', [], [
+            'attributes' => ['class' => ['btn', 'btn-outline-success']],
+          ])->toString(),
         ],
       ],
     ];
 
-    // System information
+    // System Information Section
     $build['system_info'] = [
       '#type' => 'container',
-      '#attributes' => ['class' => ['internship-system-info']],
+      '#attributes' => ['class' => ['dashboard-section', 'system-info']],
       'title' => [
-        '#markup' => '<h2>ℹ️ System Information</h2>',
+        '#markup' => '<h2 class="section-title">ℹ️ System Information</h2>',
       ],
       'info' => [
         '#markup' => $this->getSystemInfo(),
       ],
     ];
 
+    $build['container_close'] = [
+      '#markup' => '</div>',
+    ];
+
     // Add CSS
+    $build['#attached']['library'][] = 'avt_internship/admin-dashboard';
+
+    // Attach Dashboard Library
     $build['#attached']['library'][] = 'avt_internship/admin-dashboard';
 
     return $build;
@@ -123,19 +156,19 @@ class InternshipAdminController extends ControllerBase {
     ];
 
     return '<div class="stats-grid">
-      <div class="stat-card">
+      <div class="stat-item">
         <div class="stat-number">' . $stats['total_applications'] . '</div>
         <div class="stat-label">Total Applications</div>
       </div>
-      <div class="stat-card">
+      <div class="stat-item">
         <div class="stat-number">' . $stats['pending_reviews'] . '</div>
         <div class="stat-label">Pending Reviews</div>
       </div>
-      <div class="stat-card">
+      <div class="stat-item">
         <div class="stat-number">' . $stats['active_internships'] . '</div>
         <div class="stat-label">Active Internships</div>
       </div>
-      <div class="stat-card">
+      <div class="stat-item">
         <div class="stat-number">' . $stats['completed_internships'] . '</div>
         <div class="stat-label">Completed Programs</div>
       </div>
@@ -148,12 +181,22 @@ class InternshipAdminController extends ControllerBase {
   protected function getSystemInfo() {
     $config = \Drupal::config('avt_internship.settings');
     
-    return '<div class="system-info">
-      <p><strong>Module Version:</strong> 1.0.0</p>
-      <p><strong>System Email:</strong> ' . ($config->get('system_email') ?: 'Not configured') . '</p>
-      <p><strong>Email Notifications:</strong> ' . ($config->get('enable_email_notifications') ? 'Enabled' : 'Disabled') . '</p>
-      <p><strong>SMS Notifications:</strong> ' . ($config->get('enable_sms_notifications') ? 'Enabled' : 'Disabled') . '</p>
-      <p><strong>Token Expiry:</strong> ' . ($config->get('token_expiry_hours') ?: '72') . ' hours</p>
+    return '<div class="system-info-grid">
+      <div class="info-item">
+        <strong>Module Version:</strong> 1.0.0
+      </div>
+      <div class="info-item">
+        <strong>System Email:</strong> ' . ($config->get('system_email') ?: 'Not configured') . '
+      </div>
+      <div class="info-item">
+        <strong>Email Notifications:</strong> ' . ($config->get('enable_email_notifications') ? 'Enabled' : 'Disabled') . '
+      </div>
+      <div class="info-item">
+        <strong>SMS Notifications:</strong> ' . ($config->get('enable_sms_notifications') ? 'Enabled' : 'Disabled') . '
+      </div>
+      <div class="info-item">
+        <strong>Token Expiry:</strong> ' . ($config->get('token_expiry_hours') ?: '72') . ' hours
+      </div>
     </div>';
   }
 

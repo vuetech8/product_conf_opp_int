@@ -1,10 +1,10 @@
-# Main AVT Settings Section
+# Main AVT Settings Section (moved under Internship Management)
 avt_settings.main:
   title: '🚀 AVT Settings'
   description: 'AVT System Configuration - All modules and settings in one place'
-  parent: system.admin_config_system
+  parent: avt_internship.admin
   route_name: avt_communication.overview
-  weight: 5
+  weight: 15
 
 # AVT Communication Subsection
 avt_settings.communication:
@@ -56,34 +56,34 @@ avt_settings.communication.advanced:
   route_name: avt_communication.settings
   weight: 50
 
-# AVT Custom Webform Subsection (if module exists)
-avt_settings.webform:
-  title: '📝 Custom Webform System'
-  description: 'Reference verification and webform management'
-  parent: avt_settings.main
-  route_name: avt_custom_webform.admin_settings
-  weight: 20
+# AVT Custom Webform Subsection (disabled - module not found)
+# avt_settings.webform:
+#   title: '📝 Custom Webform System'
+#   description: 'Reference verification and webform management'
+#   parent: avt_settings.main
+#   route_name: avt_custom_webform.admin_settings
+#   weight: 20
 
-avt_settings.webform.settings:
-  title: '⚙️ Webform Settings'
-  description: 'Configure webform system settings'
-  parent: avt_settings.webform
-  route_name: avt_custom_webform.admin_settings
-  weight: 10
+# avt_settings.webform.settings:
+#   title: '⚙️ Webform Settings'
+#   description: 'Configure webform system settings'
+#   parent: avt_settings.webform
+#   route_name: avt_custom_webform.admin_settings
+#   weight: 10
 
-avt_settings.webform.communication_settings:
-  title: '📡 Communication Settings'
-  description: 'Legacy communication settings (now uses AVT Communication)'
-  parent: avt_settings.webform
-  route_name: avt_custom_webform.communication_settings
-  weight: 20
+# avt_settings.webform.communication_settings:
+#   title: '📡 Communication Settings'
+#   description: 'Legacy communication settings (now uses AVT Communication)'
+#   parent: avt_settings.webform
+#   route_name: avt_custom_webform.communication_settings
+#   weight: 20
 
-avt_settings.webform.test:
-  title: '🧪 Communication Test'
-  description: 'Test webform communication features'
-  parent: avt_settings.webform
-  route_name: avt_custom_webform.communication_test
-  weight: 30
+# avt_settings.webform.test:
+#   title: '🧪 Communication Test'
+#   description: 'Test webform communication features'
+#   parent: avt_settings.webform
+#   route_name: avt_custom_webform.communication_test
+#   weight: 30
 
 # User Guide Section
 avt_settings.guide:

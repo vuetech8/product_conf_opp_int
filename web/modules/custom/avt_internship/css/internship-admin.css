@@ -1,49 +1,68 @@
 /* AVT Internship Management System - Admin Dashboard Styles */
 
-.internship-dashboard-header {
-  background: linear-gradient(135deg, #2c5aa0 0%, #1a365d 100%);
+/* Dashboard Header */
+.dashboard-header {
+  background: linear-gradient(135deg, #4a90e2 0%, #357abd 100%);
   color: white;
   padding: 2rem;
   margin-bottom: 2rem;
   border-radius: 8px;
   text-align: center;
+  box-shadow: 0 4px 6px rgba(0,0,0,0.1);
 }
 
-.internship-dashboard-header h1 {
-  margin: 0 0 0.5rem 0;
-  font-size: 2.5rem;
-  font-weight: 300;
+.dashboard-header h1 {
+  margin-bottom: 0.5rem;
+  font-size: 2rem;
+  font-weight: bold;
 }
 
-.internship-dashboard-header p {
-  margin: 0;
-  font-size: 1.2rem;
-  opacity: 0.9;
+.dashboard-container {
+  max-width: 1200px;
+  margin: 0 auto;
+  padding: 0 1rem;
 }
 
-/* Quick Actions Section */
-.internship-quick-actions {
-  background: #f8f9fa;
-  padding: 1.5rem;
+/* Dashboard Sections */
+.dashboard-section {
+  background: #fff;
+  border: 1px solid #e9ecef;
   border-radius: 8px;
+  padding: 1.5rem;
   margin-bottom: 2rem;
-  border: 1px solid #dee2e6;
+  box-shadow: 0 2px 4px rgba(0,0,0,0.1);
+  transition: box-shadow 0.3s ease;
 }
 
-.internship-quick-actions h2 {
-  margin-top: 0;
+.dashboard-section:hover {
+  box-shadow: 0 4px 8px rgba(0,0,0,0.15);
+}
+
+.section-title {
   color: #333;
-  border-bottom: 2px solid #007bff;
+  font-size: 1.25rem;
+  margin-bottom: 1rem;
   padding-bottom: 0.5rem;
+  border-bottom: 2px solid #e9ecef;
+  font-weight: 600;
 }
 
-.internship-quick-actions .item-list ul {
-  display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(250px, 1fr));
-  gap: 1rem;
-  list-style: none;
-  padding: 0;
-  margin: 1rem 0 0 0;
+/* Quick Actions */
+.action-buttons {
+  display: flex;
+  gap: 0.75rem;
+  flex-wrap: wrap;
+}
+
+.action-buttons .btn {
+  flex: 1;
+  min-width: 150px;
+  font-weight: 500;
+  transition: transform 0.2s ease;
+}
+
+.action-buttons .btn:hover {
+  transform: translateY(-2px);
 }
 
 .internship-quick-actions .item-list li {
@@ -233,24 +252,131 @@
   color: #212529;
 }
 
+/* Statistics Grid */
+.stats-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+  gap: 1rem;
+}
+
+.stat-item {
+  text-align: center;
+  padding: 1.5rem 1rem;
+  background: linear-gradient(135deg, #f8f9fa 0%, #ffffff 100%);
+  border-radius: 8px;
+  border: 1px solid #e9ecef;
+  transition: transform 0.2s ease, box-shadow 0.2s ease;
+}
+
+.stat-item:hover {
+  transform: translateY(-3px);
+  box-shadow: 0 4px 12px rgba(0,0,0,0.1);
+}
+
+.stat-number {
+  font-size: 2.5rem;
+  font-weight: bold;
+  color: #007bff;
+  display: block;
+  margin-bottom: 0.5rem;
+  line-height: 1;
+}
+
+.stat-label {
+  color: #6c757d;
+  font-size: 0.9rem;
+  text-transform: uppercase;
+  letter-spacing: 0.5px;
+  font-weight: 500;
+}
+
+/* Management Buttons */
+.management-buttons {
+  display: flex;
+  gap: 0.75rem;
+  flex-wrap: wrap;
+}
+
+.management-buttons .btn {
+  flex: 1;
+  min-width: 140px;
+  font-weight: 500;
+  transition: transform 0.2s ease;
+}
+
+.management-buttons .btn:hover {
+  transform: translateY(-2px);
+}
+
+/* System Info Grid */
+.system-info-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(250px, 1fr));
+  gap: 1rem;
+}
+
+.info-item {
+  padding: 1rem;
+  background: linear-gradient(135deg, #f8f9fa 0%, #ffffff 100%);
+  border-radius: 6px;
+  border-left: 4px solid #007bff;
+  font-size: 0.9rem;
+  transition: transform 0.2s ease;
+}
+
+.info-item:hover {
+  transform: translateX(5px);
+}
+
+.info-item strong {
+  color: #495057;
+  font-weight: 600;
+}
+
 /* Responsive Design */
 @media (max-width: 768px) {
-  .internship-dashboard-header h1 {
-    font-size: 2rem;
+  .dashboard-container {
+    padding: 0 0.5rem;
   }
   
-  .internship-dashboard-header p {
-    font-size: 1rem;
+  .dashboard-header {
+    padding: 1.5rem 1rem;
   }
   
-  .stats-grid,
-  .internship-quick-actions .item-list ul,
-  .internship-content-management .item-list ul,
-  .internship-reports .item-list ul {
-    grid-template-columns: 1fr;
+  .dashboard-header h1 {
+    font-size: 1.5rem;
+  }
+  
+  .dashboard-section {
+    padding: 1rem;
+    margin-bottom: 1.5rem;
+  }
+  
+  .action-buttons,
+  .management-buttons {
+    flex-direction: column;
+  }
+  
+  .action-buttons .btn,
+  .management-buttons .btn {
+    min-width: auto;
+    margin-bottom: 0.5rem;
+  }
+  
+  .stats-grid {
+    grid-template-columns: repeat(2, 1fr);
+    gap: 0.75rem;
+  }
+  
+  .stat-item {
+    padding: 1rem 0.75rem;
   }
   
   .stat-number {
     font-size: 2rem;
+  }
+  
+  .system-info-grid {
+    grid-template-columns: 1fr;
   }
 }

@@ -57,3 +57,33 @@ avt_internship.admin_settings:
   requirements:
     _permission: 'administer site configuration'
   methods: [GET, POST]
+
+# Quick setup wizard
+avt_internship.quick_setup:
+  path: '/admin/internship/quick-setup'
+  defaults:
+    _controller: '\Drupal\avt_internship\Controller\InternshipQuickSetupController::quickSetup'
+    _title: 'Quick Setup Wizard'
+  requirements:
+    _permission: 'administer content'
+  methods: [GET, POST]
+
+# Content types management
+avt_internship.content_types:
+  path: '/admin/internship/content-types'
+  defaults:
+    _controller: '\Drupal\avt_internship\Controller\InternshipContentTypesController::contentTypes'
+    _title: 'Content Type Manager'
+  requirements:
+    _permission: 'administer content'
+  methods: [GET]
+
+# Webforms management
+avt_internship.webforms:
+  path: '/admin/internship/webforms'
+  defaults:
+    _controller: '\Drupal\avt_internship\Controller\InternshipWebformsController::webforms'
+    _title: 'Webform Generator'
+  requirements:
+    _permission: 'administer content'
+  methods: [GET]
