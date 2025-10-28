@@ -29,3 +29,10 @@ conference_system/webforms:
       css/conference-webforms.css: {}
   dependencies:
     - core/drupal
+
+conference_system/frontend:
+  css:
+    theme:
+      css/conference-frontend.css: {}
+  dependencies:
+    - core/drupal

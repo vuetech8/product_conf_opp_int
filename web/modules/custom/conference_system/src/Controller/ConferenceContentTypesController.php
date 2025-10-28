@@ -138,14 +138,7 @@ class ConferenceContentTypesController extends ControllerBase {
         <li><strong>Settings:</strong> Include both date and time</li>
       </ul>
       
-      <h5>📝 Registration Period</h5>
-      <ul>
-        <li><strong>Field type:</strong> Date range</li>
-        <li><strong>Label:</strong> Registration Period</li>
-        <li><strong>Machine name:</strong> field_registration_period</li>
-        <li><strong>Required:</strong> No</li>
-        <li><strong>Help text:</strong> When users can register for the conference</li>
-      </ul>
+
       
       <h5>📊 Conference Status</h5>
       <ul>

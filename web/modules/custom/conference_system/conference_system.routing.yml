@@ -59,3 +59,56 @@ conference_system.guide_section:
   requirements:
     _permission: 'administer content'
   methods: [GET]
+
+# Conference Registration Routes
+conference_system.conference_dashboard:
+  path: '/conference/{node}/dashboard'
+  defaults:
+    _controller: '\Drupal\conference_system\Controller\ConferenceRegistrationController::registrationDashboard'
+    _title: 'Conference Dashboard'
+  requirements:
+    _custom_access: '\Drupal\conference_system\Controller\ConferenceRegistrationController::access'
+  options:
+    parameters:
+      node:
+        type: entity:node
+  methods: [GET]
+
+conference_system.conference_register:
+  path: '/conference/{node}/register'
+  defaults:
+    _controller: '\Drupal\conference_system\Controller\ConferenceRegistrationController::conferenceRegister'
+    _title: 'Conference Registration'
+  requirements:
+    _custom_access: '\Drupal\conference_system\Controller\ConferenceRegistrationController::access'
+  options:
+    parameters:
+      node:
+        type: entity:node
+  methods: [GET, POST]
+
+conference_system.conference_abstract:
+  path: '/conference/{node}/abstract'
+  defaults:
+    _controller: '\Drupal\conference_system\Controller\ConferenceRegistrationController::conferenceAbstract'
+    _title: 'Submit Abstract'
+  requirements:
+    _custom_access: '\Drupal\conference_system\Controller\ConferenceRegistrationController::access'
+  options:
+    parameters:
+      node:
+        type: entity:node
+  methods: [GET, POST]
+
+conference_system.conference_travel:
+  path: '/conference/{node}/travel'
+  defaults:
+    _controller: '\Drupal\conference_system\Controller\ConferenceRegistrationController::conferenceTravel'
+    _title: 'Travel Arrangements'
+  requirements:
+    _custom_access: '\Drupal\conference_system\Controller\ConferenceRegistrationController::access'
+  options:
+    parameters:
+      node:
+        type: entity:node
+  methods: [GET, POST]

@@ -34,20 +34,6 @@ Create a content type called "Conference" with the following **required fields**
   - **Required**: Yes
   - **Description**: Main conference start and end dates
 
-- **Registration Period** - Date range field
-  - **Field name**: `field_registration_period` 
-  - **Field type**: Date range
-  - **Settings**: Include both date and time
-  - **Required**: No (if empty, registration functions return FALSE)
-  - **Description**: When users can register (start to end dates)
-
-- **Abstract Submission Period** - Date range field
-  - **Field name**: `field_abstract_submission_period`
-  - **Field type**: Date range  
-  - **Settings**: Include both date and time
-  - **Required**: No (if empty, submission functions return FALSE)
-  - **Description**: When abstracts can be submitted (start to end dates)
-
 #### Required Status Field:
 - **Conference Status** - List field
   - **Field name**: `field_conference_status`
@@ -71,18 +57,21 @@ Create a content type called "Conference" with the following **required fields**
 
 #### Content Management (Choose One Approach):
 
-**Option A - Individual Rich Text Fields:**
+**Current Implementation - Individual Rich Text Fields:**
 - **Important Dates** - Text (formatted, long)
+  - **Field name**: `field_important_dates`
 - **Contact Information** - Text (formatted, long)
+  - **Field name**: `field_contact_information`
 - **Program Schedule** - Text (formatted, long)
+  - **Field name**: `field_program_schedule`
 - **Additional Information** - Text (formatted, long)
-
-**Option B - Paragraph Field (Recommended):**
-- **Conference Content** - Paragraph reference field
-  - **Field name**: `field_conference_content`
-  - **Field type**: Entity reference revisions (Paragraph)
-  - **Unlimited values**: Yes
-  - **Create paragraph types**: Important Dates, Contact, Program, Banner, Additional Info
+  - **Field name**: `field_additional_information`
+- **Venue** - String
+  - **Field name**: `field_venue`
+- **Conference Website** - Link
+  - **Field name**: `field_conference_website`
+- **Registration Fee** - Decimal
+  - **Field name**: `field_registration_fee`
 
 **Note**: Speaker and Committee information will be managed through separate Speaker and Committee content types that reference this Conference.
 
@@ -177,7 +166,7 @@ Create a content type called "Conference Committee" with these **required fields
 - ✅ **Easy Management**: Bulk operations, reviewer assignments, status tracking
 
 **Conference Fields for Abstract Management:**
-Add these fields to your **Conference content type**:
+The following field is available on the **Conference content type**:
 
 - **Abstract Submission Form** - Entity reference to Webform
   - **Field name**: `field_abstract_submission_form`
@@ -186,19 +175,7 @@ Add these fields to your **Conference content type**:
   - **Required**: No
   - **Description**: Conference-specific abstract submission form
 
-- **Abstract Evaluation Settings** - Text (formatted, long)
-  - **Field name**: `field_abstract_evaluation_settings`
-  - **Field type**: Text (formatted, long)
-  - **Required**: No
-  - **Description**: JSON configuration for evaluation workflow
-
-- **Abstract Reviewers** - Entity reference to Users
-  - **Field name**: `field_abstract_reviewers`
-  - **Field type**: Entity reference
-  - **Reference type**: User
-  - **Unlimited values**: Yes
-  - **Required**: No
-  - **Description**: Users assigned to review abstracts
+**Note**: Abstract evaluation and reviewer assignment features are currently managed through the webform system and custom code, rather than dedicated content fields.
 
 **Implementation Steps:**
 1. **Create Conference-Specific Webforms**: Each conference gets its own abstract submission form
@@ -227,9 +204,9 @@ The module functions expect these exact field names to work properly:
 
 **Conference Content Type:**
 - `field_conference_dates` (Date range)
-- `field_registration_period` (Date range) 
-- `field_abstract_submission_period` (Date range)
 - `field_conference_status` (List text)
+- `field_registration_form` (Entity reference to Webform)
+- `field_abstract_submission_form` (Entity reference to Webform)
 
 **Speaker Content Type:**
 - `field_speaker_conference` (Entity reference to Conference)
@@ -239,9 +216,7 @@ The module functions expect these exact field names to work properly:
 - `field_committee_conference` (Entity reference to Conference)
 
 **Conference Abstract Management (Webform-Based):**
-- `field_abstract_submission_form` (Entity reference to Webform)
-- `field_abstract_evaluation_settings` (Text formatted long - JSON config)
-- `field_abstract_reviewers` (Entity reference to Users, unlimited)  
+- `field_abstract_submission_form` (Entity reference to Webform)  
 
 ## Usage After Setup
 
@@ -269,16 +244,16 @@ The module functions expect these exact field names to work properly:
 
 The module provides several helper functions:
 
-- `conference_system_is_registration_open($conference_id)` - Check if registration period is currently active
-- `conference_system_is_abstract_submission_open($conference_id)` - Check if abstract submission period is currently active  
+- `conference_system_is_registration_open($conference_id)` - Check if registration is currently active (based on webform status and conference status)
+- `conference_system_is_abstract_submission_open($conference_id)` - Check if abstract submission is currently active (based on webform status and conference status)
 - `conference_system_get_conferences_by_status($status)` - Get conferences by their status
 - `conference_system_get_conference_speakers($conference_id)` - Get speakers for a conference
 - `conference_system_get_conference_committee($conference_id)` - Get committee members for a conference
-- `conference_system_get_conference_abstract_submissions($conference_id, $status)` - Get webform submissions for conference abstracts
+- `conference_system_get_conference_abstracts($conference_id, $status)` - Get abstracts for a conference
 - Form validation and preprocessing functions
 - Theme hooks for custom conference displays
 
-**Note:** The registration and abstract submission functions now work with date ranges instead of boolean values, providing more precise control over when these features are available.
+**Note:** Registration and abstract submission availability is now controlled through webform open/close settings rather than separate date fields, providing better integration with Drupal's webform system.
 
 ## Advanced Abstract Management System
 
@@ -295,13 +270,13 @@ The module provides several helper functions:
 ### Setting Up Abstract Management
 
 #### Step 1: Configure Conference Abstract Fields
-Add these fields to your **Conference** content type:
+The following field is available on the **Conference** content type:
 
 ```
 Abstract Submission Form: field_abstract_submission_form (Entity reference → Webform)
-Evaluation Settings: field_abstract_evaluation_settings (Text long)
-Abstract Reviewers: field_abstract_reviewers (Entity reference → User, unlimited)
 ```
+
+**Note**: Abstract evaluation and reviewer management are handled through webform handlers and custom code.
 
 #### Step 2: Create Conference-Specific Abstract Forms
 
@@ -510,9 +485,9 @@ If you encounter errors when trying to reuse the body field:
 3. **Set Conference Dates**:
    ```
    Conference Dates: December 15-17, 2025 (start to end)
-   Registration Period: October 1 - December 10, 2025
-   Abstract Submission Period: August 1 - November 15, 2025
    ```
+   
+   **Note:** Registration and abstract submission periods are now controlled through webform settings rather than separate date fields.
 
 4. **Set Conference Status**:
    ```

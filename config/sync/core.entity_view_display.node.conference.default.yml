@@ -5,7 +5,6 @@ dependencies:
   config:
     - field.field.node.conference.body
     - field.field.node.conference.field_abstract_submission_form
-    - field.field.node.conference.field_abstract_submission_period
     - field.field.node.conference.field_additional_information
     - field.field.node.conference.field_conference_dates
     - field.field.node.conference.field_conference_status
@@ -15,7 +14,6 @@ dependencies:
     - field.field.node.conference.field_program_schedule
     - field.field.node.conference.field_registration_fee
     - field.field.node.conference.field_registration_form
-    - field.field.node.conference.field_registration_period
     - field.field.node.conference.field_travel_form
     - field.field.node.conference.field_venue
     - node.type.conference
@@ -45,19 +43,9 @@ content:
       source_entity: true
       lazy: false
     third_party_settings: {  }
-    weight: 114
+    weight: 110
     region: content
-  field_abstract_submission_period:
-    type: daterange_default
-    label: above
-    settings:
-      timezone_override: ''
-      format_type: medium
-      from_to: both
-      separator: '-'
-    third_party_settings: {  }
-    weight: 104
-    region: content
+
   field_additional_information:
     type: text_default
     label: above
@@ -81,7 +69,7 @@ content:
     label: above
     settings: {  }
     third_party_settings: {  }
-    weight: 105
+    weight: 103
     region: content
   field_conference_website:
     type: link
@@ -93,28 +81,28 @@ content:
       rel: ''
       target: ''
     third_party_settings: {  }
-    weight: 107
+    weight: 104
     region: content
   field_contact_information:
     type: text_default
     label: above
     settings: {  }
     third_party_settings: {  }
-    weight: 110
+    weight: 107
     region: content
   field_important_dates:
     type: text_default
     label: above
     settings: {  }
     third_party_settings: {  }
-    weight: 109
+    weight: 106
     region: content
   field_program_schedule:
     type: text_default
     label: above
     settings: {  }
     third_party_settings: {  }
-    weight: 111
+    weight: 108
     region: content
   field_registration_fee:
     type: number_decimal
@@ -125,7 +113,7 @@ content:
       scale: 2
       prefix_suffix: true
     third_party_settings: {  }
-    weight: 108
+    weight: 105
     region: content
   field_registration_form:
     type: webform_entity_reference_entity_view
@@ -134,19 +122,9 @@ content:
       source_entity: true
       lazy: false
     third_party_settings: {  }
-    weight: 113
+    weight: 109
     region: content
-  field_registration_period:
-    type: daterange_default
-    label: above
-    settings:
-      timezone_override: ''
-      format_type: medium
-      from_to: both
-      separator: '-'
-    third_party_settings: {  }
-    weight: 103
-    region: content
+
   field_travel_form:
     type: webform_entity_reference_entity_view
     label: above
@@ -154,7 +132,7 @@ content:
       source_entity: true
       lazy: false
     third_party_settings: {  }
-    weight: 115
+    weight: 111
     region: content
   field_venue:
     type: string
@@ -162,7 +140,7 @@ content:
     settings:
       link_to_entity: false
     third_party_settings: {  }
-    weight: 106
+    weight: 113
     region: content
   links:
     settings: {  }
