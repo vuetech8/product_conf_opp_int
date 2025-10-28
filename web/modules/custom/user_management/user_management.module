@@ -18,7 +18,7 @@ use Symfony\Component\HttpFoundation\RedirectResponse;
 function user_management_help($route_name, RouteMatchInterface $route_match) {
   switch ($route_name) {
     case 'help.page.user_management':
-      return '<p>' . \Drupal::translation()->translate('User Management module provides dashboard and job application tracking for candidates.') . '</p>';
+      return '<p>' . \Drupal::translation()->translate('User Management module provides dashboard and conference management for participants.') . '</p>';
   }
 }
 
@@ -26,8 +26,8 @@ function user_management_help($route_name, RouteMatchInterface $route_match) {
  * Implements hook_user_login().
  */
 function user_management_user_login($account) {
-  // Only redirect candidates to dashboard, leave admins to go to admin area
-  if ($account->hasRole('candidate')) {
+  // Only redirect participants to dashboard, leave admins to go to admin area
+  if ($account->hasRole('participant')) {
     // Store welcome message in session for next request
     $tempstore = \Drupal::service('tempstore.private')->get('user_management');
     $tempstore->set('login_welcome_message', 'Welcome back, ' . $account->getDisplayName() . '!');
@@ -74,9 +74,9 @@ function user_management_user_login_submit($form, \Drupal\Core\Form\FormStateInt
  * Implements hook_user_insert().
  */
 function user_management_user_insert(UserInterface $user) {
-  // Auto-assign candidate role to new user registrations
-  if (!$user->hasRole('candidate') && !$user->hasRole('administrator')) {
-    $user->addRole('candidate');
+  // Auto-assign participant role to new user registrations
+  if (!$user->hasRole('participant') && !$user->hasRole('administrator')) {
+    $user->addRole('participant');
     $user->save();
   }
 }
@@ -87,7 +87,7 @@ function user_management_user_insert(UserInterface $user) {
  * Implements hook_form_FORM_ID_alter() for user registration form.
  */
 function user_management_form_user_register_form_alter(&$form, FormStateInterface $form_state, $form_id) {
-  // Auto-assign candidate role to new registrations
+  // Auto-assign participant role to new registrations
   $form['#submit'][] = 'user_management_user_register_submit';
 }
 

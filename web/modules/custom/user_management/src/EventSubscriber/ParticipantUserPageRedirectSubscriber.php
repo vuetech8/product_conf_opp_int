@@ -10,9 +10,9 @@ use Symfony\Component\HttpKernel\Event\RequestEvent;
 use Symfony\Component\HttpKernel\KernelEvents;
 
 /**
- * Event subscriber to redirect candidates from /user to dashboard.
+ * Event subscriber to redirect participants from /user to dashboard.
  */
-class CandidateUserPageRedirectSubscriber implements EventSubscriberInterface {
+class ParticipantUserPageRedirectSubscriber implements EventSubscriberInterface {
 
   /**
    * The current user.
@@ -22,7 +22,7 @@ class CandidateUserPageRedirectSubscriber implements EventSubscriberInterface {
   protected $currentUser;
 
   /**
-   * Constructs a new CandidateUserPageRedirectSubscriber object.
+   * Constructs a new ParticipantUserPageRedirectSubscriber object.
    */
   public function __construct(AccountProxyInterface $current_user) {
     $this->currentUser = $current_user;
@@ -32,24 +32,30 @@ class CandidateUserPageRedirectSubscriber implements EventSubscriberInterface {
    * {@inheritdoc}
    */
   public static function getSubscribedEvents() {
-    return [
-      KernelEvents::REQUEST => ['onRequest', 50],
-    ];
+    $events[KernelEvents::REQUEST][] = ['checkForRedirection'];
+    return $events;
   }
 
   /**
-   * Handles the request event.
+   * This method is called when the KernelEvents::REQUEST event is dispatched.
+   *
+   * @param \Symfony\Component\HttpKernel\Event\RequestEvent $event
+   *   The dispatched event.
    */
-  public function onRequest(RequestEvent $event) {
+  public function checkForRedirection(RequestEvent $event) {
     $request = $event->getRequest();
-    $path = $request->getPathInfo();
-
-    // Check if this is the /user page and user is authenticated
-    if (($path === '/user' || $path === '/user/') && $this->currentUser->isAuthenticated()) {
-      // Load full user entity to check roles
+    
+    // Only act on the main request, not sub-requests
+    if (!$event->isMainRequest()) {
+      return;
+    }
+    
+    // Check if user is on /user page
+    if ($request->getPathInfo() === '/user') {
       $user = \Drupal\user\Entity\User::load($this->currentUser->id());
       
-      if ($user && $user->hasRole('candidate')) {
+      // Redirect participants to their dashboard instead of default user page
+      if ($user && $user->hasRole('participant')) {
         $response = new RedirectResponse('/user/dashboard');
         $event->setResponse($response);
       }

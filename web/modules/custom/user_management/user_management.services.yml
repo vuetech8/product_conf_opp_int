@@ -17,8 +17,8 @@ services:
     tags:
       - { name: event_subscriber }
 
-  user_management.candidate_user_redirect:
-    class: Drupal\user_management\EventSubscriber\CandidateUserPageRedirectSubscriber
+  user_management.participant_user_redirect:
+    class: Drupal\user_management\EventSubscriber\ParticipantUserPageRedirectSubscriber
     arguments: ['@current_user']
     tags:
       - { name: event_subscriber }

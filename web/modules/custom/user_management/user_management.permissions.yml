@@ -1,10 +1,10 @@
 access user dashboard:
   title: 'Access user dashboard'
-  description: 'Allows access to the user dashboard and job application features.'
+  description: 'Allows access to the user dashboard and conference management features.'
 
-track job applications:
-  title: 'Track job applications'
-  description: 'Allows users to track their job application status.'
+track conference submissions:
+  title: 'Track conference submissions'
+  description: 'Allows users to track their conference registration and submission status.'
 
 manage own profile:
   title: 'Manage own profile'

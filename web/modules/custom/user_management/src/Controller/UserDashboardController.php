@@ -100,8 +100,8 @@ class UserDashboardController extends ControllerBase {
       '@roles' => implode(', ', $user_roles)
     ]);
     
-    // Check if user has candidate role or is admin (more permissive check)
-    $has_access = $user->hasRole('candidate') || $user->hasRole('administrator') || $user->hasRole('authenticated');
+    // Check if user has participant role or is admin (more permissive check)
+    $has_access = $user->hasRole('participant') || $user->hasRole('administrator') || $user->hasRole('authenticated');
     
     if (!$has_access) {
       \Drupal::messenger()->addError('You do not have permission to access the dashboard. Your roles: ' . implode(', ', $user_roles));
@@ -167,8 +167,8 @@ class UserDashboardController extends ControllerBase {
     // Load full user entity
     $user = \Drupal\user\Entity\User::load($current_user->id());
     
-    // Check if user has candidate role or is admin
-    if (!$user->hasRole('candidate') && !$user->hasRole('administrator')) {
+    // Check if user has participant role or is admin
+    if (!$user->hasRole('participant') && !$user->hasRole('administrator')) {
       $this->messenger()->addError('You do not have permission to access this page.');
       return $this->redirect('<front>');
     }
