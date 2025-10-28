@@ -44,6 +44,19 @@ user_management.apply_job:
     _user_is_logged_in: 'TRUE'
     node_id: \d+
 
+user_management.conference_dashboard:
+  path: '/user/conference/{node}/dashboard'
+  defaults:
+    _controller: '\Drupal\user_management\Controller\UserDashboardController::conferenceDashboard'
+    _title: 'Conference Dashboard'
+  requirements:
+    _permission: 'access user dashboard'
+    _user_is_logged_in: 'TRUE'
+  options:
+    parameters:
+      node:
+        type: entity:node
+
 user_management.test:
   path: '/test-dashboard'
   defaults:

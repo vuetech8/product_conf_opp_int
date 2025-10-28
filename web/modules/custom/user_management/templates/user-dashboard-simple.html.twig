@@ -13,7 +13,7 @@
       <div class="col-12">
         <div class="dashboard-header mb-4">
           <h1 class="dashboard-title">{{ 'Welcome, @name!'|t({'@name': user.getDisplayName()}) }}</h1>
-          <p class="dashboard-subtitle">{{ 'Manage your job applications and explore new opportunities'|t }}</p>
+          <p class="dashboard-subtitle">{{ 'Manage your conference registrations and explore upcoming conferences'|t }}</p>
         </div>
       </div>
     </div>
@@ -26,7 +26,7 @@
             <div class="card dashboard-stat-card">
               <div class="card-body text-center">
                 <h3 class="text-primary">{{ recent_applications|length }}</h3>
-                <p class="mb-0">{{ 'Total Applications'|t }}</p>
+                <p class="mb-0">{{ 'Conference Registrations'|t }}</p>
               </div>
             </div>
           </div>
@@ -34,7 +34,7 @@
             <div class="card dashboard-stat-card">
               <div class="card-body text-center">
                 <h3 class="text-success">{{ available_jobs|length }}</h3>
-                <p class="mb-0">{{ 'Available Jobs'|t }}</p>
+                <p class="mb-0">{{ 'Available Conferences'|t }}</p>
               </div>
             </div>
           </div>
@@ -56,7 +56,7 @@
       <div class="col-lg-4 mb-4">
         <div class="card h-100">
           <div class="card-header d-flex justify-content-between align-items-center">
-            <h4 class="mb-0">{{ 'Recent Applications'|t }}</h4>
+            <h4 class="mb-0">{{ 'Recent Conference Activity'|t }}</h4>
             <a href="{{ path('user_management.job_application') }}" class="btn btn-sm btn-outline-primary">
               {{ 'View All'|t }}
             </a>
@@ -64,27 +64,37 @@
           <div class="card-body">
             {% if recent_applications %}
               <div class="list-group list-group-flush">
-                {% for application in recent_applications %}
+                {% for submission in recent_applications %}
                   <div class="list-group-item px-0">
                     <div class="d-flex justify-content-between align-items-start">
                       <div>
-                        <h6 class="mb-1">{{ application.webform_title }}</h6>
-                        {% if application.job_title %}
-                          <p class="mb-1 text-muted">{{ application.job_title }}</p>
+                        <h6 class="mb-1">
+                          {% if submission.conference_title %}
+                            <a href="{{ path('user_management.conference_dashboard', {'node': submission.conference_id}) }}">{{ submission.conference_title }}</a>
+                          {% else %}
+                            {{ submission.webform_title }}
+                          {% endif %}
+                        </h6>
+                        {% if submission.webform_title %}
+                          <p class="mb-1 text-muted">{{ submission.webform_title }} ({{ submission.submission_type|title }})</p>
                         {% endif %}
                         <small class="text-muted">
-                          {{ 'Applied: @date'|t({'@date': application.applied_date|date('M j, Y')}) }}
+                          {% if submission.created %}
+                            {{ 'Submitted: @date'|t({'@date': submission.created|date('M j, Y')}) }}
+                          {% else %}
+                            {{ 'Applied: @date'|t({'@date': submission.applied_date|date('M j, Y')}) }}
+                          {% endif %}
                         </small>
                       </div>
-                      <span class="badge bg-{{ application.status == 'submitted' ? 'primary' : (application.status == 'accepted' ? 'success' : 'secondary') }}">
-                        {{ application.status|title }}
+                      <span class="badge bg-{{ submission.status == 'submitted' ? 'success' : (submission.status == 'draft' ? 'warning' : 'secondary') }}">
+                        {{ submission.status|title }}
                       </span>
                     </div>
                   </div>
                 {% endfor %}
               </div>
             {% else %}
-              <p class="text-muted mb-0">{{ 'No applications yet. Start applying to job opportunities!'|t }}</p>
+              <p class="text-muted mb-0">{{ 'No conference activity yet. Start registering for conferences!'|t }}</p>
             {% endif %}
           </div>
         </div>
@@ -94,56 +104,57 @@
       <div class="col-lg-8 mb-4">
         <div class="card h-100">
           <div class="card-header">
-            <h4 class="mb-0">{{ 'Latest Job Opportunities'|t }}</h4>
+            <h4 class="mb-0">{{ 'Available Conferences'|t }}</h4>
           </div>
           <div class="card-body">
             {% if available_jobs %}
               <div class="list-group list-group-flush">
-                {% for job in available_jobs %}
+                {% for conference in available_jobs %}
                   <div class="list-group-item px-0">
                     <div class="d-flex justify-content-between align-items-start">
                       <div class="flex-grow-1">
                         <h6 class="mb-1">
-                          {% if job.field_page_type == 'direct_link' and job.field_direct_link_url %}
-                            {% set direct_url = job.field_direct_link_url starts with '/form/' ? base_url ~ job.field_direct_link_url : job.field_direct_link_url %}
-                            <a href="{{ direct_url }}" target="_blank" class="text-decoration-none text-primary fw-bold">{{ job.title }}</a>
-                          {% elseif job.field_page_type == 'file' and job.field_file_url %}
-                            <a href="{{ job.field_file_url }}" target="_blank" class="text-decoration-none text-primary fw-bold">{{ job.title }}</a>
-                          {% else %}
-                            <a href="{{ job.url }}" class="text-decoration-none text-primary fw-bold">{{ job.title }}</a>
-                          {% endif %}
+                          <a href="{{ conference.url }}" class="text-decoration-none text-primary fw-bold">{{ conference.title }}</a>
                         </h6>
                         <div class="d-flex gap-3 text-muted small">
-                          {% if job.field_date %}
-                            <span><i class="bi bi-calendar"></i> {{ job.field_date|date('M j, Y') }}</span>
+                          {% if conference.dates %}
+                            <span><i class="bi bi-calendar"></i> {{ conference.dates }}</span>
                           {% endif %}
-                          {% if job.field_last_date %}
-                            <span><i class="bi bi-clock"></i> {{ 'Until: @date'|t({'@date': job.field_last_date|date('M j, Y')}) }}</span>
+                          {% if conference.venue %}
+                            <span><i class="bi bi-geo-alt"></i> {{ conference.venue }}</span>
+                          {% endif %}
+                          {% if conference.registration_fee %}
+                            <span><i class="bi bi-currency-dollar"></i> ${{ conference.registration_fee }}</span>
                           {% endif %}
                         </div>
+                        <small class="text-muted">
+                          <span class="badge bg-{{ conference.registration_open ? 'success' : 'secondary' }}">
+                            {{ conference.registration_open ? 'Registration Open' : 'Registration Closed' }}
+                          </span>
+                        </small>
                       </div>
                       <div>
-                        {% if job.field_page_type == 'direct_link' and job.field_direct_link_url %}
-                          {% set direct_url = job.field_direct_link_url starts with '/form/' ? base_url ~ job.field_direct_link_url : job.field_direct_link_url %}
-                          <a href="{{ direct_url }}" target="_blank" class="btn btn-sm btn-outline-primary">
-                            {{ 'Apply Now'|t }}
+                        <div class="btn-group-vertical" role="group">
+                          <a href="{{ path('user_management.conference_dashboard', {'node': conference.id}) }}" class="btn btn-sm btn-primary mb-1">
+                            <i class="bi bi-speedometer2"></i> {{ 'Conference Dashboard'|t }}
                           </a>
-                        {% elseif job.field_page_type == 'file' and job.field_file_url %}
-                          <a href="{{ job.field_file_url }}" target="_blank" class="btn btn-sm btn-outline-primary">
-                            {{ 'Download'|t }}
-                          </a>
-                        {% else %}
-                          <a href="{{ job.url }}" class="btn btn-sm btn-outline-primary">
-                            {{ 'View Details'|t }}
-                          </a>
-                        {% endif %}
+                          {% if conference.registration_open %}
+                            <a href="{{ conference.url }}" class="btn btn-sm btn-outline-success">
+                              <i class="bi bi-plus-circle"></i> {{ 'Register Now'|t }}
+                            </a>
+                          {% else %}
+                            <a href="{{ conference.url }}" class="btn btn-sm btn-outline-primary">
+                              <i class="bi bi-info-circle"></i> {{ 'View Details'|t }}
+                            </a>
+                          {% endif %}
+                        </div>
                       </div>
                     </div>
                   </div>
                 {% endfor %}
               </div>
             {% else %}
-              <p class="text-muted mb-0">{{ 'No job opportunities available at the moment.'|t }}</p>
+              <p class="text-muted mb-0">{{ 'No conferences available at the moment.'|t }}</p>
             {% endif %}
           </div>
         </div>

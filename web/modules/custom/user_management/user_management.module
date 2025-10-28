@@ -5,12 +5,12 @@
  * User Management module hooks and functionality.
  */
 
-use Drupal\Core\Routing\RouteMatchInterface;
 use Drupal\Core\Form\FormStateInterface;
+use Drupal\Core\Routing\RouteMatchInterface;
+use Drupal\Core\Url;
+use Drupal\user\Entity\User;
 use Drupal\user\UserInterface;
 use Symfony\Component\HttpFoundation\RedirectResponse;
-use Drupal\user\Entity\User;
-use Drupal\Core\Url;
 
 /**
  * Implements hook_help().
@@ -177,6 +177,25 @@ function user_management_theme($existing, $type, $theme, $path) {
         'user' => NULL,
       ],
       'template' => 'profile-management-page',
+    ],
+    'user_conference_dashboard' => [
+      'variables' => [
+        'user' => NULL,
+        'conference_submissions' => [],
+        'conference_stats' => [],
+        'available_conferences' => [],
+        'base_url' => NULL,
+      ],
+      'template' => 'user-conference-dashboard',
+    ],
+    'conference_dashboard' => [
+      'variables' => [
+        'user' => NULL,
+        'conference' => NULL,
+        'available_forms' => [],
+        'user_submissions' => [],
+      ],
+      'template' => 'conference-dashboard',
     ],
   ];
 }

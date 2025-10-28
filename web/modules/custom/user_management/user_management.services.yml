@@ -7,6 +7,10 @@ services:
     class: Drupal\user_management\Service\JobService
     arguments: ['@entity_type.manager', '@current_user']
 
+  user_management.conference_service:
+    class: Drupal\user_management\Service\ConferenceService
+    arguments: ['@entity_type.manager']
+
   user_management.webform_submission_check:
     class: Drupal\user_management\EventSubscriber\WebformSubmissionCheckSubscriber
     arguments: ['@current_user', '@entity_type.manager', '@messenger', '@current_route_match']
