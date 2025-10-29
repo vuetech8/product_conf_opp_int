@@ -46,6 +46,374 @@ class InternshipGuideController extends ControllerBase {
   }
 
   /**
+   * Admin content creation tools page.
+   */
+  public function adminContentTools() {
+    $build = [];
+
+    // Check if user has permission to administer content types
+    if (!$this->currentUser()->hasPermission('administer content types')) {
+      $build['access_denied'] = [
+        '#markup' => '<div class="alert alert-danger">Access Denied: You need content administration permissions to use these tools.</div>',
+      ];
+      return $build;
+    }
+
+    $build['header'] = [
+      '#markup' => '<div class="admin-tools-header">
+        <h1>🛠️ Admin Content Creation Tools</h1>
+        <p>Create and manage content types, fields, and forms for the internship system.</p>
+      </div>',
+    ];
+
+    $build['quick_actions'] = [
+      '#markup' => $this->getQuickActions(),
+    ];
+
+    $build['field_templates'] = [
+      '#markup' => $this->getFieldTemplates(),
+    ];
+
+    $build['content_type_wizard'] = [
+      '#markup' => $this->getContentTypeWizard(),
+    ];
+
+    $build['#attached']['library'][] = 'avt_internship/admin-tools';
+
+    return $build;
+  }
+
+  /**
+   * Generate quick action buttons.
+   */
+  protected function getQuickActions() {
+    return '<div class="quick-actions-section">
+      <h2>⚡ Quick Actions</h2>
+      <div class="actions-grid">
+        <div class="action-card">
+          <h3>🏗️ Content Types</h3>
+          <div class="action-buttons">
+            <a href="/admin/structure/types" class="btn btn-primary">Manage Content Types</a>
+            <a href="/admin/structure/types/add" class="btn btn-success">Create New Type</a>
+          </div>
+        </div>
+        
+        <div class="action-card">
+          <h3>📝 Fields</h3>
+          <div class="action-buttons">
+            <a href="/admin/reports/fields" class="btn btn-info">Field Usage Report</a>
+            <a href="/admin/structure/types/manage/internship_topic/fields" class="btn btn-primary">Topic Fields</a>
+            <a href="/admin/structure/types/manage/internship_application/fields" class="btn btn-primary">Application Fields</a>
+          </div>
+        </div>
+        
+        <div class="action-card">
+          <h3>🏷️ Taxonomy</h3>
+          <div class="action-buttons">
+            <a href="/admin/structure/taxonomy" class="btn btn-primary">Manage Vocabularies</a>
+            <a href="/admin/structure/taxonomy/add" class="btn btn-success">Create Vocabulary</a>
+          </div>
+        </div>
+        
+        <div class="action-card">
+          <h3>📋 Webforms</h3>
+          <div class="action-buttons">
+            <a href="/admin/structure/webform" class="btn btn-primary">Manage Forms</a>
+            <a href="/admin/structure/webform/add" class="btn btn-success">Create Form</a>
+          </div>
+        </div>
+      </div>
+    </div>';
+  }
+
+  /**
+   * Generate field templates section.
+   */
+  protected function getFieldTemplates() {
+    return '<div class="field-templates-section">
+      <h2>📝 Field Configuration Templates</h2>
+      <p>Use these pre-configured templates for common field types:</p>
+      
+      <div class="templates-grid">
+        <div class="template-card" data-field-type="text">
+          <h3>📝 Basic Text Field</h3>
+          <div class="template-config">
+            <strong>Configuration:</strong>
+            <ul>
+              <li>Type: Text (plain)</li>
+              <li>Max Length: 255 characters</li>
+              <li>Widget: Text field</li>
+              <li>Required: Optional</li>
+            </ul>
+            <strong>Best for:</strong> Names, titles, short codes
+            <button class="btn btn-sm btn-outline-primary copy-config" data-config="text-plain">Copy Configuration</button>
+          </div>
+        </div>
+        
+        <div class="template-card" data-field-type="textarea">
+          <h3>📄 Description Field</h3>
+          <div class="template-config">
+            <strong>Configuration:</strong>
+            <ul>
+              <li>Type: Text (formatted, long)</li>
+              <li>Text Format: Basic HTML</li>
+              <li>Widget: Text area with summary</li>
+              <li>Rows: 5</li>
+            </ul>
+            <strong>Best for:</strong> Detailed descriptions, prerequisites
+            <button class="btn btn-sm btn-outline-primary copy-config" data-config="text-long">Copy Configuration</button>
+          </div>
+        </div>
+        
+        <div class="template-card" data-field-type="date">
+          <h3>📅 Date Field</h3>
+          <div class="template-config">
+            <strong>Configuration:</strong>
+            <ul>
+              <li>Type: Date</li>
+              <li>Widget: HTML5 Date</li>
+              <li>Default: None</li>
+              <li>Validation: Future dates only</li>
+            </ul>
+            <strong>Best for:</strong> Deadlines, start dates, events
+            <button class="btn btn-sm btn-outline-primary copy-config" data-config="date">Copy Configuration</button>
+          </div>
+        </div>
+        
+        <div class="template-card" data-field-type="integer">
+          <h3>🔢 Number Field</h3>
+          <div class="template-config">
+            <strong>Configuration:</strong>
+            <ul>
+              <li>Type: Number (integer)</li>
+              <li>Min: 1, Max: 999</li>
+              <li>Step: 1</li>
+              <li>Suffix: Optional unit</li>
+            </ul>
+            <strong>Best for:</strong> Counts, durations, quantities
+            <button class="btn btn-sm btn-outline-primary copy-config" data-config="integer">Copy Configuration</button>
+          </div>
+        </div>
+        
+        <div class="template-card" data-field-type="entity-reference-user">
+          <h3>👤 User Reference</h3>
+          <div class="template-config">
+            <strong>Configuration:</strong>
+            <ul>
+              <li>Type: Entity Reference</li>
+              <li>Target: User</li>
+              <li>Widget: Autocomplete</li>
+              <li>Filter: By role</li>
+            </ul>
+            <strong>Best for:</strong> Faculty, supervisors, candidates
+            <button class="btn btn-sm btn-outline-primary copy-config" data-config="user-ref">Copy Configuration</button>
+          </div>
+        </div>
+        
+        <div class="template-card" data-field-type="list-text">
+          <h3>📊 Status/List Field</h3>
+          <div class="template-config">
+            <strong>Configuration:</strong>
+            <ul>
+              <li>Type: List (text)</li>
+              <li>Widget: Select list</li>
+              <li>Values: key|label format</li>
+              <li>Default: First option</li>
+            </ul>
+            <strong>Best for:</strong> Status, types, categories
+            <button class="btn btn-sm btn-outline-primary copy-config" data-config="list-text">Copy Configuration</button>
+          </div>
+        </div>
+        
+        <div class="template-card" data-field-type="file">
+          <h3>📁 File Upload</h3>
+          <div class="template-config">
+            <strong>Configuration:</strong>
+            <ul>
+              <li>Type: File</li>
+              <li>Extensions: pdf, doc, docx</li>
+              <li>Max Size: 25MB</li>
+              <li>Storage: Private</li>
+            </ul>
+            <strong>Best for:</strong> Documents, reports, certificates
+            <button class="btn btn-sm btn-outline-primary copy-config" data-config="file">Copy Configuration</button>
+          </div>
+        </div>
+        
+        <div class="template-card" data-field-type="entity-reference-taxonomy">
+          <h3>🏷️ Taxonomy Reference</h3>
+          <div class="template-config">
+            <strong>Configuration:</strong>
+            <ul>
+              <li>Type: Entity Reference</li>
+              <li>Target: Taxonomy term</li>
+              <li>Widget: Select list</li>
+              <li>Create terms: No</li>
+            </ul>
+            <strong>Best for:</strong> Departments, categories, tags
+            <button class="btn btn-sm btn-outline-primary copy-config" data-config="taxonomy-ref">Copy Configuration</button>
+          </div>
+        </div>
+      </div>
+      
+      <div class="config-instructions">
+        <h3>📋 How to Use Templates</h3>
+        <ol>
+          <li>Navigate to your content type\'s "Manage fields" page</li>
+          <li>Click "Add field" and select the appropriate field type</li>
+          <li>Use the configuration values from the templates above</li>
+          <li>Customize labels, help text, and validation as needed</li>
+          <li>Save and configure the field display settings</li>
+        </ol>
+      </div>
+    </div>';
+  }
+
+  /**
+   * Generate content type creation wizard.
+   */
+  protected function getContentTypeWizard() {
+    return '<div class="content-type-wizard">
+      <h2>🧙‍♂️ Content Type Creation Wizard</h2>
+      
+      <div class="wizard-steps">
+        <div class="step-indicator">
+          <div class="step active" data-step="1">1</div>
+          <div class="step" data-step="2">2</div>
+          <div class="step" data-step="3">3</div>
+          <div class="step" data-step="4">4</div>
+          <div class="step" data-step="5">5</div>
+        </div>
+        
+        <div class="wizard-content">
+          <div class="step-content active" data-step="1">
+            <h3>Step 1: Choose Content Type Purpose</h3>
+            <div class="purpose-options">
+              <label class="purpose-option">
+                <input type="radio" name="purpose" value="internship-topic">
+                <div class="option-card">
+                  <h4>📚 Internship Topic</h4>
+                  <p>Faculty-created research topics for summer internships</p>
+                </div>
+              </label>
+              
+              <label class="purpose-option">
+                <input type="radio" name="purpose" value="application">
+                <div class="option-card">
+                  <h4>📝 Application</h4>
+                  <p>Student applications for internship programs</p>
+                </div>
+              </label>
+              
+              <label class="purpose-option">
+                <input type="radio" name="purpose" value="evaluation">
+                <div class="option-card">
+                  <h4>📊 Evaluation</h4>
+                  <p>Faculty evaluation forms for student performance</p>
+                </div>
+              </label>
+              
+              <label class="purpose-option">
+                <input type="radio" name="purpose" value="custom">
+                <div class="option-card">
+                  <h4>🔧 Custom</h4>
+                  <p>Custom content type with manual field selection</p>
+                </div>
+              </label>
+            </div>
+            <button class="btn btn-primary next-step">Next →</button>
+          </div>
+          
+          <div class="step-content" data-step="2">
+            <h3>Step 2: Basic Information</h3>
+            <div class="form-group">
+              <label>Content Type Name:</label>
+              <input type="text" id="ct-name" class="form-control" placeholder="e.g., Research Project">
+            </div>
+            <div class="form-group">
+              <label>Machine Name:</label>
+              <input type="text" id="ct-machine-name" class="form-control" placeholder="research_project">
+            </div>
+            <div class="form-group">
+              <label>Description:</label>
+              <textarea id="ct-description" class="form-control" rows="3" placeholder="Brief description of this content type\'s purpose"></textarea>
+            </div>
+            <button class="btn btn-secondary prev-step">← Previous</button>
+            <button class="btn btn-primary next-step">Next →</button>
+          </div>
+          
+          <div class="step-content" data-step="3">
+            <h3>Step 3: Select Fields</h3>
+            <div class="fields-selection">
+              <p>Select the fields needed for your content type:</p>
+              <!-- Field selection checkboxes will be populated based on purpose -->
+              <div id="field-selection-container">
+                <!-- Dynamic content based on selected purpose -->
+              </div>
+            </div>
+            <button class="btn btn-secondary prev-step">← Previous</button>
+            <button class="btn btn-primary next-step">Next →</button>
+          </div>
+          
+          <div class="step-content" data-step="4">
+            <h3>Step 4: Configure Permissions</h3>
+            <div class="permissions-config">
+              <div class="permission-group">
+                <h4>Who can create this content?</h4>
+                <label><input type="checkbox" value="faculty"> Faculty</label>
+                <label><input type="checkbox" value="coordinator"> Coordinators</label>
+                <label><input type="checkbox" value="admin"> Administrators</label>
+                <label><input type="checkbox" value="student"> Students</label>
+              </div>
+              
+              <div class="permission-group">
+                <h4>Who can edit this content?</h4>
+                <label><input type="checkbox" value="author"> Content author</label>
+                <label><input type="checkbox" value="faculty"> Any faculty</label>
+                <label><input type="checkbox" value="admin"> Administrators only</label>
+              </div>
+              
+              <div class="permission-group">
+                <h4>Who can view this content?</h4>
+                <label><input type="checkbox" value="public"> Public (anonymous users)</label>
+                <label><input type="checkbox" value="authenticated"> All logged-in users</label>
+                <label><input type="checkbox" value="restricted"> Restricted by role</label>
+              </div>
+            </div>
+            <button class="btn btn-secondary prev-step">← Previous</button>
+            <button class="btn btn-primary next-step">Next →</button>
+          </div>
+          
+          <div class="step-content" data-step="5">
+            <h3>Step 5: Review & Create</h3>
+            <div class="review-summary">
+              <h4>Content Type Summary:</h4>
+              <div id="review-content">
+                <!-- Summary will be populated dynamically -->
+              </div>
+            </div>
+            
+            <div class="creation-options">
+              <h4>Creation Options:</h4>
+              <label><input type="radio" name="create-method" value="manual" checked> 
+                Generate configuration instructions (recommended)</label>
+              <label><input type="radio" name="create-method" value="automatic"> 
+                Attempt automatic creation (requires additional permissions)</label>
+            </div>
+            
+            <button class="btn btn-secondary prev-step">← Previous</button>
+            <button class="btn btn-success create-content-type">🎯 Create Content Type</button>
+          </div>
+        </div>
+      </div>
+      
+      <div id="creation-result" class="creation-result" style="display: none;">
+        <!-- Results will be shown here -->
+      </div>
+    </div>';
+  }
+
+  /**
    * Generate table of contents.
    */
   protected function getTableOfContents() {
@@ -56,12 +424,15 @@ class InternshipGuideController extends ControllerBase {
         <li><a href="#installation">2. Installation & Initial Setup</a></li>
         <li><a href="#user-roles">3. User Roles & Permissions</a></li>
         <li><a href="#content-types">4. Content Types Configuration</a></li>
-        <li><a href="#webforms">5. Webform Setup</a></li>
-        <li><a href="#workflows">6. Application Workflows</a></li>
-        <li><a href="#notifications">7. Email & SMS Notifications</a></li>
-        <li><a href="#dashboards">8. Dashboard Usage</a></li>
-        <li><a href="#reports">9. Reports & Analytics</a></li>
-        <li><a href="#troubleshooting">10. Troubleshooting</a></li>
+        <li><a href="#field-types">5. Field Types Reference Guide</a></li>
+        <li><a href="#field-config">6. Field Configuration Tips</a></li>
+        <li><a href="#webforms">7. Webform Setup</a></li>
+        <li><a href="#workflows">8. Application Workflows</a></li>
+        <li><a href="#notifications">9. Email & SMS Notifications</a></li>
+        <li><a href="#dashboards">10. Dashboard Usage</a></li>
+        <li><a href="#reports">11. Reports & Analytics</a></li>
+        <li><a href="#admin-tools">12. Admin Content Creation Tools</a></li>
+        <li><a href="#troubleshooting">13. Troubleshooting</a></li>
       </ul>
     </div>';
   }
@@ -214,8 +585,257 @@ drush en avt_internship -y
         </ul>
       </section>
 
+      <section id="field-types" class="guide-section">
+        <h2>📝 5. Field Types Reference Guide</h2>
+        
+        <p>Understanding Drupal field types is crucial for creating effective content structures. Here\'s a comprehensive guide to help you choose the right field type for each use case:</p>
+        
+        <div class="field-types-grid">
+          <div class="field-type-card">
+            <h3>📝 Text Fields</h3>
+            <div class="field-details">
+              <h4>Text (Plain)</h4>
+              <ul>
+                <li><strong>Best for:</strong> Short text without formatting</li>
+                <li><strong>Max length:</strong> 255 characters</li>
+                <li><strong>Examples:</strong> Names, codes, IDs, titles</li>
+                <li><strong>Validation:</strong> Length, required field</li>
+              </ul>
+              
+              <h4>Text (Formatted)</h4>
+              <ul>
+                <li><strong>Best for:</strong> Text needing basic formatting</li>
+                <li><strong>Features:</strong> Rich text editor, HTML support</li>
+                <li><strong>Examples:</strong> Descriptions, notes, instructions</li>
+                <li><strong>Security:</strong> Text format controls allowed HTML</li>
+              </ul>
+              
+              <h4>Text (Formatted, Long)</h4>
+              <ul>
+                <li><strong>Best for:</strong> Extended content with formatting</li>
+                <li><strong>Features:</strong> Unlimited length, summary support</li>
+                <li><strong>Examples:</strong> Prerequisites, detailed descriptions</li>
+                <li><strong>Performance:</strong> Consider caching for large content</li>
+              </ul>
+            </div>
+          </div>
+
+          <div class="field-type-card">
+            <h3>🔢 Number Fields</h3>
+            <div class="field-details">
+              <h4>Number (Integer)</h4>
+              <ul>
+                <li><strong>Best for:</strong> Whole numbers, counts, quantities</li>
+                <li><strong>Range:</strong> -2.1B to 2.1B</li>
+                <li><strong>Examples:</strong> Student count, duration, priority</li>
+                <li><strong>Config:</strong> Min/max values, step, prefix/suffix</li>
+              </ul>
+              
+              <h4>Number (Decimal)</h4>
+              <ul>
+                <li><strong>Best for:</strong> Precise decimal values</li>
+                <li><strong>Precision:</strong> Configurable digits and places</li>
+                <li><strong>Examples:</strong> CGPA, ratings, measurements</li>
+                <li><strong>Use case:</strong> Financial calculations</li>
+              </ul>
+            </div>
+          </div>
+
+          <div class="field-type-card">
+            <h3>📅 Date & Time Fields</h3>
+            <div class="field-details">
+              <h4>Date</h4>
+              <ul>
+                <li><strong>Format:</strong> YYYY-MM-DD</li>
+                <li><strong>Examples:</strong> Deadlines, start dates, birth dates</li>
+                <li><strong>Timezone:</strong> Stored in UTC, displayed locally</li>
+                <li><strong>Widget:</strong> Date picker, text input</li>
+              </ul>
+              
+              <h4>Date Range</h4>
+              <ul>
+                <li><strong>Components:</strong> Start and end dates</li>
+                <li><strong>Examples:</strong> Internship periods, events</li>
+                <li><strong>Validation:</strong> End date after start date</li>
+                <li><strong>Display:</strong> Various format options</li>
+              </ul>
+            </div>
+          </div>
+
+          <div class="field-type-card">
+            <h3>🔗 Reference Fields</h3>
+            <div class="field-details">
+              <h4>Entity Reference</h4>
+              <ul>
+                <li><strong>Purpose:</strong> Link to other content/users</li>
+                <li><strong>Targets:</strong> Content, Users, Taxonomy terms</li>
+                <li><strong>Examples:</strong> Faculty reference, department selection</li>
+                <li><strong>Performance:</strong> Use views for large datasets</li>
+              </ul>
+              
+              <h4>Entity Reference (User)</h4>
+              <ul>
+                <li><strong>Target:</strong> User accounts with specific roles</li>
+                <li><strong>Examples:</strong> Faculty supervisor, student candidate</li>
+                <li><strong>Security:</strong> Respects user permissions</li>
+                <li><strong>Display:</strong> Username, full name, or custom</li>
+              </ul>
+            </div>
+          </div>
+
+          <div class="field-type-card">
+            <h3>📋 Selection Fields</h3>
+            <div class="field-details">
+              <h4>List (Text)</h4>
+              <ul>
+                <li><strong>Format:</strong> key|label pairs</li>
+                <li><strong>Examples:</strong> Status, type, priority levels</li>
+                <li><strong>Widgets:</strong> Select, radios, checkboxes</li>
+                <li><strong>Storage:</strong> Saves key value</li>
+              </ul>
+              
+              <h4>Boolean</h4>
+              <ul>
+                <li><strong>Values:</strong> TRUE (1) or FALSE (0)</li>
+                <li><strong>Examples:</strong> Active status, agreements</li>
+                <li><strong>Widgets:</strong> Checkbox, select, radios</li>
+                <li><strong>Labels:</strong> Customizable on/off text</li>
+              </ul>
+            </div>
+          </div>
+
+          <div class="field-type-card">
+            <h3>📁 File & Media Fields</h3>
+            <div class="field-details">
+              <h4>File</h4>
+              <ul>
+                <li><strong>Purpose:</strong> Document uploads (PDF, DOC, etc.)</li>
+                <li><strong>Config:</strong> Extensions, size limits, directory</li>
+                <li><strong>Examples:</strong> Reports, transcripts, certificates</li>
+                <li><strong>Security:</strong> Private/public storage options</li>
+              </ul>
+              
+              <h4>Image</h4>
+              <ul>
+                <li><strong>Features:</strong> Image processing, alt text</li>
+                <li><strong>Styles:</strong> Automatic resizing, formats</li>
+                <li><strong>Examples:</strong> Profile photos, project images</li>
+                <li><strong>Validation:</strong> Resolution, format restrictions</li>
+              </ul>
+            </div>
+          </div>
+        </div>
+
+        <div class="field-selection-guide">
+          <h3>🎯 Quick Field Selection Guide</h3>
+          <table class="field-guide-table">
+            <thead>
+              <tr>
+                <th>Use Case</th>
+                <th>Recommended Field Type</th>
+                <th>Configuration Notes</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td>Student Name</td>
+                <td>Text (plain)</td>
+                <td>Max 100 chars, required</td>
+              </tr>
+              <tr>
+                <td>Topic Description</td>
+                <td>Text (formatted, long)</td>
+                <td>Basic HTML, summary enabled</td>
+              </tr>
+              <tr>
+                <td>Duration in Weeks</td>
+                <td>Number (integer)</td>
+                <td>Min: 1, Max: 52, Suffix: weeks</td>
+              </tr>
+              <tr>
+                <td>Application Deadline</td>
+                <td>Date</td>
+                <td>Required, future date validation</td>
+              </tr>
+              <tr>
+                <td>Faculty Supervisor</td>
+                <td>Entity Reference (User)</td>
+                <td>Target: Faculty role, autocomplete</td>
+              </tr>
+              <tr>
+                <td>Application Status</td>
+                <td>List (text)</td>
+                <td>Predefined workflow states</td>
+              </tr>
+              <tr>
+                <td>Project Report</td>
+                <td>File</td>
+                <td>PDF only, 25MB limit, private storage</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+      </section>
+
+      <section id="field-config" class="guide-section">
+        <h2>⚙️ 6. Field Configuration Best Practices</h2>
+        
+        <div class="config-practices">
+          <h3>📝 Naming Conventions</h3>
+          <ul>
+            <li><strong>Machine names:</strong> Use <code>field_</code> prefix with descriptive names</li>
+            <li><strong>Labels:</strong> Clear, user-friendly names</li>
+            <li><strong>Help text:</strong> Always provide context and examples</li>
+            <li><strong>Placeholder text:</strong> Show expected format</li>
+          </ul>
+
+          <h3>🔧 Configuration Guidelines</h3>
+          <div class="config-grid">
+            <div class="config-item">
+              <h4>Required Fields Strategy</h4>
+              <ul>
+                <li>Make essential data required</li>
+                <li>Balance completeness with usability</li>
+                <li>Use conditional requirements when possible</li>
+                <li>Provide clear error messages</li>
+              </ul>
+            </div>
+            
+            <div class="config-item">
+              <h4>Validation Rules</h4>
+              <ul>
+                <li>Set appropriate limits and formats</li>
+                <li>Implement business rule validation</li>
+                <li>Provide user-friendly feedback</li>
+                <li>Consider data integrity requirements</li>
+              </ul>
+            </div>
+            
+            <div class="config-item">
+              <h4>Performance Considerations</h4>
+              <ul>
+                <li>Limit fields per content type (<20)</li>
+                <li>Use views for large reference datasets</li>
+                <li>Configure appropriate caching</li>
+                <li>Consider file size implications</li>
+              </ul>
+            </div>
+            
+            <div class="config-item">
+              <h4>Security & Access</h4>
+              <ul>
+                <li>Use private storage for sensitive files</li>
+                <li>Configure field-level permissions</li>
+                <li>Implement role-based access</li>
+                <li>Regular security audits</li>
+              </ul>
+            </div>
+          </div>
+        </div>
+      </section>
+
       <section id="webforms" class="guide-section">
-        <h2>📝 5. Webform Setup</h2>
+        <h2>📝 7. Webform Setup</h2>
         
         <p>Create application forms for each internship type:</p>
         
@@ -257,7 +877,7 @@ drush en avt_internship -y
       </section>
 
       <section id="workflows" class="guide-section">
-        <h2>🔄 6. Application Workflows</h2>
+        <h2>🔄 8. Application Workflows</h2>
         
         <h3>6.1 Workflow States</h3>
         <div class="workflow-states">
@@ -285,7 +905,7 @@ drush en avt_internship -y
       </section>
 
       <section id="notifications" class="guide-section">
-        <h2>📧 7. Email & SMS Notifications</h2>
+        <h2>📧 9. Email & SMS Notifications</h2>
         
         <h3>7.1 Automatic Notifications</h3>
         <ul>
@@ -306,7 +926,7 @@ drush en avt_internship -y
       </section>
 
       <section id="dashboards" class="guide-section">
-        <h2>📊 8. Dashboard Usage</h2>
+        <h2>📊 10. Dashboard Usage</h2>
         
         <h3>8.1 Faculty Dashboard</h3>
         <p><strong>URL:</strong> /faculty/internship-dashboard</p>
@@ -337,7 +957,7 @@ drush en avt_internship -y
       </section>
 
       <section id="reports" class="guide-section">
-        <h2>📈 9. Reports & Analytics</h2>
+        <h2>📈 11. Reports & Analytics</h2>
         
         <h3>9.1 Available Reports</h3>
         <ul>
@@ -355,8 +975,249 @@ drush en avt_internship -y
         </ul>
       </section>
 
+      <section id="admin-tools" class="guide-section">
+        <h2>🛠️ 12. Admin Content Creation Tools</h2>
+        
+        <p>Administrative tools to create and manage content types, fields, and configurations directly from the admin panel.</p>
+        
+        <div class="admin-tools-grid">
+          <div class="tool-section">
+            <h3>🏗️ Content Type Management</h3>
+            <div class="tool-links">
+              <a href="/admin/structure/types" class="admin-link btn btn-primary">
+                📋 Manage Content Types
+              </a>
+              <a href="/admin/structure/types/add" class="admin-link btn btn-success">
+                ➕ Create New Content Type
+              </a>
+            </div>
+            
+            <h4>Quick Actions:</h4>
+            <ul>
+              <li><strong>Create Internship Topic Type:</strong> For faculty-defined summer topics</li>
+              <li><strong>Create Application Type:</strong> For student applications</li>
+              <li><strong>Create Recommendation Type:</strong> For supervisor recommendations</li>
+              <li><strong>Modify Existing Types:</strong> Add/remove fields as needed</li>
+            </ul>
+          </div>
+
+          <div class="tool-section">
+            <h3>📝 Field Management</h3>
+            <div class="tool-links">
+              <a href="/admin/reports/fields" class="admin-link btn btn-info">
+                📊 Field Usage Report
+              </a>
+              <a href="/admin/structure/types/manage/internship_topic/fields" class="admin-link btn btn-primary">
+                🔧 Manage Topic Fields
+              </a>
+              <a href="/admin/structure/types/manage/internship_application/fields" class="admin-link btn btn-primary">
+                📋 Manage Application Fields
+              </a>
+            </div>
+            
+            <div class="field-templates">
+              <h4>Pre-configured Field Templates:</h4>
+              <div class="template-grid">
+                <div class="template-card">
+                  <h5>📝 Basic Text Field</h5>
+                  <ul>
+                    <li>Type: Text (plain)</li>
+                    <li>Max length: 255</li>
+                    <li>Widget: Textfield</li>
+                    <li>Use for: Names, titles, codes</li>
+                  </ul>
+                </div>
+                
+                <div class="template-card">
+                  <h5>📄 Description Field</h5>
+                  <ul>
+                    <li>Type: Text (formatted, long)</li>
+                    <li>Format: Basic HTML</li>
+                    <li>Widget: Textarea with summary</li>
+                    <li>Use for: Detailed descriptions</li>
+                  </ul>
+                </div>
+                
+                <div class="template-card">
+                  <h5>📅 Date Field</h5>
+                  <ul>
+                    <li>Type: Date</li>
+                    <li>Widget: HTML5 date picker</li>
+                    <li>Validation: Future dates</li>
+                    <li>Use for: Deadlines, start dates</li>
+                  </ul>
+                </div>
+                
+                <div class="template-card">
+                  <h5>👤 User Reference</h5>
+                  <ul>
+                    <li>Type: Entity Reference</li>
+                    <li>Target: User</li>
+                    <li>Filter: Specific roles</li>
+                    <li>Use for: Faculty, students</li>
+                  </ul>
+                </div>
+                
+                <div class="template-card">
+                  <h5>📊 Status Field</h5>
+                  <ul>
+                    <li>Type: List (text)</li>
+                    <li>Widget: Select list</li>
+                    <li>Values: Workflow states</li>
+                    <li>Use for: Application status</li>
+                  </ul>
+                </div>
+                
+                <div class="template-card">
+                  <h5>📁 File Upload</h5>
+                  <ul>
+                    <li>Type: File</li>
+                    <li>Extensions: pdf, doc, docx</li>
+                    <li>Storage: Private</li>
+                    <li>Use for: Documents, reports</li>
+                  </ul>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <div class="tool-section">
+            <h3>🗂️ Taxonomy Management</h3>
+            <div class="tool-links">
+              <a href="/admin/structure/taxonomy" class="admin-link btn btn-primary">
+                🏷️ Manage Vocabularies
+              </a>
+              <a href="/admin/structure/taxonomy/add" class="admin-link btn btn-success">
+                ➕ Create New Vocabulary
+              </a>
+            </div>
+            
+            <h4>Recommended Vocabularies:</h4>
+            <ul>
+              <li><strong>Department:</strong> Academic departments</li>
+              <li><strong>Skills:</strong> Required technical skills</li>
+              <li><strong>Research Areas:</strong> Research domains</li>
+              <li><strong>Program Types:</strong> Internship categories</li>
+            </ul>
+          </div>
+
+          <div class="tool-section">
+            <h3>📋 Form Management</h3>
+            <div class="tool-links">
+              <a href="/admin/structure/webform" class="admin-link btn btn-primary">
+                📝 Manage Webforms
+              </a>
+              <a href="/admin/structure/webform/add" class="admin-link btn btn-success">
+                ➕ Create New Form
+              </a>
+            </div>
+            
+            <h4>Form Templates Available:</h4>
+            <ul>
+              <li><strong>Summer Internship Application:</strong> Topic-based applications</li>
+              <li><strong>Year Round Application:</strong> Faculty-based applications</li>
+              <li><strong>Ph.D. Visiting Student:</strong> Research collaboration forms</li>
+              <li><strong>Evaluation Form:</strong> Student performance assessment</li>
+            </ul>
+          </div>
+        </div>
+
+        <div class="creation-workflow">
+          <h3>🔄 Content Creation Workflow</h3>
+          <div class="workflow-steps">
+            <div class="step">
+              <div class="step-number">1</div>
+              <div class="step-content">
+                <h4>Plan Content Structure</h4>
+                <p>Identify required fields, relationships, and validation rules using the Field Types Reference Guide above.</p>
+              </div>
+            </div>
+            
+            <div class="step">
+              <div class="step-number">2</div>
+              <div class="step-content">
+                <h4>Create Content Type</h4>
+                <p>Navigate to Structure > Content Types and create new content type with appropriate machine name and description.</p>
+              </div>
+            </div>
+            
+            <div class="step">
+              <div class="step-number">3</div>
+              <div class="step-content">
+                <h4>Add Fields</h4>
+                <p>Use the field templates above to add required fields with proper configuration and validation.</p>
+              </div>
+            </div>
+            
+            <div class="step">
+              <div class="step-number">4</div>
+              <div class="step-content">
+                <h4>Configure Display</h4>
+                <p>Set up form display for content entry and manage display for public viewing.</p>
+              </div>
+            </div>
+            
+            <div class="step">
+              <div class="step-number">5</div>
+              <div class="step-content">
+                <h4>Set Permissions</h4>
+                <p>Configure who can create, edit, view, and delete content of this type.</p>
+              </div>
+            </div>
+            
+            <div class="step">
+              <div class="step-number">6</div>
+              <div class="step-content">
+                <h4>Test & Validate</h4>
+                <p>Create test content, verify all fields work correctly, and check permissions.</p>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <div class="quick-commands">
+          <h3>⚡ Quick Setup Commands</h3>
+          <p>For developers and advanced administrators:</p>
+          
+          <div class="command-section">
+            <h4>Drush Commands:</h4>
+            <div class="code-block">
+              <code>
+# Create content type
+drush generate:content-type
+
+# Add field to content type  
+drush generate:field
+
+# Export configuration
+drush config:export
+
+# Import configuration
+drush config:import
+              </code>
+            </div>
+          </div>
+          
+          <div class="command-section">
+            <h4>Programmatic Creation:</h4>
+            <div class="code-block">
+              <code>
+# Enable field UI and admin toolbar for easier management
+drush en field_ui admin_toolbar -y
+
+# Clear cache after changes
+drush cr
+
+# Check field status
+drush field:list
+              </code>
+            </div>
+          </div>
+        </div>
+      </section>
+
       <section id="troubleshooting" class="guide-section">
-        <h2>🔧 10. Troubleshooting</h2>
+        <h2>🔧 13. Troubleshooting</h2>
         
         <h3>10.1 Common Issues</h3>
         

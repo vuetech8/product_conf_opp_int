@@ -5,13 +5,14 @@
 2. [Initial Setup](#initial-setup)
 3. [User Role Configuration](#user-role-configuration)
 4. [Content Type Setup](#content-type-setup)
-5. [Webform Configuration](#webform-configuration)
-6. [Email Template Setup](#email-template-setup)
-7. [Views and Reports Setup](#views-and-reports-setup)
-8. [Workflow Configuration](#workflow-configuration)
-9. [Administrative Tasks](#administrative-tasks)
-10. [User Workflows](#user-workflows)
-11. [Troubleshooting](#troubleshooting)
+5. [Field Types Reference Guide](#field-types-reference-guide)
+6. [Webform Configuration](#webform-configuration)
+7. [Email Template Setup](#email-template-setup)
+8. [Views and Reports Setup](#views-and-reports-setup)
+9. [Workflow Configuration](#workflow-configuration)
+10. [Administrative Tasks](#administrative-tasks)
+11. [User Workflows](#user-workflows)
+12. [Troubleshooting](#troubleshooting)
 
 ---
 
@@ -209,88 +210,167 @@ Click **Manage fields** and add the following fields:
 - **Label:** Topic Description
 - **Machine name:** `field_topic_description`
 - **Required:** Yes
-- **Help text:** Detailed description of the internship topic
+- **Text format:** Basic HTML (recommended)
+- **Summary field:** Enabled (100 characters)
+- **Help text:** Provide a comprehensive description of the internship topic, including objectives, methodology, expected outcomes, and learning opportunities
+- **Widget:** Text area with summary
+- **Display formatter:** Default (with summary on teasers)
+- **Example:** "This internship focuses on developing machine learning algorithms for image processing applications. Students will work with Python, TensorFlow, and computer vision libraries to create automated image analysis systems."
 
 ##### 2. Internship Type
 - **Field type:** List (text)
 - **Label:** Internship Type
 - **Machine name:** `field_internship_type`
 - **Required:** Yes
+- **Widget:** Select list (recommended for single selection)
+- **Display formatter:** Default
+- **Default value:** summer (most common)
 - **Allowed values:**
   ```
-  summer|Summer Internship
-  year_round|Year Round Internship
-  phd_visit|Ph.D. Visiting Student
+  summer|Summer Internship (6-8 weeks)
+  year_round|Year Round Internship (flexible duration)
+  phd_visit|Ph.D. Visiting Student (3-12 months)
   ```
+- **Help text:** Select the type of internship program. This determines application workflow and duration expectations
 
 ##### 3. Period Start Date
 - **Field type:** Date
 - **Label:** Period Start Date
 - **Machine name:** `field_period_start`
 - **Required:** Yes
+- **Widget:** Date picker (HTML5)
+- **Display formatter:** Default date format
+- **Default value:** None (faculty must specify)
+- **Validation:** Must be future date
+- **Help text:** When the internship period will begin (format: YYYY-MM-DD)
+- **Example:** 2025-06-01 for summer programs
 
 ##### 4. Period End Date
 - **Field type:** Date
 - **Label:** Period End Date  
 - **Machine name:** `field_period_end`
 - **Required:** Yes
+- **Widget:** Date picker (HTML5)
+- **Display formatter:** Default date format
+- **Default value:** None (faculty must specify)
+- **Validation:** Must be after start date
+- **Help text:** When the internship period will end (format: YYYY-MM-DD)
+- **Example:** 2025-07-31 for 8-week summer programs
+- **Dependencies:** Auto-calculate duration field when both dates are set
 
 ##### 5. Duration
 - **Field type:** Number (integer)
 - **Label:** Duration (weeks)
 - **Machine name:** `field_duration`
 - **Required:** Yes
+- **Widget:** Number field
+- **Display formatter:** Default with suffix
+- **Minimum value:** 1
+- **Maximum value:** 52
+- **Step:** 1
 - **Suffix:** weeks
+- **Help text:** Total duration of the internship in weeks (calculated from start and end dates)
+- **Default values by type:**
+  - Summer: 6-8 weeks
+  - Year Round: 12-24 weeks  
+  - Ph.D. Visit: 12-48 weeks
 
 ##### 6. Students Required
 - **Field type:** Number (integer)
 - **Label:** Number of Students Required
 - **Machine name:** `field_students_required`
 - **Required:** Yes
-- **Minimum:** 1
+- **Widget:** Number field
+- **Display formatter:** Default with suffix
+- **Minimum value:** 1
+- **Maximum value:** 10 (configurable based on capacity)
+- **Step:** 1
+- **Suffix:** students
+- **Default value:** 1
+- **Help text:** Maximum number of students that can be accommodated for this topic
+- **Business rule:** Consider lab capacity, supervision load, and resource availability
 
 ##### 7. Faculty
 - **Field type:** Entity reference
-- **Label:** Faculty
+- **Label:** Faculty Supervisor
 - **Machine name:** `field_faculty`
 - **Required:** Yes
+- **Widget:** Autocomplete (tagging style)
+- **Display formatter:** Label (linked to faculty profile)
 - **Reference type:** User
 - **Reference method:** Default
 - **Target bundles:** Users with Faculty role
+- **Number of values:** 1 (primary supervisor)
+- **Help text:** Select the primary faculty supervisor for this internship topic
+- **Auto-complete settings:** Match on username or full name
+- **Access control:** Only active faculty members should be selectable
 
 ##### 8. Department
 - **Field type:** Entity reference
 - **Label:** Department
 - **Machine name:** `field_department`
 - **Required:** Yes
+- **Widget:** Select list (for controlled vocabulary)
+- **Display formatter:** Label (plain text)
 - **Reference type:** Taxonomy term
 - **Target vocabulary:** Department (create if doesn't exist)
+- **Number of values:** 1
+- **Create referenced entities:** No (use predefined terms only)
+- **Help text:** Select the academic department offering this internship
+- **Sort criteria:** Alphabetical by term name
+- **Integration:** Links to faculty department for validation
 
 ##### 9. Prerequisites
 - **Field type:** Text (formatted, long)
-- **Label:** Prerequisites
+- **Label:** Prerequisites & Requirements
 - **Machine name:** `field_prerequisites`
-- **Required:** No
-- **Help text:** Required skills and qualifications
+- **Required:** No (recommended to fill)
+- **Widget:** Text area (3 rows minimum)
+- **Display formatter:** Default
+- **Text format:** Basic HTML
+- **Help text:** List required skills, courses, software knowledge, and qualifications. Be specific to help students assess their eligibility
+- **Example content:**
+  - Programming: Python, MATLAB
+  - Courses: Data Structures, Linear Algebra
+  - Software: TensorFlow, OpenCV
+  - GPA: Minimum 7.5/10
+- **Placeholder text:** "Enter required skills, courses, software, and minimum qualifications..."
 
 ##### 10. Application Deadline
 - **Field type:** Date
 - **Label:** Application Deadline
 - **Machine name:** `field_application_deadline`
 - **Required:** Yes
+- **Widget:** Date picker (HTML5)
+- **Display formatter:** Long date format with time remaining
+- **Default value:** +30 days from current date
+- **Validation:** Must be before period start date
+- **Help text:** Last date for receiving applications (format: YYYY-MM-DD)
+- **Business rules:** 
+  - Minimum 2 weeks before start date
+  - Consider selection and notification timeline
+- **Display features:** Countdown timer on public pages
 
 ##### 11. Status
 - **Field type:** List (text)
-- **Label:** Status
+- **Label:** Topic Status
 - **Machine name:** `field_topic_status`
 - **Required:** Yes
+- **Widget:** Select list
+- **Display formatter:** Default with color coding
 - **Default value:** active
 - **Allowed values:**
   ```
-  active|Active
-  inactive|Inactive
-  closed|Closed
+  draft|Draft (not visible to students)
+  active|Active (accepting applications)
+  closed|Closed (application deadline passed)
+  filled|Filled (all positions occupied)
+  completed|Completed (internship finished)
+  cancelled|Cancelled (topic withdrawn)
   ```
+- **Help text:** Current status of this internship topic
+- **Automation:** Auto-update to 'closed' after deadline
+- **Color coding:** Green=Active, Yellow=Closed, Red=Cancelled, Blue=Completed
 
 ### Step 2: Create Internship Application Content Type
 
@@ -308,12 +388,18 @@ Navigate to **Structure > Content types** and click **Add content type**
 - **Label:** Application Type
 - **Machine name:** `field_application_type`
 - **Required:** Yes
+- **Widget:** Select list (single selection)
+- **Display formatter:** Default with program details
+- **Default value:** summer (most common)
 - **Allowed values:**
   ```
-  summer|Summer Internship
-  year_round|Year Round Internship
-  phd_visit|Ph.D. Visiting Student
+  summer|Summer Internship (6-8 weeks, topic-based)
+  year_round|Year Round Internship (flexible, faculty-based)
+  phd_visit|Ph.D. Visiting Student (research collaboration)
   ```
+- **Help text:** Select the type of internship program you're applying for
+- **Dependencies:** Determines required fields (topic vs faculty preference)
+- **Validation:** Affects workflow and approval process
 
 ##### 2. Candidate
 - **Field type:** Entity reference
@@ -344,19 +430,27 @@ Navigate to **Structure > Content types** and click **Add content type**
 - **Label:** Application Status
 - **Machine name:** `field_application_status`
 - **Required:** Yes
+- **Widget:** Select list (admin only)
+- **Display formatter:** Status badge with color coding
 - **Default value:** submitted
+- **Access control:** Read-only for students, editable by faculty/admin
 - **Allowed values:**
   ```
-  submitted|Submitted
-  under_review|Under Review
-  selected|Selected
-  waitlisted|Waitlisted
-  rejected|Rejected
-  offer_sent|Offer Sent
-  joined|Joined
-  completed|Completed
-  discontinued|Discontinued
+  draft|Draft (incomplete application)
+  submitted|Submitted (awaiting review)
+  under_review|Under Review (faculty reviewing)
+  selected|Selected (chosen for internship)
+  waitlisted|Waitlisted (backup candidate)
+  rejected|Rejected (not selected)
+  offer_sent|Offer Sent (awaiting student response)
+  accepted|Accepted (student confirmed)
+  joined|Joined (internship started)
+  completed|Completed (internship finished)
+  discontinued|Discontinued (terminated early)
   ```
+- **Workflow:** Automatic transitions based on actions
+- **Notifications:** Email triggers on status changes
+- **Color coding:** Gray=Draft, Blue=Submitted, Yellow=Review, Green=Selected, Red=Rejected
 
 ##### 6. Priority (for waitlist)
 - **Field type:** Number (integer)
@@ -391,11 +485,19 @@ Navigate to **Structure > Content types** and click **Add content type**
 
 ##### 11. Project Report
 - **Field type:** File
-- **Label:** Project Report
+- **Label:** Final Project Report
 - **Machine name:** `field_project_report`
-- **Required:** No
-- **File extensions:** pdf, doc, docx
-- **File directory:** private://internship/reports/[date:custom:Y-m]
+- **Required:** No (required at completion)
+- **Widget:** File upload with progress bar
+- **Display formatter:** Generic file with download link
+- **File extensions:** pdf, doc, docx (PDF preferred)
+- **Maximum file size:** 25 MB
+- **File directory:** private://internship/reports/[date:custom:Y]/[user:uid]
+- **Multiple values:** No (single final report)
+- **Description field:** Enabled (report title/summary)
+- **Help text:** Upload your final internship project report (PDF format recommended, max 25MB)
+- **Access control:** Private files, accessible to faculty and admin only
+- **Validation:** File uploaded only when status is 'completed'
 
 ##### 12. Notes
 - **Field type:** Text (formatted, long)
@@ -422,6 +524,429 @@ Add terms for each department:
 - Mathematics
 - Chemistry
 - etc.
+
+### 🎯 Field Configuration Tips & Best Practices
+
+#### Post-Creation Field Management
+
+##### Modifying Existing Fields
+⚠️ **Important:** Some field settings cannot be changed after creation:
+- Field type (Text to Number, etc.)
+- Multiple values setting (single to multiple)
+- Entity reference target type
+
+**Modifiable settings:**
+- Labels and descriptions
+- Help text and placeholder text
+- Required/optional status
+- Widget types and settings
+- Display formatters
+- Validation rules
+
+##### Field Dependencies & Conditional Logic
+For advanced conditional requirements, consider using:
+- **Conditional Fields module:** Show/hide fields based on other field values
+- **Field Groups:** Organize related fields into sections
+- **States API:** Native Drupal conditional display
+
+#### Common Configuration Issues & Solutions
+
+##### Entity Reference Fields Not Showing Options
+**Problem:** Dropdown is empty or missing expected options
+**Solutions:**
+1. Check target bundle selection
+2. Verify user permissions for referenced content
+3. Ensure referenced entities are published
+4. Check entity reference view configuration
+
+##### File Upload Issues
+**Problem:** File uploads failing or restricted
+**Solutions:**
+1. Check file size limits (field settings vs server limits)
+2. Verify file extension permissions
+3. Ensure upload directory exists and is writable
+4. Check private vs public file system configuration
+
+##### Date Field Timezone Problems
+**Problem:** Dates displaying in wrong timezone
+**Solutions:**
+1. Configure site timezone in Regional settings
+2. Check user account timezone settings
+3. Use Date API for timezone handling
+4. Consider storing UTC and displaying local time
+
+#### Field Organization Strategies
+
+##### Grouping Related Fields
+Use **Field Groups** module to organize fields:
+```yaml
+# Example field group structure
+Basic Information:
+  - Title
+  - Description
+  - Type
+
+Schedule & Timing:
+  - Start Date
+  - End Date  
+  - Duration
+  - Application Deadline
+
+Requirements & Eligibility:
+  - Prerequisites
+  - Department
+  - Faculty
+
+Administrative:
+  - Status
+  - Notes
+  - Priority
+```
+
+##### Field Ordering & Display
+**Content Entry Form Order:**
+1. Essential fields first (Title, Type)
+2. Group related fields together
+3. Administrative fields last
+4. Use descriptive field labels
+
+**Display Order Considerations:**
+- Most important information first
+- Logical information flow
+- User-friendly grouping
+- Mobile-responsive layout
+
+#### Performance Optimization
+
+##### Field Count Guidelines
+- **Recommended:** Maximum 15-20 fields per content type
+- **Performance impact:** Each field adds database queries
+- **Alternative:** Use field groups or referenced entities
+
+##### Entity Reference Performance
+- **Large datasets:** Use Views-based selection
+- **Auto-complete:** Limit results (default 10)
+- **Caching:** Enable field-level caching
+- **Indexing:** Add database indexes for frequently queried fields
+
+#### Field Access & Security
+
+##### Permission Strategies
+**Field-level permissions:**
+- Use **Field Permissions** module for granular control
+- Consider role-based field access
+- Implement edit vs view permissions
+
+**Common permission patterns:**
+- Students: Create/edit own applications only
+- Faculty: Edit topic fields, view all applications
+- Admin: Full access to all fields
+- Public: View published topics only
+
+##### Data Security Considerations
+**Sensitive Information:**
+- Use private file system for documents
+- Implement field encryption if needed
+- Regular data backup strategies
+- GDPR/privacy compliance
+
+#### Troubleshooting Field Issues
+
+##### Field Not Displaying
+**Checklist:**
+- [ ] Field is attached to correct content type
+- [ ] Display settings configured properly
+- [ ] User has view permissions
+- [ ] Field has a value
+- [ ] View mode includes the field
+
+##### Field Value Not Saving
+**Checklist:**
+- [ ] User has edit permissions
+- [ ] Field validation passing
+- [ ] Required fields completed
+- [ ] No PHP/JavaScript errors
+- [ ] Database storage functioning
+
+##### Widget Not Working Properly
+**Common fixes:**
+- Clear cache after configuration changes
+- Check for module conflicts
+- Verify widget compatibility with field type
+- Update contributed modules
+- Check browser compatibility
+
+---
+
+## Field Types Reference Guide
+
+This section provides comprehensive information about Drupal field types used in the internship management system. Understanding these field types will help you create better content structures and make informed decisions when customizing the system.
+
+### 📝 Text Fields
+
+#### Text (Plain)
+**Best for:** Short text without formatting (names, codes, IDs)
+- **Maximum length:** 255 characters
+- **Configuration options:**
+  - Maximum length
+  - Default value
+  - Placeholder text
+- **Example usage:** ID Card Number, Reference Code, Short titles
+- **Validation:** Automatically validates maximum length
+
+#### Text (Formatted)
+**Best for:** Text that needs basic formatting (descriptions, notes)
+- **Features:** Rich text editor, HTML tags allowed
+- **Configuration options:**
+  - Text format (Basic HTML, Full HTML, Plain text)
+  - Summary field (optional)
+  - Default value
+- **Example usage:** Topic descriptions, admin notes, instructions
+- **Security:** Text format determines allowed HTML tags
+
+#### Text (Formatted, Long)
+**Best for:** Extended content with formatting (detailed descriptions, requirements)
+- **Features:** Unlimited length, rich text editor, summary support
+- **Configuration options:**
+  - Text format selection
+  - Summary field length
+  - Rows in editor
+- **Example usage:** Prerequisites, detailed project descriptions, evaluation criteria
+- **Performance:** Consider caching for frequently accessed content
+
+### 🔢 Number Fields
+
+#### Number (Integer)
+**Best for:** Whole numbers (counts, quantities, IDs)
+- **Range:** -2,147,483,648 to 2,147,483,647
+- **Configuration options:**
+  - Minimum value
+  - Maximum value
+  - Step (increment)
+  - Prefix/Suffix text
+- **Example usage:** Number of students required, duration in weeks, priority ranking
+- **Validation:** Automatic range and integer validation
+
+#### Number (Decimal)
+**Best for:** Decimal numbers (percentages, ratings, measurements)
+- **Precision:** Up to 10 digits with 2 decimal places (configurable)
+- **Configuration options:**
+  - Precision (total digits)
+  - Scale (decimal places)
+  - Minimum/Maximum values
+  - Step increment
+- **Example usage:** CGPA, evaluation scores, budget amounts
+- **Storage:** Fixed-point arithmetic for accuracy
+
+#### Number (Float)
+**Best for:** Scientific numbers with varying precision
+- **Range:** Approximately ±1.18e-38 to ±3.40e+38
+- **Configuration options:**
+  - Minimum/Maximum values
+  - Step increment
+  - Prefix/Suffix
+- **Example usage:** Statistical calculations, scientific measurements
+- **Note:** Use decimal for financial calculations
+
+### 📅 Date and Time Fields
+
+#### Date
+**Best for:** Date-only values (deadlines, start dates, birth dates)
+- **Format:** YYYY-MM-DD
+- **Configuration options:**
+  - Default value (current date, specific date, or relative)
+  - Date format display
+  - Calendar widget settings
+- **Example usage:** Application deadline, period start/end dates
+- **Timezone:** Stored in UTC, displayed in user's timezone
+
+#### Date Range
+**Best for:** Events with start and end dates
+- **Components:** Start date and end date
+- **Configuration options:**
+  - Required start/end dates
+  - Default values
+  - Display format
+- **Example usage:** Internship periods, conference dates, application windows
+- **Validation:** Ensures end date is after start date
+
+#### Datetime
+**Best for:** Date and time combinations (appointments, timestamps)
+- **Format:** YYYY-MM-DD HH:MM:SS
+- **Configuration options:**
+  - Date and time format
+  - Increment (5 min, 15 min, etc.)
+  - Default value options
+- **Example usage:** Interview schedules, submission timestamps
+- **Timezone handling:** Stores UTC, displays in user timezone
+
+### 🔗 Reference Fields
+
+#### Entity Reference
+**Best for:** Linking to other content (users, nodes, taxonomy terms)
+- **Target types:** Content, Users, Taxonomy terms, Files, etc.
+- **Configuration options:**
+  - Target entity type
+  - Target bundles (content types, user roles, vocabularies)
+  - Reference method (default, views)
+  - Number of values (single/multiple)
+- **Example usage:** Faculty reference, department selection, topic linking
+- **Performance:** Use entity reference views for large datasets
+
+##### Entity Reference - User
+**Specific for:** Referencing user accounts
+- **Common configurations:**
+  - Target roles (Faculty, Student, Admin)
+  - Display format (username, full name, email)
+  - Auto-complete settings
+- **Example usage:** Faculty supervisor, application candidate, evaluator
+- **Security:** Respects user access permissions
+
+##### Entity Reference - Content
+**Specific for:** Linking to other content items
+- **Common configurations:**
+  - Target content types
+  - Published content only
+  - Sort criteria
+- **Example usage:** Related internship topics, prerequisite courses
+- **Relationships:** Enables complex content relationships
+
+##### Entity Reference - Taxonomy
+**Specific for:** Categorization and tagging
+- **Common configurations:**
+  - Target vocabulary
+  - Create referenced entities
+  - Hierarchy handling
+- **Example usage:** Departments, skills, categories, tags
+- **Benefits:** Consistent categorization across content
+
+### 📋 Selection Fields
+
+#### List (Text)
+**Best for:** Predefined text options (status, types, categories)
+- **Storage:** Stores the key value
+- **Configuration options:**
+  - Allowed values list (key|label format)
+  - Number of values (single/multiple)
+  - Widget type (select, radios, checkboxes)
+- **Example usage:** Application status, internship type, priority levels
+- **Format:** `key|Label` (e.g., `submitted|Submitted`)
+
+#### List (Integer) 
+**Best for:** Predefined numeric options with labels
+- **Storage:** Stores integer values
+- **Configuration options:**
+  - Allowed values (number|label)
+  - Multiple values support
+  - Widget selection
+- **Example usage:** Rating scales (1|Poor, 2|Fair, 3|Good, 4|Excellent)
+- **Benefits:** Numeric storage enables calculations
+
+#### Boolean
+**Best for:** Yes/No, True/False, On/Off options
+- **Storage:** 1 (TRUE) or 0 (FALSE)
+- **Configuration options:**
+  - On/Off labels
+  - Display format
+  - Default value
+- **Example usage:** Active status, agreement checkboxes, feature flags
+- **Display options:** Checkbox, select list, radio buttons
+
+### 📁 File and Media Fields
+
+#### File
+**Best for:** Document uploads (PDFs, Word docs, spreadsheets)
+- **Configuration options:**
+  - Allowed file extensions
+  - Maximum file size
+  - File directory path
+  - Description field
+- **Example usage:** Project reports, transcripts, certificates, resumes
+- **Security:** File extension validation, virus scanning (with modules)
+- **Storage:** Private or public file system
+
+#### Image
+**Best for:** Picture uploads with processing options
+- **Additional features:** Image styles, alt text, title attributes
+- **Configuration options:**
+  - Image resolution restrictions
+  - Image styles for display
+  - Alt and title text fields
+- **Example usage:** Profile photos, project images, certificates
+- **Processing:** Automatic resizing, format conversion
+
+### ⚙️ Advanced Field Configuration
+
+#### Field Settings vs Instance Settings
+- **Field Settings:** Apply to all instances (storage, type)
+- **Instance Settings:** Specific to each field instance (labels, help text, required)
+
+#### Widget Configuration
+- **Purpose:** Controls how users input data
+- **Common widgets:**
+  - Textfield vs Textarea
+  - Select list vs Radio buttons vs Checkboxes
+  - Autocomplete vs Select list for references
+  - Date popup vs Text field
+
+#### Display Formatters
+- **Purpose:** Controls how field values are displayed
+- **Common formatters:**
+  - Plain text vs Trimmed vs Summary
+  - Date formats (short, medium, long, custom)
+  - Link formatting for references
+  - File download links vs embedded display
+
+### 🔧 Field Configuration Best Practices
+
+#### Naming Conventions
+- **Machine names:** Use consistent prefixes (`field_`, descriptive names)
+- **Labels:** Clear, user-friendly names
+- **Help text:** Provide context and examples
+- **Placeholder text:** Show expected format
+
+#### Required Fields Strategy
+- **Core data:** Make essential fields required
+- **User experience:** Balance completeness with usability
+- **Conditional requirements:** Use field dependencies when possible
+
+#### Validation and Constraints
+- **Data integrity:** Set appropriate limits and formats
+- **User feedback:** Provide clear error messages
+- **Business rules:** Implement custom validation when needed
+
+#### Performance Considerations
+- **Field count:** Limit fields per content type (recommended: <20)
+- **Reference fields:** Use views-based selection for large datasets
+- **File fields:** Consider file size and storage implications
+- **Caching:** Configure field-level caching appropriately
+
+### 🎯 Field Selection Guidelines
+
+#### Choosing the Right Field Type
+
+| Use Case | Recommended Field Type | Notes |
+|----------|------------------------|--------|
+| Short text (< 255 chars) | Text (plain) | Names, codes, titles |
+| Long text with formatting | Text (formatted, long) | Descriptions, requirements |
+| Whole numbers | Number (integer) | Counts, durations, IDs |
+| Decimal values | Number (decimal) | CGPA, ratings, currency |
+| Date only | Date | Deadlines, birth dates |
+| Date + Time | Datetime | Appointments, timestamps |
+| Yes/No options | Boolean | Flags, agreements |
+| Fixed options list | List (text) | Status, types, categories |
+| Link to users | Entity reference (User) | Faculty, students |
+| Link to content | Entity reference (Content) | Related topics, prerequisites |
+| Categories/tags | Entity reference (Taxonomy) | Departments, skills |
+| File uploads | File | Documents, reports |
+| Images | Image | Photos, diagrams |
+
+#### Common Mistakes to Avoid
+- **Using text fields for structured data** → Use appropriate field types
+- **Creating too many optional fields** → Focus on essential data
+- **Inconsistent naming conventions** → Follow established patterns
+- **Missing help text** → Always provide guidance
+- **Ignoring permissions** → Configure field-level access properly
 
 ---
 
