@@ -1054,42 +1054,186 @@ drush en avt_internship -y
       <section id="webforms" class="guide-section">
         <h2>📝 7. Webform Setup</h2>
         
-        <p>Create application forms for each internship type:</p>
+        <p>Create year-wise application forms for easy student management and data organization:</p>
         
-        <h3>5.1 Summer Internship Form</h3>
+        <div class="webform-naming-strategy">
+          <h3>🗓️ Year-wise Webform Naming Strategy</h3>
+          <div class="naming-explanation">
+            <p><strong>Benefits of Year-wise Forms:</strong></p>
+            <ul>
+              <li>Easy student filtering by academic year</li>
+              <li>Separate data management for each year</li>
+              <li>Historical data preservation</li>
+              <li>Simplified reporting and analytics</li>
+              <li>Clean separation of application cycles</li>
+            </ul>
+          </div>
+        </div>
+        
+        <h3>7.1 Summer Internship Form (Year-wise)</h3>
         <div class="form-setup">
-          <p><strong>Machine Name:</strong> summer_internship_application</p>
-          <p><strong>Required Sections:</strong></p>
-          <ul>
-            <li>Personal Information</li>
-            <li>Academic Details</li>
-            <li>Topic Preferences</li>
-            <li>Document Uploads</li>
-          </ul>
+          <h4>📝 Naming Convention:</h4>
+          <div class="naming-examples">
+            <ul>
+              <li><strong>Title:</strong> "Summer Internship Application 2025"</li>
+              <li><strong>Machine Name:</strong> <code>summer_internship_2025</code></li>
+              <li><strong>Next Year:</strong> <code>summer_internship_2026</code></li>
+              <li><strong>Description:</strong> "Application form for Summer Internship Program 2025-26"</li>
+            </ul>
+          </div>
+          
+          <h4>📋 Required Sections & Field Types:</h4>
+          <div class="webform-sections">
+            <div class="section-card">
+              <h5>1. Personal Information</h5>
+              <div class="field-list">
+                <div class="field-item"><strong>Full Name:</strong> <code>Textfield</code> - Required, 100 chars max</div>
+                <div class="field-item"><strong>Email:</strong> <code>Email</code> - Required, Email validation</div>
+                <div class="field-item"><strong>Phone:</strong> <code>Telephone</code> - Required, 10 digits</div>
+                <div class="field-item"><strong>Date of Birth:</strong> <code>Date</code> - Required, Past dates only</div>
+                <div class="field-item"><strong>Gender:</strong> <code>Select</code> - Male|Female|Other|Prefer not to say</div>
+                <div class="field-item"><strong>Address:</strong> <code>Textarea</code> - Required, 5 rows</div>
+              </div>
+            </div>
+            
+            <div class="section-card">
+              <h5>2. Academic Details</h5>
+              <div class="field-list">
+                <div class="field-item"><strong>Institution:</strong> <code>Textfield</code> - Required, 150 chars max</div>
+                <div class="field-item"><strong>Course/Program:</strong> <code>Textfield</code> - Required, B.Tech/M.Tech/etc.</div>
+                <div class="field-item"><strong>Specialization:</strong> <code>Textfield</code> - Required, Branch/Stream</div>
+                <div class="field-item"><strong>Current Semester:</strong> <code>Select</code> - 1st to 8th semester options</div>
+                <div class="field-item"><strong>CGPA/Percentage:</strong> <code>Number</code> - Required, Min: 0, Max: 10</div>
+                <div class="field-item"><strong>Expected Graduation:</strong> <code>Date</code> - Required, Future date</div>
+              </div>
+            </div>
+            
+            <div class="section-card">
+              <h5>3. Topic Preferences (Dynamic)</h5>
+              <div class="field-list">
+                <div class="field-item"><strong>Department Filter:</strong> <code>Select</code> - Optional, Filters topics dynamically</div>
+                <div class="field-item"><strong>First Preference:</strong> <code>Entity Autocomplete</code> - Target: Topic (2025), Required</div>
+                <div class="field-item"><strong>Second Preference:</strong> <code>Entity Autocomplete</code> - Target: Topic (2025), Optional</div>
+                <div class="field-item"><strong>Third Preference:</strong> <code>Entity Autocomplete</code> - Target: Topic (2025), Optional</div>
+                <div class="field-item"><strong>Preference Justification:</strong> <code>Textarea</code> - Why these topics? 500 chars</div>
+              </div>
+            </div>
+            
+            <div class="section-card">
+              <h5>4. Document Uploads</h5>
+              <div class="field-list">
+                <div class="field-item"><strong>Resume/CV:</strong> <code>File</code> - PDF only, 5MB max, Required</div>
+                <div class="field-item"><strong>Academic Transcripts:</strong> <code>File</code> - PDF only, 10MB max, Required</div>
+                <div class="field-item"><strong>Cover Letter:</strong> <code>File</code> - PDF/DOC, 5MB max, Optional</div>
+                <div class="field-item"><strong>Recommendation Letter:</strong> <code>File</code> - PDF only, 5MB max, Optional</div>
+                <div class="field-item"><strong>Additional Documents:</strong> <code>File</code> - Multiple files, 20MB total, Optional</div>
+              </div>
+            </div>
+          </div>
         </div>
 
-        <h3>5.2 Year Round Form</h3>
+        <h3>7.2 Year Round Internship Form</h3>
         <div class="form-setup">
-          <p><strong>Machine Name:</strong> year_round_internship_application</p>
-          <p><strong>Key Differences:</strong></p>
-          <ul>
-            <li>Faculty preference instead of topics</li>
-            <li>Flexible start dates</li>
-            <li>Duration preferences</li>
-            <li>Research area description</li>
-          </ul>
+          <h4>📝 Naming Convention:</h4>
+          <div class="naming-examples">
+            <ul>
+              <li><strong>Title:</strong> "Year Round Internship Application 2025"</li>
+              <li><strong>Machine Name:</strong> <code>year_round_internship_2025</code></li>
+              <li><strong>Description:</strong> "Continuous internship application for academic year 2025-26"</li>
+            </ul>
+          </div>
+          
+          <h4>🔄 Key Differences from Summer Form:</h4>
+          <div class="differences-list">
+            <div class="diff-item">
+              <strong>Faculty Preference:</strong> <code>Entity Reference (User)</code> - Target: Faculty role, Required
+              <span class="note">Instead of topic selection</span>
+            </div>
+            <div class="diff-item">
+              <strong>Preferred Start Date:</strong> <code>Date</code> - Future dates, Flexible timing
+            </div>
+            <div class="diff-item">
+              <strong>Duration Preference:</strong> <code>Select</code> - 3 months|6 months|12 months
+            </div>
+            <div class="diff-item">
+              <strong>Research Area:</strong> <code>Textarea</code> - Describe research interests, 1000 chars
+            </div>
+          </div>
         </div>
 
-        <h3>5.3 Ph.D. Visiting Student Form</h3>
+        <h3>7.3 Ph.D. Visiting Student Form</h3>
         <div class="form-setup">
-          <p><strong>Machine Name:</strong> phd_visiting_application</p>
-          <p><strong>Additional Requirements:</strong></p>
-          <ul>
-            <li>Current Ph.D. program details</li>
-            <li>Thesis supervisor information</li>
-            <li>Research proposal</li>
-            <li>Progress reports</li>
-          </ul>
+          <h4>📝 Naming Convention:</h4>
+          <div class="naming-examples">
+            <ul>
+              <li><strong>Title:</strong> "Ph.D. Visiting Student Application 2025"</li>
+              <li><strong>Machine Name:</strong> <code>phd_visiting_student_2025</code></li>
+              <li><strong>Description:</strong> "Research collaboration application for Ph.D. students 2025-26"</li>
+            </ul>
+          </div>
+          
+          <h4>🎓 Additional Required Fields:</h4>
+          <div class="phd-fields">
+            <div class="field-item"><strong>Current Ph.D. Program:</strong> <code>Textfield</code> - University and program details</div>
+            <div class="field-item"><strong>Thesis Supervisor:</strong> <code>Textfield</code> - Name, email, institution</div>
+            <div class="field-item"><strong>Research Proposal:</strong> <code>File</code> - PDF, 10MB max, Required</div>
+            <div class="field-item"><strong>Progress Report:</strong> <code>File</code> - Current Ph.D. progress, PDF</div>
+            <div class="field-item"><strong>Collaboration Duration:</strong> <code>Select</code> - 3-12 months options</div>
+            <div class="field-item"><strong>Expected Outcomes:</strong> <code>Textarea</code> - Publications, research goals</div>
+          </div>
+        </div>
+
+        <div class="webform-management">
+          <h3>📊 Annual Webform Management Strategy</h3>
+          
+          <h4>🔄 Form Lifecycle Management:</h4>
+          <div class="lifecycle-steps">
+            <div class="step-item">
+              <strong>Step 1 - Planning Phase (March-April):</strong>
+              <ul>
+                <li>Clone previous year\'s forms</li>
+                <li>Update academic year references</li>
+                <li>Update topic entity reference targets</li>
+                <li>Test form functionality</li>
+              </ul>
+            </div>
+            
+            <div class="step-item">
+              <strong>Step 2 - Active Phase (April-June):</strong>
+              <ul>
+                <li>Publish new year forms</li>
+                <li>Close previous year forms</li>
+                <li>Monitor submissions</li>
+                <li>Provide support</li>
+              </ul>
+            </div>
+            
+            <div class="step-item">
+              <strong>Step 3 - Archive Phase (July onwards):</strong>
+              <ul>
+                <li>Export submission data</li>
+                <li>Archive completed forms</li>
+                <li>Generate annual reports</li>
+                <li>Prepare for next cycle</li>
+              </ul>
+            </div>
+          </div>
+          
+          <h4>📈 Student Data Management Benefits:</h4>
+          <div class="benefits-grid">
+            <div class="benefit-item">
+              <strong>Easy Filtering:</strong> Filter students by academic year for targeted communication
+            </div>
+            <div class="benefit-item">
+              <strong>Historical Analysis:</strong> Compare application trends across years
+            </div>
+            <div class="benefit-item">
+              <strong>Reporting:</strong> Generate year-specific reports and statistics
+            </div>
+            <div class="benefit-item">
+              <strong>Data Integrity:</strong> Separate data sets prevent confusion and errors
+            </div>
+          </div>
         </div>
       </section>
 
