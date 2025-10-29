@@ -195,117 +195,46 @@ If using the Auto Assign Role module:
 
 ### Step 1: Create Internship Topic Content Type
 
+The Topic content type is the foundation for managing faculty-created internship opportunities. Topics can be filtered by department, academic year, and displayed in organized tabs as shown in the system interface.
+
 Navigate to **Structure > Content types** (`/admin/structure/types`) and click **Add content type**
 
 #### Basic Settings
-- **Name:** Internship Topic
+- **Name:** Internship Topic  
 - **Machine name:** `internship_topic`
-- **Description:** Topics available for summer internships
+- **Description:** Faculty-created research topics for internship programs with department-wise organization and annual management
+- **Title field label:** Topic Title
+- **Preview before submitting:** Optional
+- **Create new revisions:** Yes (to track topic changes over years)
 
 #### Configure Fields
-Click **Manage fields** and add the following fields:
+Click **Manage fields** and add the following fields in order:
 
-##### 1. Topic Description
+##### 1. Topic Code and Title
+- **Field type:** Text (plain)
+- **Label:** Topic Code
+- **Machine name:** `field_topic_code`
+- **Required:** Yes
+- **Maximum length:** 50
+- **Widget:** Text field
+- **Help text:** Unique identifier for the topic (e.g., AE01, AE02, CS15)
+- **Example:** "AE01 Plume Analysis of Satellite Thrusters"
+- **Validation:** Must be unique within academic year
+- **Placeholder:** "AE01, CS15, ME07, etc."
+
+##### 2. Project Description
 - **Field type:** Text (formatted, long)
-- **Label:** Topic Description
-- **Machine name:** `field_topic_description`
+- **Label:** Project Description  
+- **Machine name:** `field_project_description`
 - **Required:** Yes
 - **Text format:** Basic HTML (recommended)
-- **Summary field:** Enabled (100 characters)
-- **Help text:** Provide a comprehensive description of the internship topic, including objectives, methodology, expected outcomes, and learning opportunities
-- **Widget:** Text area with summary
-- **Display formatter:** Default (with summary on teasers)
-- **Example:** "This internship focuses on developing machine learning algorithms for image processing applications. Students will work with Python, TensorFlow, and computer vision libraries to create automated image analysis systems."
+- **Summary field:** Enabled (150 characters)
+- **Help text:** Detailed description of the internship project including objectives, methodology, expected outcomes, and learning opportunities
+- **Widget:** Text area with summary (5 rows minimum)
+- **Display formatter:** Default (with summary on listings)
+- **Example:** "Offers an opportunity to explore computational techniques to analyze satellite cold gas and bipropellant thrusters. Students will work with simulation software and data analysis tools."
 
-##### 2. Internship Type
-- **Field type:** List (text)
-- **Label:** Internship Type
-- **Machine name:** `field_internship_type`
-- **Required:** Yes
-- **Widget:** Select list (recommended for single selection)
-- **Display formatter:** Default
-- **Default value:** summer (most common)
-- **Allowed values:**
-  ```
-  summer|Summer Internship (6-8 weeks)
-  year_round|Year Round Internship (flexible duration)
-  phd_visit|Ph.D. Visiting Student (3-12 months)
-  ```
-- **Help text:** Select the type of internship program. This determines application workflow and duration expectations
-
-##### 3. Period Start Date
-- **Field type:** Date
-- **Label:** Period Start Date
-- **Machine name:** `field_period_start`
-- **Required:** Yes
-- **Widget:** Date picker (HTML5)
-- **Display formatter:** Default date format
-- **Default value:** None (faculty must specify)
-- **Validation:** Must be future date
-- **Help text:** When the internship period will begin (format: YYYY-MM-DD)
-- **Example:** 2025-06-01 for summer programs
-
-##### 4. Period End Date
-- **Field type:** Date
-- **Label:** Period End Date  
-- **Machine name:** `field_period_end`
-- **Required:** Yes
-- **Widget:** Date picker (HTML5)
-- **Display formatter:** Default date format
-- **Default value:** None (faculty must specify)
-- **Validation:** Must be after start date
-- **Help text:** When the internship period will end (format: YYYY-MM-DD)
-- **Example:** 2025-07-31 for 8-week summer programs
-- **Dependencies:** Auto-calculate duration field when both dates are set
-
-##### 5. Duration
-- **Field type:** Number (integer)
-- **Label:** Duration (weeks)
-- **Machine name:** `field_duration`
-- **Required:** Yes
-- **Widget:** Number field
-- **Display formatter:** Default with suffix
-- **Minimum value:** 1
-- **Maximum value:** 52
-- **Step:** 1
-- **Suffix:** weeks
-- **Help text:** Total duration of the internship in weeks (calculated from start and end dates)
-- **Default values by type:**
-  - Summer: 6-8 weeks
-  - Year Round: 12-24 weeks  
-  - Ph.D. Visit: 12-48 weeks
-
-##### 6. Students Required
-- **Field type:** Number (integer)
-- **Label:** Number of Students Required
-- **Machine name:** `field_students_required`
-- **Required:** Yes
-- **Widget:** Number field
-- **Display formatter:** Default with suffix
-- **Minimum value:** 1
-- **Maximum value:** 10 (configurable based on capacity)
-- **Step:** 1
-- **Suffix:** students
-- **Default value:** 1
-- **Help text:** Maximum number of students that can be accommodated for this topic
-- **Business rule:** Consider lab capacity, supervision load, and resource availability
-
-##### 7. Faculty
-- **Field type:** Entity reference
-- **Label:** Faculty Supervisor
-- **Machine name:** `field_faculty`
-- **Required:** Yes
-- **Widget:** Autocomplete (tagging style)
-- **Display formatter:** Label (linked to faculty profile)
-- **Reference type:** User
-- **Reference method:** Default
-- **Target bundles:** Users with Faculty role
-- **Number of values:** 1 (primary supervisor)
-- **Help text:** Select the primary faculty supervisor for this internship topic
-- **Auto-complete settings:** Match on username or full name
-- **Access control:** Only active faculty members should be selectable
-
-##### 8. Department
+##### 3. Department
 - **Field type:** Entity reference
 - **Label:** Department
 - **Machine name:** `field_department`
@@ -318,59 +247,399 @@ Click **Manage fields** and add the following fields:
 - **Create referenced entities:** No (use predefined terms only)
 - **Help text:** Select the academic department offering this internship
 - **Sort criteria:** Alphabetical by term name
-- **Integration:** Links to faculty department for validation
+- **Department terms to create:**
+  - Aerospace Engineering
+  - Avionics
+  - Chemistry  
+  - Earth & Space Sciences
+  - Humanities and Social Sciences
+  - Mathematics
+  - Physics
+  - Computer Science & Engineering
+  - Mechanical Engineering
+  - Electrical Engineering
 
-##### 9. Prerequisites
+##### 4. Faculty Supervisor
+- **Field type:** Entity reference
+- **Label:** Faculty Supervisor
+- **Machine name:** `field_faculty_supervisor`
+- **Required:** Yes
+- **Widget:** Autocomplete (tagging style)
+- **Display formatter:** Label (linked to faculty profile)
+- **Reference type:** User
+- **Reference method:** Default
+- **Target bundles:** Users with Faculty role
+- **Number of values:** 1 (primary supervisor)
+- **Help text:** Select the primary faculty supervisor for this internship topic
+- **Auto-complete settings:** Match on username or full name
+- **Access control:** Only active faculty members should be selectable
+- **Display format:** "Name (Email)" for identification
+
+##### 5. Academic Year
+- **Field type:** List (text)
+- **Label:** Academic Year
+- **Machine name:** `field_academic_year`
+- **Required:** Yes
+- **Widget:** Select list
+- **Display formatter:** Default
+- **Default value:** Current academic year
+- **Allowed values:** (Update annually)
+  ```
+  2024-25|Academic Year 2024-25
+  2025-26|Academic Year 2025-26
+  2026-27|Academic Year 2026-27
+  2027-28|Academic Year 2027-28
+  2028-29|Academic Year 2028-29
+  ```
+- **Help text:** Select the academic year for which this topic is available
+- **Usage:** For filtering topics in webforms and archival management
+- **Administrative note:** Update this list annually before new topic creation
+
+##### 6. Period (Date Range)
+- **Field type:** Date range
+- **Label:** Internship Period
+- **Machine name:** `field_internship_period`
+- **Required:** Yes
+- **Widget:** Date range picker
+- **Display formatter:** Default date range format
+- **Help text:** Select the start and end dates for the internship period
+- **Example:** June 02, 2025 - July 20, 2025
+- **Validation:** End date must be after start date, minimum 4 weeks duration
+
+##### 7. Number of Positions
+- **Field type:** Number (integer)
+- **Label:** Number of Positions Available
+- **Machine name:** `field_positions_available`
+- **Required:** Yes
+- **Widget:** Number field
+- **Display formatter:** Default with suffix
+- **Minimum value:** 1
+- **Maximum value:** 10 (configurable based on capacity)
+- **Step:** 1
+- **Suffix:** positions
+- **Default value:** 1
+- **Help text:** Maximum number of students that can be accommodated for this topic
+- **Business rule:** Consider lab capacity, supervision load, and resource availability
+- **Example:** "AE01 Plume Analysis (1/2 positions)" in listings
+
+##### 8. Eligibility Criteria
 - **Field type:** Text (formatted, long)
-- **Label:** Prerequisites & Requirements
-- **Machine name:** `field_prerequisites`
-- **Required:** No (recommended to fill)
-- **Widget:** Text area (3 rows minimum)
+- **Label:** Eligibility & Prerequisites  
+- **Machine name:** `field_eligibility_criteria`
+- **Required:** Yes (recommended to fill)
+- **Widget:** Text area (4 rows minimum)
 - **Display formatter:** Default
 - **Text format:** Basic HTML
-- **Help text:** List required skills, courses, software knowledge, and qualifications. Be specific to help students assess their eligibility
+- **Help text:** Specify the eligibility requirements including academic qualifications, course completions, skills, and minimum CGPA
 - **Example content:**
-  - Programming: Python, MATLAB
-  - Courses: Data Structures, Linear Algebra
-  - Software: TensorFlow, OpenCV
-  - GPA: Minimum 7.5/10
-- **Placeholder text:** "Enter required skills, courses, software, and minimum qualifications..."
+  - Completion of 6th semester B.Tech in Aerospace/Mechanical Engineering or equivalent
+  - CGPA 6.5 AND ABOVE  
+  - Knowledge of MATLAB, Python, or similar programming languages
+  - Background in fluid mechanics and thermodynamics preferred
+- **Placeholder text:** "Enter academic requirements, skills, software knowledge, and minimum CGPA..."
+- **Format guidance:** Use bullet points for clarity
 
-##### 10. Application Deadline
-- **Field type:** Date
-- **Label:** Application Deadline
-- **Machine name:** `field_application_deadline`
-- **Required:** Yes
-- **Widget:** Date picker (HTML5)
-- **Display formatter:** Long date format with time remaining
-- **Default value:** +30 days from current date
-- **Validation:** Must be before period start date
-- **Help text:** Last date for receiving applications (format: YYYY-MM-DD)
-- **Business rules:** 
-  - Minimum 2 weeks before start date
-  - Consider selection and notification timeline
-- **Display features:** Countdown timer on public pages
-
-##### 11. Status
+##### 9. Topic Status
 - **Field type:** List (text)
 - **Label:** Topic Status
 - **Machine name:** `field_topic_status`
 - **Required:** Yes
 - **Widget:** Select list
 - **Display formatter:** Default with color coding
-- **Default value:** active
+- **Default value:** draft
 - **Allowed values:**
   ```
   draft|Draft (not visible to students)
-  active|Active (accepting applications)
-  closed|Closed (application deadline passed)
+  active|Active (accepting applications) 
   filled|Filled (all positions occupied)
-  completed|Completed (internship finished)
+  closed|Closed (application period ended)
+  archived|Archived (past academic year)
   cancelled|Cancelled (topic withdrawn)
   ```
 - **Help text:** Current status of this internship topic
-- **Automation:** Auto-update to 'closed' after deadline
-- **Color coding:** Green=Active, Yellow=Closed, Red=Cancelled, Blue=Completed
+- **Automation:** Auto-update based on application deadlines and selections
+- **Color coding:** Green=Active, Blue=Draft, Yellow=Filled, Gray=Closed, Red=Cancelled
+
+##### 10. Application Deadline
+- **Field type:** Date
+- **Label:** Application Deadline
+- **Machine name:** `field_application_deadline` 
+- **Required:** Yes
+- **Widget:** Date picker (HTML5)
+- **Display formatter:** Medium date format
+- **Default value:** +30 days from current date
+- **Validation:** Must be before period start date  
+- **Help text:** Last date for receiving applications for this topic
+- **Business rules:**
+  - Minimum 2 weeks before internship start date
+  - Consider selection and notification timeline
+  - Coordinated deadline across all topics in same academic year
+
+#### Topic Management Workflow
+
+##### Content Creation Form Settings
+Configure the form display order for faculty topic creation:
+
+**Form Display Order:**
+1. **Topic Code and Title** (at top for identification)
+2. **Department** (required for organization)  
+3. **Academic Year** (for filtering and archival)
+4. **Faculty Supervisor** (auto-populate current user if possible)
+5. **Project Description** (main content area)
+6. **Internship Period** (start and end dates)
+7. **Number of Positions** (capacity planning)
+8. **Eligibility Criteria** (requirements)
+9. **Application Deadline** (timeline)
+10. **Topic Status** (default to 'draft')
+
+##### Display Settings for Public Listings
+Configure how topics appear in different contexts:
+
+**Teaser Display (for listings):**
+- Topic Code and Title (linked)
+- Faculty Supervisor name and email
+- Department badge
+- Number of positions available
+- Application deadline with countdown
+
+**Card Display (for department tabs):**
+- Topic code and title
+- Faculty supervisor info
+- Project description summary
+- Eligibility criteria excerpt  
+- Period dates
+- Positions available
+
+**Full Display (individual topic page):**
+- All fields with full formatting
+- Related topics from same faculty
+- Application button (if active and deadline not passed)
+
+##### Permission Configuration
+Set up role-based access for topic management:
+
+**Faculty Permissions:**
+- Create new topics
+- Edit own topics only  
+- View all active topics in their department
+- Cannot change topic status to 'active' (requires coordinator approval)
+
+**Coordinator Permissions:**
+- View and edit all topics system-wide
+- Change topic status (activate, close, archive)
+- Bulk operations on topics
+- Manage application deadlines
+
+**Administrator Permissions:**
+- Full access to all topics and configurations
+- Manage academic year lists
+- Configure topic display settings
+- Access topic creation reports and analytics
+
+**Student/Public Permissions:**
+- View active topics only (through webform integration)
+- No direct access to topic content type
+- Access filtered by academic year and department
+
+### Step 1b: Topic-Webform Integration & Preference Management
+
+This section covers how to dynamically link topic listings with webform dropdowns and handle student preference selection.
+
+#### Creating Dynamic Topic Selection in Webforms
+
+##### Setting up Topic Reference Fields
+When creating webforms, use **Entity Reference** elements to connect with topics:
+
+**Webform Element Configuration:**
+- **Element Type:** Entity reference
+- **Element Key:** `topic_preferences`
+- **Title:** Select Your Topic Preferences
+- **Reference Type:** Content
+- **Target Type:** Internship Topic (`internship_topic`)
+- **Selection Handler:** Default + Conditions
+- **Multiple Values:** Yes (for preference ranking)
+- **Maximum Items:** 3 (for 1st, 2nd, 3rd preferences)
+
+##### Filtering Topics by Academic Year and Department
+
+**Selection Conditions (add to webform element):**
+```yaml
+# Filter by current academic year
+conditions:
+  field_academic_year:
+    value: '2025-26'  # Update annually
+    operator: '='
+  field_topic_status:
+    value: 'active'
+    operator: '='
+```
+
+**Advanced Filtering Options:**
+1. **Department-wise filtering:** Add department selection first, then filter topics
+2. **Eligibility-based filtering:** Show only topics matching student's profile
+3. **Availability filtering:** Hide topics where positions are filled
+
+##### Implementing Preference Selection System
+
+Create separate webform elements for each preference level:
+
+**First Preference:**
+```yaml
+first_preference:
+  '#type': entity_autocomplete
+  '#title': 'First Preference Topic'
+  '#target_type': node
+  '#selection_handler': 'default:node'
+  '#selection_settings':
+    target_bundles:
+      internship_topic: internship_topic
+    sort:
+      field: field_topic_code
+      direction: ASC
+  '#required': true
+```
+
+**Second Preference:**
+```yaml
+second_preference:
+  '#type': entity_autocomplete  
+  '#title': 'Second Preference Topic'
+  '#target_type': node
+  '#selection_handler': 'default:node'
+  '#selection_settings':
+    target_bundles:
+      internship_topic: internship_topic
+  '#required': false
+  '#states':
+    invisible:
+      ':input[name="first_preference"]':
+        empty: true
+```
+
+**Third Preference:**
+```yaml
+third_preference:
+  '#type': entity_autocomplete
+  '#title': 'Third Preference Topic' 
+  '#target_type': node
+  '#selection_handler': 'default:node'
+  '#selection_settings':
+    target_bundles:
+      internship_topic: internship_topic
+  '#required': false
+  '#states':
+    invisible:
+      ':input[name="second_preference"]':
+        empty: true
+```
+
+#### Department-wise Topic Display
+
+##### Creating Tabbed Interface
+To replicate the department-wise tabbed interface shown in the screenshot:
+
+**View Configuration:**
+1. Create a **View** of Topic content type
+2. Add **Contextual Filter** for Department field
+3. Configure **Block Display** for each department
+4. Use **Tab** formatting or custom theming
+
+**Department Tab Structure:**
+```
+- Aerospace (Filter: department = aerospace)
+- Avionics (Filter: department = avionics) 
+- Chemistry (Filter: department = chemistry)
+- Earth & Space Sciences (Filter: department = earth_space)
+- Humanities & Social Sciences (Filter: department = humanities)
+- Mathematics (Filter: department = mathematics)
+- Physics (Filter: department = physics)
+```
+
+##### Block Configuration for Each Department
+Create department-specific blocks that can be embedded in webforms:
+
+**Block Settings:**
+- **Block Type:** View Block
+- **View:** Topic Listing 
+- **Display:** Department Filter
+- **Context:** Department Term ID
+- **Cache:** Per department, refreshed daily
+
+#### Annual Topic Management
+
+##### Topic Lifecycle Management
+
+**Beginning of Academic Year:**
+1. **Archive Previous Year Topics:**
+   - Bulk update previous year topics to 'archived' status
+   - Remove from active webform selections
+   - Preserve for reporting and reference
+
+2. **Prepare for New Topics:**
+   - Update Academic Year field options
+   - Clear previous selections in webforms
+   - Notify faculty to create new topics
+
+**During Application Period:**
+1. **Monitor Topic Status:**
+   - Auto-update status based on applications received
+   - Mark as 'filled' when positions are occupied
+   - Close applications after deadline
+
+2. **Track Preferences:**
+   - Monitor first/second/third choice selections
+   - Generate preference analysis reports
+   - Assist faculty with selection process
+
+##### Automated Status Updates
+
+**Create Rules/Actions for:**
+1. **Deadline Management:**
+   - Auto-close topics after application deadline
+   - Send notifications to faculty
+   - Update webform availability
+
+2. **Capacity Management:**
+   - Mark as 'filled' when positions reached
+   - Remove from future selections
+   - Notify students of unavailability
+
+#### Faculty Topic Creation Workflow
+
+##### Annual Topic Creation Process
+**Step-by-Step Faculty Workflow:**
+
+1. **Access Topic Creation:**
+   - Navigate to `/node/add/internship-topic`
+   - Or use Faculty Dashboard quick link
+
+2. **Complete Required Information:**
+   - Enter unique topic code (e.g., AE01, CS15)
+   - Select correct academic year (current year)
+   - Choose appropriate department
+   - Add comprehensive project description
+
+3. **Set Timeline and Capacity:**
+   - Define internship period dates
+   - Specify number of available positions
+   - Set application deadline (coordinated)
+
+4. **Define Requirements:**
+   - List eligibility criteria clearly
+   - Include prerequisite courses
+   - Specify required skills and software
+
+5. **Submit for Review:**
+   - Save as 'Draft' initially
+   - Coordinator reviews and activates
+   - Becomes available in webforms
+
+##### Topic Reuse and Templates
+**Efficiency Features:**
+- **Clone Previous Year Topics:** Copy and update dates/requirements
+- **Template Topics:** Create reusable topic templates
+- **Bulk Operations:** Update multiple topics simultaneously
+- **Import/Export:** Share topics across departments
 
 ### Step 2: Create Internship Application Content Type
 

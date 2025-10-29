@@ -132,7 +132,97 @@ class InternshipGuideController extends ControllerBase {
   protected function getFieldTemplates() {
     return '<div class="field-templates-section">
       <h2>📝 Field Configuration Templates</h2>
-      <p>Use these pre-configured templates for common field types:</p>
+      <p>Use these pre-configured templates for common field types, including topic-specific configurations:</p>
+      
+      <div class="topic-templates-section">
+        <h3>🎯 Topic-Specific Field Templates</h3>
+        <div class="topic-templates-grid">
+          <div class="template-card topic-template" data-field-type="topic-code">
+            <h4>🏷️ Topic Code Field</h4>
+            <div class="template-config">
+              <strong>Configuration:</strong>
+              <ul>
+                <li>Type: Text (plain)</li>
+                <li>Max Length: 50 characters</li>
+                <li>Required: Yes</li>
+                <li>Placeholder: AE01, CS15, ME07</li>
+                <li>Validation: Unique within academic year</li>
+              </ul>
+              <strong>Use case:</strong> Unique topic identifiers like AE01, CS15
+            </div>
+          </div>
+          
+          <div class="template-card topic-template" data-field-type="academic-year">
+            <h4>📅 Academic Year Field</h4>
+            <div class="template-config">
+              <strong>Configuration:</strong>
+              <ul>
+                <li>Type: List (text)</li>
+                <li>Values: 2024-25|Academic Year 2024-25</li>
+                <li>Widget: Select list</li>
+                <li>Default: Current academic year</li>
+              </ul>
+              <strong>Use case:</strong> Annual topic management and filtering
+            </div>
+          </div>
+          
+          <div class="template-card topic-template" data-field-type="department-reference">
+            <h4>🏢 Department Reference</h4>
+            <div class="template-config">
+              <strong>Configuration:</strong>
+              <ul>
+                <li>Type: Entity Reference (Taxonomy)</li>
+                <li>Target: Department vocabulary</li>
+                <li>Widget: Select list</li>
+                <li>Required: Yes</li>
+              </ul>
+              <strong>Use case:</strong> Department-wise topic organization
+            </div>
+          </div>
+          
+          <div class="template-card topic-template" data-field-type="positions-field">
+            <h4>👥 Positions Available</h4>
+            <div class="template-config">
+              <strong>Configuration:</strong>
+              <ul>
+                <li>Type: Number (integer)</li>
+                <li>Min: 1, Max: 10</li>
+                <li>Suffix: positions</li>
+                <li>Default: 1</li>
+              </ul>
+              <strong>Use case:</strong> Track available student positions
+            </div>
+          </div>
+          
+          <div class="template-card topic-template" data-field-type="topic-status">
+            <h4>📊 Topic Status Field</h4>
+            <div class="template-config">
+              <strong>Configuration:</strong>
+              <ul>
+                <li>Type: List (text)</li>
+                <li>Values: draft|Draft, active|Active, filled|Filled</li>
+                <li>Widget: Select list</li>
+                <li>Default: draft</li>
+              </ul>
+              <strong>Use case:</strong> Topic lifecycle management
+            </div>
+          </div>
+          
+          <div class="template-card topic-template" data-field-type="eligibility">
+            <h4>✅ Eligibility Criteria</h4>
+            <div class="template-config">
+              <strong>Configuration:</strong>
+              <ul>
+                <li>Type: Text (formatted, long)</li>
+                <li>Format: Basic HTML</li>
+                <li>Widget: Text area (4 rows)</li>
+                <li>Required: Yes</li>
+              </ul>
+              <strong>Use case:</strong> Student qualification requirements
+            </div>
+          </div>
+        </div>
+      </div>
       
       <div class="templates-grid">
         <div class="template-card" data-field-type="text">
@@ -561,12 +651,85 @@ drush en avt_internship -y
         <p>The system automatically creates required content types:</p>
         
         <h3>4.1 Internship Topic</h3>
-        <p>For Summer internship faculty topics</p>
+        <p>Faculty-created research topics with department-wise organization and annual management</p>
         <ul>
           <li><strong>Machine Name:</strong> internship_topic</li>
-          <li><strong>Purpose:</strong> Faculty-defined research projects</li>
-          <li><strong>Key Fields:</strong> Title, Description, Faculty, Department, Prerequisites</li>
+          <li><strong>Purpose:</strong> Structured research projects with preference-based selection</li>
+          <li><strong>Features:</strong> Department filtering, academic year management, status tracking</li>
+          <li><strong>Integration:</strong> Dynamic webform selection with preference ranking</li>
         </ul>
+        
+        <div class="key-fields-section">
+          <h4>🔧 Key Fields & Field Types:</h4>
+          <div class="fields-list">
+            <div class="field-item">
+              <strong>Topic Code:</strong> <span class="field-type">Text (plain)</span>
+              <span class="field-config">- Max 50 chars, Required, Unique identifier (e.g., AE01, CS15)</span>
+            </div>
+            <div class="field-item">
+              <strong>Department:</strong> <span class="field-type">Entity Reference (Taxonomy)</span>
+              <span class="field-config">- Target: Department vocabulary, Required, Select list widget</span>
+            </div>
+            <div class="field-item">
+              <strong>Faculty Supervisor:</strong> <span class="field-type">Entity Reference (User)</span>
+              <span class="field-config">- Target: Faculty role users, Required, Autocomplete widget</span>
+            </div>
+            <div class="field-item">
+              <strong>Academic Year:</strong> <span class="field-type">List (text)</span>
+              <span class="field-config">- Values: 2024-25|Academic Year 2024-25, Required, Select list</span>
+            </div>
+            <div class="field-item">
+              <strong>Project Description:</strong> <span class="field-type">Text (formatted, long)</span>
+              <span class="field-config">- Basic HTML format, Required, Text area with summary</span>
+            </div>
+            <div class="field-item">
+              <strong>Eligibility Criteria:</strong> <span class="field-type">Text (formatted, long)</span>
+              <span class="field-config">- Basic HTML format, Required, Text area (4+ rows)</span>
+            </div>
+            <div class="field-item">
+              <strong>Positions Available:</strong> <span class="field-type">Number (integer)</span>
+              <span class="field-config">- Min: 1, Max: 10, Required, Suffix: "positions"</span>
+            </div>
+            <div class="field-item">
+              <strong>Internship Period:</strong> <span class="field-type">Date range</span>
+              <span class="field-config">- Start/End dates, Required, Date range picker widget</span>
+            </div>
+            <div class="field-item">
+              <strong>Application Deadline:</strong> <span class="field-type">Date</span>
+              <span class="field-config">- Required, HTML5 date picker, Future date validation</span>
+            </div>
+            <div class="field-item">
+              <strong>Topic Status:</strong> <span class="field-type">List (text)</span>
+              <span class="field-config">- Values: draft|Draft, active|Active, filled|Filled, closed|Closed</span>
+            </div>
+            <div class="field-item">
+              <strong>Created Date:</strong> <span class="field-type">Date</span>
+              <span class="field-config">- Default: Current date, Optional, For tracking purposes</span>
+            </div>
+          </div>
+        </div>
+        
+        <div class="topic-features">
+          <h4>🎯 Topic Management Features:</h4>
+          <div class="features-grid">
+            <div class="feature-card">
+              <h5>📊 Department Organization</h5>
+              <p>Topics organized by academic departments with tabbed interface for easy browsing and filtering.</p>
+            </div>
+            <div class="feature-card">
+              <h5>📅 Annual Lifecycle</h5>
+              <p>Academic year-based topic management with automatic archival and status updates.</p>
+            </div>
+            <div class="feature-card">
+              <h5>🎯 Preference System</h5>
+              <p>Students can select 1st, 2nd, and 3rd preference topics with dynamic webform integration.</p>
+            </div>
+            <div class="feature-card">
+              <h5>⚡ Smart Filtering</h5>
+              <p>Automatic filtering by availability, eligibility, deadlines, and academic year.</p>
+            </div>
+          </div>
+        </div>
 
         <h3>4.2 Internship Application</h3>
         <p>Student applications for all program types</p>
@@ -583,6 +746,60 @@ drush en avt_internship -y
           <li><strong>Purpose:</strong> Secure recommendation collection</li>
           <li><strong>Key Fields:</strong> Supervisor details, Recommendation content, Status</li>
         </ul>
+        
+        <div class="topic-integration-demo">
+          <h3>🔗 Topic-Webform Integration Example</h3>
+          <div class="integration-example">
+            <h4>Department-wise Topic Display:</h4>
+            <div class="dept-tabs-demo">
+              <div class="tab active">Aerospace</div>
+              <div class="tab">Avionics</div>
+              <div class="tab">Chemistry</div>
+              <div class="tab">Mathematics</div>
+              <div class="tab">Physics</div>
+            </div>
+            
+            <div class="topic-listing-demo">
+              <div class="topic-item">
+                <strong>AE01:</strong> Plume Analysis of Satellite Thrusters
+                <br><em>Faculty:</em> Dr. Shine S. R.
+                <br><em>Positions:</em> 1/2 available
+              </div>
+              <div class="topic-item">
+                <strong>AE02:</strong> Human Physiology Modeling  
+                <br><em>Faculty:</em> Dr. Shine S. R.
+                <br><em>Positions:</em> 1/1 available
+              </div>
+            </div>
+            
+            <h4>Student Preference Selection:</h4>
+            <div class="preference-demo">
+              <div class="form-group">
+                <label>🥇 First Preference:</label>
+                <select class="form-control">
+                  <option>Select topic...</option>
+                  <option>AE01: Plume Analysis of Satellite Thrusters</option>
+                  <option>AE02: Human Physiology Modeling</option>
+                </select>
+              </div>
+              <div class="form-group">
+                <label>🥈 Second Preference:</label>
+                <select class="form-control">
+                  <option>Select topic...</option>
+                  <option>CS15: Machine Learning Applications</option>
+                  <option>ME07: Thermal Analysis Systems</option>
+                </select>
+              </div>
+              <div class="form-group">
+                <label>🥉 Third Preference:</label>
+                <select class="form-control">
+                  <option>Select topic...</option>
+                  <option>PH12: Quantum Computing Research</option>
+                </select>
+              </div>
+            </div>
+          </div>
+        </div>
       </section>
 
       <section id="field-types" class="guide-section">
@@ -992,13 +1209,21 @@ drush en avt_internship -y
               </a>
             </div>
             
-            <h4>Quick Actions:</h4>
+            <h4>🎯 Topic Management Quick Actions:</h4>
             <ul>
-              <li><strong>Create Internship Topic Type:</strong> For faculty-defined summer topics</li>
-              <li><strong>Create Application Type:</strong> For student applications</li>
-              <li><strong>Create Recommendation Type:</strong> For supervisor recommendations</li>
-              <li><strong>Modify Existing Types:</strong> Add/remove fields as needed</li>
+              <li><strong>Create Topic Content Type:</strong> With department filtering and academic year management</li>
+              <li><strong>Setup Department Taxonomy:</strong> For topic organization and filtering</li>
+              <li><strong>Configure Topic Views:</strong> Department-wise listings and webform integration</li>
+              <li><strong>Annual Topic Migration:</strong> Archive old topics and prepare for new academic year</li>
+              <li><strong>Topic Status Automation:</strong> Rules for deadline-based status updates</li>
             </ul>
+            
+            <div class="topic-links">
+              <h5>Direct Topic Management Links:</h5>
+              <a href="/admin/content?type=internship_topic" class="btn btn-outline-primary">📋 Manage All Topics</a>
+              <a href="/node/add/internship-topic" class="btn btn-outline-success">➕ Create New Topic</a>
+              <a href="/admin/structure/taxonomy/manage/department/overview" class="btn btn-outline-info">🏷️ Manage Departments</a>
+            </div>
           </div>
 
           <div class="tool-section">
