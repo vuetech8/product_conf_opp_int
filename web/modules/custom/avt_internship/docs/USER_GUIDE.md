@@ -947,6 +947,167 @@ Administrative:
 
 ---
 
+## Webform Configuration & Annual Management
+
+### 📝 Year-wise Webform Strategy
+
+Create separate webforms for each academic year to enable better data management and historical tracking:
+
+#### Webform Naming Convention
+- **Summer Internship 2025:** `summer_internship_2025`
+- **Year Round Internship 2025:** `year_round_internship_2025`  
+- **Ph.D. Visiting Student 2025:** `phd_visiting_student_2025`
+
+#### Benefits of Year-wise Forms
+- Easy student filtering by academic year
+- Separate data management for each year
+- Historical data preservation
+- Simplified reporting and analytics
+- Clean separation of application cycles
+
+### 🎯 Faculty Topic Creation & Annual Management
+
+#### Summer Internship Topic Workflow
+Faculty members create research topics that become available for student selection in Summer Internship applications. Here's the complete annual lifecycle:
+
+##### Phase 1: Topic Creation Period (January-February)
+**Faculty Action:** Create research topics for next summer
+- Navigate: Content → Add Content → Internship Topic
+- Set Academic Year: 2026-27 (next year)
+- Define project details, eligibility, positions
+- Save as "Draft" status initially
+
+**Admin Review:** Validate and approve topics
+- Review topic quality and feasibility
+- Check for duplicates across departments
+- Approve and set status to "Active"
+- Topics become visible in webforms
+
+##### Phase 2: Application Process (March-May)
+**Student Application:** Via webform submission
+- Access Summer Internship Form 2026
+- Browse topics by department tabs
+- Select 1st, 2nd, 3rd preference topics
+- Upload documents and submit
+
+**Webform Integration:** Entity Reference Configuration
+```yaml
+Field: first_preference
+Type: Entity Autocomplete
+Target: node:internship_topic
+Selection Criteria:
+  - Academic Year: 2026-27
+  - Status: Active
+  - Application Deadline: >= current_date
+Sort: Department, Topic Code
+Display: [topic_code]: [title] (Faculty: [faculty_name])
+```
+
+##### Phase 3: Completion & Transition (July-August)
+**When Summer 2025 Program Completes:**
+- Archive 2025 topics (status: "Archived")
+- Activate 2026 topics for applications
+- Update webform references automatically
+- Faculty start creating 2027 topics
+
+#### Topic Status Lifecycle
+```
+Draft → Active → Filled → Completed → Archived
+```
+
+#### Faculty Dashboard Features
+- **My Topics Overview:** See topics across multiple years
+- **Status Tracking:** Draft → Active → Completed lifecycle
+- **Application Monitoring:** See applications per topic
+- **Quick Actions:** Create new, copy from previous year
+
+#### Admin Topic Management
+- **Topic Review & Approval:** Validate faculty submissions
+- **Bulk Status Updates:** Manage multiple topics at once
+- **Academic Year Rollover:** Automated transition process
+- **Department Oversight:** Monitor topics per department
+
+### 🔄 Complete Application Workflows
+
+#### Summer Internship Workflow (Topic-Based)
+```
+Topic Creation → Student Applications → Admin Assignment → Faculty Review → Selection/Waitlist → Public Display → Offer Letter → Join → Complete
+```
+
+**Key Features:**
+- Topic-based selection with preference ranking
+- Waitlist automation (when selected candidate rejects)
+- Public display of selected candidates
+- Presentation requirement for completion
+
+#### Year Round Internship Workflow (Faculty-Based)
+```
+Application → Admin Assignment → Faculty Review → Approval → Dean SA Notification → Offer Letter → Join → Complete
+```
+
+**Key Features:**
+- Direct faculty approval (no waitlist)
+- Dean SA auto-notification on approval
+- Project report upload for completion
+
+#### Ph.D. Visiting Student Workflow (Recommendation-Based)
+```
+Application → Supervisor Recommendation → Admin Assignment → Faculty Review → Approval → Dean SA Notification → Offer Letter → Join → Complete
+```
+
+**Key Features:**
+- Supervisor recommendation integration
+- Research collaboration focus
+- Extended duration tracking
+
+### 📊 Workflow States by Program Type
+
+| Status | Summer | Year Round | Ph.D. | Who Can Change |
+|--------|--------|------------|-------|----------------|
+| Submitted | ✅ | ✅ | ✅ | Automatic (webform) |
+| Assigned for Review | ✅ | ✅ | ✅ | Admin/Coordinator |
+| Under Review | ✅ | ✅ | ✅ | Assigned Faculty |
+| Selected | ✅ | ❌ | ❌ | Faculty |
+| Waitlisted | ✅ | ❌ | ❌ | Faculty |
+| Approved | ❌ | ✅ | ✅ | Faculty |
+| Rejected | ✅ | ✅ | ✅ | Faculty |
+| Dean SA Notified | ❌ | ✅ | ✅ | Automatic |
+| Offer Sent | ✅ | ✅ | ✅ | Dean SA |
+| Joined | ✅ | ✅ | ✅ | Dean SA |
+| Completed | ✅ | ✅ | ✅ | Faculty/Dean SA |
+| Discontinued | ✅ | ✅ | ✅ | Dean SA |
+
+### 🎛️ Role-based Permissions
+
+#### Admin/Coordinator
+- Assign applications to any faculty
+- Bulk assignment operations
+- Override status changes (emergency)
+- Monitor all workflows
+- Generate comprehensive reports
+
+#### Faculty
+- Create summer internship topics
+- Review assigned applications
+- Select/Waitlist/Reject (Summer)
+- Approve/Reject (Year Round, PhD)
+- Mark completion status
+- Add review comments
+
+#### Dean SA
+- Send official offer letters
+- Manage joining process
+- Update ID card information
+- Mark discontinuation
+- Oversee all programs
+
+#### Students
+- Submit applications via webforms
+- Track application status
+- Upload required documents
+- Accept/reject offers
+- View certificates
+
 ## Field Types Reference Guide
 
 This section provides comprehensive information about Drupal field types used in the internship management system. Understanding these field types will help you create better content structures and make informed decisions when customizing the system.

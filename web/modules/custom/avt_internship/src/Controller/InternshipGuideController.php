@@ -1235,34 +1235,637 @@ drush en avt_internship -y
             </div>
           </div>
         </div>
+
+        <div class="topic-management-workflow">
+          <h3>🎯 Faculty Topic Creation & Annual Management</h3>
+          
+          <div class="topic-workflow-explanation">
+            <p><strong>🌟 Summer Internship Topic Workflow:</strong></p>
+            <p>Faculty members create research topics that become available for student selection in Summer Internship applications. Here\'s the complete annual lifecycle:</p>
+          </div>
+          
+          <h4>📅 Annual Topic Lifecycle (Summer Internships Only)</h4>
+          <div class="topic-lifecycle-phases">
+            <div class="phase-card">
+              <h5>🚀 Phase 1: Topic Creation Period (January-February)</h5>
+              <div class="phase-details">
+                <p><strong>Who:</strong> Faculty members</p>
+                <p><strong>What:</strong> Create new summer internship topics for upcoming year</p>
+                <p><strong>Where:</strong> Content → Add Content → Internship Topic</p>
+                
+                <h6>📝 Topic Creation Process:</h6>
+                <ol>
+                  <li><strong>Faculty Login:</strong> Faculty logs into the system</li>
+                  <li><strong>Navigate:</strong> Content → Add Content → Internship Topic</li>
+                  <li><strong>Fill Details:</strong>
+                    <ul>
+                      <li>Topic Code: AE01, CS15, PH12 (Department + Number)</li>
+                      <li>Topic Title: Research project name</li>
+                      <li>Department: Auto-filled from faculty profile</li>
+                      <li>Academic Year: <strong>2026-27</strong> (Next year)</li>
+                      <li>Project Description: Detailed research description</li>
+                      <li>Eligibility Criteria: Student requirements</li>
+                      <li>Positions Available: Number of students (1-5)</li>
+                      <li>Internship Period: Start/End dates</li>
+                      <li>Application Deadline: When applications close</li>
+                    </ul>
+                  </li>
+                  <li><strong>Status:</strong> Set as "Draft" initially</li>
+                  <li><strong>Review:</strong> Admin/Coordinator reviews and approves</li>
+                  <li><strong>Publish:</strong> Status changed to "Active" when ready</li>
+                </ol>
+              </div>
+            </div>
+            
+            <div class="phase-card">
+              <h5>🎯 Phase 2: Topic Display Period (March-May)</h5>
+              <div class="phase-details">
+                <p><strong>Integration:</strong> Topics become available in Summer Internship webform</p>
+                
+                <h6>🔗 Webform Integration:</h6>
+                <div class="integration-example">
+                  <p><strong>Entity Reference Configuration:</strong></p>
+                  <ul>
+                    <li><strong>Field Type:</strong> Entity Autocomplete</li>
+                    <li><strong>Target:</strong> Internship Topic content type</li>
+                    <li><strong>Filter:</strong> academic_year = "2026-27" AND status = "Active"</li>
+                    <li><strong>Display:</strong> Department-wise grouped listing</li>
+                  </ul>
+                  
+                  <div class="code-example">
+                    <strong>Webform Field Configuration:</strong>
+                    <pre>
+Field: first_preference
+Type: Entity Autocomplete  
+Target: node:internship_topic
+Selection Handler: Default
+Selection Settings:
+  - Content Type: Internship Topic
+  - Academic Year: 2026-27
+  - Status: Active
+  - Sort: Department, Topic Code
+                    </pre>
+                  </div>
+                </div>
+              </div>
+            </div>
+            
+            <div class="phase-card">
+              <h5>✅ Phase 3: Completion & Transition (July-August)</h5>
+              <div class="phase-details">
+                <p><strong>When Summer 2025 Program Completes:</strong></p>
+                
+                <h6>🔄 Automatic Status Updates:</h6>
+                <ol>
+                  <li><strong>Archive Old Topics:</strong> 2025 topics marked as "Completed"</li>
+                  <li><strong>Activate New Topics:</strong> 2026 topics become visible in forms</li>
+                  <li><strong>Update Webforms:</strong> Summer Internship 2026 form goes live</li>
+                  <li><strong>Faculty Notification:</strong> Reminder to create 2027 topics</li>
+                </ol>
+                
+                <h6>📊 Topic Status Transitions:</h6>
+                <div class="status-transitions">
+                  <div class="transition-item">
+                    <strong>2025 Topics:</strong> Active → Filled → Completed → Archived
+                  </div>
+                  <div class="transition-item">
+                    <strong>2026 Topics:</strong> Draft → Active → Available for Applications
+                  </div>
+                  <div class="transition-item">
+                    <strong>2027 Topics:</strong> Faculty starts creating (Draft status)
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+          
+          <h4>🎛️ Topic Management Dashboard (Faculty)</h4>
+          <div class="faculty-dashboard-features">
+            <div class="dashboard-section">
+              <h5>📋 My Topics Overview</h5>
+              <div class="dashboard-mockup">
+                <table class="topic-table">
+                  <thead>
+                    <tr>
+                      <th>Topic Code</th>
+                      <th>Title</th>
+                      <th>Year</th>
+                      <th>Status</th>
+                      <th>Applications</th>
+                      <th>Actions</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    <tr>
+                      <td>AE01</td>
+                      <td>Satellite Thrusters</td>
+                      <td>2025-26</td>
+                      <td><span class="status-completed">Completed</span></td>
+                      <td>15 received, 2 selected</td>
+                      <td>View | Archive</td>
+                    </tr>
+                    <tr>
+                      <td>AE02</td>
+                      <td>Human Physiology</td>
+                      <td>2026-27</td>
+                      <td><span class="status-active">Active</span></td>
+                      <td>8 received</td>
+                      <td>Edit | View Applications</td>
+                    </tr>
+                    <tr>
+                      <td>AE03</td>
+                      <td>Thermal Analysis</td>
+                      <td>2027-28</td>
+                      <td><span class="status-draft">Draft</span></td>
+                      <td>Not yet published</td>
+                      <td>Edit | Publish</td>
+                    </tr>
+                  </tbody>
+                </table>
+              </div>
+            </div>
+            
+            <div class="dashboard-section">
+              <h5>🚀 Quick Actions</h5>
+              <div class="quick-actions-faculty">
+                <button class="btn-create-topic">➕ Create New Topic</button>
+                <button class="btn-copy-topic">📋 Copy from Previous Year</button>
+                <button class="btn-bulk-update">🔄 Bulk Update Status</button>
+                <button class="btn-view-applications">👥 View All Applications</button>
+              </div>
+            </div>
+          </div>
+          
+          <h4>⚙️ Admin Topic Management</h4>
+          <div class="admin-topic-management">
+            <div class="admin-features">
+              <h5>🛠️ Administrative Controls</h5>
+              <ul>
+                <li><strong>Bulk Status Updates:</strong> Change multiple topic statuses at once</li>
+                <li><strong>Academic Year Rollover:</strong> Automated transition between years</li>
+                <li><strong>Topic Validation:</strong> Review and approve new topics</li>
+                <li><strong>Department Oversight:</strong> Monitor topics per department</li>
+                <li><strong>Application Monitoring:</strong> Track applications per topic</li>
+                <li><strong>Report Generation:</strong> Topic popularity and success metrics</li>
+              </ul>
+            </div>
+            
+            <div class="admin-workflow">
+              <h5>🔄 Administrative Workflow</h5>
+              <div class="admin-steps">
+                <div class="admin-step">
+                  <strong>1. Topic Review Period (February):</strong>
+                  <ul>
+                    <li>Review all faculty-submitted topics</li>
+                    <li>Check for duplicates across departments</li>
+                    <li>Validate topic codes and requirements</li>
+                    <li>Approve suitable topics for publication</li>
+                  </ul>
+                </div>
+                
+                <div class="admin-step">
+                  <strong>2. System Preparation (March):</strong>
+                  <ul>
+                    <li>Update webform entity reference filters</li>
+                    <li>Test topic visibility in forms</li>
+                    <li>Configure department-wise grouping</li>
+                    <li>Set up application deadline reminders</li>
+                  </ul>
+                </div>
+                
+                <div class="admin-step">
+                  <strong>3. Transition Management (July-August):</strong>
+                  <ul>
+                    <li>Archive completed program topics</li>
+                    <li>Activate next year\'s topics</li>
+                    <li>Update webform references</li>
+                    <li>Notify faculty about new cycle</li>
+                  </ul>
+                </div>
+              </div>
+            </div>
+          </div>
+          
+          <h4>🔧 Technical Implementation</h4>
+          <div class="technical-details">
+            <h5>💾 Database Structure</h5>
+            <div class="db-structure">
+              <strong>Internship Topic Content Type Fields:</strong>
+              <ul>
+                <li><strong>field_topic_code:</strong> Text (plain) - AE01, CS15, etc.</li>
+                <li><strong>field_academic_year:</strong> List (text) - 2025-26, 2026-27, etc.</li>
+                <li><strong>field_department:</strong> Entity Reference (Taxonomy)</li>
+                <li><strong>field_faculty_supervisor:</strong> Entity Reference (User)</li>
+                <li><strong>field_topic_status:</strong> List (text) - draft, active, filled, completed, archived</li>
+                <li><strong>field_positions_available:</strong> Number (integer)</li>
+                <li><strong>field_positions_filled:</strong> Number (integer) - Auto-calculated</li>
+                <li><strong>field_application_deadline:</strong> Date</li>
+                <li><strong>field_internship_period:</strong> Date Range</li>
+              </ul>
+            </div>
+            
+            <h5>🔍 Webform Integration Code</h5>
+            <div class="code-implementation">
+              <pre>
+# Entity Reference Selection Handler for Topic Fields
+
+Selection Criteria:
+- Content Type: internship_topic
+- Published: Yes  
+- Academic Year: [current_application_year]
+- Status: active
+- Application Deadline: >= [current_date]
+- Positions Available: > Positions Filled
+
+Sort Order:
+- Department (ascending)
+- Topic Code (ascending)
+
+Display Format: 
+[topic_code]: [title] (Faculty: [faculty_name])
+              </pre>
+            </div>
+          </div>
+        </div>
       </section>
 
       <section id="workflows" class="guide-section">
         <h2>🔄 8. Application Workflows</h2>
         
-        <h3>6.1 Workflow States</h3>
-        <div class="workflow-states">
-          <div class="state-flow">
-            <div class="state">Submitted</div>
-            <div class="arrow">→</div>
-            <div class="state">Under Review</div>
-            <div class="arrow">→</div>
-            <div class="state">Selected/Rejected</div>
-            <div class="arrow">→</div>
-            <div class="state">Offer Sent</div>
-            <div class="arrow">→</div>
-            <div class="state">Joined</div>
-            <div class="arrow">→</div>
-            <div class="state">Completed</div>
+        <div class="workflow-overview">
+          <p>The system handles three distinct workflow types, each optimized for different internship programs:</p>
+        </div>
+
+        <h3>8.1 Summer Internship Workflow (Topic-Based)</h3>
+        <div class="workflow-detailed">
+          <h4>🌟 Complete Summer Internship Lifecycle</h4>
+          
+          <div class="workflow-timeline">
+            <div class="timeline-phase">
+              <h5>📅 Phase 1: Topic Creation (January-February)</h5>
+              <div class="phase-steps">
+                <div class="step">
+                  <strong>Faculty Action:</strong> Create research topics for next summer
+                  <ul>
+                    <li>Navigate: Content → Add Content → Internship Topic</li>
+                    <li>Set Academic Year: 2026-27 (next year)</li>
+                    <li>Define project details, eligibility, positions</li>
+                    <li>Save as "Draft" status initially</li>
+                  </ul>
+                </div>
+                <div class="step">
+                  <strong>Admin Review:</strong> Validate and approve topics
+                  <ul>
+                    <li>Review topic quality and feasibility</li>
+                    <li>Check for duplicates across departments</li>
+                    <li>Approve and set status to "Active"</li>
+                    <li>Topics become visible in webforms</li>
+                  </ul>
+                </div>
+              </div>
+            </div>
+            
+            <div class="timeline-phase">
+              <h5>📋 Phase 2: Application Process (March-May)</h5>
+              <div class="phase-steps">
+                <div class="step">
+                  <strong>Student Application:</strong> Via webform submission
+                  <ul>
+                    <li>Access Summer Internship Form 2026</li>
+                    <li>Browse topics by department tabs</li>
+                    <li>Select 1st, 2nd, 3rd preference topics</li>
+                    <li>Upload documents and submit</li>
+                  </ul>
+                </div>
+                <div class="step">
+                  <strong>Automatic Processing:</strong> Webform creates application node
+                  <ul>
+                    <li>Status: "Submitted"</li>
+                    <li>Email confirmation to student</li>
+                    <li>Notification to admin for review assignment</li>
+                  </ul>
+                </div>
+              </div>
+            </div>
+            
+            <div class="timeline-phase">
+              <h5>👥 Phase 3: Review & Selection (May-June)</h5>
+              <div class="phase-steps">
+                <div class="step">
+                  <strong>Admin Assignment:</strong> Assign applications to faculty
+                  <ul>
+                    <li>Status: "Assigned for Review"</li>
+                    <li>Can assign to any faculty (flexible assignment)</li>
+                    <li>Notification sent to assigned faculty</li>
+                  </ul>
+                </div>
+                <div class="step">
+                  <strong>Faculty Review:</strong> Evaluate applications
+                  <ul>
+                    <li>Status: "Under Review"</li>
+                    <li>Review student credentials and preferences</li>
+                    <li>Make selection decision</li>
+                    <li>Add review comments</li>
+                  </ul>
+                </div>
+                <div class="step">
+                  <strong>Selection Decision:</strong> Summer-specific outcomes
+                  <ul>
+                    <li><strong>Selected:</strong> Student chosen for topic</li>
+                    <li><strong>Waitlisted:</strong> Backup candidate</li>
+                    <li><strong>Rejected:</strong> Not selected</li>
+                  </ul>
+                </div>
+                <div class="step">
+                  <strong>Public Display:</strong> Selected candidates published
+                  <ul>
+                    <li>List of selected students on internship webpage</li>
+                    <li>Department-wise and topic-wise listings</li>
+                    <li>Automatic waitlist promotion if someone rejects</li>
+                  </ul>
+                </div>
+              </div>
+            </div>
+            
+            <div class="timeline-phase">
+              <h5>📧 Phase 4: Offer & Joining (June-July)</h5>
+              <div class="phase-steps">
+                <div class="step">
+                  <strong>Offer Letters:</strong> Automatic email to selected students
+                  <ul>
+                    <li>Status: "Offer Sent"</li>
+                    <li>PDF offer letter attachment</li>
+                    <li>SMS notification for critical updates</li>
+                  </ul>
+                </div>
+                <div class="step">
+                  <strong>Joining Process:</strong> Dean SA manages joining
+                  <ul>
+                    <li>Status: "Joined"</li>
+                    <li>ID Card Number updated</li>
+                    <li>Faculty notified of student joining</li>
+                  </ul>
+                </div>
+              </div>
+            </div>
+            
+            <div class="timeline-phase">
+              <h5>✅ Phase 5: Completion (July-August)</h5>
+              <div class="phase-steps">
+                <div class="step">
+                  <strong>Internship Execution:</strong> 6-8 weeks
+                  <ul>
+                    <li>Student works on assigned topic</li>
+                    <li>Faculty supervision and monitoring</li>
+                    <li>Progress tracking through dashboard</li>
+                  </ul>
+                </div>
+                <div class="step">
+                  <strong>Completion & Presentation:</strong> Final requirements
+                  <ul>
+                    <li>Student presents project results</li>
+                    <li>Faculty marks status as "Completed"</li>
+                    <li>Certificate generation and distribution</li>
+                  </ul>
+                </div>
+                <div class="step">
+                  <strong>Annual Transition:</strong> Prepare for next year
+                  <ul>
+                    <li>Archive 2025 topics (status: "Archived")</li>
+                    <li>Activate 2026 topics for next cycle</li>
+                    <li>Update webform references automatically</li>
+                    <li>Faculty create 2027 topics</li>
+                  </ul>
+                </div>
+              </div>
+            </div>
           </div>
         </div>
 
-        <h3>6.2 Role-based Transitions</h3>
-        <ul>
-          <li><strong>Faculty:</strong> Review → Select/Reject</li>
-          <li><strong>Dean SA:</strong> Send offers, Approve joining</li>
-          <li><strong>Coordinator:</strong> Monitor progress, Generate reports</li>
-        </ul>
+        <h3>8.2 Year Round Internship Workflow (Faculty-Based)</h3>
+        <div class="workflow-year-round">
+          <h4>🔄 Continuous Application Process</h4>
+          <div class="workflow-steps-simple">
+            <div class="step-simple">
+              <strong>1. Application:</strong> Student applies via Year Round form
+              <ul>
+                <li>Selects preferred faculty (not topic)</li>
+                <li>Describes research interests</li>
+                <li>Sets preferred start date and duration</li>
+              </ul>
+            </div>
+            <div class="step-simple">
+              <strong>2. Faculty Approval:</strong> Direct faculty decision
+              <ul>
+                <li>Status: "Approved" or "Rejected" (no waitlist)</li>
+                <li>If approved → Dean SA automatically notified</li>
+              </ul>
+            </div>
+            <div class="step-simple">
+              <strong>3. Offer & Joining:</strong> Same as Summer workflow
+              <ul>
+                <li>Automatic offer letter generation</li>
+                <li>Dean SA manages joining process</li>
+              </ul>
+            </div>
+            <div class="step-simple">
+              <strong>4. Completion:</strong> Project report required
+              <ul>
+                <li>Student uploads final project report</li>
+                <li>Faculty marks completion</li>
+                <li>Certificate generation</li>
+              </ul>
+            </div>
+          </div>
+        </div>
+
+        <h3>8.3 Ph.D. Visiting Student Workflow (Recommendation-Based)</h3>
+        <div class="workflow-phd">
+          <h4>🎓 Research Collaboration Process</h4>
+          <div class="workflow-steps-simple">
+            <div class="step-simple">
+              <strong>1. Application + Recommendation:</strong> Dual submission
+              <ul>
+                <li>Student submits PhD Visiting Student form</li>
+                <li>System sends recommendation request to thesis supervisor</li>
+                <li>Status: "Recommendation Requested"</li>
+              </ul>
+            </div>
+            <div class="step-simple">
+              <strong>2. Recommendation Collection:</strong> External input
+              <ul>
+                <li>Thesis supervisor uploads recommendation letter</li>
+                <li>Status: "Recommendation Received"</li>
+                <li>Faculty notified for review</li>
+              </ul>
+            </div>
+            <div class="step-simple">
+              <strong>3. Faculty Review:</strong> Combined evaluation
+              <ul>
+                <li>Review application + recommendation</li>
+                <li>Status: "Approved" or "Rejected"</li>
+                <li>If approved → Dean SA notified</li>
+              </ul>
+            </div>
+            <div class="step-simple">
+              <strong>4. Visit Management:</strong> Extended collaboration
+              <ul>
+                <li>Offer letter for visit duration</li>
+                <li>Visit tracking and monitoring</li>
+                <li>Completion certificate</li>
+              </ul>
+            </div>
+          </div>
+        </div>
+
+        <h3>8.4 Workflow States Summary</h3>
+        <div class="workflow-states-comprehensive">
+          <table class="workflow-table">
+            <thead>
+              <tr>
+                <th>Status</th>
+                <th>Summer</th>
+                <th>Year Round</th>
+                <th>Ph.D. Visiting</th>
+                <th>Who Can Change</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td><strong>Submitted</strong></td>
+                <td>✅ Initial</td>
+                <td>✅ Initial</td>
+                <td>✅ Initial</td>
+                <td>Automatic (webform)</td>
+              </tr>
+              <tr>
+                <td><strong>Assigned for Review</strong></td>
+                <td>✅</td>
+                <td>✅</td>
+                <td>✅</td>
+                <td>Admin/Coordinator</td>
+              </tr>
+              <tr>
+                <td><strong>Under Review</strong></td>
+                <td>✅</td>
+                <td>✅</td>
+                <td>✅</td>
+                <td>Assigned Faculty</td>
+              </tr>
+              <tr>
+                <td><strong>Selected</strong></td>
+                <td>✅</td>
+                <td>❌</td>
+                <td>❌</td>
+                <td>Faculty</td>
+              </tr>
+              <tr>
+                <td><strong>Waitlisted</strong></td>
+                <td>✅</td>
+                <td>❌</td>
+                <td>❌</td>
+                <td>Faculty</td>
+              </tr>
+              <tr>
+                <td><strong>Approved</strong></td>
+                <td>❌</td>
+                <td>✅</td>
+                <td>✅</td>
+                <td>Faculty</td>
+              </tr>
+              <tr>
+                <td><strong>Rejected</strong></td>
+                <td>✅</td>
+                <td>✅</td>
+                <td>✅</td>
+                <td>Faculty</td>
+              </tr>
+              <tr>
+                <td><strong>Dean SA Notified</strong></td>
+                <td>❌</td>
+                <td>✅</td>
+                <td>✅</td>
+                <td>Automatic</td>
+              </tr>
+              <tr>
+                <td><strong>Offer Sent</strong></td>
+                <td>✅</td>
+                <td>✅</td>
+                <td>✅</td>
+                <td>Dean SA</td>
+              </tr>
+              <tr>
+                <td><strong>Joined</strong></td>
+                <td>✅</td>
+                <td>✅</td>
+                <td>✅</td>
+                <td>Dean SA</td>
+              </tr>
+              <tr>
+                <td><strong>Completed</strong></td>
+                <td>✅</td>
+                <td>✅</td>
+                <td>✅</td>
+                <td>Faculty/Dean SA</td>
+              </tr>
+              <tr>
+                <td><strong>Discontinued</strong></td>
+                <td>✅</td>
+                <td>✅</td>
+                <td>✅</td>
+                <td>Dean SA</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+
+        <h3>8.5 Role-based Permissions</h3>
+        <div class="role-permissions">
+          <div class="role-card">
+            <h4>👑 Admin/Coordinator</h4>
+            <ul>
+              <li>Assign applications to any faculty</li>
+              <li>Bulk assignment operations</li>
+              <li>Override status changes (emergency)</li>
+              <li>Monitor all workflows</li>
+              <li>Generate comprehensive reports</li>
+            </ul>
+          </div>
+          
+          <div class="role-card">
+            <h4>👨‍🏫 Faculty</h4>
+            <ul>
+              <li>Create summer internship topics</li>
+              <li>Review assigned applications</li>
+              <li>Select/Waitlist/Reject (Summer)</li>
+              <li>Approve/Reject (Year Round, PhD)</li>
+              <li>Mark completion status</li>
+              <li>Add review comments</li>
+            </ul>
+          </div>
+          
+          <div class="role-card">
+            <h4>🏛️ Dean SA</h4>
+            <ul>
+              <li>Send official offer letters</li>
+              <li>Manage joining process</li>
+              <li>Update ID card information</li>
+              <li>Mark discontinuation</li>
+              <li>Oversee all programs</li>
+            </ul>
+          </div>
+          
+          <div class="role-card">
+            <h4>🎓 Students</h4>
+            <ul>
+              <li>Submit applications via webforms</li>
+              <li>Track application status</li>
+              <li>Upload required documents</li>
+              <li>Accept/reject offers</li>
+              <li>View certificates</li>
+            </ul>
+          </div>
+        </div>
       </section>
 
       <section id="notifications" class="guide-section">
