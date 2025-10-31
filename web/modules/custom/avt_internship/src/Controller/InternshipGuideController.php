@@ -732,20 +732,190 @@ drush en avt_internship -y
         </div>
 
         <h3>4.2 Internship Application</h3>
-        <p>Student applications for all program types</p>
+        <p>Student applications for all program types with comprehensive tracking and workflow management</p>
         <ul>
           <li><strong>Machine Name:</strong> internship_application</li>
-          <li><strong>Purpose:</strong> Centralized application management</li>
-          <li><strong>Key Fields:</strong> Type, Candidate, Status, Documents, Dates</li>
+          <li><strong>Purpose:</strong> Centralized application management with status workflow</li>
+          <li><strong>Features:</strong> Multi-program support, document management, review assignment</li>
+          <li><strong>Integration:</strong> Webform submissions create application entities automatically</li>
         </ul>
+        
+        <div class="key-fields-section">
+          <h4>🔧 Key Fields & Field Types:</h4>
+          <div class="fields-list">
+            <div class="field-item">
+              <strong>Application ID:</strong> <span class="field-type">Text (plain)</span>
+              <span class="field-config">- Auto-generated, Max 20 chars, Required, Unique (e.g., APP2025001)</span>
+            </div>
+            <div class="field-item">
+              <strong>Internship Type:</strong> <span class="field-type">List (text)</span>
+              <span class="field-config">- Values: summer|Summer Internship, year_round|Year Round, phd|Ph.D. Visiting, Required</span>
+            </div>
+            <div class="field-item">
+              <strong>Candidate (Applicant):</strong> <span class="field-type">Entity Reference (User)</span>
+              <span class="field-config">- Target: Candidate role users, Required, Autocomplete widget</span>
+            </div>
+            <div class="field-item">
+              <strong>Application Status:</strong> <span class="field-type">List (text)</span>
+              <span class="field-config">- Values: submitted|Submitted, under_review|Under Review, shortlisted|Shortlisted, selected|Selected, rejected|Rejected</span>
+            </div>
+            <div class="field-item">
+              <strong>Assigned Reviewer:</strong> <span class="field-type">Entity Reference (User)</span>
+              <span class="field-config">- Target: Faculty/Admin roles, Optional, Admin can assign to any faculty</span>
+            </div>
+            <div class="field-item">
+              <strong>Selected Topic:</strong> <span class="field-type">Entity Reference (Content)</span>
+              <span class="field-config">- Target: Internship Topic, Optional, For summer internships only</span>
+            </div>
+            <div class="field-item">
+              <strong>Preferred Faculty:</strong> <span class="field-type">Entity Reference (User)</span>
+              <span class="field-config">- Target: Faculty role, Optional, For year-round internships</span>
+            </div>
+            <div class="field-item">
+              <strong>Academic Year:</strong> <span class="field-type">List (text)</span>
+              <span class="field-config">- Values: 2024-25|Academic Year 2024-25, Required, Matches webform year</span>
+            </div>
+            <div class="field-item">
+              <strong>Submission Date:</strong> <span class="field-type">Date</span>
+              <span class="field-config">- Default: Current date, Required, Auto-populated from webform</span>
+            </div>
+            <div class="field-item">
+              <strong>Review Notes:</strong> <span class="field-type">Text (formatted, long)</span>
+              <span class="field-config">- Basic HTML format, Optional, Internal reviewer comments</span>
+            </div>
+            <div class="field-item">
+              <strong>Final Decision Date:</strong> <span class="field-type">Date</span>
+              <span class="field-config">- Optional, Set when status changes to selected/rejected</span>
+            </div>
+            <div class="field-item">
+              <strong>Documents Package:</strong> <span class="field-type">Entity Reference (Webform Submission)</span>
+              <span class="field-config">- Target: Webform submission entity, Required, Links to original form data</span>
+            </div>
+          </div>
+        </div>
+        
+        <div class="application-features">
+          <h4>🎯 Application Management Features:</h4>
+          <div class="features-grid">
+            <div class="feature-card">
+              <h5>🔄 Workflow Management</h5>
+              <p>Status-based workflow with automatic notifications and deadline tracking for each stage.</p>
+            </div>
+            <div class="feature-card">
+              <h5>👥 Flexible Assignment</h5>
+              <p>Admin can assign applications to any faculty member for review with role-based permissions.</p>
+            </div>
+            <div class="feature-card">
+              <h5>📊 Multi-Program Support</h5>
+              <p>Single content type handles all three internship programs with type-specific fields.</p>
+            </div>
+            <div class="feature-card">
+              <h5>📎 Document Integration</h5>
+              <p>Direct link to webform submissions with secure document access and management.</p>
+            </div>
+          </div>
+        </div>
 
         <h3>4.3 Supervisor Recommendation</h3>
-        <p>External supervisor recommendations for Ph.D. programs</p>
+        <p>External supervisor recommendations for Ph.D. visiting students with secure collection system</p>
         <ul>
           <li><strong>Machine Name:</strong> supervisor_recommendation</li>
-          <li><strong>Purpose:</strong> Secure recommendation collection</li>
-          <li><strong>Key Fields:</strong> Supervisor details, Recommendation content, Status</li>
+          <li><strong>Purpose:</strong> Secure external recommendation collection and management</li>
+          <li><strong>Features:</strong> Email-based submission, privacy protection, digital signatures</li>
+          <li><strong>Integration:</strong> Links to Ph.D. application entities with status tracking</li>
         </ul>
+        
+        <div class="key-fields-section">
+          <h4>🔧 Key Fields & Field Types:</h4>
+          <div class="fields-list">
+            <div class="field-item">
+              <strong>Recommendation ID:</strong> <span class="field-type">Text (plain)</span>
+              <span class="field-config">- Auto-generated, Max 20 chars, Required, Unique (e.g., REC2025001)</span>
+            </div>
+            <div class="field-item">
+              <strong>Related Application:</strong> <span class="field-type">Entity Reference (Content)</span>
+              <span class="field-config">- Target: Internship Application, Required, Links to Ph.D. application</span>
+            </div>
+            <div class="field-item">
+              <strong>Supervisor Name:</strong> <span class="field-type">Text (plain)</span>
+              <span class="field-config">- Max 100 chars, Required, Full name of recommending supervisor</span>
+            </div>
+            <div class="field-item">
+              <strong>Supervisor Title:</strong> <span class="field-type">Text (plain)</span>
+              <span class="field-config">- Max 150 chars, Required, Academic position/designation</span>
+            </div>
+            <div class="field-item">
+              <strong>Institution/University:</strong> <span class="field-type">Text (plain)</span>
+              <span class="field-config">- Max 200 chars, Required, Supervisor\'s affiliated institution</span>
+            </div>
+            <div class="field-item">
+              <strong>Email Address:</strong> <span class="field-type">Email</span>
+              <span class="field-config">- Required, Email validation, Used for recommendation submission link</span>
+            </div>
+            <div class="field-item">
+              <strong>Phone Number:</strong> <span class="field-type">Telephone</span>
+              <span class="field-config">- Optional, International format support, Contact verification</span>
+            </div>
+            <div class="field-item">
+              <strong>Relationship Duration:</strong> <span class="field-type">Text (plain)</span>
+              <span class="field-config">- Max 100 chars, Required, How long they\'ve known the candidate</span>
+            </div>
+            <div class="field-item">
+              <strong>Recommendation Letter:</strong> <span class="field-type">File</span>
+              <span class="field-config">- PDF only, 10MB max, Required, Private storage for confidentiality</span>
+            </div>
+            <div class="field-item">
+              <strong>Recommendation Text:</strong> <span class="field-type">Text (formatted, long)</span>
+              <span class="field-config">- Basic HTML format, Optional, Alternative to file upload</span>
+            </div>
+            <div class="field-item">
+              <strong>Overall Rating:</strong> <span class="field-type">List (text)</span>
+              <span class="field-config">- Values: excellent|Excellent, very_good|Very Good, good|Good, satisfactory|Satisfactory</span>
+            </div>
+            <div class="field-item">
+              <strong>Research Aptitude Rating:</strong> <span class="field-type">Number (integer)</span>
+              <span class="field-config">- Min: 1, Max: 10, Required, Scale 1-10 rating</span>
+            </div>
+            <div class="field-item">
+              <strong>Submission Date:</strong> <span class="field-type">Date</span>
+              <span class="field-config">- Default: Current date, Required, When recommendation was submitted</span>
+            </div>
+            <div class="field-item">
+              <strong>Verification Status:</strong> <span class="field-type">List (text)</span>
+              <span class="field-config">- Values: pending|Pending, verified|Verified, rejected|Rejected, Default: pending</span>
+            </div>
+            <div class="field-item">
+              <strong>Verification Code:</strong> <span class="field-type">Text (plain)</span>
+              <span class="field-config">- Max 50 chars, Auto-generated, Unique verification identifier</span>
+            </div>
+            <div class="field-item">
+              <strong>Digital Signature:</strong> <span class="field-type">Text (formatted)</span>
+              <span class="field-config">- Basic HTML, Optional, Digital signature or authentication method</span>
+            </div>
+          </div>
+        </div>
+        
+        <div class="recommendation-features">
+          <h4>🎯 Recommendation Management Features:</h4>
+          <div class="features-grid">
+            <div class="feature-card">
+              <h5>🔒 Secure Submission</h5>
+              <p>Email-based secure links with verification codes for authentic recommendation collection.</p>
+            </div>
+            <div class="feature-card">
+              <h5>📧 Automated Workflow</h5>
+              <p>Automatic email invitations with deadline reminders and follow-up notifications.</p>
+            </div>
+            <div class="feature-card">
+              <h5>🛡️ Privacy Protection</h5>
+              <p>Private file storage with role-based access ensuring recommendation confidentiality.</p>
+            </div>
+            <div class="feature-card">
+              <h5>✅ Verification System</h5>
+              <p>Multi-step verification process with status tracking and authenticity validation.</p>
+            </div>
+          </div>
+        </div>
         
         <div class="topic-integration-demo">
           <h3>🔗 Topic-Webform Integration Example</h3>

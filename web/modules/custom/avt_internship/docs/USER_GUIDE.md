@@ -648,7 +648,9 @@ Navigate to **Structure > Content types** and click **Add content type**
 #### Basic Settings
 - **Name:** Internship Application
 - **Machine name:** `internship_application`
-- **Description:** Student applications for internships
+- **Description:** Student applications for all program types with comprehensive tracking and workflow management
+- **Features:** Multi-program support, document management, review assignment
+- **Integration:** Webform submissions create application entities automatically
 
 #### Configure Fields
 
@@ -768,13 +770,270 @@ Navigate to **Structure > Content types** and click **Add content type**
 - **Access control:** Private files, accessible to faculty and admin only
 - **Validation:** File uploaded only when status is 'completed'
 
-##### 12. Notes
-- **Field type:** Text (formatted, long)
-- **Label:** Admin Notes
-- **Machine name:** `field_admin_notes`
+##### 12. Assigned Reviewer
+- **Field type:** Entity reference
+- **Label:** Assigned Reviewer
+- **Machine name:** `field_assigned_reviewer`
 - **Required:** No
+- **Reference type:** User
+- **Target bundles:** Users with Faculty/Admin roles
+- **Widget:** Autocomplete (tagging style)
+- **Help text:** Admin can assign to any faculty member for review
+- **Access control:** Admin only can assign/change
 
-### Step 3: Create Department Taxonomy
+##### 13. Academic Year
+- **Field type:** List (text)
+- **Label:** Academic Year
+- **Machine name:** `field_academic_year`
+- **Required:** Yes
+- **Widget:** Select list
+- **Default value:** Current academic year
+- **Allowed values:**
+  ```
+  2024-25|Academic Year 2024-25
+  2025-26|Academic Year 2025-26
+  2026-27|Academic Year 2026-27
+  ```
+- **Help text:** Academic year for this application (matches webform year)
+
+##### 14. Review Notes
+- **Field type:** Text (formatted, long)
+- **Label:** Review Notes
+- **Machine name:** `field_review_notes`
+- **Required:** No
+- **Widget:** Text area with rich text editor
+- **Access control:** Faculty and Admin only
+- **Help text:** Internal reviewer comments and feedback
+
+##### 15. Final Decision Date
+- **Field type:** Date
+- **Label:** Final Decision Date
+- **Machine name:** `field_final_decision_date`
+- **Required:** No
+- **Widget:** HTML5 date picker
+- **Default value:** Set automatically when status changes to selected/rejected
+
+##### 16. Documents Package
+- **Field type:** Entity reference
+- **Label:** Documents Package
+- **Machine name:** `field_documents_package`
+- **Required:** Yes
+- **Reference type:** Webform submission
+- **Target bundles:** Webform submission entity
+- **Help text:** Links to original webform submission with all documents
+
+#### Application Management Features
+
+##### 🔄 Workflow Management
+- Status-based workflow with automatic notifications
+- Deadline tracking for each stage
+- Email triggers on status changes
+
+##### 👥 Flexible Assignment
+- Admin can assign applications to any faculty member
+- Role-based permissions for review access
+- Notification system for assigned reviewers
+
+##### 📊 Multi-Program Support
+- Single content type handles all three internship programs
+- Type-specific field visibility and requirements
+- Conditional field logic based on application type
+
+##### 📎 Document Integration
+- Direct link to webform submissions
+- Secure document access and management
+- Private file storage for confidential documents
+
+### Step 3: Create Supervisor Recommendation Content Type
+
+Navigate to **Structure > Content types** and click **Add content type**
+
+#### Basic Settings
+- **Name:** Supervisor Recommendation
+- **Machine name:** `supervisor_recommendation`
+- **Description:** External supervisor recommendations for Ph.D. visiting students with secure collection system
+- **Features:** Email-based submission, privacy protection, digital signatures
+- **Integration:** Links to Ph.D. application entities with status tracking
+
+#### Configure Fields
+
+##### 1. Recommendation ID
+- **Field type:** Text (plain)
+- **Label:** Recommendation ID
+- **Machine name:** `field_recommendation_id`
+- **Required:** Yes
+- **Widget:** Textfield
+- **Max length:** 20 characters
+- **Default value:** Auto-generated (e.g., REC2025001)
+- **Help text:** Unique identifier for this recommendation
+
+##### 2. Related Application
+- **Field type:** Entity reference
+- **Label:** Related Application
+- **Machine name:** `field_related_application`
+- **Required:** Yes
+- **Reference type:** Content
+- **Target bundles:** Internship Application
+- **Widget:** Autocomplete (tagging style)
+- **Help text:** Links to Ph.D. application this recommendation supports
+
+##### 3. Supervisor Name
+- **Field type:** Text (plain)
+- **Label:** Supervisor Name
+- **Machine name:** `field_supervisor_name`
+- **Required:** Yes
+- **Max length:** 100 characters
+- **Help text:** Full name of recommending supervisor
+
+##### 4. Supervisor Title
+- **Field type:** Text (plain)
+- **Label:** Supervisor Title
+- **Machine name:** `field_supervisor_title`
+- **Required:** Yes
+- **Max length:** 150 characters
+- **Help text:** Academic position/designation
+
+##### 5. Institution/University
+- **Field type:** Text (plain)
+- **Label:** Institution/University
+- **Machine name:** `field_institution_university`
+- **Required:** Yes
+- **Max length:** 200 characters
+- **Help text:** Supervisor's affiliated institution
+
+##### 6. Email Address
+- **Field type:** Email
+- **Label:** Email Address
+- **Machine name:** `field_email_address`
+- **Required:** Yes
+- **Widget:** Email textfield
+- **Validation:** Email format validation
+- **Help text:** Used for recommendation submission link
+
+##### 7. Phone Number
+- **Field type:** Telephone
+- **Label:** Phone Number
+- **Machine name:** `field_phone_number`
+- **Required:** No
+- **Widget:** Telephone textfield
+- **Help text:** International format support, contact verification
+
+##### 8. Relationship Duration
+- **Field type:** Text (plain)
+- **Label:** Relationship Duration
+- **Machine name:** `field_relationship_duration`
+- **Required:** Yes
+- **Max length:** 100 characters
+- **Help text:** How long they've known the candidate
+
+##### 9. Recommendation Letter
+- **Field type:** File
+- **Label:** Recommendation Letter
+- **Machine name:** `field_recommendation_letter`
+- **Required:** Yes
+- **File extensions:** pdf
+- **Maximum file size:** 10 MB
+- **File directory:** private://recommendations/[date:custom:Y]/[user:uid]
+- **Help text:** PDF recommendation letter (private storage for confidentiality)
+
+##### 10. Recommendation Text
+- **Field type:** Text (formatted, long)
+- **Label:** Recommendation Text
+- **Machine name:** `field_recommendation_text`
+- **Required:** No
+- **Widget:** Text area with rich text editor
+- **Text format:** Basic HTML
+- **Help text:** Alternative to file upload for written recommendations
+
+##### 11. Overall Rating
+- **Field type:** List (text)
+- **Label:** Overall Rating
+- **Machine name:** `field_overall_rating`
+- **Required:** Yes
+- **Widget:** Select list
+- **Allowed values:**
+  ```
+  excellent|Excellent
+  very_good|Very Good
+  good|Good
+  satisfactory|Satisfactory
+  ```
+
+##### 12. Research Aptitude Rating
+- **Field type:** Number (integer)
+- **Label:** Research Aptitude Rating
+- **Machine name:** `field_research_aptitude_rating`
+- **Required:** Yes
+- **Widget:** Number field
+- **Minimum:** 1
+- **Maximum:** 10
+- **Suffix:** "/10"
+- **Help text:** Rate research aptitude on scale 1-10
+
+##### 13. Submission Date
+- **Field type:** Date
+- **Label:** Submission Date
+- **Machine name:** `field_submission_date`
+- **Required:** Yes
+- **Widget:** HTML5 date picker
+- **Default value:** Current date
+- **Help text:** When recommendation was submitted
+
+##### 14. Verification Status
+- **Field type:** List (text)
+- **Label:** Verification Status
+- **Machine name:** `field_verification_status`
+- **Required:** Yes
+- **Widget:** Select list
+- **Default value:** pending
+- **Allowed values:**
+  ```
+  pending|Pending
+  verified|Verified
+  rejected|Rejected
+  ```
+
+##### 15. Verification Code
+- **Field type:** Text (plain)
+- **Label:** Verification Code
+- **Machine name:** `field_verification_code`
+- **Required:** Yes
+- **Max length:** 50 characters
+- **Default value:** Auto-generated unique code
+- **Help text:** Unique verification identifier
+
+##### 16. Digital Signature
+- **Field type:** Text (formatted)
+- **Label:** Digital Signature
+- **Machine name:** `field_digital_signature`
+- **Required:** No
+- **Widget:** Text area with basic HTML
+- **Text format:** Basic HTML
+- **Help text:** Digital signature or authentication method
+
+#### Recommendation Management Features
+
+##### 🔒 Secure Submission
+- Email-based secure links with verification codes
+- Authentic recommendation collection system
+- Protected submission process
+
+##### 📧 Automated Workflow
+- Automatic email invitations to supervisors
+- Deadline reminders and follow-up notifications
+- Status-based email triggers
+
+##### 🛡️ Privacy Protection
+- Private file storage for all recommendation documents
+- Role-based access ensuring recommendation confidentiality
+- Secure data handling throughout process
+
+##### ✅ Verification System
+- Multi-step verification process
+- Status tracking and authenticity validation
+- Verification code system for security
+
+### Step 4: Create Department Taxonomy
 
 Navigate to **Structure > Taxonomy** (`/admin/structure/taxonomy`) and click **Add vocabulary**
 
