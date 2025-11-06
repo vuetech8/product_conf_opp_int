@@ -178,15 +178,14 @@ class OpportunityGuideController extends ControllerBase {
   protected function getContentTypesContent() {
     return '
     <div class="section-description">
-      Create the foundation of your opportunity system by setting up content types for job opportunities and company profiles.
+      Create the foundation of your opportunity system by setting up content types for government job opportunities and applications.
     </div>
     
     <div class="checklist">
       <h4>📋 Required Content Types:</h4>
       <ul class="section-steps">
-        <li><div class="step-number">1</div><div class="step-content"><strong>Opportunity</strong><p>Job postings, internships, and career opportunities</p></div></li>
-        <li><div class="step-number">2</div><div class="step-content"><strong>Company</strong><p>Organization profiles and employer information</p></div></li>
-        <li><div class="step-number">3</div><div class="step-content"><strong>Application</strong><p>Job application records (optional, can use webforms instead)</p></div></li>
+        <li><div class="step-number">1</div><div class="step-content"><strong>Opportunity</strong><p>Government job postings, internships, and career opportunities</p></div></li>
+        <li><div class="step-number">2</div><div class="step-content"><strong>Application</strong><p>Job application records (optional, can use webforms instead)</p></div></li>
       </ul>
     </div>';
   }
@@ -201,7 +200,7 @@ class OpportunityGuideController extends ControllerBase {
 
   protected function getContentTypesDetailedContent() {
     return '
-    <h3>Creating Content Types for Opportunity System</h3>
+    <h3>Creating Content Types for Government Opportunity System</h3>
     
     <div class="content-type-setup">
       <h4>1. Opportunity Content Type</h4>
@@ -212,49 +211,27 @@ class OpportunityGuideController extends ControllerBase {
         <ul>
           <li><strong>Name:</strong> Opportunity</li>
           <li><strong>Machine name:</strong> opportunity</li>
-          <li><strong>Description:</strong> Job opportunities, internships, and career postings</li>
+          <li><strong>Description:</strong> Government job opportunities, internships, and career postings</li>
         </ul>
         
         <h5>Required Fields:</h5>
         <ul>
-          <li><strong>Job Title</strong> (Text - single line, required)</li>
-          <li><strong>Company</strong> (Entity reference to Company content type)</li>
+          <li><strong>Position Title</strong> (Text - single line, required)</li>
+          <li><strong>Department/Ministry</strong> (Text - single line, required)</li>
           <li><strong>Job Description</strong> (Text - formatted, long, required)</li>
-          <li><strong>Requirements</strong> (Text - formatted, long)</li>
-          <li><strong>Job Type</strong> (List - Full-time, Part-time, Contract, Internship)</li>
-          <li><strong>Location</strong> (Text - single line)</li>
-          <li><strong>Salary Range</strong> (Text - single line)</li>
-          <li><strong>Application Deadline</strong> (Date)</li>
-          <li><strong>Job Category</strong> (Term reference to Job Categories vocabulary)</li>
-          <li><strong>Experience Level</strong> (List - Entry, Mid, Senior)</li>
-          <li><strong>Skills Required</strong> (Text - multiple values)</li>
+          <li><strong>Eligibility Criteria</strong> (Text - formatted, long, required)</li>
+          <li><strong>Position Type</strong> (List - Permanent, Temporary, Contract, Internship, Fellowship)</li>
+          <li><strong>Location</strong> (Text - single line, required)</li>
+          <li><strong>Pay Scale/Grade</strong> (Text - single line)</li>
+          <li><strong>Application Deadline</strong> (Date, required)</li>
+          <li><strong>Job Category</strong> (Term reference to Government Sectors vocabulary)</li>
+          <li><strong>Experience Required</strong> (Text - single line)</li>
+          <li><strong>Qualifications Required</strong> (Text - formatted, long, required)</li>
           <li><strong>Benefits</strong> (Text - formatted, long)</li>
-          <li><strong>Contact Email</strong> (Email)</li>
-          <li><strong>Application Link</strong> (Link field)</li>
-        </ul>
-      </div>
-      
-      <h4>2. Company Content Type</h4>
-      <div class="field-specifications">
-        <h5>Basic Settings:</h5>
-        <ul>
-          <li><strong>Name:</strong> Company</li>
-          <li><strong>Machine name:</strong> company</li>
-          <li><strong>Description:</strong> Employer and organization profiles</li>
-        </ul>
-        
-        <h5>Required Fields:</h5>
-        <ul>
-          <li><strong>Company Name</strong> (Text - single line, required)</li>
-          <li><strong>Logo</strong> (Image field)</li>
-          <li><strong>About Company</strong> (Text - formatted, long)</li>
-          <li><strong>Industry</strong> (Term reference to Industries vocabulary)</li>
-          <li><strong>Company Size</strong> (List - Startup, Small, Medium, Large, Enterprise)</li>
-          <li><strong>Founded Year</strong> (Number - integer)</li>
-          <li><strong>Website</strong> (Link field)</li>
-          <li><strong>Headquarters</strong> (Text - single line)</li>
-          <li><strong>Contact Information</strong> (Text - formatted)</li>
-          <li><strong>Social Media</strong> (Link field, multiple values)</li>
+          <li><strong>Contact Email</strong> (Email, required)</li>
+          <li><strong>Application Process</strong> (Text - formatted, long)</li>
+          <li><strong>Selection Process</strong> (Text - formatted)</li>
+          <li><strong>Number of Positions</strong> (Number - integer)</li>
         </ul>
       </div>
     </div>';
@@ -266,16 +243,16 @@ class OpportunityGuideController extends ControllerBase {
   protected function getTaxonomyContent() {
     return '
     <div class="section-description">
-      Set up classification systems to organize opportunities by categories, industries, and skills.
+      Set up classification systems to organize government opportunities by sectors, services, and qualifications.
     </div>
     
     <div class="checklist">
       <h4>📂 Required Vocabularies:</h4>
       <ul class="section-steps">
-        <li><div class="step-number">1</div><div class="step-content"><strong>Job Categories</strong><p>IT, Marketing, Sales, HR, Finance, etc.</p></div></li>
-        <li><div class="step-number">2</div><div class="step-content"><strong>Industries</strong><p>Technology, Healthcare, Education, Government, etc.</p></div></li>
-        <li><div class="step-number">3</div><div class="step-content"><strong>Skills</strong><p>Programming languages, soft skills, certifications</p></div></li>
-        <li><div class="step-number">4</div><div class="step-content"><strong>Locations</strong><p>Cities, states, countries, remote options</p></div></li>
+        <li><div class="step-number">1</div><div class="step-content"><strong>Government Sectors</strong><p>Defense, Space, Education, Healthcare, Administration, etc.</p></div></li>
+        <li><div class="step-number">2</div><div class="step-content"><strong>Service Categories</strong><p>Administrative, Technical, Scientific, Defense, Judicial, etc.</p></div></li>
+        <li><div class="step-number">3</div><div class="step-content"><strong>Qualifications</strong><p>Educational qualifications, technical skills, certifications</p></div></li>
+        <li><div class="step-number">4</div><div class="step-content"><strong>Locations</strong><p>Cities, states, regions, duty stations</p></div></li>
       </ul>
     </div>';
   }
@@ -289,49 +266,49 @@ class OpportunityGuideController extends ControllerBase {
 
   protected function getTaxonomyDetailedContent() {
     return '
-    <h3>Setting Up Taxonomy for Opportunity Classification</h3>
+    <h3>Setting Up Taxonomy for Government Opportunity Classification</h3>
     
     <div class="taxonomy-setup">
-      <h4>1. Job Categories Vocabulary</h4>
+      <h4>1. Government Sectors Vocabulary</h4>
       <p><strong>Path:</strong> Structure > Taxonomy > Add vocabulary</p>
       
       <div class="vocabulary-settings">
         <h5>Basic Settings:</h5>
         <ul>
-          <li><strong>Name:</strong> Job Categories</li>
-          <li><strong>Machine name:</strong> job_categories</li>
-          <li><strong>Description:</strong> Categories for different types of job opportunities</li>
+          <li><strong>Name:</strong> Government Sectors</li>
+          <li><strong>Machine name:</strong> government_sectors</li>
+          <li><strong>Description:</strong> Different government sectors and departments</li>
         </ul>
         
         <h5>Sample Terms:</h5>
         <ul>
-          <li>Information Technology</li>
-          <li>Marketing & Communications</li>
-          <li>Sales & Business Development</li>
-          <li>Human Resources</li>
-          <li>Finance & Accounting</li>
-          <li>Operations & Management</li>
-          <li>Research & Development</li>
-          <li>Customer Service</li>
-          <li>Design & Creative</li>
-          <li>Legal & Compliance</li>
+          <li>Space & Satellite Technology</li>
+          <li>Defense & Security</li>
+          <li>Education & Research</li>
+          <li>Healthcare & Medical Services</li>
+          <li>Administration & Governance</li>
+          <li>Finance & Revenue</li>
+          <li>Infrastructure & Development</li>
+          <li>Science & Technology</li>
+          <li>Legal & Judicial Services</li>
+          <li>Information & Broadcasting</li>
         </ul>
       </div>
       
-      <h4>2. Industries Vocabulary</h4>
+      <h4>2. Service Categories Vocabulary</h4>
       <div class="vocabulary-settings">
         <h5>Sample Terms:</h5>
         <ul>
-          <li>Technology & Software</li>
-          <li>Healthcare & Medical</li>
-          <li>Education & Training</li>
-          <li>Government & Public Sector</li>
-          <li>Banking & Financial Services</li>
-          <li>Manufacturing & Production</li>
-          <li>Retail & E-commerce</li>
-          <li>Consulting & Professional Services</li>
-          <li>Media & Entertainment</li>
-          <li>Non-profit & NGO</li>
+          <li>Administrative Service</li>
+          <li>Technical Service</li>
+          <li>Scientific Service</li>
+          <li>Defense Service</li>
+          <li>Judicial Service</li>
+          <li>Educational Service</li>
+          <li>Medical Service</li>
+          <li>Engineering Service</li>
+          <li>Research & Development</li>
+          <li>Support & Allied Services</li>
         </ul>
       </div>
     </div>';
@@ -343,15 +320,15 @@ class OpportunityGuideController extends ControllerBase {
   protected function getWebformsContent() {
     return '
     <div class="section-description">
-      Create application forms for job seekers to apply for opportunities and register on your platform.
+      Create application forms for candidates to apply for government opportunities and register on your platform.
     </div>
     
     <div class="checklist">
       <h4>📝 Required Forms:</h4>
       <ul class="section-steps">
-        <li><div class="step-number">1</div><div class="step-content"><strong>Job Application Form</strong><p>Standard application form for all opportunities</p></div></li>
+        <li><div class="step-number">1</div><div class="step-content"><strong>Job Application Form</strong><p>Standard application form for all government opportunities</p></div></li>
         <li><div class="step-number">2</div><div class="step-content"><strong>Candidate Registration</strong><p>User registration with profile information</p></div></li>
-        <li><div class="step-number">3</div><div class="step-content"><strong>Employer Registration</strong><p>Company registration for posting opportunities</p></div></li>
+        <li><div class="step-number">3</div><div class="step-content"><strong>Department Registration</strong><p>Government department registration for posting opportunities</p></div></li>
       </ul>
     </div>';
   }

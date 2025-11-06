@@ -391,7 +391,7 @@ For each reference (3 required), provide:
 **Reference Details:**
 - **Full Name**: Complete name of reference person
 - **Email Address**: Current, active email (verify spelling!)
-- **Designation**: Title/Position (Professor, Dr., Manager, etc.)
+- **Designation**: Title/Position (Professor, Dr., Director, Officer, etc.)
 - **Institution**: Full name of organization/university
 - **Phone Number**: Contact number (optional but recommended)
 
@@ -401,8 +401,9 @@ For each reference (3 required), provide:
   - Thesis/Project Advisor
   - Course Instructor/Professor
   - Research Collaborator
-  - Work Supervisor/Manager
+  - Work Supervisor/Senior Officer
   - Department Head/Director
+  - Government Official/Mentor
   - Other (specify)
 
 - **Duration Known**: How long you've known this person

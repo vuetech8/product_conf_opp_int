@@ -19,8 +19,8 @@ class OpportunityContentTypesController extends ControllerBase {
 
     $build['header'] = [
       '#markup' => '<div class="content-types-header">
-        <h1>🏗️ Opportunity Content Types Generator</h1>
-        <p>Set up the fundamental content structure for your opportunity management system. Create content types for job opportunities, company profiles, and application management.</p>
+        <h1>🏗️ Government Opportunity Content Types Generator</h1>
+        <p>Set up the fundamental content structure for your government opportunity management system. Create content types for government job opportunities and application management.</p>
       </div>',
     ];
 
@@ -43,23 +43,7 @@ class OpportunityContentTypesController extends ControllerBase {
       ],
     ];
 
-    // Company Content Type
-    $build['company_type'] = [
-      '#type' => 'details',
-      '#title' => '🏢 Company Content Type',
-      '#open' => FALSE,
-      'status' => [
-        '#markup' => $this->getContentTypeStatus('company'),
-      ],
-      'instructions' => [
-        '#markup' => $this->getCompanyTypeInstructions(),
-      ],
-      'actions' => [
-        '#markup' => '<div class="action-buttons">
-          <a href="' . Url::fromRoute('node.type_add')->toString() . '" class="button button--primary">➕ Create Content Type</a>
-        </div>',
-      ],
-    ];
+
 
     $build['#attached']['library'][] = 'avt_opportunity/content-types';
 
@@ -96,14 +80,14 @@ class OpportunityContentTypesController extends ControllerBase {
    */
   protected function getOpportunityTypeInstructions() {
     return '
-    <h3>Opportunity Content Type Setup:</h3>
+    <h3>Government Opportunity Content Type Setup:</h3>
     
     <h4>1. Basic Content Type Setup</h4>
     <ul>
       <li>Go to <strong>Structure > Content types > Add content type</strong></li>
       <li><strong>Name:</strong> Opportunity</li>
       <li><strong>Machine name:</strong> opportunity</li>
-      <li><strong>Description:</strong> Job opportunities, internships, and career postings</li>
+      <li><strong>Description:</strong> Government job opportunities, internships, and career postings</li>
       <li>Save the content type</li>
     </ul>
     
@@ -113,38 +97,40 @@ class OpportunityContentTypesController extends ControllerBase {
     <div class="field-list">
       <h5>🎯 Basic Information</h5>
       <ul>
-        <li><strong>Job Title</strong> (Text - single line, required) - Main job position title</li>
-        <li><strong>Company</strong> (Entity reference - Company content type) - Employer organization</li>
-        <li><strong>Job Description</strong> (Text - formatted, long, required) - Detailed job description</li>
-        <li><strong>Requirements</strong> (Text - formatted, long) - Required qualifications and skills</li>
-        <li><strong>Responsibilities</strong> (Text - formatted, long) - Job duties and responsibilities</li>
+        <li><strong>Position Title</strong> (Text - single line, required) - Government position title</li>
+        <li><strong>Department/Ministry</strong> (Text - single line, required) - Government department or ministry</li>
+        <li><strong>Position Description</strong> (Text - formatted, long, required) - Detailed position description</li>
+        <li><strong>Eligibility Criteria</strong> (Text - formatted, long, required) - Required qualifications and eligibility</li>
+        <li><strong>Key Responsibilities</strong> (Text - formatted, long) - Main duties and responsibilities</li>
       </ul>
       
-      <h5>📋 Job Details</h5>
+      <h5>📋 Position Details</h5>
       <ul>
-        <li><strong>Job Type</strong> (List - Full-time, Part-time, Contract, Internship, Freelance)</li>
-        <li><strong>Experience Level</strong> (List - Entry Level, Mid Level, Senior Level, Executive)</li>
-        <li><strong>Location</strong> (Text - single line) - Job location or Remote</li>
-        <li><strong>Salary Range</strong> (Text - single line) - Salary information</li>
-        <li><strong>Application Deadline</strong> (Date) - Last date to apply</li>
-        <li><strong>Start Date</strong> (Date) - Expected joining date</li>
+        <li><strong>Position Type</strong> (List - Permanent, Temporary, Contract, Internship, Fellowship)</li>
+        <li><strong>Experience Required</strong> (Text - single line) - Years of experience needed</li>
+        <li><strong>Location</strong> (Text - single line, required) - Duty station location</li>
+        <li><strong>Pay Scale/Grade</strong> (Text - single line) - Government pay scale or grade</li>
+        <li><strong>Application Deadline</strong> (Date, required) - Last date to apply</li>
+        <li><strong>Expected Joining Date</strong> (Date) - Expected date of joining</li>
+        <li><strong>Number of Positions</strong> (Number - integer) - Total vacancies available</li>
       </ul>
       
       <h5>🏷️ Classification</h5>
       <ul>
-        <li><strong>Job Category</strong> (Term reference - Job Categories vocabulary)</li>
-        <li><strong>Industry</strong> (Term reference - Industries vocabulary)</li>
-        <li><strong>Skills Required</strong> (Term reference - Skills vocabulary, multiple)</li>
-        <li><strong>Education Level</strong> (List - High School, Bachelor, Master, PhD)</li>
+        <li><strong>Sector</strong> (Term reference - Government Sectors vocabulary)</li>
+        <li><strong>Service Category</strong> (List - Administrative, Technical, Scientific, Defense, Education)</li>
+        <li><strong>Qualification Required</strong> (Text - formatted, long, required) - Educational qualifications</li>
+        <li><strong>Age Limit</strong> (Text - single line) - Age eligibility criteria</li>
       </ul>
       
-      <h5>💼 Additional Information</h5>
+      <h5>💼 Application Process</h5>
       <ul>
-        <li><strong>Benefits</strong> (Text - formatted, long) - Employee benefits and perks</li>
-        <li><strong>Contact Email</strong> (Email) - Application contact email</li>
-        <li><strong>Application Link</strong> (Link field) - External application URL</li>
-        <li><strong>Is Featured</strong> (Boolean) - Mark as featured opportunity</li>
-        <li><strong>Is Urgent</strong> (Boolean) - Mark as urgent hiring</li>
+        <li><strong>Application Process</strong> (Text - formatted, long, required) - How to apply instructions</li>
+        <li><strong>Selection Process</strong> (Text - formatted, long) - Selection methodology</li>
+        <li><strong>Contact Email</strong> (Email, required) - Official contact email</li>
+        <li><strong>Contact Office</strong> (Text - formatted) - Office contact details</li>
+        <li><strong>Application Fee</strong> (Text - single line) - Fee details if applicable</li>
+        <li><strong>Important Instructions</strong> (Text - formatted) - Special instructions for applicants</li>
       </ul>
     </div>
     
@@ -153,64 +139,11 @@ class OpportunityContentTypesController extends ControllerBase {
     <ul>
       <li><strong>Manage display:</strong> Configure teaser and full view modes</li>
       <li><strong>Form display:</strong> Organize field order and widgets</li>
-      <li><strong>URL alias:</strong> Set pattern like /jobs/[node:title]</li>
+      <li><strong>URL alias:</strong> Set pattern like /opportunities/[node:title]</li>
     </ul>';
   }
 
-  /**
-   * Company content type instructions.
-   */
-  protected function getCompanyTypeInstructions() {
-    return '
-    <h3>Company Content Type Setup:</h3>
-    
-    <h4>1. Basic Setup</h4>
-    <ul>
-      <li><strong>Name:</strong> Company</li>
-      <li><strong>Machine name:</strong> company</li>
-      <li><strong>Description:</strong> Employer and organization profiles</li>
-    </ul>
-    
-    <h4>2. Required Fields:</h4>
-    
-    <div class="field-list">
-      <h5>🏢 Company Information</h5>
-      <ul>
-        <li><strong>Company Name</strong> (Text - single line, required)</li>
-        <li><strong>Logo</strong> (Image field) - Company logo/branding</li>
-        <li><strong>About Company</strong> (Text - formatted, long, required)</li>
-        <li><strong>Mission Statement</strong> (Text - formatted)</li>
-        <li><strong>Company Culture</strong> (Text - formatted)</li>
-      </ul>
-      
-      <h5>📊 Company Details</h5>
-      <ul>
-        <li><strong>Industry</strong> (Term reference - Industries vocabulary)</li>
-        <li><strong>Company Size</strong> (List - Startup (1-10), Small (11-50), Medium (51-200), Large (201-1000), Enterprise (1000+))</li>
-        <li><strong>Founded Year</strong> (Number - integer)</li>
-        <li><strong>Company Type</strong> (List - Private, Public, Non-profit, Government, Startup)</li>
-        <li><strong>Revenue Range</strong> (List - various revenue brackets)</li>
-      </ul>
-      
-      <h5>📍 Location & Contact</h5>
-      <ul>
-        <li><strong>Headquarters</strong> (Text - single line)</li>
-        <li><strong>Office Locations</strong> (Text - multiple values)</li>
-        <li><strong>Website</strong> (Link field, required)</li>
-        <li><strong>Contact Email</strong> (Email)</li>
-        <li><strong>Phone Number</strong> (Telephone)</li>
-      </ul>
-      
-      <h5>🌐 Social & Media</h5>
-      <ul>
-        <li><strong>LinkedIn Profile</strong> (Link field)</li>
-        <li><strong>Twitter Handle</strong> (Text - single line)</li>
-        <li><strong>Facebook Page</strong> (Link field)</li>
-        <li><strong>Company Photos</strong> (Image field - multiple)</li>
-        <li><strong>Company Video</strong> (Link field or File field)</li>
-      </ul>
-    </div>';
-  }
+
 
   /**
    * Helper methods.

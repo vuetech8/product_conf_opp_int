@@ -144,8 +144,8 @@ class OpportunityWebformsController extends ControllerBase {
       <h5>💼 Professional Information Section</h5>
       <ul>
         <li><strong>Section:</strong> Professional Information</li>
-        <li><strong>Current Job Title</strong> (textfield)</li>
-        <li><strong>Current Company</strong> (textfield)</li>
+        <li><strong>Current Position</strong> (textfield)</li>
+        <li><strong>Current Organization</strong> (textfield)</li>
         <li><strong>Years of Experience</strong> (select: 0-1, 2-5, 6-10, 10+)</li>
         <li><strong>Education Level</strong> (select: High School, Bachelor, Master, PhD)</li>
         <li><strong>Field of Study</strong> (textfield)</li>
@@ -235,17 +235,17 @@ class OpportunityWebformsController extends ControllerBase {
   }
 
   /**
-   * Employer registration form instructions.
+   * Government organization registration form instructions.
    */
   protected function getEmployerRegistrationInstructions() {
     return '
-    <h3>Employer Registration Form Setup:</h3>
+    <h3>Government Organization Registration Form Setup:</h3>
     
     <h4>1. Basic Setup</h4>
     <ul>
-      <li><strong>Title:</strong> Employer Registration</li>
-      <li><strong>Machine name:</strong> employer_registration</li>
-      <li><strong>Description:</strong> Registration form for companies to post opportunities</li>
+      <li><strong>Title:</strong> Government Organization Registration</li>
+      <li><strong>Machine name:</strong> govt_organization_registration</li>
+      <li><strong>Description:</strong> Registration form for government departments and organizations to post opportunities</li>
     </ul>
     
     <h4>2. Form Elements:</h4>
@@ -253,37 +253,40 @@ class OpportunityWebformsController extends ControllerBase {
     <div class="form-elements">
       <h5>🔐 Account Information</h5>
       <ul>
-        <li><strong>Company Email</strong> (email, required)</li>
+        <li><strong>Official Email</strong> (email, required)</li>
         <li><strong>Password</strong> (password, required)</li>
         <li><strong>Confirm Password</strong> (password_confirm, required)</li>
-        <li><strong>Contact Person Name</strong> (textfield, required)</li>
-        <li><strong>Contact Person Title</strong> (textfield)</li>
+        <li><strong>Authorized Person Name</strong> (textfield, required)</li>
+        <li><strong>Designation</strong> (textfield, required)</li>
+        <li><strong>Employee ID</strong> (textfield)</li>
       </ul>
       
-      <h5>🏢 Company Information</h5>
+      <h5>�️ Government Organization Information</h5>
       <ul>
-        <li><strong>Company Name</strong> (textfield, required)</li>
-        <li><strong>Company Website</strong> (url, required)</li>
-        <li><strong>Industry</strong> (select, required)</li>
-        <li><strong>Company Size</strong> (select, required)</li>
-        <li><strong>Company Description</strong> (textarea)</li>
-        <li><strong>Company Logo</strong> (image upload)</li>
+        <li><strong>Department/Ministry Name</strong> (textfield, required)</li>
+        <li><strong>Organization Type</strong> (select: Ministry, Department, Agency, PSU, Autonomous Body)</li>
+        <li><strong>Parent Ministry</strong> (textfield)</li>
+        <li><strong>Official Website</strong> (url)</li>
+        <li><strong>Organization Description</strong> (textarea)</li>
+        <li><strong>Organization Logo</strong> (image upload)</li>
       </ul>
       
       <h5>📍 Location & Contact</h5>
       <ul>
-        <li><strong>Headquarters Location</strong> (textfield, required)</li>
-        <li><strong>Office Phone</strong> (telephone)</li>
-        <li><strong>Mailing Address</strong> (textarea)</li>
-        <li><strong>LinkedIn Company Page</strong> (url)</li>
+        <li><strong>Office Address</strong> (textarea, required)</li>
+        <li><strong>Office Phone</strong> (telephone, required)</li>
+        <li><strong>District</strong> (textfield, required)</li>
+        <li><strong>State</strong> (select, required)</li>
+        <li><strong>Pin Code</strong> (textfield, required)</li>
       </ul>
       
-      <h5>📋 Verification</h5>
+      <h5>📋 Authorization & Verification</h5>
       <ul>
-        <li><strong>Business Registration Number</strong> (textfield)</li>
-        <li><strong>Tax ID</strong> (textfield)</li>
-        <li><strong>Verification Documents</strong> (file upload)</li>
-        <li><strong>Terms of Service</strong> (checkbox, required)</li>
+        <li><strong>Organization Code</strong> (textfield, required)</li>
+        <li><strong>Authorization Letter</strong> (file upload, required)</li>
+        <li><strong>Office Order Copy</strong> (file upload)</li>
+        <li><strong>ID Proof of Authorized Person</strong> (file upload, required)</li>
+        <li><strong>Terms & Conditions</strong> (checkbox, required)</li>
       </ul>
     </div>';
   }
