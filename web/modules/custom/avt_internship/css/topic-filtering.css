@@ -1,0 +1,277 @@
+/* Topic Filtering Interface Styles */
+
+/* Filter conditions wrapper - styled like Drupal field conditions */
+.filter-conditions-wrapper {
+  border: 1px solid #d4dadf;
+  padding: 20px;
+  background: #fcfcfa;
+  border-radius: 6px;
+  margin: 15px 0;
+  min-height: 100px;
+}
+
+.filter-condition-row {
+  display: flex;
+  gap: 12px;
+  margin-bottom: 15px;
+  align-items: end;
+  flex-wrap: wrap;
+  padding: 10px;
+  border: 1px solid #e1e5e9;
+  border-radius: 4px;
+  background: #ffffff;
+}
+
+.filter-condition-row .form-item {
+  margin-bottom: 0;
+  flex: 0 0 auto;
+}
+
+.filter-condition-row .form-item label {
+  font-weight: 600;
+  color: #222330;
+  margin-bottom: 4px;
+  font-size: 0.85em;
+}
+
+/* Styling similar to your second screenshot */
+.filter-condition-row .form-select {
+  min-width: 140px;
+  border: 1px solid #8e929b;
+  border-radius: 4px;
+  padding: 6px 8px;
+  background: white;
+  font-size: 0.9em;
+}
+
+.filter-condition-row .form-text {
+  min-width: 160px;
+  border: 1px solid #8e929b;
+  border-radius: 4px;
+  padding: 6px 8px;
+  font-size: 0.9em;
+}
+
+/* Multi-select dropdown styling (like your Options column) */
+.filter-condition-row select[multiple] {
+  min-width: 180px;
+  max-width: 250px;
+  border: 1px solid #8e929b;
+  border-radius: 4px;
+  padding: 8px;
+  background: white;
+}
+
+.filter-condition-row select[multiple] option {
+  padding: 4px 8px;
+  margin: 1px 0;
+}
+
+.filter-condition-row select[multiple] option:checked {
+  background: #0073aa;
+  color: white;
+}
+
+.filter-condition-row .button--danger {
+  background-color: #d32f2f;
+  border-color: #d32f2f;
+  color: white;
+}
+
+.filter-condition-row .button--danger:hover {
+  background-color: #b71c1c;
+  border-color: #b71c1c;
+}
+
+/* Preset buttons styling */
+.preset-buttons {
+  display: flex;
+  gap: 8px;
+  flex-wrap: wrap;
+  margin-top: 10px;
+}
+
+.preset-buttons .button {
+  padding: 6px 12px;
+  font-size: 0.85em;
+  border-radius: 4px;
+}
+
+.preset-buttons .button:hover {
+  transform: translateY(-1px);
+  box-shadow: 0 2px 4px rgba(0,0,0,0.1);
+}
+
+/* Logic operator styling */
+.filter-condition-row select[name*="[logic]"] {
+  font-weight: bold;
+  color: #1976d2;
+  border-color: #1976d2;
+  width: 80px;
+}
+
+/* Field selector styling */
+.filter-condition-row select[name*="[field]"] {
+  border-color: #4caf50;
+  min-width: 160px;
+}
+
+/* Operator selector styling */
+.filter-condition-row select[name*="[operator]"] {
+  border-color: #ff9800;
+  min-width: 140px;
+}
+
+/* Value input styling */
+.filter-condition-row input[name*="[value]"] {
+  border-color: #9c27b0;
+  min-width: 160px;
+}
+
+/* Add condition button */
+.add-condition {
+  background-color: #4caf50;
+  border-color: #4caf50;
+  color: white;
+  margin-top: 10px;
+}
+
+.add-condition:hover {
+  background-color: #388e3c;
+  border-color: #388e3c;
+}
+
+/* Messages styling for preset applications */
+.messages--status {
+  margin-top: 10px;
+}
+
+/* Responsive adjustments */
+@media (max-width: 768px) {
+  .filter-condition-row {
+    flex-direction: column;
+    align-items: stretch;
+  }
+  
+  .filter-condition-row .form-item {
+    margin-bottom: 10px;
+  }
+  
+  .filter-condition-row .form-select,
+  .filter-condition-row .form-text {
+    min-width: 100%;
+  }
+}
+
+/* Empty state styling */
+.filter-conditions-wrapper:empty::after {
+  content: "No filter conditions set. Click 'Add Condition' to create filters.";
+  color: #666;
+  font-style: italic;
+  display: block;
+  padding: 20px;
+  text-align: center;
+}
+
+/* Filter summary */
+.filter-summary {
+  background: #e3f2fd;
+  border: 1px solid #2196f3;
+  border-radius: 4px;
+  padding: 10px;
+  margin: 10px 0;
+}
+
+.filter-summary h4 {
+  margin: 0 0 8px 0;
+  color: #1976d2;
+  font-size: 0.9em;
+}
+
+.filter-summary ul {
+  margin: 0;
+  padding-left: 20px;
+  font-size: 0.85em;
+}
+
+.filter-summary li {
+  color: #424242;
+}
+
+/* Webform Overview Table */
+.webform-overview-table {
+  width: 100%;
+  margin: 15px 0;
+  border-collapse: collapse;
+}
+
+.webform-overview-table th {
+  background: #f5f5f5;
+  padding: 12px 8px;
+  text-align: left;
+  border-bottom: 2px solid #ddd;
+  font-weight: 600;
+}
+
+.webform-overview-table td {
+  padding: 12px 8px;
+  border-bottom: 1px solid #eee;
+  vertical-align: top;
+}
+
+.webform-overview-table tr.warning {
+  background-color: #fff3cd;
+  border-left: 4px solid #ffc107;
+}
+
+.webform-overview-table tr.info {
+  background-color: #d1ecf1;
+  border-left: 4px solid #17a2b8;
+}
+
+.webform-overview-table .topics-count {
+  font-weight: bold;
+  color: #495057;
+}
+
+.webform-overview-table .operations {
+  white-space: nowrap;
+}
+
+.webform-overview-table .operations .dropbutton-wrapper {
+  display: inline-block;
+}
+
+/* Multi-form management specific styles */
+.multi-form-stats {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+  gap: 15px;
+  margin: 15px 0;
+}
+
+.multi-form-stat-card {
+  background: #f8f9fa;
+  border: 1px solid #dee2e6;
+  border-radius: 8px;
+  padding: 15px;
+  text-align: center;
+}
+
+.multi-form-stat-card h4 {
+  margin: 0 0 8px 0;
+  color: #495057;
+  font-size: 1.1em;
+}
+
+.multi-form-stat-card .stat-number {
+  font-size: 2em;
+  font-weight: bold;
+  color: #007bff;
+  display: block;
+}
+
+.multi-form-stat-card .stat-label {
+  color: #6c757d;
+  font-size: 0.9em;
+}

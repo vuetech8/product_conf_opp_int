@@ -60,6 +60,11 @@ class InternshipAdminController extends ControllerBase {
             'attributes' => ['class' => ['btn', 'btn-outline-info']],
           ])->toString(),
         ],
+        'topic_filtering' => [
+          '#markup' => Link::createFromRoute('🎯 Topic Filtering', 'avt_topic_filter.admin_settings', [], [
+            'attributes' => ['class' => ['btn', 'btn-outline-primary']],
+          ])->toString(),
+        ],
         'settings' => [
           '#markup' => Link::createFromRoute('⚙️ Settings', 'avt_internship.admin_settings', [], [
             'attributes' => ['class' => ['btn', 'btn-outline-warning']],

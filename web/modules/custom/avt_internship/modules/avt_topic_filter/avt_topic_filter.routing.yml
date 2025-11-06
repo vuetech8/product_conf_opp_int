@@ -1,2 +1,8 @@
-# Topic filtering is now integrated into the main Internship Settings form
-# Route not needed as settings are accessible through /admin/config/internship/settings
+avt_topic_filter.admin_settings:
+  path: '/admin/config/content/internship-topic-filtering'
+  defaults:
+    _form: '\Drupal\avt_internship\Form\InternshipSettingsForm'
+    _title: 'Internship Topic Filtering'
+  requirements:
+    _permission: 'administer site configuration'
+  methods: [GET, POST]

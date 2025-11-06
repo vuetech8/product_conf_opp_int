@@ -12,9 +12,30 @@ avt_internship.guide:
   parent: avt_internship.admin
   weight: -5
 
+avt_internship.quick_setup:
+  title: '🚀 Quick Setup'
+  description: 'Quick setup wizard for new installations'
+  route_name: avt_internship.quick_setup
+  parent: avt_internship.admin
+  weight: -3
+
+avt_internship.content_types:
+  title: '📝 Content Types'
+  description: 'Manage internship-related content types'
+  route_name: avt_internship.content_types
+  parent: avt_internship.admin
+  weight: 0
+
+avt_internship.webforms:
+  title: '📋 Webforms'
+  description: 'Generate and manage internship webforms'
+  route_name: avt_internship.webforms
+  parent: avt_internship.admin
+  weight: 3
+
 avt_internship.settings:
-  title: '⚙️ Internship Settings'
-  description: 'Configure system settings, notifications, security, and topic filtering'
+  title: '⚙️ System Settings'
+  description: 'Configure system settings, notifications, and security'
   route_name: avt_internship.admin_settings
   parent: avt_internship.admin
   weight: 10
