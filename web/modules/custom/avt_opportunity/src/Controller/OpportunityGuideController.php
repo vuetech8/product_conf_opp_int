@@ -5,6 +5,7 @@ namespace Drupal\avt_opportunity\Controller;
 use Drupal\Core\Controller\ControllerBase;
 use Drupal\Core\Link;
 use Drupal\Core\Url;
+use Symfony\Component\HttpFoundation\Response;
 
 /**
  * Controller for Opportunity System User Guide.
@@ -17,13 +18,15 @@ class OpportunityGuideController extends ControllerBase {
   public function userGuide() {
     $build = [];
 
-    // Add inline styles to ensure they work
+    // Enhanced inline styles within Drupal admin
     $build['styles'] = [
-      '#markup' => '<style>
+      '#type' => 'html_tag',
+      '#tag' => 'style',
+      '#value' => '
         .govt-guide-container { max-width: 1200px; margin: 0 auto; padding: 20px; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; }
         .govt-hero-card { background: linear-gradient(135deg, #1e40af 0%, #3b82f6 50%, #06b6d4 100%); border-radius: 20px; padding: 40px; margin-bottom: 30px; color: white; text-align: center; box-shadow: 0 20px 60px rgba(0,0,0,0.15); }
-        .govt-hero-icon { font-size: 4rem; margin-bottom: 20px; animation: pulse 2s infinite; }
-        @keyframes pulse { 0%, 100% { transform: scale(1); } 50% { transform: scale(1.05); } }
+        .govt-hero-icon { font-size: 4rem; margin-bottom: 20px; animation: pulse-govt 2s infinite; }
+        @keyframes pulse-govt { 0%, 100% { transform: scale(1); } 50% { transform: scale(1.05); } }
         .govt-hero-title { font-size: 2.8rem; font-weight: 700; margin: 0 0 15px 0; text-shadow: 2px 2px 4px rgba(0,0,0,0.3); }
         .govt-hero-subtitle { font-size: 1.3rem; margin: 0 0 20px 0; opacity: 0.9; }
         .govt-badges { display: flex; justify-content: center; gap: 15px; margin-top: 25px; flex-wrap: wrap; }
@@ -33,32 +36,57 @@ class OpportunityGuideController extends ControllerBase {
         .govt-progress-title { font-size: 2rem; color: #1e293b; margin: 0 0 10px 0; font-weight: 600; }
         .govt-progress-subtitle { color: #64748b; font-size: 1.1rem; margin: 0; }
         .govt-steps-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 20px; margin: 30px 0; }
-        .govt-step-card { background: white; border: 2px solid #e2e8f0; border-radius: 15px; padding: 25px; text-align: center; transition: all 0.3s ease; position: relative; }
+        .govt-step-card { background: white; border: 2px solid #e2e8f0; border-radius: 15px; padding: 25px; text-align: center; transition: all 0.3s ease; cursor: pointer; }
         .govt-step-card:hover { transform: translateY(-5px); box-shadow: 0 10px 30px rgba(0,0,0,0.1); }
         .govt-step-card.completed { border-color: #10b981; background: linear-gradient(135deg, #f0fdf4, #dcfce7); }
-        .govt-step-card.active { border-color: #3b82f6; background: linear-gradient(135deg, #eff6ff, #dbeafe); animation: pulse-border 2s ease-in-out infinite; }
-        @keyframes pulse-border { 0%, 100% { border-color: #3b82f6; } 50% { border-color: #1d4ed8; } }
+        .govt-step-card.active { border-color: #3b82f6; background: linear-gradient(135deg, #eff6ff, #dbeafe); animation: pulse-border-govt 2s ease-in-out infinite; }
+        @keyframes pulse-border-govt { 0%, 100% { border-color: #3b82f6; } 50% { border-color: #1d4ed8; } }
         .govt-step-number { width: 50px; height: 50px; border-radius: 50%; background: #f1f5f9; color: #64748b; display: flex; align-items: center; justify-content: center; font-weight: 700; font-size: 1.2rem; margin: 0 auto 15px; }
         .govt-step-card.completed .govt-step-number { background: #10b981; color: white; }
         .govt-step-card.active .govt-step-number { background: #3b82f6; color: white; }
         .govt-step-title { font-weight: 600; color: #1e293b; margin-bottom: 8px; }
         .govt-step-desc { color: #64748b; font-size: 0.9rem; line-height: 1.4; }
-        .govt-sections-grid { display: grid; gap: 25px; }
-        .govt-section-card { background: white; border-radius: 15px; box-shadow: 0 8px 25px rgba(0,0,0,0.08); overflow: hidden; border: 1px solid #f1f5f9; }
-        .govt-section-header { background: linear-gradient(135deg, #1e40af 0%, #3b82f6 100%); color: white; padding: 25px; cursor: pointer; font-size: 1.2rem; font-weight: 600; display: flex; justify-content: space-between; align-items: center; }
-        .govt-section-header:hover { background: linear-gradient(135deg, #1d4ed8 0%, #2563eb 100%); }
-        .govt-section-content { padding: 30px; background: #fafbfc; display: none; }
-        .govt-section-card.open .govt-section-content { display: block; }
+        
+        .govt-sections-grid { display: grid; gap: 25px; margin-top: 30px; }
+        .govt-section-card { background: white; border-radius: 15px; box-shadow: 0 8px 25px rgba(0,0,0,0.08); overflow: hidden; border: 1px solid #f1f5f9; margin-bottom: 20px; }
+        
+        .govt-section-card details { border: none; }
+        .govt-section-card details > summary { background: linear-gradient(135deg, #1e40af 0%, #3b82f6 100%); color: white; padding: 25px; cursor: pointer; font-size: 1.2rem; font-weight: 600; display: flex; justify-content: space-between; align-items: center; transition: all 0.3s ease; list-style: none; }
+        .govt-section-card details > summary::-webkit-details-marker { display: none; }
+        .govt-section-card details > summary::after { content: "▼"; font-size: 1rem; transition: transform 0.3s ease; }
+        .govt-section-card details[open] > summary::after { transform: rotate(180deg); }
+        .govt-section-card details > summary:hover { background: linear-gradient(135deg, #1d4ed8 0%, #2563eb 100%); }
+        
+        .govt-section-content { padding: 30px; background: #fafbfc; }
         .govt-section-actions { padding: 20px 30px; background: #f8fafc; border-top: 1px solid #e2e8f0; display: flex; gap: 15px; flex-wrap: wrap; }
-        .govt-btn { padding: 12px 24px; border-radius: 8px; text-decoration: none; font-weight: 500; border: none; cursor: pointer; display: inline-flex; align-items: center; gap: 8px; transition: all 0.3s ease; }
-        .govt-btn-primary { background: linear-gradient(135deg, #3b82f6 0%, #1d4ed8 100%); color: white; }
-        .govt-btn-primary:hover { transform: translateY(-2px); box-shadow: 0 6px 20px rgba(59,130,246,0.4); }
-        .govt-btn-secondary { background: white; color: #374151; border: 2px solid #e5e7eb; }
-        .govt-btn-secondary:hover { background: #f9fafb; }
-      </style>',
+        
+        .section-description { font-size: 1.1rem; color: #4b5563; margin-bottom: 25px; padding: 20px; background: linear-gradient(135deg, #eff6ff 0%, #dbeafe 100%); border-radius: 12px; border-left: 4px solid #3b82f6; }
+        .checklist h4 { color: #1e293b; font-size: 1.3rem; margin-bottom: 20px; display: flex; align-items: center; gap: 10px; }
+        .section-steps { list-style: none; padding: 0; margin: 0; }
+        .section-steps li { display: flex; align-items: flex-start; gap: 15px; padding: 20px; background: white; border-radius: 12px; border: 1px solid #e2e8f0; margin-bottom: 15px; transition: all 0.3s ease; }
+        .section-steps li:hover { border-color: #3b82f6; box-shadow: 0 4px 15px rgba(59, 130, 246, 0.1); transform: translateY(-2px); }
+        .step-number { background: #3b82f6; color: white; width: 32px; height: 32px; border-radius: 50%; display: flex; align-items: center; justify-content: center; font-weight: 700; font-size: 0.9rem; flex-shrink: 0; }
+        .step-content strong { display: block; color: #1e293b; font-size: 1.1rem; margin-bottom: 5px; font-weight: 600; }
+        .step-content p { margin: 0; color: #64748b; line-height: 1.5; }
+        
+        .govt-btn { padding: 12px 24px; border-radius: 8px; text-decoration: none; font-weight: 500; border: none; cursor: pointer; display: inline-flex; align-items: center; gap: 8px; transition: all 0.3s ease; margin-right: 10px; }
+        .govt-btn-primary { background: linear-gradient(135deg, #3b82f6 0%, #1d4ed8 100%); color: white !important; }
+        .govt-btn-primary:hover { transform: translateY(-2px); box-shadow: 0 6px 20px rgba(59,130,246,0.4); text-decoration: none; color: white !important; }
+        .govt-btn-secondary { background: white; color: #374151 !important; border: 2px solid #e5e7eb; }
+        .govt-btn-secondary:hover { background: #f9fafb; text-decoration: none; }
+        
+        @media (max-width: 768px) {
+            .govt-guide-container { padding: 10px; }
+            .govt-hero-card { padding: 25px; }
+            .govt-hero-title { font-size: 2.2rem; }
+            .govt-steps-grid { grid-template-columns: 1fr; }
+        }
+      ',
     ];
 
-    $build['container_start'] = ['#markup' => '<div class="govt-guide-container">'];
+    $build['container_open'] = [
+      '#markup' => '<div class="govt-guide-container">',
+    ];
 
     // Hero Section
     $build['hero'] = [
@@ -66,7 +94,7 @@ class OpportunityGuideController extends ControllerBase {
       <div class="govt-hero-card">
         <div class="govt-hero-icon">🏛️</div>
         <h1 class="govt-hero-title">Government Opportunity System</h1>
-        <p class="govt-hero-subtitle">Complete setup and management guide</p>
+        <p class="govt-hero-subtitle">Complete Setup and Management Guide</p>
         <div class="govt-badges">
           <div class="govt-badge">🔖 v2.0</div>
           <div class="govt-badge">✅ Government Ready</div>
@@ -113,66 +141,36 @@ class OpportunityGuideController extends ControllerBase {
       </div>',
     ];
 
-    // Guide sections as cards
+    // Guide sections as Drupal details elements
     $sections = $this->getGuideSections();
     
-    $build['sections_start'] = ['#markup' => '<div class="govt-sections-grid">'];
-    
+    $build['sections_open'] = [
+      '#markup' => '<div class="govt-sections-grid">',
+    ];
+
     foreach ($sections as $id => $section) {
-      $build[$id] = [
-        '#markup' => '
-        <div class="govt-section-card" id="section-' . $id . '">
-          <div class="govt-section-header" onclick="toggleSection(\'' . $id . '\')">
-            <span>' . $section['title'] . '</span>
-            <span>▼</span>
-          </div>
-          <div class="govt-section-content">
-            ' . $section['content'] . '
-          </div>
-          <div class="govt-section-actions">
-            ' . $section['actions'] . '
-          </div>
-        </div>',
+      $section_class = ['govt-section-card'];
+      
+      $build['section_' . $id] = [
+        '#type' => 'details',
+        '#title' => $section['title'],
+        '#open' => ($id === 'content_types'),
+        '#attributes' => ['class' => $section_class],
+        'content' => [
+          '#markup' => '<div class="govt-section-content">' . $section['content'] . '</div>',
+        ],
+        'actions' => [
+          '#markup' => '<div class="govt-section-actions">' . $section['actions'] . '</div>',
+        ],
       ];
     }
-    
-    $build['sections_end'] = ['#markup' => '</div>'];
 
-    $build['container_end'] = ['#markup' => '</div>'];
+    $build['sections_close'] = [
+      '#markup' => '</div>',
+    ];
 
-    // Add JavaScript for toggle functionality
-    $build['script'] = [
-      '#markup' => '<script>
-        function toggleSection(sectionId) {
-          const card = document.getElementById("section-" + sectionId);
-          const isOpen = card.classList.contains("open");
-          
-          // Close all sections
-          document.querySelectorAll(".govt-section-card").forEach(c => c.classList.remove("open"));
-          
-          // Open clicked section if it wasn\'t already open
-          if (!isOpen) {
-            card.classList.add("open");
-          }
-        }
-        
-        // Open first section by default
-        document.addEventListener("DOMContentLoaded", function() {
-          document.getElementById("section-content_types").classList.add("open");
-        });
-        
-        // Style the buttons
-        document.addEventListener("DOMContentLoaded", function() {
-          const buttons = document.querySelectorAll(".govt-section-actions a");
-          buttons.forEach(btn => {
-            if (btn.textContent.includes("Create") || btn.textContent.includes("Add")) {
-              btn.className += " govt-btn govt-btn-primary";
-            } else {
-              btn.className += " govt-btn govt-btn-secondary";
-            }
-          });
-        });
-      </script>',
+    $build['container_close'] = [
+      '#markup' => '</div>',
     ];
 
     return $build;
