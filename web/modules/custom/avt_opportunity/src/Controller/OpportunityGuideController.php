@@ -17,49 +17,163 @@ class OpportunityGuideController extends ControllerBase {
   public function userGuide() {
     $build = [];
 
-    $build['header'] = [
-      '#markup' => '<div class="opportunity-guide">
-        <div class="guide-header">
-          <h1>📚 Opportunity System User Guide</h1>
-          <p>Complete setup and management guide for the AVT Opportunity Management System. Follow these step-by-step instructions to configure your career portal.</p>
+    // Add inline styles to ensure they work
+    $build['styles'] = [
+      '#markup' => '<style>
+        .govt-guide-container { max-width: 1200px; margin: 0 auto; padding: 20px; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; }
+        .govt-hero-card { background: linear-gradient(135deg, #1e40af 0%, #3b82f6 50%, #06b6d4 100%); border-radius: 20px; padding: 40px; margin-bottom: 30px; color: white; text-align: center; box-shadow: 0 20px 60px rgba(0,0,0,0.15); }
+        .govt-hero-icon { font-size: 4rem; margin-bottom: 20px; animation: pulse 2s infinite; }
+        @keyframes pulse { 0%, 100% { transform: scale(1); } 50% { transform: scale(1.05); } }
+        .govt-hero-title { font-size: 2.8rem; font-weight: 700; margin: 0 0 15px 0; text-shadow: 2px 2px 4px rgba(0,0,0,0.3); }
+        .govt-hero-subtitle { font-size: 1.3rem; margin: 0 0 20px 0; opacity: 0.9; }
+        .govt-badges { display: flex; justify-content: center; gap: 15px; margin-top: 25px; flex-wrap: wrap; }
+        .govt-badge { display: flex; align-items: center; gap: 8px; padding: 8px 16px; background: rgba(255,255,255,0.2); border-radius: 25px; font-size: 0.9rem; font-weight: 500; }
+        .govt-progress-card { background: white; border-radius: 20px; box-shadow: 0 15px 40px rgba(0,0,0,0.1); padding: 35px; margin-bottom: 30px; }
+        .govt-progress-header { text-align: center; margin-bottom: 30px; }
+        .govt-progress-title { font-size: 2rem; color: #1e293b; margin: 0 0 10px 0; font-weight: 600; }
+        .govt-progress-subtitle { color: #64748b; font-size: 1.1rem; margin: 0; }
+        .govt-steps-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 20px; margin: 30px 0; }
+        .govt-step-card { background: white; border: 2px solid #e2e8f0; border-radius: 15px; padding: 25px; text-align: center; transition: all 0.3s ease; position: relative; }
+        .govt-step-card:hover { transform: translateY(-5px); box-shadow: 0 10px 30px rgba(0,0,0,0.1); }
+        .govt-step-card.completed { border-color: #10b981; background: linear-gradient(135deg, #f0fdf4, #dcfce7); }
+        .govt-step-card.active { border-color: #3b82f6; background: linear-gradient(135deg, #eff6ff, #dbeafe); animation: pulse-border 2s ease-in-out infinite; }
+        @keyframes pulse-border { 0%, 100% { border-color: #3b82f6; } 50% { border-color: #1d4ed8; } }
+        .govt-step-number { width: 50px; height: 50px; border-radius: 50%; background: #f1f5f9; color: #64748b; display: flex; align-items: center; justify-content: center; font-weight: 700; font-size: 1.2rem; margin: 0 auto 15px; }
+        .govt-step-card.completed .govt-step-number { background: #10b981; color: white; }
+        .govt-step-card.active .govt-step-number { background: #3b82f6; color: white; }
+        .govt-step-title { font-weight: 600; color: #1e293b; margin-bottom: 8px; }
+        .govt-step-desc { color: #64748b; font-size: 0.9rem; line-height: 1.4; }
+        .govt-sections-grid { display: grid; gap: 25px; }
+        .govt-section-card { background: white; border-radius: 15px; box-shadow: 0 8px 25px rgba(0,0,0,0.08); overflow: hidden; border: 1px solid #f1f5f9; }
+        .govt-section-header { background: linear-gradient(135deg, #1e40af 0%, #3b82f6 100%); color: white; padding: 25px; cursor: pointer; font-size: 1.2rem; font-weight: 600; display: flex; justify-content: space-between; align-items: center; }
+        .govt-section-header:hover { background: linear-gradient(135deg, #1d4ed8 0%, #2563eb 100%); }
+        .govt-section-content { padding: 30px; background: #fafbfc; display: none; }
+        .govt-section-card.open .govt-section-content { display: block; }
+        .govt-section-actions { padding: 20px 30px; background: #f8fafc; border-top: 1px solid #e2e8f0; display: flex; gap: 15px; flex-wrap: wrap; }
+        .govt-btn { padding: 12px 24px; border-radius: 8px; text-decoration: none; font-weight: 500; border: none; cursor: pointer; display: inline-flex; align-items: center; gap: 8px; transition: all 0.3s ease; }
+        .govt-btn-primary { background: linear-gradient(135deg, #3b82f6 0%, #1d4ed8 100%); color: white; }
+        .govt-btn-primary:hover { transform: translateY(-2px); box-shadow: 0 6px 20px rgba(59,130,246,0.4); }
+        .govt-btn-secondary { background: white; color: #374151; border: 2px solid #e5e7eb; }
+        .govt-btn-secondary:hover { background: #f9fafb; }
+      </style>',
+    ];
+
+    $build['container_start'] = ['#markup' => '<div class="govt-guide-container">'];
+
+    // Hero Section
+    $build['hero'] = [
+      '#markup' => '
+      <div class="govt-hero-card">
+        <div class="govt-hero-icon">🏛️</div>
+        <h1 class="govt-hero-title">Government Opportunity System</h1>
+        <p class="govt-hero-subtitle">Complete setup and management guide</p>
+        <div class="govt-badges">
+          <div class="govt-badge">🔖 v2.0</div>
+          <div class="govt-badge">✅ Government Ready</div>
+          <div class="govt-badge">🎯 IIST Compatible</div>
         </div>
       </div>',
     ];
 
-    // Progress tracker
+    // Progress Section
     $build['progress'] = [
-      '#markup' => $this->getProgressTracker(),
+      '#markup' => '
+      <div class="govt-progress-card">
+        <div class="govt-progress-header">
+          <h2 class="govt-progress-title">🎯 Setup Progress</h2>
+          <p class="govt-progress-subtitle">Follow these steps to configure your government opportunity system</p>
+        </div>
+        <div class="govt-steps-grid">
+          <div class="govt-step-card completed">
+            <div class="govt-step-number">✓</div>
+            <div class="govt-step-title">Content Types</div>
+            <div class="govt-step-desc">Set up government job opportunity structure</div>
+          </div>
+          <div class="govt-step-card active">
+            <div class="govt-step-number">2</div>
+            <div class="govt-step-title">Taxonomy</div>
+            <div class="govt-step-desc">Create government sectors & classifications</div>
+          </div>
+          <div class="govt-step-card">
+            <div class="govt-step-number">3</div>
+            <div class="govt-step-title">Webforms</div>
+            <div class="govt-step-desc">Build application & registration forms</div>
+          </div>
+          <div class="govt-step-card">
+            <div class="govt-step-number">4</div>
+            <div class="govt-step-title">Permissions</div>
+            <div class="govt-step-desc">Configure user roles & access control</div>
+          </div>
+          <div class="govt-step-card">
+            <div class="govt-step-number">5</div>
+            <div class="govt-step-title">Configuration</div>
+            <div class="govt-step-desc">Finalize system settings & integrations</div>
+          </div>
+        </div>
+      </div>',
     ];
 
-    // Guide sections
+    // Guide sections as cards
     $sections = $this->getGuideSections();
+    
+    $build['sections_start'] = ['#markup' => '<div class="govt-sections-grid">'];
     
     foreach ($sections as $id => $section) {
       $build[$id] = [
-        '#type' => 'details',
-        '#title' => $section['title'],
-        '#open' => ($id === 'content_types'), // Open first section by default
-        '#attributes' => ['class' => ['guide-section'], 'data-section' => $id],
-        'content' => [
-          '#markup' => $section['content'],
-        ],
-        'actions' => [
-          '#markup' => $section['actions'],
-        ],
+        '#markup' => '
+        <div class="govt-section-card" id="section-' . $id . '">
+          <div class="govt-section-header" onclick="toggleSection(\'' . $id . '\')">
+            <span>' . $section['title'] . '</span>
+            <span>▼</span>
+          </div>
+          <div class="govt-section-content">
+            ' . $section['content'] . '
+          </div>
+          <div class="govt-section-actions">
+            ' . $section['actions'] . '
+          </div>
+        </div>',
       ];
     }
+    
+    $build['sections_end'] = ['#markup' => '</div>'];
 
-    $build['quick_reference'] = [
-      '#type' => 'details',
-      '#title' => '🔖 Quick Reference',
-      '#open' => FALSE,
-      'content' => [
-        '#markup' => $this->getQuickReference(),
-      ],
+    $build['container_end'] = ['#markup' => '</div>'];
+
+    // Add JavaScript for toggle functionality
+    $build['script'] = [
+      '#markup' => '<script>
+        function toggleSection(sectionId) {
+          const card = document.getElementById("section-" + sectionId);
+          const isOpen = card.classList.contains("open");
+          
+          // Close all sections
+          document.querySelectorAll(".govt-section-card").forEach(c => c.classList.remove("open"));
+          
+          // Open clicked section if it wasn\'t already open
+          if (!isOpen) {
+            card.classList.add("open");
+          }
+        }
+        
+        // Open first section by default
+        document.addEventListener("DOMContentLoaded", function() {
+          document.getElementById("section-content_types").classList.add("open");
+        });
+        
+        // Style the buttons
+        document.addEventListener("DOMContentLoaded", function() {
+          const buttons = document.querySelectorAll(".govt-section-actions a");
+          buttons.forEach(btn => {
+            if (btn.textContent.includes("Create") || btn.textContent.includes("Add")) {
+              btn.className += " govt-btn govt-btn-primary";
+            } else {
+              btn.className += " govt-btn govt-btn-secondary";
+            }
+          });
+        });
+      </script>',
     ];
-
-    // Add CSS
-    $build['#attached']['library'][] = 'avt_opportunity/guide';
 
     return $build;
   }
@@ -101,29 +215,80 @@ class OpportunityGuideController extends ControllerBase {
    */
   protected function getProgressTracker() {
     return '
-    <div class="progress-tracker">
-      <h2>🎯 Setup Progress</h2>
-      <div class="progress-steps">
-        <div class="progress-line" style="width: 25%"></div>
-        <div class="progress-step">
-          <div class="step-circle completed">1</div>
-          <div class="step-label completed">Content Types</div>
+    <div class="setup-progress-container">
+      <div class="progress-header">
+        <h2><span class="progress-icon">🎯</span> Setup Progress</h2>
+        <div class="progress-subtitle">Follow these steps to configure your government opportunity system</div>
+      </div>
+      
+      <div class="progress-steps-wrapper">
+        <div class="progress-connector"></div>
+        
+        <div class="progress-step completed" data-step="1">
+          <div class="step-circle">
+            <span class="step-number">1</span>
+            <div class="step-indicator completed-indicator">✓</div>
+          </div>
+          <div class="step-content">
+            <div class="step-title">Content Types</div>
+            <div class="step-description">Set up government job opportunity structure</div>
+          </div>
         </div>
-        <div class="progress-step">
-          <div class="step-circle active">2</div>
-          <div class="step-label active">Taxonomy</div>
+        
+        <div class="progress-step active" data-step="2">
+          <div class="step-circle">
+            <span class="step-number">2</span>
+            <div class="step-indicator active-indicator">⚡</div>
+          </div>
+          <div class="step-content">
+            <div class="step-title">Taxonomy</div>
+            <div class="step-description">Create government sectors & classifications</div>
+          </div>
         </div>
-        <div class="progress-step">
-          <div class="step-circle">3</div>
-          <div class="step-label">Webforms</div>
+        
+        <div class="progress-step" data-step="3">
+          <div class="step-circle">
+            <span class="step-number">3</span>
+          </div>
+          <div class="step-content">
+            <div class="step-title">Webforms</div>
+            <div class="step-description">Build application & registration forms</div>
+          </div>
         </div>
-        <div class="progress-step">
-          <div class="step-circle">4</div>
-          <div class="step-label">Permissions</div>
+        
+        <div class="progress-step" data-step="4">
+          <div class="step-circle">
+            <span class="step-number">4</span>
+          </div>
+          <div class="step-content">
+            <div class="step-title">Permissions</div>
+            <div class="step-description">Configure user roles & access control</div>
+          </div>
         </div>
-        <div class="progress-step">
-          <div class="step-circle">5</div>
-          <div class="step-label">Configuration</div>
+        
+        <div class="progress-step" data-step="5">
+          <div class="step-circle">
+            <span class="step-number">5</span>
+          </div>
+          <div class="step-content">
+            <div class="step-title">Configuration</div>
+            <div class="step-description">Finalize system settings & integrations</div>
+          </div>
+        </div>
+      </div>
+      
+      <div class="progress-stats">
+        <div class="stat-item">
+          <div class="stat-number">1</div>
+          <div class="stat-label">Completed</div>
+        </div>
+        <div class="stat-item active">
+          <div class="stat-number">1</div>
+          <div class="stat-label">In Progress</div>
+        </div>
+        <div class="stat-item">
+          <div class="stat-number">3</div>
+          <div class="stat-label">Remaining</div>
         </div>
       </div>
     </div>';
