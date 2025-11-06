@@ -893,9 +893,9 @@ $settings['migrate_node_migrate_type_classic'] = FALSE;
 #   include $app_root . '/' . $site_path . '/settings.local.php';
 # }
 $databases['default']['default'] = array (
-  'database' => 'conference_webdevu11',
-  'username' => 'conference_webdevu11',
-  'password' => 'conference_webdevp11',
+  'database' => 'webdevu11_intern',
+  'username' => 'webdevu11_intern',
+  'password' => 'webdevp11_intern',
   'prefix' => '',
   'host' => 'database',
   'port' => '3306',

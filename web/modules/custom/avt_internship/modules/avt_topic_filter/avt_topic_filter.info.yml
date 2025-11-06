@@ -1,0 +1,9 @@
+name: 'AVT Topic Filter'
+type: module
+description: 'Dynamic topic filtering by academic year for internship webforms'
+core_version_requirement: ^10 || ^11
+package: 'AVT Internship'
+dependencies:
+  - drupal:node
+  - webform:webform
+  - avt_internship:avt_internship

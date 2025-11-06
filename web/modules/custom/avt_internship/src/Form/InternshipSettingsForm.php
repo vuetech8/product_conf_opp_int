@@ -4,48 +4,20 @@ declare(strict_types=1);
 
 namespace Drupal\avt_internship\Form;
 
-use Drupal\Core\Config\ConfigFactoryInterface;
 use Drupal\Core\Form\ConfigFormBase;
 use Drupal\Core\Form\FormStateInterface;
-use Drupal\Core\Logger\LoggerChannelFactoryInterface;
-use Drupal\Core\Logger\LoggerChannelInterface;
-use Symfony\Component\DependencyInjection\ContainerInterface;
+use Drupal\webform\Entity\Webform;
 
 /**
  * Configure AVT Internship settings.
  */
 class InternshipSettingsForm extends ConfigFormBase {
 
-
-
-  /**
-   * Constructs an InternshipSettingsForm object.
-   *
-   * @param \Drupal\Core\Config\ConfigFactoryInterface $config_factory
-   *   The factory for configuration objects.
-   */
-  public function __construct(
-    ConfigFactoryInterface $config_factory
-  ) {
-    parent::__construct($config_factory);
-  }
-
-  /**
-   * {@inheritdoc}
-   */
-  public static function create(ContainerInterface $container): self {
-    return new static(
-      $container->get('config.factory')
-    );
-  }
-
-
-
   /**
    * {@inheritdoc}
    */
   protected function getEditableConfigNames(): array {
-    return ['avt_internship.settings'];
+    return ['avt_internship.settings', 'avt_topic_filter.webform_settings'];
   }
 
   /**
@@ -167,6 +139,51 @@ class InternshipSettingsForm extends ConfigFormBase {
       '#required' => TRUE,
     ];
 
+    // Topic Filtering Settings
+    $form['topic_filtering'] = [
+      '#type' => 'details',
+      '#title' => $this->t('🎯 Topic Filtering'),
+      '#description' => $this->t('Configure academic year filtering for internship topics per webform. This allows different webforms to show topics from specific academic years.'),
+      '#open' => FALSE,
+    ];
+
+    // Get all webforms that might have internship topic fields
+    $webforms = Webform::loadMultiple();
+    $topic_config = $this->config('avt_topic_filter.webform_settings');
+    
+    foreach ($webforms as $webform_id => $webform) {
+      $elements = $webform->getElementsDecoded();
+      
+      // Check if this webform has internship topic fields (recursive search)
+      $has_topic_field = $this->hasInternshipTopicField($elements);
+      
+      if ($has_topic_field) {
+        $form['topic_filtering']['webform_' . $webform_id] = [
+          '#type' => 'select',
+          '#title' => $this->t('Academic Year for "@title"', ['@title' => $webform->label()]),
+          '#description' => $this->t('Select which academic year topics to show for this webform.'),
+          '#options' => [
+            '' => $this->t('- Show all topics -'),
+            '2023' => $this->t('2023-24'),
+            '2024' => $this->t('2024-25'),
+            '2025' => $this->t('2025-26'),
+            '2026' => $this->t('2026-27'),
+            '2027' => $this->t('2027-28'),
+          ],
+          '#default_value' => $topic_config->get('webform_settings.' . $webform_id . '.academic_year') ?: '',
+          '#empty_option' => $this->t('- Show all topics -'),
+        ];
+      }
+    }
+    
+    if (empty(array_filter($form['topic_filtering'], function($key) { 
+      return strpos($key, 'webform_') === 0; 
+    }, ARRAY_FILTER_USE_KEY))) {
+      $form['topic_filtering']['no_webforms'] = [
+        '#markup' => '<p><em>' . $this->t('No webforms with internship topic fields found.') . '</em></p>',
+      ];
+    }
+
     return parent::buildForm($form, $form_state);
   }
 
@@ -205,6 +222,7 @@ class InternshipSettingsForm extends ConfigFormBase {
    */
   public function submitForm(array &$form, FormStateInterface $form_state): void {
     $config = $this->config('avt_internship.settings');
+    $topic_config = $this->config('avt_topic_filter.webform_settings');
 
     $config
       ->set('system_email', $form_state->getValue('system_email'))
@@ -219,11 +237,69 @@ class InternshipSettingsForm extends ConfigFormBase {
       ->set('max_login_attempts', $form_state->getValue('max_login_attempts'))
       ->save();
 
-    \Drupal::logger('avt_internship')->info('Internship settings updated by user @uid', [
+    // Save topic filtering settings for each webform
+    $webforms = Webform::loadMultiple();
+    foreach ($webforms as $webform_id => $webform) {
+      $field_name = 'webform_' . $webform_id;
+      if ($form_state->hasValue($field_name)) {
+        $academic_year = $form_state->getValue($field_name);
+        $topic_config->set('webform_settings.' . $webform_id . '.academic_year', $academic_year);
+      }
+    }
+    $topic_config->save();
+
+    \Drupal::logger('avt_internship')->info('Internship settings and topic filtering updated by user @uid', [
       '@uid' => $this->currentUser()->id(),
     ]);
 
     parent::submitForm($form, $form_state);
+  }
+
+  /**
+   * Recursively check if webform elements contain internship topic fields.
+   *
+   * @param array $elements
+   *   The webform elements array.
+   *
+   * @return bool
+   *   TRUE if internship topic fields are found, FALSE otherwise.
+   */
+  private function hasInternshipTopicField(array $elements): bool {
+    foreach ($elements as $element_key => $element) {
+      // Skip elements that don't have a type
+      if (!isset($element['#type'])) {
+        continue;
+      }
+      
+      // Check for webform_entity_select that targets internship_topic nodes
+      if ($element['#type'] === 'webform_entity_select' && 
+          isset($element['#target_type']) && $element['#target_type'] === 'node' &&
+          isset($element['#selection_settings']['target_bundles']['internship_topic'])) {
+        return TRUE;
+      }
+      
+      // Also check for traditional select fields with topic-related names or titles
+      if ($element['#type'] === 'select' && 
+          (strpos($element_key, 'topic') !== FALSE || 
+           strpos($element_key, 'internship') !== FALSE ||
+           (isset($element['#title']) && strpos(strtolower($element['#title']), 'topic') !== FALSE))) {
+        return TRUE;
+      }
+      
+      // Recursively search in nested elements (like wizard pages)
+      $nested_elements = [];
+      foreach ($element as $key => $value) {
+        if (is_array($value) && strpos($key, '#') !== 0) {
+          $nested_elements[$key] = $value;
+        }
+      }
+      
+      if (!empty($nested_elements) && $this->hasInternshipTopicField($nested_elements)) {
+        return TRUE;
+      }
+    }
+    
+    return FALSE;
   }
 
 }

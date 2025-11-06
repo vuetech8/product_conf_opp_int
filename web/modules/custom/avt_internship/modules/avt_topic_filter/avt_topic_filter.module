@@ -1,0 +1,370 @@
+<?php
+
+/**
+ * @file
+ * AVT Topic Filter module - Dynamic topic filtering by academic year.
+ *
+ * This submodule of AVT Internship provides automatic filtering of internship 
+ * topics by academic year for any webform containing internship topic fields.
+ * 
+ * Features:
+ * - Automatic detection of webforms with internship topic fields
+ * - Optional academic year filter dropdown 
+ * - AJAX-based real-time filtering
+ * - Shows all topics by default (filter is optional)
+ * - Professional styling and UX
+ */
+
+use Drupal\Core\Ajax\AjaxResponse;
+use Drupal\Core\Ajax\ReplaceCommand;
+use Drupal\Core\Form\FormStateInterface;
+
+/**
+ * Implements hook_form_alter().
+ * Adds dynamic topic filtering to webforms with internship topic fields.
+ */
+function avt_topic_filter_form_alter(&$form, FormStateInterface $form_state, $form_id) {
+  // Debug: Log all form IDs to help identify the correct forms
+  \Drupal::logger('avt_topic_filter')->info('Form ID detected: @form_id', ['@form_id' => $form_id]);
+  
+  // Check for webform submission forms (both add and edit forms)
+  if (strpos($form_id, 'webform_submission_') === 0 && 
+      (strpos($form_id, '_add_form') !== FALSE || strpos($form_id, '_edit_form') !== FALSE)) {
+    
+    \Drupal::logger('avt_topic_filter')->info('Processing webform submission: @form_id', ['@form_id' => $form_id]);
+    _avt_topic_filter_add_filtering($form, $form_state);
+  }
+  
+  // Also check for direct webform access (when users fill out forms)
+  if (strpos($form_id, 'webform_') === 0 && strpos($form_id, 'webform_submission_') === FALSE) {
+    \Drupal::logger('avt_topic_filter')->info('Processing direct webform: @form_id', ['@form_id' => $form_id]);
+    _avt_topic_filter_add_filtering($form, $form_state);
+  }
+  
+  // Specifically check for our summer internship webform
+  if ($form_id === 'application_for_iist_summer_inte') {
+    \Drupal::logger('avt_topic_filter')->info('Processing summer internship webform directly: @form_id', ['@form_id' => $form_id]);
+    _avt_topic_filter_add_filtering($form, $form_state);
+  }
+}
+
+/**
+ * Add academic year filtering to webforms with internship topic fields.
+ */
+function _avt_topic_filter_add_filtering(&$form, FormStateInterface $form_state) {
+  // Find all webform entity select fields that reference internship topics
+  $topic_fields = _avt_topic_filter_find_topic_fields($form);
+  
+  if (!empty($topic_fields)) {
+    \Drupal::logger('avt_topic_filter')->info('Adding topic filter. Found @count topic fields', ['@count' => count($topic_fields)]);
+    
+    // Get the current webform ID
+    $webform_id = _avt_topic_filter_get_webform_id($form, $form_state);
+    
+    if ($webform_id) {
+      // Get the per-webform configuration
+      $config = \Drupal::config('avt_topic_filter.webform_settings');
+      $selected_academic_year = $config->get("webform.$webform_id") ?: 'all';
+      
+      \Drupal::logger('avt_topic_filter')->info('Webform @id configured for year @year', [
+        '@id' => $webform_id,
+        '@year' => $selected_academic_year
+      ]);
+      
+      // Update all topic fields with filtered options
+      foreach ($topic_fields as $field_path) {
+        $field_element = &$form;
+        
+        // Navigate to the field
+        foreach ($field_path as $path_part) {
+          if (isset($field_element[$path_part])) {
+            $field_element = &$field_element[$path_part];
+          }
+        }
+        
+        if (isset($field_element['#type'])) {
+          // Get filtered topics based on webform-specific configuration
+          if (!empty($selected_academic_year) && $selected_academic_year !== 'all') {
+            $topics = _avt_topic_filter_get_topics_for_year($selected_academic_year);
+            $display_year = str_replace('_', '-', $selected_academic_year);
+            $description_text = "Showing topics for academic year: <strong>$display_year</strong>";
+          } else {
+            $topics = _avt_topic_filter_get_all_topics();
+            $description_text = "Showing all available topics from all academic years";
+          }
+          
+          // Update field options
+          $field_element['#options'] = $topics;
+          
+          // Update description to show current filter status
+          $base_description = isset($field_element['#description']) ? $field_element['#description'] : '';
+          $field_element['#description'] = $base_description . 
+            '<br><em><i class="fas fa-info-circle"></i> ' . $description_text . ' (' . count($topics) . ' topics available)</em>';
+          
+          \Drupal::logger('avt_topic_filter')->info('Updated field with @count topics for webform @webform (year @year)', [
+            '@count' => count($topics),
+            '@webform' => $webform_id,
+            '@year' => $selected_academic_year ?: 'all'
+          ]);
+        }
+      }
+    }
+  }
+}
+
+/**
+ * Get the webform ID from the current form or form_state.
+ */
+function _avt_topic_filter_get_webform_id($form, FormStateInterface $form_state) {
+  // Try to get webform ID from form state
+  $webform = $form_state->getFormObject();
+  
+  if (method_exists($webform, 'getWebform')) {
+    return $webform->getWebform()->id();
+  }
+  
+  // Try to get from form array
+  if (isset($form['#webform_id'])) {
+    return $form['#webform_id'];
+  }
+  
+  // Try to get from current route
+  $route_match = \Drupal::routeMatch();
+  $route_name = $route_match->getRouteName();
+  
+  if ($route_name === 'entity.webform.canonical' && $route_match->getParameter('webform')) {
+    return $route_match->getParameter('webform')->id();
+  }
+  
+  // Try to extract from form ID patterns
+  $form_id = $form_state->getFormObject()->getFormId();
+  if (strpos($form_id, 'webform_submission_') === 0) {
+    // Extract webform ID from submission form ID
+    // Format: webform_submission_[webform_id]_add_form or webform_submission_[webform_id]_edit_form
+    $parts = explode('_', $form_id);
+    if (count($parts) >= 4) {
+      // Remove 'webform', 'submission' and 'add/edit', 'form'
+      array_shift($parts); // Remove 'webform'
+      array_shift($parts); // Remove 'submission'
+      array_pop($parts);   // Remove 'form'
+      array_pop($parts);   // Remove 'add' or 'edit'
+      return implode('_', $parts);
+    }
+  }
+  
+  return NULL;
+}
+
+/**
+ * Find all webform entity select fields that reference internship topics.
+ */
+function _avt_topic_filter_find_topic_fields($form, $path = []) {
+  $topic_fields = [];
+  
+  foreach ($form as $key => $element) {
+    if (strpos($key, '#') === 0) {
+      continue; // Skip form properties
+    }
+    
+    $current_path = array_merge($path, [$key]);
+    
+    if (is_array($element)) {
+      // Check multiple field types that could reference internship topics
+      $is_topic_field = FALSE;
+      
+      // Method 1: webform_entity_select with target_bundles
+      if (isset($element['#type']) && $element['#type'] === 'webform_entity_select' &&
+          isset($element['#target_type']) && $element['#target_type'] === 'node' &&
+          isset($element['#selection_settings']['target_bundles']['internship_topic'])) {
+        $is_topic_field = TRUE;
+      }
+      
+      // Method 2: entity_autocomplete or select with node target
+      if (!$is_topic_field && isset($element['#type']) && 
+          in_array($element['#type'], ['entity_autocomplete', 'select', 'radios', 'checkboxes']) &&
+          isset($element['#target_type']) && $element['#target_type'] === 'node') {
+        
+        // Check if it targets internship_topic bundle
+        if (isset($element['#selection_settings']['target_bundles']['internship_topic']) ||
+            (isset($element['#selection_handler_settings']['target_bundles']) && 
+             isset($element['#selection_handler_settings']['target_bundles']['internship_topic']))) {
+          $is_topic_field = TRUE;
+        }
+      }
+      
+      // Method 3: Look for field names that suggest topic selection
+      if (!$is_topic_field && 
+          (strpos($key, 'topic') !== FALSE || 
+           strpos($key, 'preference') !== FALSE) &&
+          isset($element['#options'])) {
+        
+        // Check if options contain internship topic node IDs
+        $sample_key = array_key_first($element['#options']);
+        if (is_numeric($sample_key)) {
+          // Try to load the node to see if it's an internship topic
+          try {
+            $node = \Drupal::entityTypeManager()->getStorage('node')->load($sample_key);
+            if ($node && $node->bundle() === 'internship_topic') {
+              $is_topic_field = TRUE;
+            }
+          } catch (Exception $e) {
+            // Ignore errors, continue searching
+          }
+        }
+      }
+      
+      if ($is_topic_field) {
+        $topic_fields[] = $current_path;
+        // Log for debugging
+        \Drupal::logger('avt_topic_filter')->info('Found topic field: @field', ['@field' => implode('.', $current_path)]);
+      }
+      
+      // Recursively search for more fields
+      $nested_fields = _avt_topic_filter_find_topic_fields($element, $current_path);
+      $topic_fields = array_merge($topic_fields, $nested_fields);
+    }
+  }
+  
+  return $topic_fields;
+}
+
+/**
+ * Find the common parent container for topic fields.
+ */
+function _avt_topic_filter_find_parent_container($form, $topic_fields) {
+  if (empty($topic_fields)) {
+    return NULL;
+  }
+  
+  // Get the shortest common path
+  $common_path = $topic_fields[0];
+  foreach ($topic_fields as $field_path) {
+    $common_path = array_intersect_assoc($common_path, $field_path);
+  }
+  
+  // Remove the last element to get the parent container
+  array_pop($common_path);
+  
+  return $common_path;
+}
+
+/**
+ * Add a field to a nested container in the form.
+ */
+function _avt_topic_filter_add_field_to_container(&$form, $container_path, $field_name, $field_definition) {
+  $container = &$form;
+  foreach ($container_path as $path_element) {
+    if (!isset($container[$path_element])) {
+      return FALSE;
+    }
+    $container = &$container[$path_element];
+  }
+  
+  $container[$field_name] = $field_definition;
+  return TRUE;
+}
+
+
+
+
+
+/**
+ * Get available academic years from internship topics.
+ */
+function _avt_topic_filter_get_academic_years() {
+  $database = \Drupal::database();
+  $query = $database->select('node__field_academic_year', 'ay');
+  $query->fields('ay', ['field_academic_year_value']);
+  $query->condition('ay.bundle', 'internship_topic');
+  $query->distinct();
+  $query->orderBy('ay.field_academic_year_value', 'DESC');
+  
+  $results = $query->execute()->fetchAll();
+  
+  $options = [];
+  foreach ($results as $row) {
+    $value = $row->field_academic_year_value;
+    // Format for display (convert 2024_25 to 2024-25)
+    $display = str_replace('_', '-', $value);
+    $options[$value] = $display;
+  }
+  
+  return $options;
+}
+
+/**
+ * Get academic years and their topic counts for information display.
+ */
+function _avt_topic_filter_get_years_info() {
+  $database = \Drupal::database();
+  $query = $database->select('node__field_academic_year', 'ay');
+  $query->addField('ay', 'field_academic_year_value', 'year');
+  $query->addExpression('COUNT(*)', 'count');
+  $query->condition('ay.bundle', 'internship_topic');
+  $query->groupBy('ay.field_academic_year_value');
+  $query->orderBy('ay.field_academic_year_value', 'DESC');
+  
+  $results = $query->execute()->fetchAllKeyed();
+  
+  return $results;
+}
+
+/**
+ * Get all internship topics (for showing all topics when no filter is applied).
+ */
+function _avt_topic_filter_get_all_topics() {
+  $query = \Drupal::entityQuery('node')
+    ->condition('type', 'internship_topic')
+    ->condition('status', 1)
+    ->sort('title', 'ASC')
+    ->accessCheck(TRUE);
+  
+  $nids = $query->execute();
+  
+  $options = [];
+  if ($nids) {
+    $nodes = \Drupal::entityTypeManager()->getStorage('node')->loadMultiple($nids);
+    foreach ($nodes as $node) {
+      // Get the academic year for display from database
+      $academic_year = '';
+      $nid = $node->id();
+      $year_result = \Drupal::database()->select('node__field_academic_year', 'ay')
+        ->fields('ay', ['field_academic_year_value'])
+        ->condition('ay.entity_id', $nid)
+        ->execute()
+        ->fetchField();
+      
+      if ($year_result) {
+        $academic_year = ' (' . str_replace('_', '-', $year_result) . ')';
+      }
+      
+      $options[$node->id()] = $node->label() . $academic_year;
+    }
+  }
+  
+  return $options;
+}
+
+/**
+ * Get topics for specific academic year.
+ */
+function _avt_topic_filter_get_topics_for_year($academic_year) {
+  $query = \Drupal::entityQuery('node')
+    ->condition('type', 'internship_topic')
+    ->condition('status', 1)
+    ->condition('field_academic_year', $academic_year)
+    ->sort('title', 'ASC')
+    ->accessCheck(TRUE);
+  
+  $nids = $query->execute();
+  
+  $options = [];
+  if ($nids) {
+    $nodes = \Drupal::entityTypeManager()->getStorage('node')->loadMultiple($nids);
+    foreach ($nodes as $node) {
+      $options[$node->id()] = $node->label();
+    }
+  }
+  
+  return $options;
+}

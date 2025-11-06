@@ -1,0 +1,4 @@
+administer avt topic filter:
+  title: 'Administer AVT Topic Filter'
+  description: 'Configure academic year filtering for internship topics'
+  restrict access: true

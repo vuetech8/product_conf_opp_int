@@ -14,7 +14,7 @@ avt_internship.guide:
 
 avt_internship.settings:
   title: '⚙️ Internship Settings'
-  description: 'Configure internship system settings'
+  description: 'Configure system settings, notifications, security, and topic filtering'
   route_name: avt_internship.admin_settings
   parent: avt_internship.admin
   weight: 10
