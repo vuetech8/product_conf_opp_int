@@ -48,16 +48,6 @@ avt_internship.faculty_dashboard:
     _role: 'faculty'
   methods: [GET]
 
-# System settings
-avt_internship.admin_settings:
-  path: '/admin/config/internship/settings'
-  defaults:
-    _form: '\Drupal\avt_internship\Form\InternshipSettingsForm'
-    _title: 'Internship Settings'
-  requirements:
-    _permission: 'administer site configuration'
-  methods: [GET, POST]
-
 # Quick setup wizard
 avt_internship.quick_setup:
   path: '/admin/internship/quick-setup'

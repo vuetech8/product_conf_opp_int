@@ -20,4 +20,4 @@ dependencies:
   - drupal:views
   - drupal:menu_link_content
   - avt_communication:avt_communication
-configure: avt_internship.admin_settings
+configure: avt_internship.user_guide

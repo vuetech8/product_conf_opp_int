@@ -1,6 +1,0 @@
-avt_topic_filter.admin:
-  title: '🎯 Topic Filtering'
-  description: 'Configure topic filters for webforms based on academic year and other criteria'
-  route_name: avt_topic_filter.admin_settings
-  parent: avt_internship.admin
-  weight: 5

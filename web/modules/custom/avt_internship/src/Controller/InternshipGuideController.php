@@ -516,13 +516,16 @@ class InternshipGuideController extends ControllerBase {
         <li><a href="#content-types">4. Content Types Configuration</a></li>
         <li><a href="#field-types">5. Field Types Reference Guide</a></li>
         <li><a href="#field-config">6. Field Configuration Tips</a></li>
-        <li><a href="#webforms">7. Webform Setup</a></li>
-        <li><a href="#workflows">8. Application Workflows</a></li>
-        <li><a href="#notifications">9. Email & SMS Notifications</a></li>
-        <li><a href="#dashboards">10. Dashboard Usage</a></li>
-        <li><a href="#reports">11. Reports & Analytics</a></li>
-        <li><a href="#admin-tools">12. Admin Content Creation Tools</a></li>
-        <li><a href="#troubleshooting">13. Troubleshooting</a></li>
+        <li><a href="#topic-filtering">7. Topic Filtering with Views + Webform Integration</a></li>
+        <li><a href="#webforms">8. Webform Setup</a></li>
+        <li><a href="#workflows">9. Application Workflows</a></li>
+        <li><a href="#notifications">10. Email & SMS Notifications</a></li>
+        <li><a href="#dashboards">11. Dashboard Usage</a></li>
+        <li><a href="#reports">12. Reports & Analytics</a></li>
+        <li><a href="#admin-tools">13. Admin Content Creation Tools</a></li>
+        <li><a href="#security-performance">14. Security & Performance</a></li>
+        <li><a href="#migration-upgrade">15. Migration & Upgrade</a></li>
+        <li><a href="#troubleshooting">16. Troubleshooting</a></li>
       </ul>
     </div>';
   }
@@ -588,16 +591,41 @@ drush en avt_internship -y
         </div>
 
         <h3>2.2 Initial Configuration</h3>
-        <p>Navigate to: <strong>Administration → Configuration → System → AVT Settings → Internship Settings</strong></p>
+        <p>Use Drupal\'s native configuration systems for setup:</p>
+        
+        <div class="config-sections">
+          <h4>📧 Email Configuration:</h4>
+          <p><strong>Administration → Configuration → System → Basic site settings</strong></p>
+          <ul>
+            <li>Set site email address for system notifications</li>
+            <li>Configure site name and contact information</li>
+          </ul>
+          
+          <h4>📁 File Upload Configuration:</h4>
+          <p><strong>Administration → Configuration → Media → File system</strong></p>
+          <ul>
+            <li>Configure file upload directory paths</li>
+            <li>Set file upload limits per field in content types</li>
+            <li>Configure allowed file extensions in webforms</li>
+          </ul>
+          
+          <h4>🔧 Additional Configuration:</h4>
+          <p><strong>Administration → Structure → Content types → [Type] → Manage fields</strong></p>
+          <ul>
+            <li>Configure field-specific upload limits</li>
+            <li>Set allowed extensions per file field</li>
+            <li>Configure validation rules</li>
+          </ul>
+        </div>
         
         <div class="config-checklist">
           <h4>✅ Configuration Checklist:</h4>
           <ul>
-            <li>Set system email address</li>
-            <li>Configure file upload limits</li>
-            <li>Set application deadlines</li>
-            <li>Enable notification preferences</li>
-            <li>Configure security settings</li>
+            <li>✅ Set site email address (Basic site settings)</li>
+            <li>✅ Configure file upload paths (File system)</li>
+            <li>✅ Set field-specific upload limits (Content types)</li>
+            <li>✅ Configure webform submission settings</li>
+            <li>✅ Enable required modules (Views, Webform, etc.)</li>
           </ul>
         </div>
       </section>
@@ -1221,8 +1249,535 @@ drush en avt_internship -y
         </div>
       </section>
 
+      <section id="topic-filtering" class="guide-section">
+        <h2>🎯 7. Topic Filtering with Views + Webform Integration</h2>
+        
+        <p>Implement dynamic topic filtering using Drupal Views with contextual filters and Webform Options integration for seamless webform dropdown population:</p>
+        
+        <div class="views-webform-overview">
+          <h3>🚀 Complete Implementation Guide: Views + Webform + Webform Options</h3>
+          <div class="implementation-benefits">
+            <h4>✅ Benefits of This Approach:</h4>
+            <ul>
+              <li><strong>Native Drupal Integration:</strong> No custom code required, uses core Drupal functionality</li>
+              <li><strong>Dynamic Updates:</strong> Topic options update automatically when content is added/changed</li>
+              <li><strong>Contextual Filtering:</strong> Department-wise filtering without page reloads</li>
+              <li><strong>Maintenance Free:</strong> Self-updating dropdowns based on Views configuration</li>
+              <li><strong>Performance Optimized:</strong> Views caching ensures fast loading</li>
+            </ul>
+          </div>
+        </div>
+        
+        <h3>📋 Step-by-Step Implementation</h3>
+        
+        <div class="step-by-step-guide">
+          <div class="implementation-step">
+            <h4>🔧 Step 1: Install Required Modules</h4>
+            <div class="code-block">
+              <pre>
+# Install Webform Options module for Views integration
+composer require drupal/webform_options
+drush en webform_options -y
+
+# Ensure Views module is enabled (core module)
+drush en views -y
+              </pre>
+            </div>
+            <p><strong>What this does:</strong> Webform Options module provides the bridge between Views and Webform dropdown options, allowing webform select elements to pull options directly from Views.</p>
+          </div>
+          
+          <div class="implementation-step">
+            <h4>📊 Step 2: Create Views for Topic Filtering</h4>
+            
+            <h5>2a. Create Main Topics View</h5>
+            <div class="view-configuration">
+              <p><strong>Navigate to:</strong> Structure → Views → Add View</p>
+              
+              <div class="config-section">
+                <h6>Basic View Settings:</h6>
+                <ul>
+                  <li><strong>View Name:</strong> Internship Topics</li>
+                  <li><strong>Machine Name:</strong> internship_topics</li>
+                  <li><strong>Show:</strong> Content</li>
+                  <li><strong>Of Type:</strong> Internship Topic</li>
+                  <li><strong>Create a Page:</strong> Checked</li>
+                  <li><strong>Page Title:</strong> Browse Topics</li>
+                  <li><strong>Path:</strong> /internship/topics</li>
+                  <li><strong>Display Format:</strong> Table</li>
+                </ul>
+              </div>
+            </div>
+            
+            <h5>2b. Configure Table Fields</h5>
+            <div class="fields-configuration">
+              <h6>Add These Fields in Order:</h6>
+              <ol>
+                <li><strong>Topic Code</strong> (field_topic_code) - Link to content</li>
+                <li><strong>Title</strong> (title) - Link to content</li>
+                <li><strong>Department</strong> (field_department) - Display as link</li>
+                <li><strong>Faculty Supervisor</strong> (field_faculty_supervisor) - Display name</li>
+                <li><strong>Positions Available</strong> (field_positions_available)</li>
+                <li><strong>Application Deadline</strong> (field_application_deadline) - Format: Short date</li>
+                <li><strong>Status</strong> (field_topic_status)</li>
+              </ol>
+            </div>
+            
+            <h5>2c. Add Contextual Filters</h5>
+            <div class="contextual-filters">
+              <h6>Configure Contextual Filters:</h6>
+              <ol>
+                <li>
+                  <strong>Department (field_department)</strong>
+                  <ul>
+                    <li><strong>When filter not available:</strong> Show all results</li>
+                    <li><strong>When more than one value:</strong> OR</li>
+                    <li><strong>Specify validation criteria:</strong> Taxonomy term ID</li>
+                    <li><strong>Vocabulary:</strong> Department</li>
+                  </ul>
+                </li>
+                <li>
+                  <strong>Academic Year (field_academic_year)</strong>
+                  <ul>
+                    <li><strong>When filter not available:</strong> Use current academic year</li>
+                    <li><strong>Default value type:</strong> Fixed value</li>
+                    <li><strong>Default value:</strong> 2025-26</li>
+                  </ul>
+                </li>
+                <li>
+                  <strong>Status (field_topic_status)</strong>
+                  <ul>
+                    <li><strong>When filter not available:</strong> Use default value</li>
+                    <li><strong>Default value:</strong> active</li>
+                  </ul>
+                </li>
+              </ol>
+            </div>
+            
+            <h5>2d. Add AJAX and Caching</h5>
+            <div class="ajax-caching">
+              <h6>Performance Configuration:</h6>
+              <ul>
+                <li><strong>Advanced → AJAX:</strong> Enable Use AJAX</li>
+                <li><strong>Advanced → Caching:</strong> Time-based (15 minutes)</li>
+                <li><strong>Pager → Items per page:</strong> 20</li>
+                <li><strong>Sort Criteria:</strong> Department ASC, Topic Code ASC</li>
+              </ul>
+            </div>
+          </div>
+          
+          <div class="implementation-step">
+            <h4>📑 Step 3: Create Department Filter Display</h4>
+            
+            <h5>3a. Add REST Export Display</h5>
+            <div class="rest-export-config">
+              <p><strong>In the same view, add a new display:</strong></p>
+              <ul>
+                <li><strong>Display Type:</strong> REST Export</li>
+                <li><strong>Display Name:</strong> Topic Options</li>
+                <li><strong>Path:</strong> /api/topics/options</li>
+                <li><strong>Format:</strong> JSON</li>
+              </ul>
+            </div>
+            
+            <h5>3b. Configure Fields for Webform Options</h5>
+            <div class="webform-fields">
+              <h6>Fields for Options Export:</h6>
+              <ol>
+                <li><strong>Content ID (nid)</strong> - Raw value, used as option value</li>
+                <li><strong>Topic Display</strong> - Combine topic code and title</li>
+              </ol>
+              
+              <h6>Rewrite Topic Display Field:</h6>
+              <div class="code-block">
+                <pre>
+# In Field Settings → Rewrite results:
+{{ field_topic_code }}: {{ title }} ({{ field_faculty_supervisor }})
+
+# Example output:
+AE01: Satellite Thruster Analysis (Dr. John Doe)
+                </pre>
+              </div>
+            </div>
+          </div>
+          
+          <div class="implementation-step">
+            <h4>🏷️ Step 4: Create Department Tabs View</h4>
+            
+            <h5>4a. Create Departments View</h5>
+            <div class="departments-view">
+              <p><strong>Navigate to:</strong> Structure → Views → Add View</p>
+              
+              <div class="config-section">
+                <h6>Department Tabs Configuration:</h6>
+                <ul>
+                  <li><strong>View Name:</strong> Department Tabs</li>
+                  <li><strong>Machine Name:</strong> department_tabs</li>
+                  <li><strong>Show:</strong> Taxonomy Terms</li>
+                  <li><strong>Of Type:</strong> Department</li>
+                  <li><strong>Create a Block:</strong> Checked</li>
+                  <li><strong>Block Title:</strong> Browse by Department</li>
+                  <li><strong>Display Format:</strong> HTML List</li>
+                </ul>
+              </div>
+            </div>
+            
+            <h5>4b. Configure Department Links</h5>
+            <div class="department-links">
+              <h6>Fields Configuration:</h6>
+              <ul>
+                <li><strong>Name (name)</strong> - Link to custom URL</li>
+                <li><strong>Rewrite URL:</strong> /internship/topics/[tid]</li>
+                <li><strong>Style Settings:</strong> HTML List with custom CSS classes</li>
+              </ul>
+              
+              <h6>CSS Classes:</h6>
+              <div class="code-block">
+                <pre>
+# Add to List Settings:
+CSS Class: department-tabs
+Wrapper Class: dept-navigation
+Item Class: dept-tab
+                </pre>
+              </div>
+            </div>
+          </div>
+          
+          <div class="implementation-step">
+            <h4>📝 Step 5: Configure Webform Integration</h4>
+            
+            <h5>5a. Update Webform Topic Fields</h5>
+            <div class="webform-integration">
+              <p><strong>Navigate to:</strong> Structure → Webforms → [Your Form] → Build</p>
+              
+              <h6>Configure Topic Selection Fields:</h6>
+              <div class="field-config">
+                <strong>First Preference Topic:</strong>
+                <ul>
+                  <li><strong>Element Type:</strong> Select</li>
+                  <li><strong>Options Source:</strong> Views</li>
+                  <li><strong>View:</strong> internship_topics:topic_options</li>
+                  <li><strong>Arguments:</strong> [department_filter] (if using contextual filter)</li>
+                  <li><strong>Empty Option:</strong> - Select Topic -</li>
+                  <li><strong>Required:</strong> Yes</li>
+                </ul>
+                
+                <strong>Second & Third Preference:</strong>
+                <ul>
+                  <li>Same configuration as First Preference</li>
+                  <li><strong>Required:</strong> No</li>
+                </ul>
+              </div>
+            </div>
+            
+            <h5>5b. Add Department Filter to Webform</h5>
+            <div class="department-filter">
+              <h6>Optional: Add Department Filter Field</h6>
+              <ul>
+                <li><strong>Element Type:</strong> Select</li>
+                <li><strong>Options Source:</strong> Taxonomy Terms</li>
+                <li><strong>Vocabulary:</strong> Department</li>
+                <li><strong>Empty Option:</strong> - All Departments -</li>
+                <li><strong>AJAX:</strong> Enable to update topic fields</li>
+              </ul>
+            </div>
+            
+            <h5>5c. JavaScript for Dynamic Filtering</h5>
+            <div class="javascript-integration">
+              <h6>Add Custom JavaScript for Enhanced Filtering:</h6>
+              <div class="code-block">
+                <code>
+// Custom JS for department-based topic filtering
+(function ($, Drupal) {
+  Drupal.behaviors.topicDepartmentFilter = {
+    attach: function (context, settings) {
+      // Handle department filter changes
+      $(\'#edit-department-filter\', context).on(\'change\', function() {
+        var departmentId = $(this).val();
+        var topicFields = [
+          \'#edit-first-preference\',
+          \'#edit-second-preference\', 
+          \'#edit-third-preference\'
+        ];
+        
+        // Update each topic dropdown
+        topicFields.forEach(function(fieldId) {
+          updateTopicOptions(fieldId, departmentId);
+        });
+      });
+      
+      // Function to fetch and update topic options
+      function updateTopicOptions(fieldId, departmentId) {
+        var url = \'/api/topics/options\';
+        if (departmentId) {
+          url += \'/\' + departmentId;
+        }
+        
+        $.getJSON(url, function(data) {
+          var $select = $(fieldId);
+          $select.empty().append(\'&lt;option value=""&gt;- Select Topic -&lt;/option&gt;\');
+          
+          data.forEach(function(topic) {
+            $select.append(\'&lt;option value="\' + topic.nid + \'"&gt;\' + topic.display + \'&lt;/option&gt;\');
+          });
+        });
+      }
+    }
+  };
+
+})(jQuery, Drupal);
+                </code>
+              </div>
+              
+              <p><strong>Add this JavaScript to your webform or theme.</strong></p>
+            </div>
+          </div>
+          
+          <div class="implementation-step">
+            <h4>🎨 Step 6: Create Topic Display Page</h4>
+            
+            <h5>6a. Design Department-wise Topic Listing</h5>
+            <div class="topic-listing-design">
+              <h6>Create Custom Topic Listing Page:</h6>
+              
+              <div class="page-structure">
+                <strong>Page Structure:</strong>
+                <ol>
+                  <li><strong>Header Section:</strong> Title and instructions</li>
+                  <li><strong>Department Navigation:</strong> Tabs for each department</li>
+                  <li><strong>Topics Display:</strong> Filtered by selected department</li>
+                  <li><strong>Application Link:</strong> Direct link to webform</li>
+                </ol>
+              </div>
+              
+              <div class="code-example">
+                <h6>Example Template Structure:</h6>
+                <div class="code-block">
+                  <code>
+&lt;div class="internship-topics-page"&gt;
+  &lt;header class="topics-header"&gt;
+    &lt;h1&gt;Summer Internship Topics 2025-26&lt;/h1&gt;
+    &lt;p&gt;Browse topics by department and select your preferences&lt;/p&gt;
+  &lt;/header&gt;
+  
+  &lt;nav class="department-navigation"&gt;
+    &#123;&#123; drupal_block(\'views_block:department_tabs-block_1\') &#125;&#125;
+  &lt;/nav&gt;
+  
+  &lt;main class="topics-content"&gt;
+    &#123;&#123; drupal_view(\'internship_topics\', \'page_1\', department_id) &#125;&#125;
+  &lt;/main&gt;
+  
+  &lt;aside class="application-link"&gt;
+    &lt;a href="/form/summer-internship-2025" class="btn btn-primary"&gt;
+      Apply for Summer Internship
+    &lt;/a&gt;
+  &lt;/aside&gt;
+&lt;/div&gt;
+                  </code>
+                </div>
+              </div>
+            </div>
+            
+            <h5>6b. Add CSS Styling</h5>
+            <div class="css-styling">
+              <h6>Recommended CSS for Department Tabs:</h6>
+              <div class="code-block">
+                <pre>
+.department-tabs {
+  display: flex;
+  flex-wrap: wrap;
+  list-style: none;
+  padding: 0;
+  margin-bottom: 2rem;
+}
+
+.dept-tab {
+  margin-right: 1rem;
+  margin-bottom: 0.5rem;
+}
+
+.dept-tab a {
+  display: block;
+  padding: 0.75rem 1.5rem;
+  background: #f8f9fa;
+  border: 1px solid #dee2e6;
+  border-radius: 0.375rem;
+  text-decoration: none;
+  color: #495057;
+  transition: all 0.2s;
+}
+
+.dept-tab a:hover,
+.dept-tab a.active {
+  background: #007bff;
+  color: white;
+  border-color: #007bff;
+}
+
+.topics-table {
+  width: 100%;
+  border-collapse: collapse;
+  margin-top: 1rem;
+}
+
+.topics-table th,
+.topics-table td {
+  padding: 0.75rem;
+  text-align: left;
+  border-bottom: 1px solid #dee2e6;
+}
+
+.topics-table th {
+  background: #f8f9fa;
+  font-weight: 600;
+}
+
+.topic-code {
+  font-weight: bold;
+  color: #007bff;
+}
+
+.application-link {
+  text-align: center;
+  margin-top: 2rem;
+  padding: 2rem;
+  background: #f8f9fa;
+  border-radius: 0.375rem;
+}
+                </pre>
+              </div>
+            </div>
+          </div>
+        </div>
+        
+        <div class="implementation-benefits-detailed">
+          <h3>🎯 Advanced Implementation Features</h3>
+          
+          <div class="advanced-features">
+            <div class="feature-card">
+              <h4>🔄 Automatic Updates</h4>
+              <p><strong>How it works:</strong> When faculty create new topics or update existing ones, the webform dropdown options automatically refresh without any manual intervention.</p>
+              <ul>
+                <li>Views cache invalidation on content updates</li>
+                <li>Real-time option availability</li>
+                <li>No custom code maintenance required</li>
+              </ul>
+            </div>
+            
+            <div class="feature-card">
+              <h4>🏷️ Contextual Filtering</h4>
+              <p><strong>Smart Filtering:</strong> Topics filter automatically based on:</p>
+              <ul>
+                <li>Academic year (current year by default)</li>
+                <li>Topic status (only active topics shown)</li>
+                <li>Department selection (via contextual filter)</li>
+                <li>Application deadlines (hide expired topics)</li>
+              </ul>
+            </div>
+            
+            <div class="feature-card">
+              <h4>⚡ Performance Optimization</h4>
+              <p><strong>Fast Loading:</strong> Optimized for high traffic:</p>
+              <ul>
+                <li>Views caching reduces database queries</li>
+                <li>AJAX loading for seamless user experience</li>
+                <li>JSON API for fast option loading</li>
+                <li>Progressive enhancement with JavaScript</li>
+              </ul>
+            </div>
+            
+            <div class="feature-card">
+              <h4>📱 Mobile Responsive</h4>
+              <p><strong>Multi-Device Support:</strong> Works perfectly on:</p>
+              <ul>
+                <li>Desktop computers</li>
+                <li>Tablets and iPads</li>
+                <li>Mobile phones</li>
+                <li>Touch-friendly interface</li>
+              </ul>
+            </div>
+          </div>
+        </div>
+        
+        <div class="troubleshooting-views">
+          <h3>🛠️ Troubleshooting Views + Webform Integration</h3>
+          
+          <div class="common-issues">
+            <div class="issue-solution">
+              <h4>❌ Webform options not updating</h4>
+              <p><strong>Solutions:</strong></p>
+              <ul>
+                <li>Clear Views cache: Configuration → Performance → Clear all caches</li>
+                <li>Check View permissions: Ensure anonymous users can access the View</li>
+                <li>Verify REST export path: Test /api/topics/options directly</li>
+                <li>Check Webform Options module is enabled</li>
+              </ul>
+            </div>
+            
+            <div class="issue-solution">
+              <h4>❌ Contextual filters not working</h4>
+              <p><strong>Solutions:</strong></p>
+              <ul>
+                <li>Verify contextual filter configuration</li>
+                <li>Check URL structure matches filter arguments</li>
+                <li>Test with manual URL: /internship/topics/5 (where 5 is department ID)</li>
+                <li>Enable "Display all results when no filter is present"</li>
+              </ul>
+            </div>
+            
+            <div class="issue-solution">
+              <h4>❌ AJAX not working</h4>
+              <p><strong>Solutions:</strong></p>
+              <ul>
+                <li>Ensure jQuery and Drupal.js are loaded</li>
+                <li>Check browser console for JavaScript errors</li>
+                <li>Verify AJAX is enabled in Views settings</li>
+                <li>Test with different browsers</li>
+              </ul>
+            </div>
+          </div>
+          
+          <div class="testing-checklist">
+            <h4>✅ Testing Checklist</h4>
+            <div class="checklist-items">
+              <label><input type="checkbox"> Department tabs display correctly</label>
+              <label><input type="checkbox"> Clicking tabs filters topics</label>
+              <label><input type="checkbox"> Webform dropdowns populate from Views</label>
+              <label><input type="checkbox"> Department filter updates topic options</label>
+              <label><input type="checkbox"> AJAX loading works smoothly</label>
+              <label><input type="checkbox"> Mobile interface is responsive</label>
+              <label><input type="checkbox"> Performance is acceptable (&lt;2s load time)</label>
+              <label><input type="checkbox"> All active topics are visible</label>
+              <label><input type="checkbox"> Expired topics are hidden</label>
+              <label><input type="checkbox"> Topic details are accurate</label>
+            </div>
+          </div>
+        </div>
+        
+        <div class="maintenance-guide">
+          <h3>🔧 Ongoing Maintenance</h3>
+          
+          <h4>📅 Annual Maintenance Tasks</h4>
+          <ul>
+            <li><strong>Academic Year Transition:</strong> Update default contextual filter value for new academic year</li>
+            <li><strong>Cache Management:</strong> Clear Views cache at the start of each application cycle</li>
+            <li><strong>Performance Review:</strong> Monitor View query performance and optimize if needed</li>
+            <li><strong>Access Permissions:</strong> Review and update access permissions annually</li>
+          </ul>
+          
+          <h4>🚀 Enhancement Opportunities</h4>
+          <ul>
+            <li>Add search functionality within Views</li>
+            <li>Implement topic favoriting for students</li>
+            <li>Add topic popularity indicators</li>
+            <li>Create mobile app API endpoints using same Views</li>
+            <li>Integrate with calendar systems for deadline alerts</li>
+          </ul>
+        </div>
+      </section>
+
       <section id="webforms" class="guide-section">
-        <h2>📝 7. Webform Setup</h2>
+        <h2>📝 8. Webform Setup</h2>
         
         <p>Create year-wise application forms for easy student management and data organization:</p>
         
@@ -1660,7 +2215,7 @@ Display Format:
       </section>
 
       <section id="workflows" class="guide-section">
-        <h2>🔄 8. Application Workflows</h2>
+        <h2>🔄 9. Application Workflows</h2>
         
         <div class="workflow-overview">
           <p>The system handles three distinct workflow types, each optimized for different internship programs:</p>
@@ -2039,30 +2594,174 @@ Display Format:
       </section>
 
       <section id="notifications" class="guide-section">
-        <h2>📧 9. Email & SMS Notifications</h2>
+        <h2>📧 10. Email & SMS Notifications</h2>
         
-        <h3>7.1 Automatic Notifications</h3>
-        <ul>
-          <li><strong>Application Confirmation:</strong> Sent to students upon submission</li>
-          <li><strong>Faculty Alerts:</strong> New applications require review</li>
-          <li><strong>Status Updates:</strong> Selection/rejection notifications</li>
-          <li><strong>Offer Letters:</strong> Formal program offers</li>
-          <li><strong>Supervisor Requests:</strong> Ph.D. recommendation links</li>
-        </ul>
+        <h3>10.1 Email Configuration</h3>
+        <p>Configure email settings for automated notifications:</p>
+        
+        <h4>📬 Basic Email Setup:</h4>
+        <div class="email-config">
+          <p><strong>Navigate to:</strong> Administration → Configuration → System → Basic site settings</p>
+          <ul>
+            <li>Set <strong>Site email address</strong> for system notifications</li>
+            <li>Configure <strong>Site name</strong> (appears in email headers)</li>
+            <li>Set <strong>Slogan</strong> for email footers</li>
+          </ul>
+        </div>
+        
+        <h4>📧 SMTP Configuration (Recommended):</h4>
+        <div class="smtp-config">
+          <p>For reliable email delivery, configure SMTP:</p>
+          <div class="code-block">
+            <code>
+# Install SMTP module
+composer require drupal/smtp
+drush en smtp -y
+            </code>
+          </div>
+          
+          <p><strong>Navigate to:</strong> Administration → Configuration → System → SMTP</p>
+          <ul>
+            <li>Enable SMTP module</li>
+            <li>Configure SMTP server settings</li>
+            <li>Test email delivery</li>
+            <li>Set authentication credentials</li>
+          </ul>
+        </div>
 
-        <h3>7.2 SMS Integration</h3>
-        <p>Critical notifications via BSNL SMS API:</p>
-        <ul>
-          <li>Application status changes</li>
-          <li>Deadline reminders</li>
-          <li>OTP verification for joining</li>
-        </ul>
+        <h3>10.2 Automatic Email Notifications</h3>
+        <div class="notification-types">
+          <h4>🎓 Student Notifications:</h4>
+          <ul>
+            <li><strong>Application Confirmation:</strong> Sent immediately upon webform submission</li>
+            <li><strong>Status Updates:</strong> When application status changes (under review, selected, rejected)</li>
+            <li><strong>Offer Letters:</strong> PDF offer letters with joining instructions</li>
+            <li><strong>Deadline Reminders:</strong> Automated reminders for document submission</li>
+            <li><strong>Program Updates:</strong> Important announcements and schedule changes</li>
+          </ul>
+          
+          <h4>👨‍🏫 Faculty Notifications:</h4>
+          <ul>
+            <li><strong>New Application Alerts:</strong> When applications are assigned for review</li>
+            <li><strong>Application Submissions:</strong> Real-time notifications of new applications</li>
+            <li><strong>Status Reminders:</strong> Pending review notifications</li>
+            <li><strong>Student Joining Alerts:</strong> When students join their programs</li>
+            <li><strong>Completion Updates:</strong> Program completion notifications</li>
+          </ul>
+          
+          <h4>🏛️ Admin Notifications:</h4>
+          <ul>
+            <li><strong>System Alerts:</strong> High-volume application periods</li>
+            <li><strong>Error Reports:</strong> Failed email delivery reports</li>
+            <li><strong>Weekly Summaries:</strong> Application statistics and metrics</li>
+            <li><strong>Faculty Activity:</strong> Review completion rates</li>
+          </ul>
+        </div>
+
+        <h3>10.3 SMS Integration (BSNL API)</h3>
+        <div class="sms-config">
+          <h4>🔧 SMS Configuration:</h4>
+          <p>SMS notifications for critical updates via BSNL SMS gateway:</p>
+          <div class="code-block">
+            <code>
+# Configure in AVT Communication module
+# Navigate to: Administration → Configuration → System → AVT Communication
+            </code>
+          </div>
+          
+          <h4>📱 SMS Notification Types:</h4>
+          <ul>
+            <li><strong>OTP Verification:</strong> Email verification during registration</li>
+            <li><strong>Critical Status Changes:</strong> Selection/rejection notifications</li>
+            <li><strong>Deadline Alerts:</strong> 24-hour deadline reminders</li>
+            <li><strong>Joining Instructions:</strong> Program start date reminders</li>
+            <li><strong>Emergency Updates:</strong> Program cancellations or schedule changes</li>
+          </ul>
+          
+          <h4>⚙️ SMS Settings:</h4>
+          <ul>
+            <li>Enable/disable SMS for specific notification types</li>
+            <li>Configure SMS templates with placeholders</li>
+            <li>Set rate limiting to prevent spam</li>
+            <li>Monitor SMS delivery status and logs</li>
+          </ul>
+        </div>
+
+        <h3>10.4 Notification Templates</h3>
+        <div class="template-config">
+          <h4>📝 Email Templates:</h4>
+          <p>Customize email templates for different notification types:</p>
+          <ul>
+            <li><strong>Webform Configuration:</strong> Each webform has email settings</li>
+            <li><strong>Custom Tokens:</strong> Use [current-user:display-name], [node:title], etc.</li>
+            <li><strong>HTML Formatting:</strong> Rich text formatting support</li>
+            <li><strong>File Attachments:</strong> Automatic PDF generation for offer letters</li>
+          </ul>
+          
+          <div class="template-example">
+            <h5>Example Email Template:</h5>
+            <div class="code-block">
+              <code>
+Subject: Application Received - [webform_submission:values:full_name]
+
+Dear [webform_submission:values:full_name],
+
+Thank you for applying to the Summer Internship Program 2025-26.
+
+Application Details:
+- Program: [webform_submission:values:internship_type]
+- Submission Date: [webform_submission:created]
+- Reference ID: [webform_submission:serial]
+
+Your application is now under review. You will receive updates via email and SMS.
+
+Best regards,
+IIST Internship Team
+              </code>
+            </div>
+          </div>
+        </div>
+
+        <h3>10.5 Troubleshooting Email Issues</h3>
+        <div class="email-troubleshooting">
+          <h4>❌ Common Email Problems:</h4>
+          
+          <div class="issue-solution">
+            <h5>Emails not being sent:</h5>
+            <ul>
+              <li>Check Drupal cron is running regularly</li>
+              <li>Verify SMTP configuration and credentials</li>
+              <li>Check server email sending limits</li>
+              <li>Review Drupal logs: Administration → Reports → Recent log messages</li>
+            </ul>
+          </div>
+          
+          <div class="issue-solution">
+            <h5>Emails going to spam:</h5>
+            <ul>
+              <li>Configure SPF records for your domain</li>
+              <li>Set up DKIM authentication</li>
+              <li>Use authenticated SMTP server</li>
+              <li>Avoid spam trigger words in email content</li>
+            </ul>
+          </div>
+          
+          <div class="issue-solution">
+            <h5>Template formatting issues:</h5>
+            <ul>
+              <li>Verify token syntax: [field_name] not {field_name}</li>
+              <li>Test templates before enabling</li>
+              <li>Check HTML formatting in email clients</li>
+              <li>Use text alternatives for HTML emails</li>
+            </ul>
+          </div>
+        </div>
       </section>
 
       <section id="dashboards" class="guide-section">
-        <h2>📊 10. Dashboard Usage</h2>
+        <h2>📊 11. Dashboard Usage</h2>
         
-        <h3>8.1 Faculty Dashboard</h3>
+        <h3>11.1 Faculty Dashboard</h3>
         <p><strong>URL:</strong> /faculty/internship-dashboard</p>
         <ul>
           <li>Pending application reviews</li>
@@ -2071,7 +2770,7 @@ Display Format:
           <li>Progress tracking tools</li>
         </ul>
 
-        <h3>8.2 Admin Dashboard</h3>
+        <h3>11.2 Admin Dashboard</h3>
         <p><strong>URL:</strong> /admin/internship</p>
         <ul>
           <li>System-wide statistics</li>
@@ -2080,7 +2779,7 @@ Display Format:
           <li>Report generation</li>
         </ul>
 
-        <h3>8.3 Student Dashboard</h3>
+        <h3>11.3 Student Dashboard</h3>
         <p><strong>URL:</strong> /internship/my-applications</p>
         <ul>
           <li>Application status tracking</li>
@@ -2091,26 +2790,246 @@ Display Format:
       </section>
 
       <section id="reports" class="guide-section">
-        <h2>📈 11. Reports & Analytics</h2>
+        <h2>📈 12. Reports & Analytics</h2>
         
-        <h3>9.1 Available Reports</h3>
-        <ul>
-          <li><strong>Application Statistics:</strong> Program-wise application counts</li>
-          <li><strong>Faculty Workload:</strong> Supervision and review metrics</li>
-          <li><strong>Completion Rates:</strong> Success and dropout analysis</li>
-          <li><strong>Department Analytics:</strong> Department-wise performance</li>
-        </ul>
+        <p>Generate comprehensive reports for program analysis, faculty workload management, and institutional reporting.</p>
 
-        <h3>9.2 Export Options</h3>
-        <ul>
-          <li>CSV exports for external analysis</li>
-          <li>PDF reports for presentations</li>
-          <li>Excel formats for detailed processing</li>
-        </ul>
+        <h3>12.1 Built-in Views Reports</h3>
+        <div class="views-reports">
+          <h4>📊 Create Custom Reports with Views:</h4>
+          <p><strong>Navigate to:</strong> Administration → Structure → Views → Add View</p>
+          
+          <div class="report-templates">
+            <div class="report-card">
+              <h5>🎓 Application Statistics Report</h5>
+              <div class="report-config">
+                <p><strong>Content Type:</strong> Internship Application</p>
+                <p><strong>Display:</strong> Table with grouping</p>
+                <p><strong>Fields:</strong></p>
+                <ul>
+                  <li>Academic Year (Group by)</li>
+                  <li>Internship Type</li>
+                  <li>Department</li>
+                  <li>Application Status</li>
+                  <li>Count (Aggregated)</li>
+                </ul>
+                <p><strong>Filters:</strong> Date range, Status, Department</p>
+              </div>
+            </div>
+            
+            <div class="report-card">
+              <h5>👨‍🏫 Faculty Workload Analysis</h5>
+              <div class="report-config">
+                <p><strong>Content Type:</strong> Internship Application</p>
+                <p><strong>Display:</strong> Table</p>
+                <p><strong>Fields:</strong></p>
+                <ul>
+                  <li>Faculty Name (Group by)</li>
+                  <li>Department</li>
+                  <li>Applications Assigned (Count)</li>
+                  <li>Reviews Completed (Count)</li>
+                  <li>Students Supervised (Count)</li>
+                </ul>
+                <p><strong>Sort:</strong> Applications Assigned (Descending)</p>
+              </div>
+            </div>
+            
+            <div class="report-card">
+              <h5>📅 Program Timeline Report</h5>
+              <div class="report-config">
+                <p><strong>Content Type:</strong> Internship Topic</p>
+                <p><strong>Display:</strong> Timeline view</p>
+                <p><strong>Fields:</strong></p>
+                <ul>
+                  <li>Topic Title</li>
+                  <li>Faculty Supervisor</li>
+                  <li>Application Deadline</li>
+                  <li>Internship Period</li>
+                  <li>Status</li>
+                </ul>
+                <p><strong>Filters:</strong> Academic Year, Department</p>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <h3>12.2 Available Pre-built Reports</h3>
+        <div class="prebuilt-reports">
+          <div class="report-section">
+            <h4>📈 Application Analytics</h4>
+            <ul>
+              <li><strong>Application Volume:</strong> Monthly/yearly application trends</li>
+              <li><strong>Program Popularity:</strong> Most applied programs by department</li>
+              <li><strong>Conversion Rates:</strong> Application to selection ratios</li>
+              <li><strong>Geographic Distribution:</strong> Student institution analysis</li>
+              <li><strong>Gender Demographics:</strong> Participation statistics</li>
+            </ul>
+          </div>
+          
+          <div class="report-section">
+            <h4>👨‍🏫 Faculty Analytics</h4>
+            <ul>
+              <li><strong>Supervision Load:</strong> Students per faculty member</li>
+              <li><strong>Review Efficiency:</strong> Average review completion time</li>
+              <li><strong>Topic Popularity:</strong> Most selected research topics</li>
+              <li><strong>Department Participation:</strong> Faculty engagement metrics</li>
+              <li><strong>Success Rates:</strong> Student completion under each faculty</li>
+            </ul>
+          </div>
+          
+          <div class="report-section">
+            <h4>✅ Program Performance</h4>
+            <ul>
+              <li><strong>Completion Rates:</strong> Success rates by program type</li>
+              <li><strong>Duration Analysis:</strong> Average program lengths</li>
+              <li><strong>Dropout Analysis:</strong> Discontinuation reasons and patterns</li>
+              <li><strong>Feedback Scores:</strong> Student and faculty satisfaction</li>
+              <li><strong>Outcome Tracking:</strong> Post-internship student paths</li>
+            </ul>
+          </div>
+        </div>
+
+        <h3>12.3 Export & Sharing Options</h3>
+        <div class="export-options">
+          <h4>📄 Export Formats</h4>
+          <div class="format-grid">
+            <div class="format-card">
+              <h5>📊 Excel/CSV Export</h5>
+              <ul>
+                <li>Raw data for detailed analysis</li>
+                <li>Pivot table compatible format</li>
+                <li>Custom field selection</li>
+                <li>Date range filtering</li>
+              </ul>
+              <p><strong>Use for:</strong> Statistical analysis, institutional reports</p>
+            </div>
+            
+            <div class="format-card">
+              <h5>📑 PDF Reports</h5>
+              <ul>
+                <li>Executive summary format</li>
+                <li>Charts and visualizations</li>
+                <li>Institution branding</li>
+                <li>Print-ready formatting</li>
+              </ul>
+              <p><strong>Use for:</strong> Board presentations, official reports</p>
+            </div>
+            
+            <div class="format-card">
+              <h5>🌐 Web Dashboards</h5>
+              <ul>
+                <li>Real-time data updates</li>
+                <li>Interactive filtering</li>
+                <li>Role-based access</li>
+                <li>Mobile responsive</li>
+              </ul>
+              <p><strong>Use for:</strong> Daily monitoring, stakeholder access</p>
+            </div>
+          </div>
+        </div>
+
+        <h3>12.4 Automated Reporting</h3>
+        <div class="automated-reports">
+          <h4>⏰ Scheduled Reports</h4>
+          <p>Set up automated report generation and delivery:</p>
+          
+          <div class="schedule-options">
+            <div class="schedule-card">
+              <h5>📅 Weekly Reports</h5>
+              <ul>
+                <li>New application summaries</li>
+                <li>Faculty review status</li>
+                <li>Approaching deadlines</li>
+                <li>System usage metrics</li>
+              </ul>
+              <p><strong>Recipients:</strong> Program coordinators, admin staff</p>
+            </div>
+            
+            <div class="schedule-card">
+              <h5>📊 Monthly Analytics</h5>
+              <ul>
+                <li>Comprehensive program statistics</li>
+                <li>Department comparisons</li>
+                <li>Trend analysis</li>
+                <li>Performance indicators</li>
+              </ul>
+              <p><strong>Recipients:</strong> Department heads, senior administration</p>
+            </div>
+            
+            <div class="schedule-card">
+              <h5>📈 Annual Reports</h5>
+              <ul>
+                <li>Complete program overview</li>
+                <li>Year-over-year comparisons</li>
+                <li>Success story highlights</li>
+                <li>Improvement recommendations</li>
+              </ul>
+              <p><strong>Recipients:</strong> Executive leadership, external stakeholders</p>
+            </div>
+          </div>
+        </div>
+
+        <h3>12.5 Custom Report Creation</h3>
+        <div class="custom-reports">
+          <h4>🔧 Building Custom Reports</h4>
+          <div class="creation-steps">
+            <div class="step">
+              <div class="step-number">1</div>
+              <div class="step-content">
+                <h5>Define Report Requirements</h5>
+                <ul>
+                  <li>Identify target audience and purpose</li>
+                  <li>Determine required data sources</li>
+                  <li>Specify filtering and grouping needs</li>
+                  <li>Choose output format and frequency</li>
+                </ul>
+              </div>
+            </div>
+            
+            <div class="step">
+              <div class="step-number">2</div>
+              <div class="step-content">
+                <h5>Create Views Configuration</h5>
+                <ul>
+                  <li>Select content type and fields</li>
+                  <li>Configure filters and contextual filters</li>
+                  <li>Set up aggregation and calculations</li>
+                  <li>Design display format</li>
+                </ul>
+              </div>
+            </div>
+            
+            <div class="step">
+              <div class="step-number">3</div>
+              <div class="step-content">
+                <h5>Test and Validate</h5>
+                <ul>
+                  <li>Verify data accuracy</li>
+                  <li>Test with different date ranges</li>
+                  <li>Check performance with large datasets</li>
+                  <li>Validate calculations and totals</li>
+                </ul>
+              </div>
+            </div>
+            
+            <div class="step">
+              <div class="step-number">4</div>
+              <div class="step-content">
+                <h5>Deploy and Monitor</h5>
+                <ul>
+                  <li>Set appropriate permissions</li>
+                  <li>Configure automated delivery</li>
+                  <li>Monitor usage and feedback</li>
+                  <li>Optimize performance as needed</li>
+                </ul>
+              </div>
+            </div>
+          </div>
+        </div>
       </section>
 
       <section id="admin-tools" class="guide-section">
-        <h2>🛠️ 12. Admin Content Creation Tools</h2>
+        <h2>🛠️ 13. Admin Content Creation Tools</h2>
         
         <p>Administrative tools to create and manage content types, fields, and configurations directly from the admin panel.</p>
         
@@ -2358,10 +3277,538 @@ drush field:list
         </div>
       </section>
 
-      <section id="troubleshooting" class="guide-section">
-        <h2>🔧 13. Troubleshooting</h2>
+      <section id="security-performance" class="guide-section">
+        <h2>🔐 14. Security & Performance</h2>
         
-        <h3>10.1 Common Issues</h3>
+        <p>Essential security measures and performance optimization for production environments.</p>
+
+        <h3>14.1 Security Configuration</h3>
+        
+        <div class="security-measures">
+          <h4>🛡️ Access Control & Permissions</h4>
+          <div class="security-section">
+            <h5>👥 Role-based Security:</h5>
+            <ul>
+              <li><strong>Admin/Super User:</strong> Full system access, user management</li>
+              <li><strong>Dean SA:</strong> Final approvals, offer letter generation</li>
+              <li><strong>Coordinator:</strong> Program oversight, assignment management</li>
+              <li><strong>Faculty:</strong> Topic creation, application review, student supervision</li>
+              <li><strong>Candidate/Student:</strong> Application submission, status viewing only</li>
+            </ul>
+            
+            <p><strong>Configuration:</strong> Administration → People → Permissions</p>
+            
+            <div class="permission-checklist">
+              <h6>✅ Permission Audit Checklist:</h6>
+              <ul>
+                <li>✅ Anonymous users cannot access admin areas</li>
+                <li>✅ Students cannot view other students\' applications</li>
+                <li>✅ Faculty can only edit their own topics</li>
+                <li>✅ Coordinators cannot override final approvals</li>
+                <li>✅ File uploads restricted by role and file type</li>
+              </ul>
+            </div>
+          </div>
+          
+          <h4>🔒 Data Protection</h4>
+          <div class="security-section">
+            <h5>📁 File Security:</h5>
+            <ul>
+              <li><strong>Private File Storage:</strong> Sensitive documents stored outside web root</li>
+              <li><strong>File Type Restrictions:</strong> Only PDF, DOC, DOCX allowed</li>
+              <li><strong>File Size Limits:</strong> Prevent DoS attacks via large uploads</li>
+              <li><strong>Virus Scanning:</strong> Integrate with ClamAV if available</li>
+            </ul>
+            
+            <p><strong>Configuration:</strong> Administration → Configuration → Media → File system</p>
+            
+            <h5>🔐 Form Security:</h5>
+            <ul>
+              <li><strong>CAPTCHA Protection:</strong> Enable for public webforms</li>
+              <li><strong>Rate Limiting:</strong> Prevent spam submissions</li>
+              <li><strong>Input Validation:</strong> Sanitize all user inputs</li>
+              <li><strong>CSRF Protection:</strong> Drupal built-in form tokens</li>
+            </ul>
+          </div>
+          
+          <h4>🌐 Network Security</h4>
+          <div class="security-section">
+            <h5>🔐 HTTPS Configuration:</h5>
+            <ul>
+              <li><strong>SSL Certificate:</strong> Valid SSL for all pages</li>
+              <li><strong>Force HTTPS:</strong> Redirect all HTTP to HTTPS</li>
+              <li><strong>HSTS Headers:</strong> Prevent protocol downgrade attacks</li>
+              <li><strong>Mixed Content:</strong> Ensure all resources load over HTTPS</li>
+            </ul>
+            
+            <h5>🛡️ Server Security:</h5>
+            <ul>
+              <li><strong>Firewall Rules:</strong> Restrict access to admin areas by IP</li>
+              <li><strong>Failed Login Protection:</strong> Account lockout after failed attempts</li>
+              <li><strong>Security Headers:</strong> X-Frame-Options, X-Content-Type-Options</li>
+              <li><strong>Database Security:</strong> Separate DB user with minimal privileges</li>
+            </ul>
+          </div>
+        </div>
+
+        <h3>14.2 Privacy & Compliance</h3>
+        
+        <div class="privacy-measures">
+          <h4>📋 Data Protection Compliance</h4>
+          <div class="compliance-section">
+            <h5>🔒 Personal Data Handling:</h5>
+            <ul>
+              <li><strong>Data Minimization:</strong> Collect only necessary information</li>
+              <li><strong>Purpose Limitation:</strong> Use data only for stated purposes</li>
+              <li><strong>Retention Policies:</strong> Delete old applications after set period</li>
+              <li><strong>Access Rights:</strong> Students can view/edit their own data</li>
+              <li><strong>Consent Management:</strong> Clear privacy notices and consent forms</li>
+            </ul>
+            
+            <h5>📜 Data Retention Policies:</h5>
+            <div class="retention-schedule">
+              <ul>
+                <li><strong>Active Applications:</strong> Retain during application cycle</li>
+                <li><strong>Completed Programs:</strong> 3 years for references and verification</li>
+                <li><strong>Rejected Applications:</strong> 1 year for appeals and analysis</li>
+                <li><strong>System Logs:</strong> 6 months for security auditing</li>
+                <li><strong>Email Communications:</strong> 2 years for record keeping</li>
+              </ul>
+            </div>
+          </div>
+          
+          <h4>🔍 Audit & Monitoring</h4>
+          <div class="monitoring-section">
+            <h5>📊 Activity Logging:</h5>
+            <ul>
+              <li><strong>User Actions:</strong> Login/logout, data access, modifications</li>
+              <li><strong>System Events:</strong> Failed logins, permission changes</li>
+              <li><strong>Data Changes:</strong> Application status updates, approvals</li>
+              <li><strong>File Access:</strong> Document downloads and uploads</li>
+            </ul>
+            
+            <p><strong>View Logs:</strong> Administration → Reports → Recent log messages</p>
+          </div>
+        </div>
+
+        <h3>14.3 Performance Optimization</h3>
+        
+        <div class="performance-measures">
+          <h4>⚡ Drupal Performance</h4>
+          <div class="performance-section">
+            <h5>🔧 Core Optimization:</h5>
+            <ul>
+              <li><strong>Page Caching:</strong> Enable for anonymous users</li>
+              <li><strong>Block Caching:</strong> Cache static blocks and regions</li>
+              <li><strong>Views Caching:</strong> Cache complex queries and results</li>
+              <li><strong>CSS/JS Aggregation:</strong> Combine and minify assets</li>
+              <li><strong>Image Optimization:</strong> WebP format, lazy loading</li>
+            </ul>
+            
+            <p><strong>Configuration:</strong> Administration → Configuration → Development → Performance</p>
+            
+            <h5>🗄️ Database Optimization:</h5>
+            <ul>
+              <li><strong>Query Optimization:</strong> Add indexes for slow queries</li>
+              <li><strong>Database Maintenance:</strong> Regular OPTIMIZE TABLE operations</li>
+              <li><strong>Connection Pooling:</strong> Efficient database connections</li>
+              <li><strong>Read Replicas:</strong> Separate read/write operations if needed</li>
+            </ul>
+          </div>
+          
+          <h4>📈 Application Performance</h4>
+          <div class="performance-section">
+            <h5>🔍 Views Optimization:</h5>
+            <ul>
+              <li><strong>Pagination:</strong> Limit results per page (20-50 items)</li>
+              <li><strong>Exposed Filters:</strong> Use AJAX for better user experience</li>
+              <li><strong>Query Optimization:</strong> Avoid N+1 query problems</li>
+              <li><strong>Field Selection:</strong> Load only necessary fields</li>
+            </ul>
+            
+            <h5>📁 File Handling:</h5>
+            <ul>
+              <li><strong>Image Styles:</strong> Generate optimized thumbnails</li>
+              <li><strong>File Cleanup:</strong> Remove temporary and unused files</li>
+              <li><strong>CDN Integration:</strong> Serve static files from CDN</li>
+              <li><strong>Progressive Downloads:</strong> Stream large files</li>
+            </ul>
+          </div>
+        </div>
+
+        <h3>14.4 Monitoring & Maintenance</h3>
+        
+        <div class="monitoring-maintenance">
+          <h4>� System Monitoring</h4>
+          <div class="monitoring-tools">
+            <h5>🔍 Health Checks:</h5>
+            <ul>
+              <li><strong>Site Status:</strong> Regular uptime monitoring</li>
+              <li><strong>Database Health:</strong> Query performance monitoring</li>
+              <li><strong>Email Delivery:</strong> SMTP connection testing</li>
+              <li><strong>File System:</strong> Disk space and permissions monitoring</li>
+              <li><strong>Security Scans:</strong> Regular vulnerability assessments</li>
+            </ul>
+            
+            <h5>⚠️ Alert Thresholds:</h5>
+            <ul>
+              <li><strong>High Error Rates:</strong> > 5% of requests failing</li>
+              <li><strong>Slow Page Loads:</strong> > 3 seconds average response time</li>
+              <li><strong>Email Failures:</strong> > 10% delivery failure rate</li>
+              <li><strong>Disk Space:</strong> < 20% free space remaining</li>
+              <li><strong>Failed Logins:</strong> > 50 failed attempts per hour</li>
+            </ul>
+          </div>
+          
+          <h4>�🔧 Regular Maintenance Tasks</h4>
+          <div class="maintenance-schedule">
+            <h5>📅 Daily Tasks:</h5>
+            <ul>
+              <li>Monitor error logs and system alerts</li>
+              <li>Check email delivery reports</li>
+              <li>Verify backup completion</li>
+              <li>Review security scan results</li>
+            </ul>
+            
+            <h5>📅 Weekly Tasks:</h5>
+            <ul>
+              <li>Update Drupal core and modules</li>
+              <li>Clear temporary files and caches</li>
+              <li>Review user access and permissions</li>
+              <li>Analyze performance metrics</li>
+            </ul>
+            
+            <h5>📅 Monthly Tasks:</h5>
+            <ul>
+              <li>Full security audit and penetration testing</li>
+              <li>Database optimization and cleanup</li>
+              <li>Backup restoration testing</li>
+              <li>Performance baseline comparison</li>
+            </ul>
+          </div>
+        </div>
+
+        <h3>14.5 Backup & Recovery</h3>
+        
+        <div class="backup-recovery">
+          <h4>💾 Backup Strategy</h4>
+          <div class="backup-plan">
+            <h5>🗄️ What to Backup:</h5>
+            <ul>
+              <li><strong>Database:</strong> All Drupal data including content and configuration</li>
+              <li><strong>Files Directory:</strong> Uploaded documents and generated files</li>
+              <li><strong>Custom Code:</strong> Module files and theme customizations</li>
+              <li><strong>Configuration:</strong> Settings files and environment variables</li>
+            </ul>
+            
+            <h5>⏰ Backup Schedule:</h5>
+            <ul>
+              <li><strong>Real-time:</strong> Database replication for high availability</li>
+              <li><strong>Hourly:</strong> Incremental file backups during peak application periods</li>
+              <li><strong>Daily:</strong> Full system backup to offsite storage</li>
+              <li><strong>Weekly:</strong> Archived backups for long-term retention</li>
+            </ul>
+            
+            <h5>🔄 Recovery Procedures:</h5>
+            <div class="recovery-steps">
+              <ol>
+                <li><strong>Assess Impact:</strong> Determine scope of data loss or corruption</li>
+                <li><strong>Select Backup:</strong> Choose appropriate backup point</li>
+                <li><strong>Restore Files:</strong> Restore codebase and uploaded files</li>
+                <li><strong>Restore Database:</strong> Import database from backup</li>
+                <li><strong>Verify Integrity:</strong> Test all functionality</li>
+                <li><strong>Update Users:</strong> Communicate restoration completion</li>
+              </ol>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <section id="migration-upgrade" class="guide-section">
+        <h2>🔄 15. Migration & Upgrade</h2>
+        
+        <p>Guidelines for migrating data, upgrading the system, and maintaining compatibility across different versions.</p>
+
+        <h3>15.1 Academic Year Migration</h3>
+        
+        <div class="annual-migration">
+          <h4>📅 End-of-Year Procedures</h4>
+          <div class="migration-steps">
+            <div class="step">
+              <div class="step-number">1</div>
+              <div class="step-content">
+                <h5>Archive Completed Programs</h5>
+                <ul>
+                  <li>Export all application data to CSV</li>
+                  <li>Generate final completion reports</li>
+                  <li>Archive student documents to secure storage</li>
+                  <li>Update topic status to "Completed" or "Archived"</li>
+                </ul>
+              </div>
+            </div>
+            
+            <div class="step">
+              <div class="step-number">2</div>
+              <div class="step-content">
+                <h5>Prepare for New Academic Year</h5>
+                <ul>
+                  <li>Update academic year options in all webforms</li>
+                  <li>Reset application counters and serial numbers</li>
+                  <li>Clean up temporary files and cached data</li>
+                  <li>Update email templates with new year information</li>
+                </ul>
+              </div>
+            </div>
+            
+            <div class="step">
+              <div class="step-number">3</div>
+              <div class="step-content">
+                <h5>Notify Faculty and Staff</h5>
+                <ul>
+                  <li>Send reminders to create topics for new year</li>
+                  <li>Update faculty dashboard with new year interface</li>
+                  <li>Provide training on any new features</li>
+                  <li>Review and update user permissions</li>
+                </ul>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <h3>15.2 System Upgrades</h3>
+        
+        <div class="upgrade-procedures">
+          <h4>🔧 Drupal Core Updates</h4>
+          <div class="upgrade-section">
+            <h5>📋 Pre-Upgrade Checklist:</h5>
+            <ul>
+              <li>✅ Create full system backup (files + database)</li>
+              <li>✅ Test upgrade on staging environment</li>
+              <li>✅ Check module compatibility with new Drupal version</li>
+              <li>✅ Review and test all custom code</li>
+              <li>✅ Plan maintenance window and notify users</li>
+            </ul>
+            
+            <h5>⚡ Upgrade Commands:</h5>
+            <div class="code-block">
+              <code>
+# Update Drupal core
+composer update drupal/core-recommended --with-dependencies
+
+# Update database
+drush updatedb
+
+# Import any configuration changes  
+drush config:import
+
+# Clear all caches
+drush cr
+
+# Check system status
+drush status
+              </code>
+            </div>
+          </div>
+          
+          <h4>📦 Module Updates</h4>
+          <div class="module-updates">
+            <h5>🔍 Critical Modules to Monitor:</h5>
+            <ul>
+              <li><strong>Webform:</strong> Check for breaking changes in form structure</li>
+              <li><strong>Views:</strong> Verify all custom views still function</li>
+              <li><strong>Token:</strong> Essential for email templates</li>
+              <li><strong>AVT Communication:</strong> Custom module for SMS integration</li>
+            </ul>
+            
+            <h5>📝 Update Procedure:</h5>
+            <div class="code-block">
+              <code>
+# Check for available updates
+composer outdated drupal/*
+
+# Update specific module
+composer update drupal/webform
+
+# Or update all modules
+composer update
+
+# Run database updates
+drush updatedb
+
+# Clear cache
+drush cr
+              </code>
+            </div>
+          </div>
+        </div>
+
+        <h3>15.3 Data Migration</h3>
+        
+        <div class="data-migration">
+          <h4>📊 Migrating from Legacy Systems</h4>
+          <div class="migration-scenarios">
+            <h5>🗃️ Common Migration Sources:</h5>
+            <div class="source-systems">
+              <div class="source-card">
+                <h6>📈 Excel/CSV Files</h6>
+                <ul>
+                  <li>Use Migrate Plus module</li>
+                  <li>Map columns to Drupal fields</li>
+                  <li>Handle date format conversions</li>
+                  <li>Validate data integrity</li>
+                </ul>
+              </div>
+              
+              <div class="source-card">
+                <h6>🗄️ Other Drupal Sites</h6>
+                <ul>
+                  <li>Use Migrate Drupal module</li>
+                  <li>Direct database connections</li>
+                  <li>Content type mapping</li>
+                  <li>User account migration</li>
+                </ul>
+              </div>
+              
+              <div class="source-card">
+                <h6>🌐 External Databases</h6>
+                <ul>
+                  <li>Custom migration scripts</li>
+                  <li>API-based data transfer</li>
+                  <li>Field mapping configuration</li>
+                  <li>Incremental migration support</li>
+                </ul>
+              </div>
+            </div>
+          </div>
+          
+          <h4>🔄 Migration Best Practices</h4>
+          <div class="migration-practices">
+            <h5>📋 Data Preparation:</h5>
+            <ul>
+              <li><strong>Data Cleaning:</strong> Remove duplicates and invalid entries</li>
+              <li><strong>Field Mapping:</strong> Match source fields to Drupal content types</li>
+              <li><strong>Test Migration:</strong> Run on subset of data first</li>
+              <li><strong>Validation Rules:</strong> Ensure data meets Drupal requirements</li>
+            </ul>
+            
+            <h5>⚙️ Migration Execution:</h5>
+            <ul>
+              <li><strong>Incremental Migration:</strong> Process data in manageable chunks</li>
+              <li><strong>Error Handling:</strong> Log and handle failed imports</li>
+              <li><strong>Progress Tracking:</strong> Monitor migration progress</li>
+              <li><strong>Post-Migration Verification:</strong> Validate all data transferred correctly</li>
+            </ul>
+          </div>
+        </div>
+
+        <h3>15.4 Version Control & Deployment</h3>
+        
+        <div class="version-control">
+          <h4>📝 Configuration Management</h4>
+          <div class="config-management">
+            <h5>🔧 Export/Import Workflow:</h5>
+            <div class="code-block">
+              <code>
+# Export current configuration
+drush config:export
+
+# Commit changes to version control
+git add config/
+git commit -m "Updated webform configuration"
+
+# Deploy to production
+git pull origin main
+drush config:import
+drush cr
+              </code>
+            </div>
+            
+            <h5>📦 Deployment Checklist:</h5>
+            <ul>
+              <li>✅ Test all changes in staging environment</li>
+              <li>✅ Export configuration from staging</li>
+              <li>✅ Update production codebase</li>
+              <li>✅ Import configuration changes</li>
+              <li>✅ Run database updates if needed</li>
+              <li>✅ Clear all caches</li>
+              <li>✅ Verify system functionality</li>
+            </ul>
+          </div>
+          
+          <h4>🔄 Rollback Procedures</h4>
+          <div class="rollback-procedures">
+            <h5>🚨 Emergency Rollback:</h5>
+            <div class="code-block">
+              <code>
+# Rollback to previous Git commit
+git reset --hard [previous-commit-hash]
+
+# Restore database backup
+drush sql:drop
+drush sql:cli < backup.sql
+
+# Clear cache
+drush cr
+              </code>
+            </div>
+            
+            <h5>⚠️ Partial Rollback:</h5>
+            <ul>
+              <li>Revert specific configuration files</li>
+              <li>Disable problematic modules</li>
+              <li>Restore individual content types</li>
+              <li>Reset to known good configuration state</li>
+            </ul>
+          </div>
+        </div>
+
+        <h3>15.5 Future-Proofing</h3>
+        
+        <div class="future-proofing">
+          <h4>🔮 Planning for Future Needs</h4>
+          <div class="planning-considerations">
+            <h5>📈 Scalability Planning:</h5>
+            <ul>
+              <li><strong>Performance Monitoring:</strong> Track system performance metrics</li>
+              <li><strong>Database Optimization:</strong> Regular query performance reviews</li>
+              <li><strong>Caching Strategy:</strong> Implement advanced caching as needed</li>
+              <li><strong>Server Resources:</strong> Monitor and plan capacity upgrades</li>
+            </ul>
+            
+            <h5>🛠️ Technology Updates:</h5>
+            <ul>
+              <li><strong>Drupal Roadmap:</strong> Stay informed about Drupal development</li>
+              <li><strong>Module Evolution:</strong> Monitor contrib module development</li>
+              <li><strong>Security Updates:</strong> Maintain current security patches</li>
+              <li><strong>PHP Compatibility:</strong> Plan for PHP version upgrades</li>
+            </ul>
+          </div>
+          
+          <h4>📚 Documentation Maintenance</h4>
+          <div class="documentation-updates">
+            <h5>📝 Keep Documentation Current:</h5>
+            <ul>
+              <li>Update user guide with new features</li>
+              <li>Document all custom modifications</li>
+              <li>Maintain troubleshooting knowledge base</li>
+              <li>Record configuration changes and rationale</li>
+            </ul>
+            
+            <h5>👥 Knowledge Transfer:</h5>
+            <ul>
+              <li>Cross-train multiple staff members</li>
+              <li>Document administrative procedures</li>
+              <li>Create video tutorials for complex tasks</li>
+              <li>Establish backup support contacts</li>
+            </ul>
+          </div>
+        </div>
+      </section>
+
+      <section id="troubleshooting" class="guide-section">
+        <h2>🔧 16. Troubleshooting</h2>
+        
+        <h3>16.1 Common Issues</h3>
         
         <div class="issue-card">
           <h4>❌ Email notifications not working</h4>
@@ -2396,7 +3843,7 @@ drush field:list
           </ul>
         </div>
 
-        <h3>10.2 Performance Optimization</h3>
+        <h3>16.2 Performance Optimization</h3>
         <ul>
           <li>Enable Drupal caching for better performance</li>
           <li>Optimize database queries with proper indexing</li>
@@ -2405,6 +3852,118 @@ drush field:list
         </ul>
       </section>
 
+      <section class="quick-reference">
+        <h2>🔗 Quick Reference</h2>
+        
+        <div class="reference-grid">
+          <div class="ref-section">
+            <h3>📍 Important URLs</h3>
+            <div class="url-list">
+              <div class="url-item">
+                <strong>Admin Dashboard:</strong><br>
+                <code>/admin/internship</code>
+              </div>
+              <div class="url-item">
+                <strong>User Guide:</strong><br>
+                <code>/admin/internship/guide</code>
+              </div>
+              <div class="url-item">
+                <strong>Quick Setup:</strong><br>
+                <code>/admin/internship/quick-setup</code>
+              </div>
+              <div class="url-item">
+                <strong>Faculty Dashboard:</strong><br>
+                <code>/faculty/internship-dashboard</code>
+              </div>
+              <div class="url-item">
+                <strong>Student Dashboard:</strong><br>
+                <code>/internship/dashboard</code>
+              </div>
+            </div>
+          </div>
+          
+          <div class="ref-section">
+            <h3>⚙️ Configuration Paths</h3>
+            <div class="config-list">
+              <div class="config-item">
+                <strong>Site Email Settings:</strong><br>
+                <code>Admin → Config → System → Basic site settings</code>
+              </div>
+              <div class="config-item">
+                <strong>File Upload Settings:</strong><br>
+                <code>Admin → Config → Media → File system</code>
+              </div>
+              <div class="config-item">
+                <strong>Content Types:</strong><br>
+                <code>Admin → Structure → Content types</code>
+              </div>
+              <div class="config-item">
+                <strong>Webforms:</strong><br>
+                <code>Admin → Structure → Webform</code>
+              </div>
+              <div class="config-item">
+                <strong>Views (Reports):</strong><br>
+                <code>Admin → Structure → Views</code>
+              </div>
+            </div>
+          </div>
+          
+          <div class="ref-section">
+            <h3>🔧 Useful Commands</h3>
+            <div class="command-list">
+              <div class="command-item">
+                <strong>Clear Cache:</strong><br>
+                <code>drush cr</code>
+              </div>
+              <div class="command-item">
+                <strong>Install Module:</strong><br>
+                <code>composer require drupal/[module]<br>drush en [module] -y</code>
+              </div>
+              <div class="command-item">
+                <strong>Update Drupal:</strong><br>
+                <code>composer update drupal/core-recommended</code>
+              </div>
+              <div class="command-item">
+                <strong>Backup Database:</strong><br>
+                <code>drush sql:dump > backup.sql</code>
+              </div>
+              <div class="command-item">
+                <strong>Check Status:</strong><br>
+                <code>drush status</code>
+              </div>
+            </div>
+          </div>
+          
+          <div class="ref-section">
+            <h3>📋 Content Type Fields</h3>
+            <div class="fields-summary">
+              <div class="field-group">
+                <strong>Internship Topic:</strong>
+                <ul>
+                  <li>Topic Code (text)</li>
+                  <li>Department (taxonomy reference)</li>
+                  <li>Faculty Supervisor (user reference)</li>
+                  <li>Academic Year (select list)</li>
+                  <li>Status (select list)</li>
+                  <li>Positions Available (number)</li>
+                </ul>
+              </div>
+              <div class="field-group">
+                <strong>Internship Application:</strong>
+                <ul>
+                  <li>Application ID (text)</li>
+                  <li>Internship Type (select list)</li>
+                  <li>Candidate (user reference)</li>
+                  <li>Status (select list)</li>
+                  <li>Assigned Reviewer (user reference)</li>
+                  <li>Academic Year (select list)</li>
+                </ul>
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+      
       <section class="guide-footer">
         <h2>📞 Support & Contact</h2>
         <p>For additional assistance:</p>

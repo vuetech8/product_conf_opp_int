@@ -32,10 +32,3 @@ avt_internship.webforms:
   route_name: avt_internship.webforms
   parent: avt_internship.admin
   weight: 3
-
-avt_internship.settings:
-  title: '⚙️ System Settings'
-  description: 'Configure system settings, notifications, and security'
-  route_name: avt_internship.admin_settings
-  parent: avt_internship.admin
-  weight: 10

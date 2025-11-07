@@ -35,15 +35,3 @@ webforms:
       css/internship-webforms.css: {}
   dependencies:
     - core/drupal
-
-topic_filtering:
-  version: 1.x
-  css:
-    theme:
-      css/topic-filtering.css: {}
-  js:
-    js/topic-filtering.js: {}
-  dependencies:
-    - core/jquery
-    - core/drupal
-    - core/drupal.ajax
