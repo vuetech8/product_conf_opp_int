@@ -16,15 +16,6 @@ conference_system.user_guide:
     _permission: 'administer content'
   methods: [GET]
 
-conference_system.quick_setup:
-  path: '/admin/content/conference/quick-setup'
-  defaults:
-    _form: '\Drupal\conference_system\Form\QuickSetupForm'
-    _title: 'Conference Quick Setup Wizard'
-  requirements:
-    _permission: 'administer content'
-  methods: [GET, POST]
-
 conference_system.content_types:
   path: '/admin/conference/content-types'
   defaults:
@@ -38,15 +29,6 @@ conference_system.webforms:
   defaults:
     _controller: '\Drupal\conference_system\Controller\ConferenceWebformsController::webforms'
     _title: 'Conference Webform Generator'
-  requirements:
-    _permission: 'administer content'
-  methods: [GET]
-
-conference_system.settings:
-  path: '/admin/content/conference/settings'
-  defaults:
-    _controller: '\Drupal\conference_system\Controller\ConferenceSettingsController::settings'
-    _title: 'AVT Settings'
   requirements:
     _permission: 'administer content'
   methods: [GET]

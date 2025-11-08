@@ -26,23 +26,11 @@ conference_system.webforms:
   route_name: conference_system.webforms
   weight: -7
 
-conference_system.avt_settings:
-  title: '🚀 AVT Settings'
-  description: 'Communication and system settings'
-  parent: conference_system.admin
-  route_name: conference_system.settings
-  weight: 10
-
-conference_system.avt_communication:
-  title: '💬 Communication System'
-  description: 'Communication and notification settings'
-  parent: conference_system.avt_settings
-  route_name: conference_system.settings
-  weight: -10
-
-conference_system.avt_guide:
-  title: '📖 User Guide & Documentation'
-  description: 'User guide and documentation for AVT settings'
-  parent: conference_system.avt_settings
-  route_name: conference_system.user_guide
-  weight: -9
+# AVT Settings moved to avt_communication module - these are legacy placeholders
+# Main AVT Settings now provided by avt_communication.links.menu.yml
+# conference_system.avt_settings:
+#   title: '� AVT Settings'
+#   description: 'Communication and system settings'
+#   parent: conference_system.admin
+#   route_name: avt_communication.overview
+#   weight: 10

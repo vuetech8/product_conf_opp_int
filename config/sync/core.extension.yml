@@ -6,7 +6,6 @@ module:
   admin_toolbar: 0
   admin_toolbar_tools: 0
   ajax_comments: 0
-  ajax_content_by_date: 0
   allowed_formats: 0
   announcements_feed: 0
   auto_assign_role: 0

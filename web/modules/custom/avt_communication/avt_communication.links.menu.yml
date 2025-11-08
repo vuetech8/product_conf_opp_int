@@ -1,8 +1,8 @@
-# Main AVT Settings Section (moved under Internship Management)
+# Main AVT Settings Section (moved under Conference Management)
 avt_settings.main:
   title: '🚀 AVT Settings'
   description: 'AVT System Configuration - All modules and settings in one place'
-  parent: avt_internship.admin
+  parent: conference_system.admin
   route_name: avt_communication.overview
   weight: 15
 
