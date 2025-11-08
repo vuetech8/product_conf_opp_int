@@ -45,11 +45,11 @@ conference_system.webforms:
 conference_system.settings:
   path: '/admin/content/conference/settings'
   defaults:
-    _form: '\Drupal\conference_system\Form\ConferenceSettingsForm'
-    _title: 'Conference System Settings'
+    _controller: '\Drupal\conference_system\Controller\ConferenceSettingsController::settings'
+    _title: 'AVT Settings'
   requirements:
-    _permission: 'administer site configuration'
-  methods: [GET, POST]
+    _permission: 'administer content'
+  methods: [GET]
 
 conference_system.guide_section:
   path: '/admin/content/conference/guide/{section}'

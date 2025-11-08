@@ -1,4 +1,4 @@
-conference_system/admin:
+admin:
   css:
     theme:
       css/conference-admin.css: {}
@@ -7,7 +7,7 @@ conference_system/admin:
   dependencies:
     - core/drupal
 
-conference_system/guide:
+guide:
   css:
     theme:
       css/conference-guide.css: {}
@@ -15,22 +15,23 @@ conference_system/guide:
     js/conference-guide.js: {}
   dependencies:
     - core/drupal
+    - core/jquery
 
-conference_system/content-types:
+content-types:
   css:
     theme:
       css/conference-content-types.css: {}
   dependencies:
     - core/drupal
 
-conference_system/webforms:
+webforms:
   css:
     theme:
       css/conference-webforms.css: {}
   dependencies:
     - core/drupal
 
-conference_system/frontend:
+frontend:
   css:
     theme:
       css/conference-frontend.css: {}

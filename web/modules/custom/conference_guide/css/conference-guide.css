@@ -1,0 +1,724 @@
+/* Conference Management System - User Guide Styles */
+
+.guide-header {
+  background: linear-gradient(135deg, #007cba 0%, #004d73 100%);
+  color: white;
+  padding: 2rem;
+  margin-bottom: 2rem;
+  border-radius: 8px;
+  text-align: center;
+}
+
+.guide-header h1 {
+  margin: 0 0 0.5rem 0;
+  font-size: 2.2rem;
+  font-weight: 300;
+}
+
+.guide-header p {
+  margin: 0;
+  font-size: 1.1rem;
+  opacity: 0.9;
+}
+
+/* Container Layout */
+.guide-container {
+  display: grid;
+  grid-template-columns: 300px 1fr;
+  gap: 2rem;
+  align-items: start;
+}
+
+@media (max-width: 1024px) {
+  .guide-container {
+    grid-template-columns: 1fr;
+  }
+}
+
+/* Guide Content */
+.guide-content {
+  background: white;
+  padding: 2rem;
+  border-radius: 8px;
+  border: 1px solid #dee2e6;
+  line-height: 1.6;
+  min-height: 500px;
+}
+
+/* Table of Contents */
+.guide-toc {
+  background: #f8f9fa;
+  padding: 1.5rem;
+  border-radius: 8px;
+  border: 1px solid #dee2e6;
+  max-height: calc(100vh - 200px);
+  overflow-y: auto;
+  position: sticky;
+  top: 20px;
+  align-self: start;
+}
+
+.guide-toc h2 {
+  margin-top: 0;
+  color: #333;
+  border-bottom: 2px solid #007cba;
+  padding-bottom: 0.5rem;
+  cursor: pointer;
+  position: relative;
+  user-select: none;
+  transition: background-color 0.2s ease;
+  border-radius: 4px;
+  padding: 0.5rem;
+  margin: -0.5rem -0.5rem 0.5rem -0.5rem;
+}
+
+.guide-toc h2:hover {
+  background-color: rgba(0, 124, 186, 0.1);
+}
+
+.guide-toc h2:after {
+  content: "▼";
+  float: right;
+  font-size: 0.8rem;
+  transition: transform 0.3s ease;
+  color: #007cba;
+}
+
+.guide-toc.collapsed h2:after {
+  transform: rotate(-90deg);
+}
+
+.toc-list {
+  list-style: none;
+  padding: 0;
+  margin: 1rem 0 0 0;
+  transition: max-height 0.3s ease;
+  overflow: hidden;
+}
+
+.guide-toc.collapsed .toc-list {
+  max-height: 0;
+  margin: 0;
+}
+
+.toc-list li {
+  margin: 0.5rem 0;
+}
+
+.toc-list a {
+  color: #007cba;
+  text-decoration: none;
+  padding: 0.25rem 0.5rem;
+  border-radius: 4px;
+  display: block;
+  transition: all 0.3s ease;
+  font-size: 0.95rem;
+}
+
+.toc-list a:hover {
+  background: #007cba;
+  color: white;
+  text-decoration: none;
+}
+
+.guide-section {
+  padding: 2rem;
+  border-bottom: 1px solid #e9ecef;
+}
+
+.guide-section:last-child {
+  border-bottom: none;
+}
+
+.guide-section h2 {
+  color: #007cba;
+  border-left: 4px solid #007cba;
+  padding-left: 1rem;
+  margin-bottom: 1.5rem;
+  font-size: 1.8rem;
+}
+
+.guide-section h3 {
+  color: #004d73;
+  margin-top: 2rem;
+  margin-bottom: 1rem;
+  font-size: 1.4rem;
+}
+
+.guide-section h4 {
+  color: #666;
+  margin-top: 1.5rem;
+  margin-bottom: 0.75rem;
+  font-size: 1.2rem;
+}
+
+.guide-section h5 {
+  color: #333;
+  margin-top: 1rem;
+  margin-bottom: 0.5rem;
+  font-size: 1.1rem;
+}
+
+.guide-section p {
+  line-height: 1.6;
+  margin-bottom: 1rem;
+  color: #333;
+}
+
+.guide-section ul, 
+.guide-section ol {
+  margin-bottom: 1rem;
+  padding-left: 1.5rem;
+}
+
+.guide-section li {
+  margin-bottom: 0.5rem;
+  line-height: 1.5;
+}
+
+/* Code Blocks */
+.guide-section pre,
+.guide-section code {
+  background: #f8f9fa;
+  border: 1px solid #e9ecef;
+  border-radius: 4px;
+  font-family: 'Courier New', monospace;
+}
+
+.guide-section pre {
+  padding: 1rem;
+  overflow-x: auto;
+  margin-bottom: 1rem;
+}
+
+.guide-section code {
+  padding: 0.2rem 0.4rem;
+  font-size: 0.9em;
+}
+
+/* Tables */
+.guide-section table {
+  width: 100%;
+  border-collapse: collapse;
+  margin-bottom: 1rem;
+  font-size: 0.95em;
+}
+
+.guide-section th,
+.guide-section td {
+  padding: 0.75rem;
+  border: 1px solid #dee2e6;
+  text-align: left;
+}
+
+.guide-section th {
+  background: #f8f9fa;
+  font-weight: 600;
+  color: #495057;
+}
+
+.guide-section tr:nth-child(even) {
+  background: #f8f9fa;
+}
+
+/* Alert Boxes */
+.alert {
+  padding: 1rem;
+  margin-bottom: 1rem;
+  border-radius: 4px;
+  border-left: 4px solid;
+}
+
+.alert-info {
+  background: #e7f3ff;
+  border-color: #007cba;
+  color: #004d73;
+}
+
+.alert-warning {
+  background: #fff3cd;
+  border-color: #ffc107;
+  color: #856404;
+}
+
+.alert-success {
+  background: #d4edda;
+  border-color: #28a745;
+  color: #155724;
+}
+
+.alert-danger {
+  background: #f8d7da;
+  border-color: #dc3545;
+  color: #721c24;
+}
+
+/* Buttons and Links */
+.btn {
+  display: inline-block;
+  padding: 0.5rem 1rem;
+  border-radius: 4px;
+  text-decoration: none;
+  font-weight: 500;
+  text-align: center;
+  cursor: pointer;
+  transition: all 0.3s ease;
+}
+
+.btn-primary {
+  background: #007cba;
+  color: white;
+  border: 1px solid #007cba;
+}
+
+.btn-primary:hover {
+  background: #005a87;
+  border-color: #005a87;
+  color: white;
+  text-decoration: none;
+}
+
+.btn-outline-primary {
+  background: transparent;
+  color: #007cba;
+  border: 1px solid #007cba;
+}
+
+.btn-outline-primary:hover {
+  background: #007cba;
+  color: white;
+  text-decoration: none;
+}
+
+/* Progress Indicators */
+.progress-overview {
+  background: #f8f9fa;
+  border-radius: 8px;
+  padding: 1.5rem;
+  margin-bottom: 2rem;
+}
+
+.progress-overview h3 {
+  margin-top: 0;
+  color: #007cba;
+}
+
+.step-list {
+  list-style: none;
+  padding: 0;
+}
+
+.step-list li {
+  padding: 0.5rem 0;
+  border-bottom: 1px solid #e9ecef;
+}
+
+.step-list li:last-child {
+  border-bottom: none;
+}
+
+.step-list li.completed {
+  color: #28a745;
+}
+
+.step-list li.pending {
+  color: #6c757d;
+}
+
+/* Feature Cards */
+.feature-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+  gap: 1.5rem;
+  margin: 2rem 0;
+}
+
+.feature-card {
+  background: white;
+  border: 1px solid #e9ecef;
+  border-radius: 8px;
+  padding: 1.5rem;
+  box-shadow: 0 2px 4px rgba(0, 0, 0, 0.1);
+}
+
+.feature-card h4 {
+  margin-top: 0;
+  color: #007cba;
+}
+
+/* Workflow Steps */
+.workflow-steps {
+  margin: 2rem 0;
+}
+
+.workflow-step {
+  display: flex;
+  margin-bottom: 2rem;
+  padding-bottom: 2rem;
+  border-bottom: 1px solid #e9ecef;
+}
+
+.workflow-step:last-child {
+  border-bottom: none;
+}
+
+.step-number {
+  background: #007cba;
+  color: white;
+  width: 40px;
+  height: 40px;
+  border-radius: 50%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-weight: bold;
+  margin-right: 1rem;
+  flex-shrink: 0;
+}
+
+.step-content {
+  flex-grow: 1;
+}
+
+.step-content h4 {
+  margin-top: 0;
+  color: #333;
+}
+
+/* JavaScript Enhancement */
+.guide-toc h2 {
+  cursor: pointer;
+}
+
+.collapsible-content {
+  transition: max-height 0.3s ease-out;
+  overflow: hidden;
+}
+
+/* Responsive Design */
+@media (max-width: 768px) {
+  .guide-header h1 {
+    font-size: 1.8rem;
+  }
+  
+  .guide-section {
+    padding: 1rem;
+  }
+  
+  .guide-section h2 {
+    font-size: 1.5rem;
+  }
+  
+  .feature-grid {
+    grid-template-columns: 1fr;
+  }
+  
+  .workflow-step {
+    flex-direction: column;
+  }
+  
+  .step-number {
+    margin-right: 0;
+    margin-bottom: 1rem;
+    align-self: flex-start;
+  }
+}
+
+/* Back to Top Button */
+.back-to-top {
+  position: fixed;
+  bottom: 30px;
+  right: 30px;
+  background: #007cba;
+  color: white;
+  border: none;
+  border-radius: 50%;
+  width: 50px;
+  height: 50px;
+  font-size: 1.2rem;
+  cursor: pointer;
+  display: none;
+  z-index: 1000;
+  transition: all 0.3s ease;
+  box-shadow: 0 2px 10px rgba(0, 0, 0, 0.2);
+}
+
+.back-to-top:hover {
+  background: #005a87;
+  transform: translateY(-2px);
+}
+
+/* Copy button for code blocks */
+.copy-btn {
+  position: absolute;
+  top: 10px;
+  right: 10px;
+  background: #f8f9fa;
+  border: 1px solid #dee2e6;
+  border-radius: 4px;
+  padding: 0.25rem 0.5rem;
+  font-size: 0.8rem;
+  cursor: pointer;
+  transition: all 0.3s ease;
+}
+
+.copy-btn:hover {
+  background: #007cba;
+  color: white;
+}
+
+/* Active TOC link */
+.toc-list a.active {
+  background: #007cba;
+  color: white;
+}
+
+.step-circle.active {
+  background: #2196F3;
+  color: white;
+  animation: pulse 2s infinite;
+}
+
+@keyframes pulse {
+  0% {
+    box-shadow: 0 0 0 0 rgba(33, 150, 243, 0.7);
+  }
+  70% {
+    box-shadow: 0 0 0 10px rgba(33, 150, 243, 0);
+  }
+  100% {
+    box-shadow: 0 0 0 0 rgba(33, 150, 243, 0);
+  }
+}
+
+.step-label {
+  font-size: 0.9rem;
+  color: #666;
+  text-align: center;
+  max-width: 80px;
+}
+
+.step-label.completed,
+.step-label.active {
+  color: #333;
+  font-weight: 500;
+}
+
+/* Guide Sections */
+.guide-sections {
+  display: grid;
+  gap: 20px;
+}
+
+.guide-section {
+  background: white;
+  border-radius: 10px;
+  box-shadow: 0 4px 6px rgba(0, 0, 0, 0.1);
+  overflow: hidden;
+  transition: transform 0.2s ease;
+}
+
+.guide-section:hover {
+  transform: translateY(-2px);
+  box-shadow: 0 6px 12px rgba(0, 0, 0, 0.15);
+}
+
+.section-header {
+  background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+  color: white;
+  padding: 20px;
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+
+.section-header.completed {
+  background: linear-gradient(135deg, #4CAF50 0%, #45a049 100%);
+}
+
+.section-header.active {
+  background: linear-gradient(135deg, #2196F3 0%, #1976D2 100%);
+}
+
+.section-title {
+  font-size: 1.3rem;
+  font-weight: 500;
+  margin: 0;
+  display: flex;
+  align-items: center;
+}
+
+.section-title .icon {
+  margin-right: 10px;
+  font-size: 1.5rem;
+}
+
+.section-status {
+  font-size: 1.2rem;
+}
+
+.section-content {
+  padding: 25px;
+  display: none;
+}
+
+.section-content.active {
+  display: block;
+  animation: slideDown 0.3s ease;
+}
+
+@keyframes slideDown {
+  from {
+    opacity: 0;
+    transform: translateY(-10px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+.section-description {
+  color: #666;
+  margin-bottom: 20px;
+  font-size: 1.1rem;
+  line-height: 1.6;
+}
+
+/* Steps within sections */
+.section-steps {
+  list-style: none;
+  padding: 0;
+  margin: 0;
+}
+
+.section-steps li {
+  padding: 15px 0;
+  border-bottom: 1px solid #eee;
+  display: flex;
+  align-items: flex-start;
+}
+
+.section-steps li:last-child {
+  border-bottom: none;
+}
+
+.step-number {
+  background: #2196F3;
+  color: white;
+  width: 25px;
+  height: 25px;
+  border-radius: 50%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 0.8rem;
+  font-weight: bold;
+  margin-right: 15px;
+  flex-shrink: 0;
+  margin-top: 2px;
+}
+
+.step-content {
+  flex: 1;
+}
+
+.step-content strong {
+  color: #333;
+  display: block;
+  margin-bottom: 5px;
+}
+
+.step-content p {
+  color: #666;
+  margin: 0;
+  line-height: 1.5;
+}
+
+/* Action buttons */
+.section-actions {
+  margin-top: 20px;
+  padding-top: 20px;
+  border-top: 1px solid #eee;
+  display: flex;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+
+.btn-primary {
+  background: #2196F3;
+  color: white;
+  padding: 10px 20px;
+  border: none;
+  border-radius: 5px;
+  text-decoration: none;
+  display: inline-block;
+  transition: background 0.2s ease;
+}
+
+.btn-primary:hover {
+  background: #1976D2;
+  color: white;
+}
+
+.btn-secondary {
+  background: #6c757d;
+  color: white;
+  padding: 10px 20px;
+  border: none;
+  border-radius: 5px;
+  text-decoration: none;
+  display: inline-block;
+  transition: background 0.2s ease;
+}
+
+.btn-secondary:hover {
+  background: #5a6268;
+  color: white;
+}
+
+/* Responsive Design */
+@media (max-width: 768px) {
+  .conference-guide {
+    padding: 10px;
+  }
+  
+  .guide-header {
+    padding: 20px;
+  }
+  
+  .guide-header h1 {
+    font-size: 2.2rem;
+  }
+  
+  .progress-steps {
+    flex-wrap: wrap;
+    gap: 20px;
+    justify-content: center;
+  }
+  
+  .progress-steps::before {
+    display: none;
+  }
+  
+  .progress-line {
+    display: none;
+  }
+  
+  .section-header {
+    padding: 15px;
+  }
+  
+  .section-title {
+    font-size: 1.1rem;
+  }
+  
+  .section-content {
+    padding: 20px;
+  }
+  
+  .section-actions {
+    flex-direction: column;
+  }
+}
