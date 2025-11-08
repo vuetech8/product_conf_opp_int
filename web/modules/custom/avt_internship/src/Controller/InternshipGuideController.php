@@ -1252,16 +1252,16 @@ drush en avt_internship -y
       <section id="topic-filtering" class="guide-section">
         <h2>🎯 7. Topic Filtering with Views + Webform Integration</h2>
         
-        <p>Implement dynamic topic filtering using Drupal Views with contextual filters and Webform Options integration for seamless webform dropdown population:</p>
+        <p>Implement topic filtering using Drupal Views with Entity Reference integration for seamless webform dropdown population:</p>
         
         <div class="views-webform-overview">
-          <h3>🚀 Complete Implementation Guide: Views + Webform + Webform Options</h3>
+          <h3>🚀 Complete Implementation Guide: Views + Webform + Entity Reference</h3>
           <div class="implementation-benefits">
             <h4>✅ Benefits of This Approach:</h4>
             <ul>
-              <li><strong>Native Drupal Integration:</strong> No custom code required, uses core Drupal functionality</li>
-              <li><strong>Dynamic Updates:</strong> Topic options update automatically when content is added/changed</li>
-              <li><strong>Contextual Filtering:</strong> Department-wise filtering without page reloads</li>
+              <li><strong>Native Drupal Integration:</strong> Uses core Drupal functionality without custom filtering code</li>
+              <li><strong>View-based Filtering:</strong> All topic filtering is managed through Views configuration</li>
+              <li><strong>Entity Reference Integration:</strong> Direct connection between webforms and topic views</li>
               <li><strong>Maintenance Free:</strong> Self-updating dropdowns based on Views configuration</li>
               <li><strong>Performance Optimized:</strong> Views caching ensures fast loading</li>
             </ul>
@@ -1270,23 +1270,20 @@ drush en avt_internship -y
         
         <h3>📋 Step-by-Step Implementation</h3>
         
-        <div class="step-by-step-guide">
+            <div class="step-by-step-guide">
           <div class="implementation-step">
             <h4>🔧 Step 1: Install Required Modules</h4>
             <div class="code-block">
               <pre>
-# Install Webform Options module for Views integration
-composer require drupal/webform_options
-drush en webform_options -y
-
 # Ensure Views module is enabled (core module)
 drush en views -y
+
+# Ensure Entity Reference fields are available
+drush en field -y
               </pre>
             </div>
-            <p><strong>What this does:</strong> Webform Options module provides the bridge between Views and Webform dropdown options, allowing webform select elements to pull options directly from Views.</p>
-          </div>
-          
-          <div class="implementation-step">
+            <p><strong>What this does:</strong> Views module provides the foundation for creating Entity Reference displays that webforms can use for dropdown options.</p>
+          </div>          <div class="implementation-step">
             <h4>📊 Step 2: Create Views for Topic Filtering</h4>
             
             <h5>2a. Create Main Topics View</h5>
@@ -1322,9 +1319,9 @@ drush en views -y
               </ol>
             </div>
             
-            <h5>2c. Add Contextual Filters</h5>
+            <h5>2c. Add Contextual Filters (Optional)</h5>
             <div class="contextual-filters">
-              <h6>Configure Contextual Filters:</h6>
+              <h6>Configure Contextual Filters for Advanced Filtering:</h6>
               <ol>
                 <li>
                   <strong>Department (field_department)</strong>
@@ -1335,14 +1332,7 @@ drush en views -y
                     <li><strong>Vocabulary:</strong> Department</li>
                   </ul>
                 </li>
-                <li>
-                  <strong>Academic Year (field_academic_year)</strong>
-                  <ul>
-                    <li><strong>When filter not available:</strong> Use current academic year</li>
-                    <li><strong>Default value type:</strong> Fixed value</li>
-                    <li><strong>Default value:</strong> 2025-26</li>
-                  </ul>
-                </li>
+                
                 <li>
                   <strong>Status (field_topic_status)</strong>
                   <ul>
@@ -1443,9 +1433,129 @@ Item Class: dept-tab
           </div>
           
           <div class="implementation-step">
-            <h4>📝 Step 5: Configure Webform Integration</h4>
+            <h4>⚙️ Step 5A: Configure Entity Reference via Admin Panel (Alternative Method)</h4>
             
-            <h5>5a. Update Webform Topic Fields</h5>
+            <div class="admin-panel-config">
+              <h6>🎯 Configure Webform Fields to Use Views-based Entity Reference</h6>
+              <p><strong>Use this method when you have existing Entity Reference fields in your webform that need to be connected to Views.</strong></p>
+              
+              <div class="step-by-step-ui">
+                <h6>Step-by-Step UI Configuration:</h6>
+                <ol>
+                  <li>
+                    <strong>Access Webform Builder:</strong>
+                    <ul>
+                      <li>Go to: <strong>Structure → Webforms</strong></li>
+                      <li>Find your internship application webform</li>
+                      <li>Click <strong>"Build"</strong> tab</li>
+                    </ul>
+                  </li>
+                  
+                  <li>
+                    <strong>Edit Topic Preference Fields:</strong>
+                    <ul>
+                      <li>Find <strong>"First preference"</strong> field in elements list</li>
+                      <li>Click the <strong>dropdown arrow</strong> next to the field name</li>
+                      <li>Select <strong>"Edit"</strong> from dropdown menu</li>
+                    </ul>
+                  </li>
+                  
+                  <li>
+                    <strong>Configure Entity Reference Settings:</strong>
+                    <ul>
+                      <li>Scroll down to <strong>"Entity reference settings"</strong> section</li>
+                      <li>Find <strong>"Reference method"</strong> dropdown</li>
+                      <li>Change from <strong>"Default"</strong> to <strong>"Views: Filter by an entity reference view"</strong></li>
+                    </ul>
+                  </li>
+                  
+                  <li>
+                    <strong>Select Correct View:</strong>
+                    <ul>
+                      <li>After changing reference method, new dropdown appears: <strong>"View used to select entities"</strong></li>
+                      <li>Select: <strong>"Internship Topic Options - Internship Topic Options"</strong></li>
+                      <li>This connects your field to the Entity Reference display in your view</li>
+                    </ul>
+                  </li>
+                  
+                  <li>
+                    <strong>Optional: Configure Additional Settings:</strong>
+                    <ul>
+                      <li><strong>Search fields:</strong> Choose which fields users can search</li>
+                      <li><strong>Match operator:</strong> How search terms are matched</li>
+                      <li><strong>Match limit:</strong> Maximum number of results shown</li>
+                    </ul>
+                  </li>
+                  
+                  <li>
+                    <strong>Save and Repeat:</strong>
+                    <ul>
+                      <li>Click <strong>"Save element"</strong></li>
+                      <li><strong>Repeat steps 2-6</strong> for "Second Preference" and "Third Preference" fields</li>
+                    </ul>
+                  </li>
+                </ol>
+              </div>
+              
+              <div class="troubleshooting-section">
+                <h6>� Troubleshooting Common Issues:</h6>
+                
+                <div class="common-issues">
+                  <strong>Issue: "No eligible views were found"</strong>
+                  <ul>
+                    <li><strong>Solution 1:</strong> Ensure your view has an <strong>Entity Reference display</strong></li>
+                    <li><strong>Solution 2:</strong> Check that <strong>Views</strong> and <strong>Views UI</strong> modules are enabled</li>
+                    <li><strong>Solution 3:</strong> Clear cache: <strong>Configuration → Performance → Clear all caches</strong></li>
+                  </ul>
+                </div>
+                
+                <div class="common-issues">
+                  <strong>Issue: View doesn\'t appear in dropdown</strong>
+                  <ul>
+                    <li>Go to <strong>Structure → Views → [Your View]</strong></li>
+                    <li>Click <strong>Edit</strong></li>
+                    <li>Add new display: <strong>Entity Reference</strong></li>
+                    <li>Configure the display and <strong>Save</strong></li>
+                  </ul>
+                </div>
+                
+                <div class="common-issues">
+                  <strong>Issue: Options not updating dynamically</strong>
+                  <ul>
+                    <li>Check view\'s <strong>contextual filters</strong> are properly configured</li>
+                    <li>Verify <strong>AJAX</strong> is enabled in view settings</li>
+                    <li>Ensure webform field has <strong>AJAX callback</strong> enabled</li>
+                  </ul>
+                </div>
+              </div>
+              
+              <div class="admin-benefits">
+                <h6>✅ Benefits of This Admin Panel Method:</h6>
+                <ul>
+                  <li><strong>User-Friendly:</strong> No code required, pure UI configuration</li>
+                  <li><strong>Maintainable:</strong> Easy for site administrators to modify</li>
+                  <li><strong>Visual Feedback:</strong> See changes immediately in the interface</li>
+                  <li><strong>Flexible:</strong> Can be adjusted without technical knowledge</li>
+                  <li><strong>Documented:</strong> Configuration is visible in the admin interface</li>
+                </ul>
+              </div>
+              
+              <div class="quick-verification">
+                <h6>✅ Quick Verification Steps:</h6>
+                <ol>
+                  <li><strong>Test the webform:</strong> Go to the front-end webform</li>
+                  <li><strong>Check dropdown options:</strong> Verify topics appear correctly</li>
+                  <li><strong>Test filtering:</strong> If using department filters, ensure topics update</li>
+                  <li><strong>Validate submissions:</strong> Confirm submissions save properly</li>
+                </ol>
+              </div>
+            </div>
+          </div>
+          
+          <div class="implementation-step">
+            <h4>📝 Step 6: Advanced Webform Integration (Original Method)</h4>
+            
+            <h5>6a. Update Webform Topic Fields</h5>
             <div class="webform-integration">
               <p><strong>Navigate to:</strong> Structure → Webforms → [Your Form] → Build</p>
               
@@ -1469,7 +1579,7 @@ Item Class: dept-tab
               </div>
             </div>
             
-            <h5>5b. Add Department Filter to Webform</h5>
+            <h5>6b. Add Department Filter to Webform</h5>
             <div class="department-filter">
               <h6>Optional: Add Department Filter Field</h6>
               <ul>
@@ -1481,7 +1591,7 @@ Item Class: dept-tab
               </ul>
             </div>
             
-            <h5>5c. JavaScript for Dynamic Filtering</h5>
+            <h5>6c. JavaScript for Dynamic Filtering</h5>
             <div class="javascript-integration">
               <h6>Add Custom JavaScript for Enhanced Filtering:</h6>
               <div class="code-block">
@@ -1533,9 +1643,9 @@ Item Class: dept-tab
           </div>
           
           <div class="implementation-step">
-            <h4>🎨 Step 6: Create Topic Display Page</h4>
+            <h4>🎨 Step 7: Create Topic Display Page</h4>
             
-            <h5>6a. Design Department-wise Topic Listing</h5>
+            <h5>7a. Design Department-wise Topic Listing</h5>
             <div class="topic-listing-design">
               <h6>Create Custom Topic Listing Page:</h6>
               
@@ -1774,6 +1884,106 @@ Item Class: dept-tab
             <li>Integrate with calendar systems for deadline alerts</li>
           </ul>
         </div>
+        
+        <div class="admin-settings-guide">
+          <h3>⚙️ Simplified Topic Management</h3>
+          
+          <div class="admin-settings-section">
+            <h4>🎯 View-Based Topic Filtering</h4>
+            <p><strong>Topic filtering is now managed entirely through Views configuration, providing maximum flexibility and performance.</strong></p>
+            
+            <div class="view-management">
+              <h5>Managing Topic Display via Views:</h5>
+              <ol>
+                <li><strong>Access Views Configuration:</strong>
+                  <ul>
+                    <li>Go to: <strong>Structure → Views → Internship Topic Options</strong></li>
+                    <li>Click <strong>"Edit"</strong> to modify the view</li>
+                  </ul>
+                </li>
+                
+                <li><strong>Configure Entity Reference Display:</strong>
+                  <ul>
+                    <li>Click on <strong>"Internship Topic Options"</strong> display</li>
+                    <li>Add/modify contextual filters for department, status, or any other field</li>
+                    <li>Configure sort criteria to control topic ordering</li>
+                  </ul>
+                </li>
+                
+                <li><strong>Control Topic Visibility:</strong>
+                  <ul>
+                    <li>Use <strong>Filter criteria</strong> to show/hide topics based on publication status</li>
+                    <li>Add <strong>Contextual filters</strong> for dynamic filtering by department or other criteria</li>
+                    <li>Set <strong>Sort criteria</strong> to order topics as needed</li>
+                  </ul>
+                </li>
+                
+                <li><strong>Save and Test:</strong>
+                  <ul>
+                    <li>Click <strong>"Save"</strong> to apply view changes</li>
+                    <li>Test webforms to verify topic options appear correctly</li>
+                  </ul>
+                </li>
+              </ol>
+            </div>
+            
+            <div name="benefits">
+              <h5>✅ Benefits of View-Based Management:</h5>
+              <ul>
+                <li><strong>No Custom Code:</strong> All filtering managed through Drupal\'s native Views interface</li>
+                <li><strong>Real-Time Updates:</strong> Changes to Views immediately reflect in all webforms</li>
+                <li><strong>Advanced Filtering:</strong> Use any field for filtering with complex criteria</li>
+                <li><strong>Performance Optimized:</strong> Views caching ensures fast webform loading</li>
+                <li><strong>Easy Maintenance:</strong> Site administrators can manage without technical knowledge</li>
+              </ul>
+            </div>
+            
+            <div class="common-scenarios">
+              <h5>📋 Common Management Scenarios:</h5>
+              
+              <div class="scenario">
+                <strong>Scenario 1: Show Only Current Year Topics</strong>
+                <ul>
+                  <li>Add <strong>Filter criteria</strong> for Academic Year field</li>
+                  <li>Set to current academic year (e.g., 2025-26)</li>
+                  <li>All webforms will now show only current year topics</li>
+                </ul>
+              </div>
+              
+              <div class="scenario">
+                <strong>Scenario 2: Department-Specific Forms</strong>
+                <ul>
+                  <li>Add <strong>Contextual filter</strong> for Department field</li>
+                  <li>Configure webforms to pass department ID as argument</li>
+                  <li>Each form shows only relevant department topics</li>
+                </ul>
+              </div>
+              
+              <div class="scenario">
+                <strong>Scenario 3: Hide Inactive Topics</strong>
+                <ul>
+                  <li>Add <strong>Filter criteria</strong> for Status field</li>
+                  <li>Set to "Published" or "Active"</li>
+                  <li>Only active topics appear in webforms</li>
+                </ul>
+              </div>
+            </div>
+            
+            <div class="maintenance-tips">
+              <h5>� Maintenance Best Practices:</h5>
+              
+              <div class="best-practices">
+                <strong>Regular Tasks:</strong>
+                <ul>
+                  <li><strong>Review Filters:</strong> Check view filters match current requirements</li>
+                  <li><strong>Update Sort Criteria:</strong> Ensure topics are ordered appropriately</li>
+                  <li><strong>Test Webforms:</strong> Verify topic options appear correctly in forms</li>
+                  <li><strong>Cache Management:</strong> Clear views cache when making changes</li>
+                </ul>
+              </div>
+            </div>
+          </div>
+        </div>
       </section>
 
       <section id="webforms" class="guide-section">
@@ -1837,9 +2047,9 @@ Item Class: dept-tab
               <h5>3. Topic Preferences (Dynamic)</h5>
               <div class="field-list">
                 <div class="field-item"><strong>Department Filter:</strong> <code>Select</code> - Optional, Filters topics dynamically</div>
-                <div class="field-item"><strong>First Preference:</strong> <code>Entity Autocomplete</code> - Target: Topic (2025), Required</div>
-                <div class="field-item"><strong>Second Preference:</strong> <code>Entity Autocomplete</code> - Target: Topic (2025), Optional</div>
-                <div class="field-item"><strong>Third Preference:</strong> <code>Entity Autocomplete</code> - Target: Topic (2025), Optional</div>
+                <div class="field-item"><strong>First Preference:</strong> <code>Entity Select</code> - Via Views: Internship Topic Options, Required</div>
+                <div class="field-item"><strong>Second Preference:</strong> <code>Entity Select</code> - Via Views: Internship Topic Options, Optional</div>
+                <div class="field-item"><strong>Third Preference:</strong> <code>Entity Select</code> - Via Views: Internship Topic Options, Optional</div>
                 <div class="field-item"><strong>Preference Justification:</strong> <code>Textarea</code> - Why these topics? 500 chars</div>
               </div>
             </div>
@@ -2009,27 +2219,35 @@ Item Class: dept-tab
                 
                 <h6>🔗 Webform Integration:</h6>
                 <div class="integration-example">
-                  <p><strong>Entity Reference Configuration:</strong></p>
+                  <p><strong>Views-Based Integration:</strong></p>
                   <ul>
-                    <li><strong>Field Type:</strong> Entity Autocomplete</li>
-                    <li><strong>Target:</strong> Internship Topic content type</li>
-                    <li><strong>Filter:</strong> academic_year = "2026-27" AND status = "Active"</li>
+                    <li><strong>Field Type:</strong> Entity select (from View)</li>
+                    <li><strong>Selection Handler:</strong> Views: Internship Topic Options</li>
                     <li><strong>Display:</strong> Department-wise grouped listing</li>
+                    <li><strong>Filtering:</strong> Managed through Views configuration</li>
                   </ul>
                   
                   <div class="code-example">
                     <strong>Webform Field Configuration:</strong>
                     <pre>
 Field: first_preference
-Type: Entity Autocomplete  
+Type: Entity select
 Target: node:internship_topic
-Selection Handler: Default
-Selection Settings:
-  - Content Type: Internship Topic
-  - Academic Year: 2026-27
-  - Status: Active
-  - Sort: Department, Topic Code
+Selection Handler: Views: Internship Topic Options
+Display: Entity Reference List
+Sort: As configured in View
+Filtering: Managed in View settings
                     </pre>
+                  </div>
+                  
+                  <div class="views-benefits">
+                    <p><strong>✅ Benefits of Views Integration:</strong></p>
+                    <ul>
+                      <li><strong>Real-time Updates:</strong> View changes immediately reflect in webforms</li>
+                      <li><strong>Advanced Filtering:</strong> Use any field combination for filtering</li>
+                      <li><strong>Performance:</strong> Views caching optimizes loading speed</li>
+                      <li><strong>Admin Friendly:</strong> Non-technical staff can manage topic visibility</li>
+                    </ul>
                   </div>
                 </div>
               </div>
