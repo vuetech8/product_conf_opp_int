@@ -85,10 +85,5 @@ avt_settings.webform.test:
   route_name: avt_custom_webform.communication_test
   weight: 30
 
-# User Guide Section
-avt_settings.guide:
-  title: '📚 User Guide & Documentation'
-  description: 'Complete documentation and navigation help'
-  parent: avt_settings.main
-  route_name: avt_communication.user_guide
-  weight: 100
+# User Guide moved to main Opportunity Management menu
+# See avt_opportunity.user_guide for unified documentation

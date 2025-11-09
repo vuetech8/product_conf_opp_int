@@ -1,4 +1,4 @@
-avt_opportunity/admin:
+admin:
   css:
     theme:
       css/opportunity-admin.css: {}
@@ -7,7 +7,7 @@ avt_opportunity/admin:
   dependencies:
     - core/drupal
 
-avt_opportunity/guide:
+guide:
   css:
     theme:
       css/opportunity-guide.css: {}
@@ -16,14 +16,24 @@ avt_opportunity/guide:
   dependencies:
     - core/drupal
 
-avt_opportunity/content-types:
+user-guide:
+  css:
+    theme:
+      css/user-guide.css: {}
+  js:
+    js/user-guide.js: {}
+  dependencies:
+    - core/drupal
+    - core/jquery
+
+content-types:
   css:
     theme:
       css/opportunity-content-types.css: {}
   dependencies:
     - core/drupal
 
-avt_opportunity/webforms:
+webforms:
   css:
     theme:
       css/opportunity-webforms.css: {}

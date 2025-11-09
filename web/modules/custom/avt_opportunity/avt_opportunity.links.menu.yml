@@ -6,8 +6,8 @@ avt_opportunity.admin:
   weight: -10
 
 avt_opportunity.user_guide:
-  title: 'User Guide'
-  description: 'Opportunity system setup and usage guide'
+  title: '📚 User Guide & Documentation'
+  description: 'Complete setup guide including Opportunity System and AVT modules'
   parent: avt_opportunity.admin
   route_name: avt_opportunity.user_guide
   weight: -5
