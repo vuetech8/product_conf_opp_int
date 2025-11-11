@@ -9,12 +9,14 @@ use Drupal\Core\Url;
 /**
  * Controller for Internship System user guide.
  */
-class InternshipGuideController extends ControllerBase {
+class InternshipGuideController extends ControllerBase
+{
 
   /**
    * Display the user guide.
    */
-  public function userGuide() {
+  public function userGuide()
+  {
     $build = [];
 
     $build['header'] = [
@@ -48,7 +50,8 @@ class InternshipGuideController extends ControllerBase {
   /**
    * Admin content creation tools page.
    */
-  public function adminContentTools() {
+  public function adminContentTools()
+  {
     $build = [];
 
     // Check if user has permission to administer content types
@@ -86,7 +89,8 @@ class InternshipGuideController extends ControllerBase {
   /**
    * Generate quick action buttons.
    */
-  protected function getQuickActions() {
+  protected function getQuickActions()
+  {
     return '<div class="quick-actions-section">
       <h2>⚡ Quick Actions</h2>
       <div class="actions-grid">
@@ -129,7 +133,8 @@ class InternshipGuideController extends ControllerBase {
   /**
    * Generate field templates section.
    */
-  protected function getFieldTemplates() {
+  protected function getFieldTemplates()
+  {
     return '<div class="field-templates-section">
       <h2>📝 Field Configuration Templates</h2>
       <p>Use these pre-configured templates for common field types, including topic-specific configurations:</p>
@@ -362,7 +367,8 @@ class InternshipGuideController extends ControllerBase {
   /**
    * Generate content type creation wizard.
    */
-  protected function getContentTypeWizard() {
+  protected function getContentTypeWizard()
+  {
     return '<div class="content-type-wizard">
       <h2>🧙‍♂️ Content Type Creation Wizard</h2>
       
@@ -506,7 +512,8 @@ class InternshipGuideController extends ControllerBase {
   /**
    * Generate table of contents.
    */
-  protected function getTableOfContents() {
+  protected function getTableOfContents()
+  {
     return '<div class="guide-toc">
       <h2 title="Click to expand/collapse">📑 Table of Contents</h2>
       <ul class="toc-list">
@@ -533,7 +540,8 @@ class InternshipGuideController extends ControllerBase {
   /**
    * Generate the main guide content.
    */
-  protected function getGuideContent() {
+  protected function getGuideContent()
+  {
     return '<div class="guide-content">
       
       <section id="overview" class="guide-section">
@@ -4195,5 +4203,4 @@ drush cr
       
     </div>';
   }
-
 }
