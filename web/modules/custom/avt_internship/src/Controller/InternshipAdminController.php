@@ -60,20 +60,11 @@ class InternshipAdminController extends ControllerBase {
             'attributes' => ['class' => ['btn', 'btn-outline-info']],
           ])->toString(),
         ],
-        'topic_filtering' => [
-          '#markup' => Link::createFromRoute('🎯 Topic Filtering', 'avt_topic_filter.admin_settings', [], [
-            'attributes' => ['class' => ['btn', 'btn-outline-primary']],
-          ])->toString(),
+        'drupal_config' => [
+          '#markup' => '<a href="/admin/config" class="btn btn-outline-warning">⚙️ Site Configuration</a>',
         ],
-        'settings' => [
-          '#markup' => Link::createFromRoute('⚙️ Settings', 'avt_internship.admin_settings', [], [
-            'attributes' => ['class' => ['btn', 'btn-outline-warning']],
-          ])->toString(),
-        ],
-        'avt_tools' => [
-          '#markup' => Link::createFromRoute('🚀 AVT Tools', 'avt_communication.overview', [], [
-            'attributes' => ['class' => ['btn', 'btn-outline-danger']],
-          ])->toString(),
+        'file_system' => [
+          '#markup' => '<a href="/admin/config/media/file-system" class="btn btn-outline-success">📁 File System</a>',
         ],
       ],
     ];
@@ -184,23 +175,25 @@ class InternshipAdminController extends ControllerBase {
    * Get system information.
    */
   protected function getSystemInfo() {
-    $config = \Drupal::config('avt_internship.settings');
+    // Get basic site information
+    $site_config = \Drupal::config('system.site');
+    $drupal_version = \Drupal::VERSION;
     
     return '<div class="system-info-grid">
       <div class="info-item">
         <strong>Module Version:</strong> 1.0.0
       </div>
       <div class="info-item">
-        <strong>System Email:</strong> ' . ($config->get('system_email') ?: 'Not configured') . '
+        <strong>Site Name:</strong> ' . ($site_config->get('name') ?: 'Not configured') . '
       </div>
       <div class="info-item">
-        <strong>Email Notifications:</strong> ' . ($config->get('enable_email_notifications') ? 'Enabled' : 'Disabled') . '
+        <strong>Site Email:</strong> ' . ($site_config->get('mail') ?: 'Not configured') . '
       </div>
       <div class="info-item">
-        <strong>SMS Notifications:</strong> ' . ($config->get('enable_sms_notifications') ? 'Enabled' : 'Disabled') . '
+        <strong>Drupal Version:</strong> ' . $drupal_version . '
       </div>
       <div class="info-item">
-        <strong>Token Expiry:</strong> ' . ($config->get('token_expiry_hours') ?: '72') . ' hours
+        <strong>Last Updated:</strong> ' . date('Y-m-d H:i:s') . '
       </div>
     </div>';
   }
