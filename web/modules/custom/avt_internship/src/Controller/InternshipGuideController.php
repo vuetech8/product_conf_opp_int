@@ -107,7 +107,7 @@ class InternshipGuideController extends ControllerBase
           <div class="action-buttons">
             <a href="/admin/reports/fields" class="btn btn-info">Field Usage Report</a>
             <a href="/admin/structure/types/manage/internship_topic/fields" class="btn btn-primary">Topic Fields</a>
-            <a href="/admin/structure/types/manage/internship_application/fields" class="btn btn-primary">Application Fields</a>
+            <a href="/admin/structure/webform/manage/internship_application" class="btn btn-primary">Webform Settings</a>
           </div>
         </div>
         
@@ -684,15 +684,15 @@ drush en avt_internship -y
       <section id="content-types" class="guide-section">
         <h2>🏗️ 4. Content Types Configuration</h2>
         
-        <p>The system automatically creates required content types:</p>
+        <p><strong>With our single webform approach, only ONE content type is required:</strong></p>
         
         <h3>4.1 Internship Topic</h3>
         <p>Faculty-created research topics with department-wise organization and annual management</p>
         <ul>
           <li><strong>Machine Name:</strong> internship_topic</li>
-          <li><strong>Purpose:</strong> Structured research projects with preference-based selection</li>
+          <li><strong>Purpose:</strong> Structured research projects for student topic selection</li>
           <li><strong>Features:</strong> Department filtering, academic year management, status tracking</li>
-          <li><strong>Integration:</strong> Dynamic webform selection with preference ranking</li>
+          <li><strong>Integration:</strong> Feeds topic options into webform dropdown fields</li>
         </ul>
         
         <div class="key-fields-section">
@@ -767,243 +767,18 @@ drush en avt_internship -y
           </div>
         </div>
 
-        <h3>4.2 Internship Application</h3>
-        <p>Student applications for all program types with comprehensive tracking and workflow management</p>
-        <ul>
-          <li><strong>Machine Name:</strong> internship_application</li>
-          <li><strong>Purpose:</strong> Centralized application management with status workflow</li>
-          <li><strong>Features:</strong> Multi-program support, document management, review assignment</li>
-          <li><strong>Integration:</strong> Webform submissions create application entities automatically</li>
-        </ul>
-        
-        <div class="key-fields-section">
-          <h4>🔧 Key Fields & Field Types:</h4>
-          <div class="fields-list">
-            <div class="field-item">
-              <strong>Application ID:</strong> <span class="field-type">Text (plain)</span>
-              <span class="field-config">- Auto-generated, Max 20 chars, Required, Unique (e.g., APP2025001)</span>
-            </div>
-            <div class="field-item">
-              <strong>Internship Type:</strong> <span class="field-type">List (text)</span>
-              <span class="field-config">- Values: summer|Summer Internship, year_round|Year Round, phd|Ph.D. Visiting, Required</span>
-            </div>
-            <div class="field-item">
-              <strong>Candidate (Applicant):</strong> <span class="field-type">Entity Reference (User)</span>
-              <span class="field-config">- Target: Candidate role users, Required, Autocomplete widget</span>
-            </div>
-            <div class="field-item">
-              <strong>Application Status:</strong> <span class="field-type">List (text)</span>
-              <span class="field-config">- Values: submitted|Submitted, under_review|Under Review, shortlisted|Shortlisted, selected|Selected, rejected|Rejected</span>
-            </div>
-            <div class="field-item">
-              <strong>Assigned Reviewer:</strong> <span class="field-type">Entity Reference (User)</span>
-              <span class="field-config">- Target: Faculty/Admin roles, Optional, Admin can assign to any faculty</span>
-            </div>
-            <div class="field-item">
-              <strong>Selected Topic:</strong> <span class="field-type">Entity Reference (Content)</span>
-              <span class="field-config">- Target: Internship Topic, Optional, For summer internships only</span>
-            </div>
-            <div class="field-item">
-              <strong>Preferred Faculty:</strong> <span class="field-type">Entity Reference (User)</span>
-              <span class="field-config">- Target: Faculty role, Optional, For year-round internships</span>
-            </div>
-            <div class="field-item">
-              <strong>Academic Year:</strong> <span class="field-type">List (text)</span>
-              <span class="field-config">- Values: 2024-25|Academic Year 2024-25, Required, Matches webform year</span>
-            </div>
-            <div class="field-item">
-              <strong>Submission Date:</strong> <span class="field-type">Date</span>
-              <span class="field-config">- Default: Current date, Required, Auto-populated from webform</span>
-            </div>
-            <div class="field-item">
-              <strong>Review Notes:</strong> <span class="field-type">Text (formatted, long)</span>
-              <span class="field-config">- Basic HTML format, Optional, Internal reviewer comments</span>
-            </div>
-            <div class="field-item">
-              <strong>Final Decision Date:</strong> <span class="field-type">Date</span>
-              <span class="field-config">- Optional, Set when status changes to selected/rejected</span>
-            </div>
-            <div class="field-item">
-              <strong>Documents Package:</strong> <span class="field-type">Entity Reference (Webform Submission)</span>
-              <span class="field-config">- Target: Webform submission entity, Required, Links to original form data</span>
-            </div>
-          </div>
-        </div>
-        
-        <div class="application-features">
-          <h4>🎯 Application Management Features:</h4>
-          <div class="features-grid">
-            <div class="feature-card">
-              <h5>🔄 Workflow Management</h5>
-              <p>Status-based workflow with automatic notifications and deadline tracking for each stage.</p>
-            </div>
-            <div class="feature-card">
-              <h5>👥 Flexible Assignment</h5>
-              <p>Admin can assign applications to any faculty member for review with role-based permissions.</p>
-            </div>
-            <div class="feature-card">
-              <h5>📊 Multi-Program Support</h5>
-              <p>Single content type handles all three internship programs with type-specific fields.</p>
-            </div>
-            <div class="feature-card">
-              <h5>📎 Document Integration</h5>
-              <p>Direct link to webform submissions with secure document access and management.</p>
-            </div>
-          </div>
-        </div>
-
-        <h3>4.3 Supervisor Recommendation</h3>
-        <p>External supervisor recommendations for Ph.D. visiting students with secure collection system</p>
-        <ul>
-          <li><strong>Machine Name:</strong> supervisor_recommendation</li>
-          <li><strong>Purpose:</strong> Secure external recommendation collection and management</li>
-          <li><strong>Features:</strong> Email-based submission, privacy protection, digital signatures</li>
-          <li><strong>Integration:</strong> Links to Ph.D. application entities with status tracking</li>
-        </ul>
-        
-        <div class="key-fields-section">
-          <h4>🔧 Key Fields & Field Types:</h4>
-          <div class="fields-list">
-            <div class="field-item">
-              <strong>Recommendation ID:</strong> <span class="field-type">Text (plain)</span>
-              <span class="field-config">- Auto-generated, Max 20 chars, Required, Unique (e.g., REC2025001)</span>
-            </div>
-            <div class="field-item">
-              <strong>Related Application:</strong> <span class="field-type">Entity Reference (Content)</span>
-              <span class="field-config">- Target: Internship Application, Required, Links to Ph.D. application</span>
-            </div>
-            <div class="field-item">
-              <strong>Supervisor Name:</strong> <span class="field-type">Text (plain)</span>
-              <span class="field-config">- Max 100 chars, Required, Full name of recommending supervisor</span>
-            </div>
-            <div class="field-item">
-              <strong>Supervisor Title:</strong> <span class="field-type">Text (plain)</span>
-              <span class="field-config">- Max 150 chars, Required, Academic position/designation</span>
-            </div>
-            <div class="field-item">
-              <strong>Institution/University:</strong> <span class="field-type">Text (plain)</span>
-              <span class="field-config">- Max 200 chars, Required, Supervisor\'s affiliated institution</span>
-            </div>
-            <div class="field-item">
-              <strong>Email Address:</strong> <span class="field-type">Email</span>
-              <span class="field-config">- Required, Email validation, Used for recommendation submission link</span>
-            </div>
-            <div class="field-item">
-              <strong>Phone Number:</strong> <span class="field-type">Telephone</span>
-              <span class="field-config">- Optional, International format support, Contact verification</span>
-            </div>
-            <div class="field-item">
-              <strong>Relationship Duration:</strong> <span class="field-type">Text (plain)</span>
-              <span class="field-config">- Max 100 chars, Required, How long they\'ve known the candidate</span>
-            </div>
-            <div class="field-item">
-              <strong>Recommendation Letter:</strong> <span class="field-type">File</span>
-              <span class="field-config">- PDF only, 10MB max, Required, Private storage for confidentiality</span>
-            </div>
-            <div class="field-item">
-              <strong>Recommendation Text:</strong> <span class="field-type">Text (formatted, long)</span>
-              <span class="field-config">- Basic HTML format, Optional, Alternative to file upload</span>
-            </div>
-            <div class="field-item">
-              <strong>Overall Rating:</strong> <span class="field-type">List (text)</span>
-              <span class="field-config">- Values: excellent|Excellent, very_good|Very Good, good|Good, satisfactory|Satisfactory</span>
-            </div>
-            <div class="field-item">
-              <strong>Research Aptitude Rating:</strong> <span class="field-type">Number (integer)</span>
-              <span class="field-config">- Min: 1, Max: 10, Required, Scale 1-10 rating</span>
-            </div>
-            <div class="field-item">
-              <strong>Submission Date:</strong> <span class="field-type">Date</span>
-              <span class="field-config">- Default: Current date, Required, When recommendation was submitted</span>
-            </div>
-            <div class="field-item">
-              <strong>Verification Status:</strong> <span class="field-type">List (text)</span>
-              <span class="field-config">- Values: pending|Pending, verified|Verified, rejected|Rejected, Default: pending</span>
-            </div>
-            <div class="field-item">
-              <strong>Verification Code:</strong> <span class="field-type">Text (plain)</span>
-              <span class="field-config">- Max 50 chars, Auto-generated, Unique verification identifier</span>
-            </div>
-            <div class="field-item">
-              <strong>Digital Signature:</strong> <span class="field-type">Text (formatted)</span>
-              <span class="field-config">- Basic HTML, Optional, Digital signature or authentication method</span>
-            </div>
-          </div>
-        </div>
-        
-        <div class="recommendation-features">
-          <h4>🎯 Recommendation Management Features:</h4>
-          <div class="features-grid">
-            <div class="feature-card">
-              <h5>🔒 Secure Submission</h5>
-              <p>Email-based secure links with verification codes for authentic recommendation collection.</p>
-            </div>
-            <div class="feature-card">
-              <h5>📧 Automated Workflow</h5>
-              <p>Automatic email invitations with deadline reminders and follow-up notifications.</p>
-            </div>
-            <div class="feature-card">
-              <h5>🛡️ Privacy Protection</h5>
-              <p>Private file storage with role-based access ensuring recommendation confidentiality.</p>
-            </div>
-            <div class="feature-card">
-              <h5>✅ Verification System</h5>
-              <p>Multi-step verification process with status tracking and authenticity validation.</p>
-            </div>
-          </div>
-        </div>
-        
-        <div class="topic-integration-demo">
-          <h3>🔗 Topic-Webform Integration Example</h3>
-          <div class="integration-example">
-            <h4>Department-wise Topic Display:</h4>
-            <div class="dept-tabs-demo">
-              <div class="tab active">Aerospace</div>
-              <div class="tab">Avionics</div>
-              <div class="tab">Chemistry</div>
-              <div class="tab">Mathematics</div>
-              <div class="tab">Physics</div>
-            </div>
-            
-            <div class="topic-listing-demo">
-              <div class="topic-item">
-                <strong>AE01:</strong> Plume Analysis of Satellite Thrusters
-                <br><em>Faculty:</em> Dr. Shine S. R.
-                <br><em>Positions:</em> 1/2 available
-              </div>
-              <div class="topic-item">
-                <strong>AE02:</strong> Human Physiology Modeling  
-                <br><em>Faculty:</em> Dr. Shine S. R.
-                <br><em>Positions:</em> 1/1 available
-              </div>
-            </div>
-            
-            <h4>Student Preference Selection:</h4>
-            <div class="preference-demo">
-              <div class="form-group">
-                <label>🥇 First Preference:</label>
-                <select class="form-control">
-                  <option>Select topic...</option>
-                  <option>AE01: Plume Analysis of Satellite Thrusters</option>
-                  <option>AE02: Human Physiology Modeling</option>
-                </select>
-              </div>
-              <div class="form-group">
-                <label>🥈 Second Preference:</label>
-                <select class="form-control">
-                  <option>Select topic...</option>
-                  <option>CS15: Machine Learning Applications</option>
-                  <option>ME07: Thermal Analysis Systems</option>
-                </select>
-              </div>
-              <div class="form-group">
-                <label>🥉 Third Preference:</label>
-                <select class="form-control">
-                  <option>Select topic...</option>
-                  <option>PH12: Quantum Computing Research</option>
-                </select>
-              </div>
-            </div>
+        <div class="single-content-type-note">
+          <h3>💡 Why Only One Content Type?</h3>
+          <div class="explanation-note">
+            <p><strong>Our streamlined approach uses:</strong></p>
+            <ul>
+              <li>✅ <strong>Internship Topic:</strong> Content type for faculty-created research projects</li>
+              <li>✅ <strong>Single Webform:</strong> Handles all application data with conditional sections</li>
+              <li>✅ <strong>Dashboard Views:</strong> Display webform submissions by role</li>
+            </ul>
+            <p class="benefit-highlight">
+              <strong>Benefits:</strong> Simpler setup, easier maintenance, better user experience, unified workflow
+            </p>
           </div>
         </div>
       </section>
@@ -1995,107 +1770,574 @@ Item Class: dept-tab
       </section>
 
       <section id="webforms" class="guide-section">
-        <h2>📝 8. Webform Setup</h2>
+        <h2>📝 8. Single Form with Conditional Sections (RECOMMENDED APPROACH)</h2>
         
-        <p>Create year-wise application forms for easy student management and data organization:</p>
+        <p>Create <strong>one comprehensive webform</strong> with role-based conditional sections for efficient workflow management:</p>
         
-        <div class="webform-naming-strategy">
-          <h3>🗓️ Year-wise Webform Naming Strategy</h3>
-          <div class="naming-explanation">
-            <p><strong>Benefits of Year-wise Forms:</strong></p>
-            <ul>
-              <li>Easy student filtering by academic year</li>
-              <li>Separate data management for each year</li>
-              <li>Historical data preservation</li>
-              <li>Simplified reporting and analytics</li>
-              <li>Clean separation of application cycles</li>
-            </ul>
+        <div class="approach-benefits">
+          <h3>🎯 Why Single Form with Conditional Sections?</h3>
+          <div class="benefits-explanation">
+            <div class="benefit-card">
+              <h4>✅ Complete Data Overview</h4>
+              <p>Faculty can see all student information while reviewing. Admin has complete application context for decisions.</p>
+            </div>
+            <div class="benefit-card">
+              <h4>✅ Simple Workflow</h4>
+              <p>One submission ID tracks entire process from application to completion. No data fragmentation.</p>
+            </div>
+            <div class="benefit-card">
+              <h4>✅ Minimal Extra Fields</h4>
+              <p>Faculty adds only status + remarks. Admin adds only decision + notes. Form stays manageable.</p>
+            </div>
+            <div class="benefit-card">
+              <h4>✅ Real-time Updates</h4>
+              <p>Status changes instantly visible to all stakeholders. Better collaboration and tracking.</p>
+            </div>
           </div>
         </div>
         
-        <h3>7.1 Summer Internship Form (Year-wise)</h3>
-        <div class="form-setup">
-          <h4>📝 Naming Convention:</h4>
-          <div class="naming-examples">
-            <ul>
-              <li><strong>Title:</strong> "Summer Internship Application 2025"</li>
-              <li><strong>Machine Name:</strong> <code>summer_internship_2025</code></li>
-              <li><strong>Next Year:</strong> <code>summer_internship_2026</code></li>
-              <li><strong>Description:</strong> "Application form for Summer Internship Program 2025-26"</li>
-            </ul>
+        <h3>📋 Complete Form Structure</h3>
+        
+        <div class="form-structure-overview">
+          <div class="structure-diagram">
+            <div class="section student-section">
+              <h4>👨‍🎓 STUDENT SECTION</h4>
+              <p><em>Always visible to students • Main application data</em></p>
+              <ul>
+                <li>Personal Information</li>
+                <li>Academic Details</li>
+                <li>Program Type Selection</li>
+                <li>Topic/Faculty Preferences</li>
+                <li>Document Uploads</li>
+                <li>Statement of Purpose</li>
+              </ul>
+            </div>
+            
+            <div class="section faculty-section">
+              <h4>👨‍🏫 FACULTY SECTION</h4>
+              <p><em>Visible only to assigned faculty • Minimal review fields</em></p>
+              <ul>
+                <li>Review Status (3 options)</li>
+                <li>Faculty Remarks (text area)</li>
+                <li>Interview Rating (1-10)</li>
+                <li>Review Date (auto-populated)</li>
+              </ul>
+            </div>
+            
+            <div class="section admin-section">
+              <h4>👨‍💼 ADMIN SECTION</h4>
+              <p><em>Visible only to admin/dean • Final processing</em></p>
+              <ul>
+                <li>Final Decision (3 options)</li>
+                <li>Admin Notes (text area)</li>
+                <li>Offer Letter Status</li>
+                <li>Join Date (if applicable)</li>
+                <li>Completion Status</li>
+              </ul>
+            </div>
           </div>
-          
-          <h4>📋 Required Sections & Field Types:</h4>
-          <div class="webform-sections">
-            <div class="section-card">
-              <h5>1. Personal Information</h5>
-              <div class="field-list">
-                <div class="field-item"><strong>Full Name:</strong> <code>Textfield</code> - Required, 100 chars max</div>
-                <div class="field-item"><strong>Email:</strong> <code>Email</code> - Required, Email validation</div>
-                <div class="field-item"><strong>Phone:</strong> <code>Telephone</code> - Required, 10 digits</div>
-                <div class="field-item"><strong>Date of Birth:</strong> <code>Date</code> - Required, Past dates only</div>
-                <div class="field-item"><strong>Gender:</strong> <code>Select</code> - Male|Female|Other|Prefer not to say</div>
-                <div class="field-item"><strong>Address:</strong> <code>Textarea</code> - Required, 5 rows</div>
+        </div>
+
+        <h3>🚀 Step-by-Step Implementation</h3>
+        
+        <div class="implementation-steps">
+          <div class="step-section">
+            <h4>Step 1: Create the Webform</h4>
+            <div class="step-content">
+              <ol>
+                <li><strong>Navigate:</strong> <code>Structure > Webform</code> (<code>/admin/structure/webform</code>)</li>
+                <li><strong>Click:</strong> "Add webform"</li>
+                <li><strong>Basic Settings:</strong>
+                  <div class="code-block">
+                    <strong>Title:</strong> Internship Application System<br>
+                    <strong>Machine name:</strong> internship_application<br>
+                    <strong>Description:</strong> Complete internship application with faculty review and admin processing
+                  </div>
+                </li>
+                <li><strong>Click:</strong> "Save" and then go to "Build" tab</li>
+              </ol>
+            </div>
+          </div>
+
+          <div class="step-section">
+            <h4>Step 2: Add Student Section Fields</h4>
+            <div class="step-content">
+              <h5>2.1 Application Type (First Field)</h5>
+              <div class="field-config">
+                <strong>Type:</strong> Select<br>
+                <strong>Title:</strong> Application Type<br>
+                <strong>Key:</strong> application_type<br>
+                <strong>Options:</strong><br>
+                <code>summer: Summer Internship (6-8 weeks)<br>
+                year_round: Year Round Internship<br>
+                phd_visit: Ph.D. Visiting Student</code><br>
+                <strong>Required:</strong> Yes
+              </div>
+
+              <h5>2.2 Personal Information Fieldset</h5>
+              <div class="field-config">
+                <strong>Type:</strong> Fieldset<br>
+                <strong>Title:</strong> Personal Information<br>
+                <strong>Key:</strong> personal_info<br>
+                <strong>Description:</strong> Basic contact and personal details
+              </div>
+              
+              <div class="sub-fields">
+                <div class="sub-field">
+                  <strong>Full Name:</strong> Textfield • Key: full_name • Required • Max 100 chars
+                </div>
+                <div class="sub-field">
+                  <strong>Email:</strong> Email • Key: email_address • Required • Email validation
+                </div>
+                <div class="sub-field">
+                  <strong>Phone:</strong> Telephone • Key: phone_number • Required • 10 digits
+                </div>
+                <div class="sub-field">
+                  <strong>Date of Birth:</strong> Date • Key: date_of_birth • Required • Past dates only
+                </div>
+                <div class="sub-field">
+                  <strong>Address:</strong> Textarea • Key: address • Required • 4 rows
+                </div>
+              </div>
+
+              <h5>2.3 Academic Details Fieldset</h5>
+              <div class="field-config">
+                <strong>Type:</strong> Fieldset<br>
+                <strong>Title:</strong> Academic Details<br>
+                <strong>Key:</strong> academic_info<br>
+                <strong>Description:</strong> Educational background and performance
+              </div>
+              
+              <div class="sub-fields">
+                <div class="sub-field">
+                  <strong>Institution:</strong> Textfield • Key: institution • Required • Max 150 chars
+                </div>
+                <div class="sub-field">
+                  <strong>Course/Program:</strong> Textfield • Key: course_program • Required • B.Tech/M.Tech/etc.
+                </div>
+                <div class="sub-field">
+                  <strong>Specialization:</strong> Textfield • Key: specialization • Required • Branch/Stream
+                </div>
+                <div class="sub-field">
+                  <strong>Current Semester:</strong> Select • Key: current_semester • 1st|2nd|3rd|4th|5th|6th|7th|8th
+                </div>
+                <div class="sub-field">
+                  <strong>CGPA/Percentage:</strong> Number • Key: cgpa_percentage • Required • Min: 0, Max: 10
+                </div>
+                <div class="sub-field">
+                  <strong>Expected Graduation:</strong> Date • Key: expected_graduation • Required • Future date
+                </div>
+              </div>
+
+              <h5>2.4 Program-Specific Preferences</h5>
+              <div class="field-config">
+                <strong>Type:</strong> Fieldset<br>
+                <strong>Title:</strong> Program Preferences<br>
+                <strong>Key:</strong> program_preferences<br>
+                <strong>Conditional:</strong> Shows different fields based on application_type
+              </div>
+              
+              <div class="sub-fields">
+                <div class="conditional-field">
+                  <strong>Topic Preferences</strong> (For Summer Internship):
+                  <div class="sub-field">• First Preference: Entity Select • Key: first_preference • Required</div>
+                  <div class="sub-field">• Second Preference: Entity Select • Key: second_preference • Optional</div>
+                  <div class="sub-field">• Third Preference: Entity Select • Key: third_preference • Optional</div>
+                </div>
+                <div class="conditional-field">
+                  <strong>Faculty Preference</strong> (For Year Round/PhD):
+                  <div class="sub-field">• Preferred Faculty: Entity Reference (User) • Key: preferred_faculty • Required</div>
+                  <div class="sub-field">• Research Interest: Textarea • Key: research_interest • Required • 300 words</div>
+                </div>
+              </div>
+
+              <h5>2.5 Document Uploads Fieldset</h5>
+              <div class="field-config">
+                <strong>Type:</strong> Fieldset<br>
+                <strong>Title:</strong> Document Uploads<br>
+                <strong>Key:</strong> documents<br>
+                <strong>Description:</strong> Upload required documents (PDF format preferred)
+              </div>
+              
+              <div class="sub-fields">
+                <div class="sub-field">
+                  <strong>Resume/CV:</strong> File • Key: resume • PDF only • 5MB max • Required
+                </div>
+                <div class="sub-field">
+                  <strong>Academic Transcript:</strong> File • Key: transcript • PDF only • 10MB max • Required
+                </div>
+                <div class="sub-field">
+                  <strong>Cover Letter:</strong> File • Key: cover_letter • PDF/DOC • 5MB max • Optional
+                </div>
+                <div class="sub-field">
+                  <strong>Recommendation Letter:</strong> File • Key: recommendation • PDF only • 5MB max • Optional
+                </div>
+              </div>
+
+              <h5>2.6 Statement of Purpose</h5>
+              <div class="field-config">
+                <strong>Type:</strong> Textarea<br>
+                <strong>Title:</strong> Statement of Purpose<br>
+                <strong>Key:</strong> statement_of_purpose<br>
+                <strong>Rows:</strong> 6<br>
+                <strong>Max length:</strong> 1000 words<br>
+                <strong>Required:</strong> Yes<br>
+                <strong>Description:</strong> Explain your motivation and goals for this internship
               </div>
             </div>
-            
-            <div class="section-card">
-              <h5>2. Academic Details</h5>
-              <div class="field-list">
-                <div class="field-item"><strong>Institution:</strong> <code>Textfield</code> - Required, 150 chars max</div>
-                <div class="field-item"><strong>Course/Program:</strong> <code>Textfield</code> - Required, B.Tech/M.Tech/etc.</div>
-                <div class="field-item"><strong>Specialization:</strong> <code>Textfield</code> - Required, Branch/Stream</div>
-                <div class="field-item"><strong>Current Semester:</strong> <code>Select</code> - 1st to 8th semester options</div>
-                <div class="field-item"><strong>CGPA/Percentage:</strong> <code>Number</code> - Required, Min: 0, Max: 10</div>
-                <div class="field-item"><strong>Expected Graduation:</strong> <code>Date</code> - Required, Future date</div>
+          </div>
+
+          <div class="step-section">
+            <h4>Step 3: Add Faculty Review Section</h4>
+            <div class="step-content">
+              <div class="access-note">
+                <strong>⚠️ Important:</strong> Configure access permissions for faculty-only visibility
+              </div>
+
+              <h5>3.1 Faculty Review Fieldset</h5>
+              <div class="field-config">
+                <strong>Type:</strong> Fieldset<br>
+                <strong>Title:</strong> Faculty Review (Internal Use Only)<br>
+                <strong>Key:</strong> faculty_review<br>
+                <strong>Access:</strong> Faculty role only<br>
+                <strong>Conditional:</strong> Show when application status requires review
+              </div>
+
+              <h5>3.2 Review Status</h5>
+              <div class="field-config">
+                <strong>Type:</strong> Select<br>
+                <strong>Title:</strong> Review Status<br>
+                <strong>Key:</strong> faculty_status<br>
+                <strong>Parent:</strong> faculty_review<br>
+                <strong>Options:</strong><br>
+                <code>recommend: ✅ Recommend for Selection<br>
+                not_recommend: ❌ Do Not Recommend<br>
+                need_info: ℹ️ Need Additional Information</code><br>
+                <strong>Required:</strong> Yes (for faculty)
+              </div>
+
+              <h5>3.3 Faculty Remarks</h5>
+              <div class="field-config">
+                <strong>Type:</strong> Textarea<br>
+                <strong>Title:</strong> Faculty Remarks<br>
+                <strong>Key:</strong> faculty_remarks<br>
+                <strong>Parent:</strong> faculty_review<br>
+                <strong>Rows:</strong> 4<br>
+                <strong>Required:</strong> Yes (for faculty)<br>
+                <strong>Description:</strong> Detailed comments on candidate\'s suitability
+              </div>
+
+              <h5>3.4 Interview Rating</h5>
+              <div class="field-config">
+                <strong>Type:</strong> Range<br>
+                <strong>Title:</strong> Interview/Assessment Rating<br>
+                <strong>Key:</strong> interview_rating<br>
+                <strong>Parent:</strong> faculty_review<br>
+                <strong>Min:</strong> 1<br>
+                <strong>Max:</strong> 10<br>
+                <strong>Step:</strong> 1<br>
+                <strong>Output:</strong> Above (1 = Poor, 10 = Excellent)
+              </div>
+
+              <h5>3.5 Review Date</h5>
+              <div class="field-config">
+                <strong>Type:</strong> Date<br>
+                <strong>Title:</strong> Review Completed Date<br>
+                <strong>Key:</strong> review_date<br>
+                <strong>Parent:</strong> faculty_review<br>
+                <strong>Default:</strong> Current date<br>
+                <strong>Required:</strong> Yes (auto-populated)
               </div>
             </div>
-            
-            <div class="section-card">
-              <h5>3. Topic Preferences (Dynamic)</h5>
-              <div class="field-list">
-                <div class="field-item"><strong>Department Filter:</strong> <code>Select</code> - Optional, Filters topics dynamically</div>
-                <div class="field-item"><strong>First Preference:</strong> <code>Entity Select</code> - Via Views: Internship Topic Options, Required</div>
-                <div class="field-item"><strong>Second Preference:</strong> <code>Entity Select</code> - Via Views: Internship Topic Options, Optional</div>
-                <div class="field-item"><strong>Third Preference:</strong> <code>Entity Select</code> - Via Views: Internship Topic Options, Optional</div>
-                <div class="field-item"><strong>Preference Justification:</strong> <code>Textarea</code> - Why these topics? 500 chars</div>
+          </div>
+
+          <div class="step-section">
+            <h4>Step 4: Add Admin Processing Section</h4>
+            <div class="step-content">
+              <div class="access-note">
+                <strong>⚠️ Important:</strong> Configure access permissions for admin/dean-only visibility
+              </div>
+
+              <h5>4.1 Admin Processing Fieldset</h5>
+              <div class="field-config">
+                <strong>Type:</strong> Fieldset<br>
+                <strong>Title:</strong> Admin Processing (Internal Use Only)<br>
+                <strong>Key:</strong> admin_processing<br>
+                <strong>Access:</strong> Admin/Dean SA role only<br>
+                <strong>Conditional:</strong> Show when faculty review is completed
+              </div>
+
+              <h5>4.2 Final Decision</h5>
+              <div class="field-config">
+                <strong>Type:</strong> Select<br>
+                <strong>Title:</strong> Final Decision<br>
+                <strong>Key:</strong> final_decision<br>
+                <strong>Parent:</strong> admin_processing<br>
+                <strong>Options:</strong><br>
+                <code>selected: ✅ Selected<br>
+                rejected: ❌ Rejected<br>
+                waitlist: ⏳ Waitlisted</code><br>
+                <strong>Required:</strong> Yes (for admin)
+              </div>
+
+              <h5>4.3 Admin Notes</h5>
+              <div class="field-config">
+                <strong>Type:</strong> Textarea<br>
+                <strong>Title:</strong> Admin Notes<br>
+                <strong>Key:</strong> admin_notes<br>
+                <strong>Parent:</strong> admin_processing<br>
+                <strong>Rows:</strong> 3<br>
+                <strong>Required:</strong> No<br>
+                <strong>Description:</strong> Internal notes for decision rationale
+              </div>
+
+              <h5>4.4 Offer Letter Management (Conditional)</h5>
+              <div class="field-config">
+                <strong>Type:</strong> Fieldset<br>
+                <strong>Title:</strong> Offer Letter Management<br>
+                <strong>Key:</strong> offer_management<br>
+                <strong>Parent:</strong> admin_processing<br>
+                <strong>Conditional:</strong> Show only when final_decision = \'selected\'
+              </div>
+              
+              <div class="sub-fields">
+                <div class="sub-field">
+                  <strong>Offer Letter Status:</strong> Select • Key: offer_status<br>
+                  Options: prepared|Prepared, sent|Sent, accepted|Accepted, declined|Declined
+                </div>
+                <div class="sub-field">
+                  <strong>Offer Letter File:</strong> File • Key: offer_letter • PDF only • 10MB max
+                </div>
+                <div class="sub-field">
+                  <strong>Offer Sent Date:</strong> Date • Key: offer_sent_date • Auto-populated
+                </div>
+                <div class="sub-field">
+                  <strong>Response Deadline:</strong> Date • Key: response_deadline • Required
+                </div>
+              </div>
+
+              <h5>4.5 Joining Process (Conditional)</h5>
+              <div class="field-config">
+                <strong>Type:</strong> Fieldset<br>
+                <strong>Title:</strong> Joining Process<br>
+                <strong>Key:</strong> joining_process<br>
+                <strong>Parent:</strong> admin_processing<br>
+                <strong>Conditional:</strong> Show only when offer_status = \'accepted\'
+              </div>
+              
+              <div class="sub-fields">
+                <div class="sub-field">
+                  <strong>Join Date:</strong> Date • Key: join_date • Required when joining
+                </div>
+                <div class="sub-field">
+                  <strong>ID Card Number:</strong> Textfield • Key: id_card_number • Auto-generated
+                </div>
+                <div class="sub-field">
+                  <strong>Completion Date:</strong> Date • Key: completion_date • Future date
+                </div>
+                <div class="sub-field">
+                  <strong>Final Status:</strong> Select • Key: final_status<br>
+                  Options: ongoing|Ongoing, completed|Completed, discontinued|Discontinued
+                </div>
               </div>
             </div>
-            
-            <div class="section-card">
-              <h5>4. Document Uploads</h5>
-              <div class="field-list">
-                <div class="field-item"><strong>Resume/CV:</strong> <code>File</code> - PDF only, 5MB max, Required</div>
-                <div class="field-item"><strong>Academic Transcripts:</strong> <code>File</code> - PDF only, 10MB max, Required</div>
-                <div class="field-item"><strong>Cover Letter:</strong> <code>File</code> - PDF/DOC, 5MB max, Optional</div>
-                <div class="field-item"><strong>Recommendation Letter:</strong> <code>File</code> - PDF only, 5MB max, Optional</div>
-                <div class="field-item"><strong>Additional Documents:</strong> <code>File</code> - Multiple files, 20MB total, Optional</div>
+          </div>
+
+          <div class="step-section">
+            <h4>Step 5: Configure Access & Permissions</h4>
+            <div class="step-content">
+              <h5>5.1 Form Access Settings</h5>
+              <p>Go to <strong>Settings > Access</strong> tab:</p>
+              
+              <div class="access-settings">
+                <div class="setting-item">
+                  <strong>Create Form:</strong> Authenticated users (students)
+                </div>
+                <div class="setting-item">
+                  <strong>View Own Submissions:</strong> Authenticated users
+                </div>
+                <div class="setting-item">
+                  <strong>Edit Own Submissions:</strong> Students (before submission only)
+                </div>
+                <div class="setting-item">
+                  <strong>View Any Submission:</strong> Faculty (assigned), Admin (all)
+                </div>
+                <div class="setting-item">
+                  <strong>Edit Any Submission:</strong> Faculty (assigned), Admin (all)
+                </div>
+                <div class="setting-item">
+                  <strong>Delete Submissions:</strong> Admin only
+                </div>
+              </div>
+
+              <h5>5.2 Field-Level Access</h5>
+              <div class="field-access">
+                <div class="access-rule">
+                  <strong>Faculty Review Section:</strong> Faculty + Admin roles only
+                </div>
+                <div class="access-rule">
+                  <strong>Admin Processing Section:</strong> Admin + Dean SA roles only
+                </div>
+                <div class="access-rule">
+                  <strong>Student Sections:</strong> All authenticated users (view), Students (edit)
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <div class="step-section">
+            <h4>Step 6: Setup Conditional Logic</h4>
+            <div class="step-content">
+              <p>Go to <strong>Build > Conditional Elements</strong>:</p>
+              
+              <div class="conditional-rules">
+                <div class="rule-item">
+                  <strong>Faculty Review Section:</strong><br>
+                  Show when: User has \'faculty\' role AND application assigned to them
+                </div>
+                <div class="rule-item">
+                  <strong>Admin Processing Section:</strong><br>
+                  Show when: User has \'admin\' role AND faculty_status is not empty
+                </div>
+                <div class="rule-item">
+                  <strong>Topic Preferences:</strong><br>
+                  Show when: application_type = \'summer\'
+                </div>
+                <div class="rule-item">
+                  <strong>Faculty Preference:</strong><br>
+                  Show when: application_type = \'year_round\' OR \'phd_visit\'
+                </div>
+                <div class="rule-item">
+                  <strong>Offer Management:</strong><br>
+                  Show when: final_decision = \'selected\'
+                </div>
+                <div class="rule-item">
+                  <strong>Joining Process:</strong><br>
+                  Show when: offer_status = \'accepted\'
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <div class="step-section">
+            <h4>Step 7: Configure Email Notifications</h4>
+            <div class="step-content">
+              <p>Go to <strong>Settings > Emails/Handlers</strong>:</p>
+              
+              <div class="notification-handlers">
+                <div class="handler-item">
+                  <strong>Student Submission:</strong> Email to admin when form submitted
+                </div>
+                <div class="handler-item">
+                  <strong>Faculty Assignment:</strong> Email to faculty when application assigned
+                </div>
+                <div class="handler-item">
+                  <strong>Review Completed:</strong> Email to admin when faculty completes review
+                </div>
+                <div class="handler-item">
+                  <strong>Decision Made:</strong> Email to student with final decision
+                </div>
+                <div class="handler-item">
+                  <strong>Offer Sent:</strong> Email to student with offer letter attachment
+                </div>
               </div>
             </div>
           </div>
         </div>
 
-        <h3>7.2 Year Round Internship Form</h3>
-        <div class="form-setup">
-          <h4>📝 Naming Convention:</h4>
-          <div class="naming-examples">
-            <ul>
-              <li><strong>Title:</strong> "Year Round Internship Application 2025"</li>
-              <li><strong>Machine Name:</strong> <code>year_round_internship_2025</code></li>
-              <li><strong>Description:</strong> "Continuous internship application for academic year 2025-26"</li>
-            </ul>
+        <h3>🎯 Form Workflow Summary</h3>
+        
+        <div class="workflow-summary">
+          <div class="workflow-step">
+            <div class="step-number">1</div>
+            <div class="step-content">
+              <h4>Student Submission</h4>
+              <p>Student fills personal info, academic details, preferences, uploads documents</p>
+              <span class="status">Status: Submitted</span>
+            </div>
           </div>
           
-          <h4>🔄 Key Differences from Summer Form:</h4>
-          <div class="differences-list">
-            <div class="diff-item">
-              <strong>Faculty Preference:</strong> <code>Entity Reference (User)</code> - Target: Faculty role, Required
-              <span class="note">Instead of topic selection</span>
+          <div class="workflow-step">
+            <div class="step-number">2</div>
+            <div class="step-content">
+              <h4>Admin Assignment</h4>
+              <p>Admin assigns application to appropriate faculty for review</p>
+              <span class="status">Status: Under Review</span>
             </div>
-            <div class="diff-item">
-              <strong>Preferred Start Date:</strong> <code>Date</code> - Future dates, Flexible timing
+          </div>
+          
+          <div class="workflow-step">
+            <div class="step-number">3</div>
+            <div class="step-content">
+              <h4>Faculty Review</h4>
+              <p>Faculty adds review status, remarks, and rating</p>
+              <span class="status">Status: Faculty Review Completed</span>
             </div>
-            <div class="diff-item">
+          </div>
+          
+          <div class="workflow-step">
+            <div class="step-number">4</div>
+            <div class="step-content">
+              <h4>Admin Decision</h4>
+              <p>Admin makes final decision, manages offers, tracks joining</p>
+              <span class="status">Status: Selected/Rejected/Waitlisted</span>
+            </div>
+          </div>
+          
+          <div class="workflow-step">
+            <div class="step-number">5</div>
+            <div class="step-content">
+              <h4>Process Completion</h4>
+              <p>Offer management, joining process, completion tracking</p>
+              <span class="status">Status: Completed</span>
+            </div>
+          </div>
+        </div>
+
+        <div class="implementation-tips">
+          <h3>💡 Implementation Tips</h3>
+          <div class="tips-grid">
+            <div class="tip-card">
+              <h4>🔒 Security</h4>
+              <ul>
+                <li>Use private file storage for sensitive documents</li>
+                <li>Configure field-level access properly</li>
+                <li>Test permissions thoroughly</li>
+                <li>Enable CSRF protection</li>
+              </ul>
+            </div>
+            
+            <div class="tip-card">
+              <h4>📊 Performance</h4>
+              <ul>
+                <li>Optimize file upload sizes</li>
+                <li>Use AJAX for conditional fields</li>
+                <li>Enable form caching</li>
+                <li>Monitor submission storage</li>
+              </ul>
+            </div>
+            
+            <div class="tip-card">
+              <h4>👥 User Experience</h4>
+              <ul>
+                <li>Add clear field descriptions</li>
+                <li>Use progress indicators</li>
+                <li>Enable draft saving</li>
+                <li>Provide status updates</li>
+              </ul>
+            </div>
+            
+            <div class="tip-card">
+              <h4>🔧 Maintenance</h4>
+              <ul>
+                <li>Regular backup of submissions</li>
+                <li>Monitor email notifications</li>
+                <li>Test workflows annually</li>
+                <li>Update field options as needed</li>
+              </ul>
+            </div>
+          </div>
+        </div>
               <strong>Duration Preference:</strong> <code>Select</code> - 3 months|6 months|12 months
             </div>
             <div class="diff-item">
@@ -2441,13 +2683,254 @@ Display Format:
       </section>
 
       <section id="workflows" class="guide-section">
-        <h2>🔄 9. Application Workflows</h2>
+        <h2>🔄 9. Simplified Webform Workflow</h2>
         
         <div class="workflow-overview">
-          <p>The system handles three distinct workflow types, each optimized for different internship programs:</p>
+          <p><strong>Our streamlined approach uses a single webform with role-based sections:</strong></p>
+          <div class="simplified-benefits">
+            <ul>
+              <li>✅ <strong>One Form:</strong> Students, Faculty, and Admin all use the same form</li>
+              <li>✅ <strong>Conditional Sections:</strong> Only relevant fields shown to each role</li>
+              <li>✅ <strong>Real-time Collaboration:</strong> Everyone sees complete application context</li>
+              <li>✅ <strong>Simple Assignment:</strong> Admin assigns applications to faculty via dashboard</li>
+            </ul>
+          </div>
         </div>
 
-        <h3>8.1 Summer Internship Workflow (Topic-Based)</h3>
+        <h3>🎯 Complete Workflow Process</h3>
+        <div class="workflow-detailed">
+          <div class="workflow-timeline">
+            <div class="timeline-phase">
+              <h4>📝 Step 1: Student Submission</h4>
+              <div class="phase-steps">
+                <div class="step">
+                  <strong>Student Actions:</strong>
+                  <ul>
+                    <li>Access single webform: "Internship Application System"</li>
+                    <li>Fill personal information, academic details</li>
+                    <li>Select application type (Summer/Year Round/PhD)</li>
+                    <li>Choose topic preferences OR preferred faculty</li>
+                    <li>Upload documents (resume, transcript, etc.)</li>
+                    <li>Write statement of purpose</li>
+                    <li>Submit form</li>
+                  </ul>
+                </div>
+                <div class="step">
+                  <strong>System Actions:</strong>
+                  <ul>
+                    <li>Form submission stored in database</li>
+                    <li>Automatic email confirmation to student</li>
+                    <li>Notification sent to admin for assignment</li>
+                    <li>Application appears in admin dashboard</li>
+                  </ul>
+                </div>
+              </div>
+            </div>
+            
+            <div class="timeline-phase">
+              <h4>👨‍💼 Step 2: Admin Assignment</h4>
+              <div class="phase-steps">
+                <div class="step">
+                  <strong>Admin Dashboard:</strong>
+                  <ul>
+                    <li>View all submitted applications</li>
+                    <li>Review application details and preferences</li>
+                    <li>Assign applications to appropriate faculty</li>
+                    <li>Send notification emails to assigned faculty</li>
+                  </ul>
+                </div>
+                <div class="step">
+                  <strong>Assignment Logic:</strong>
+                  <ul>
+                    <li><strong>Summer:</strong> Assign based on topic preferences</li>
+                    <li><strong>Year Round/PhD:</strong> Assign to preferred faculty</li>
+                    <li><strong>Load Balancing:</strong> Distribute fairly among faculty</li>
+                  </ul>
+                </div>
+              </div>
+            </div>
+
+            <div class="timeline-phase">
+              <h4>👨‍🏫 Step 3: Faculty Review</h4>
+              <div class="phase-steps">
+                <div class="step">
+                  <strong>Faculty Dashboard:</strong>
+                  <ul>
+                    <li>View applications assigned to them</li>
+                    <li>See complete student application data</li>
+                    <li>Access faculty review section of form</li>
+                    <li>Add review status, remarks, and rating</li>
+                  </ul>
+                </div>
+                <div class="step">
+                  <strong>Review Fields:</strong>
+                  <ul>
+                    <li><strong>Review Status:</strong> Recommend/Not Recommend/Need Info</li>
+                    <li><strong>Faculty Remarks:</strong> Detailed comments</li>
+                    <li><strong>Interview Rating:</strong> 1-10 scale</li>
+                    <li><strong>Review Date:</strong> Auto-populated</li>
+                  </ul>
+                </div>
+              </div>
+            </div>
+
+            <div class="timeline-phase">
+              <h4>🎯 Step 4: Admin Decision</h4>
+              <div class="phase-steps">
+                <div class="step">
+                  <strong>Decision Making:</strong>
+                  <ul>
+                    <li>Review faculty recommendations</li>
+                    <li>Consider program capacity and fit</li>
+                    <li>Make final decision: Selected/Rejected/Waitlisted</li>
+                    <li>Add admin notes for decision rationale</li>
+                  </ul>
+                </div>
+                <div class="step">
+                  <strong>Decision Outcomes:</strong>
+                  <ul>
+                    <li><strong>Selected:</strong> Offer letter management unlocked</li>
+                    <li><strong>Rejected:</strong> Notification sent to student</li>
+                    <li><strong>Waitlisted:</strong> Added to priority queue</li>
+                  </ul>
+                </div>
+              </div>
+            </div>
+
+            <div class="timeline-phase">
+              <h4>📋 Step 5: Offer Management (Dean SA)</h4>
+              <div class="phase-steps">
+                <div class="step">
+                  <strong>Offer Letter Process:</strong>
+                  <ul>
+                    <li>Dean SA accesses admin section of form</li>
+                    <li>Prepare and upload offer letter document</li>
+                    <li>Set response deadline for student</li>
+                    <li>Send offer letter via email</li>
+                  </ul>
+                </div>
+                <div class="step">
+                  <strong>Student Response Tracking:</strong>
+                  <ul>
+                    <li>Track offer status: Sent/Accepted/Declined</li>
+                    <li>Record student response date</li>
+                    <li>Handle deadline extensions if needed</li>
+                    <li>Auto-decline if deadline passed</li>
+                  </ul>
+                </div>
+              </div>
+            </div>
+
+            <div class="timeline-phase">
+              <h4>🏃‍♂️ Step 6: Joining Process</h4>
+              <div class="phase-steps">
+                <div class="step">
+                  <strong>Onboarding:</strong>
+                  <ul>
+                    <li>Confirm joining date</li>
+                    <li>Assign ID card number</li>
+                    <li>Update form status to "Joined"</li>
+                    <li>Notify faculty and admin</li>
+                  </ul>
+                </div>
+                <div class="step">
+                  <strong>Progress Tracking:</strong>
+                  <ul>
+                    <li>Monitor internship progress</li>
+                    <li>Handle any issues or changes</li>
+                    <li>Prepare for completion process</li>
+                  </ul>
+                </div>
+              </div>
+            </div>
+
+            <div class="timeline-phase">
+              <h4>✅ Step 7: Completion</h4>
+              <div class="phase-steps">
+                <div class="step">
+                  <strong>Final Documentation:</strong>
+                  <ul>
+                    <li>Student submits project report (if required)</li>
+                    <li>Faculty provides final evaluation</li>
+                    <li>Admin marks application as "Completed"</li>
+                    <li>Certificate generation triggered</li>
+                  </ul>
+                </div>
+                <div class="step">
+                  <strong>Archive Process:</strong>
+                  <ul>
+                    <li>Complete application record preserved</li>
+                    <li>Performance analytics updated</li>
+                    <li>Feedback collected for improvement</li>
+                  </ul>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <h3>🔄 Role-Based Dashboard Views</h3>
+        <div class="dashboard-explanation">
+          <div class="dashboard-card">
+            <h4>👨‍🎓 Student Dashboard</h4>
+            <ul>
+              <li><strong>My Applications:</strong> View status of submitted applications</li>
+              <li><strong>Status Tracking:</strong> Real-time updates on application progress</li>
+              <li><strong>Document Center:</strong> Download offer letters, certificates</li>
+              <li><strong>Communication:</strong> Messages from faculty/admin</li>
+            </ul>
+          </div>
+
+          <div class="dashboard-card">
+            <h4>👨‍🏫 Faculty Dashboard</h4>
+            <ul>
+              <li><strong>Assigned Reviews:</strong> Applications assigned for review</li>
+              <li><strong>Quick Actions:</strong> Approve, reject, request more info</li>
+              <li><strong>Student Details:</strong> Complete application information</li>
+              <li><strong>My Topics:</strong> Manage created internship topics</li>
+            </ul>
+          </div>
+
+          <div class="dashboard-card">
+            <h4>👨‍💼 Admin Dashboard</h4>
+            <ul>
+              <li><strong>All Applications:</strong> Complete overview and statistics</li>
+              <li><strong>Assignment Tools:</strong> Assign applications to faculty</li>
+              <li><strong>Bulk Operations:</strong> Mass status updates and notifications</li>
+              <li><strong>System Monitoring:</strong> Performance and usage analytics</li>
+            </ul>
+          </div>
+
+          <div class="dashboard-card">
+            <h4>🎓 Dean SA Dashboard</h4>
+            <ul>
+              <li><strong>Offer Management:</strong> Applications ready for offer letters</li>
+              <li><strong>Joining Process:</strong> Track student onboarding</li>
+              <li><strong>Document Management:</strong> Generate and send official documents</li>
+              <li><strong>Completion Oversight:</strong> Final approvals and certificates</li>
+            </ul>
+          </div>
+        </div>
+
+        <h3>📊 Workflow Benefits</h3>
+        <div class="workflow-benefits">
+          <div class="benefit-item">
+            <h4>🎯 Simplified Process</h4>
+            <p>Single form eliminates confusion. Everyone knows where to find application data.</p>
+          </div>
+          <div class="benefit-item">
+            <h4>⚡ Faster Review</h4>
+            <p>Faculty see complete context while reviewing. No switching between systems.</p>
+          </div>
+          <div class="benefit-item">
+            <h4>📈 Better Tracking</h4>
+            <p>Real-time status updates. Complete audit trail of all actions.</p>
+          </div>
+          <div class="benefit-item">
+            <h4>🔄 Flexible Assignment</h4>
+            <p>Admin can easily reassign applications or balance workload across faculty.</p>
+          </div>
+        </div>
         <div class="workflow-detailed">
           <h4>🌟 Complete Summer Internship Lifecycle</h4>
           
@@ -3297,8 +3780,8 @@ IIST Internship Team
               <a href="/admin/structure/types/manage/internship_topic/fields" class="admin-link btn btn-primary">
                 🔧 Manage Topic Fields
               </a>
-              <a href="/admin/structure/types/manage/internship_application/fields" class="admin-link btn btn-primary">
-                📋 Manage Application Fields
+              <a href="/admin/structure/webform/manage/internship_application" class="admin-link btn btn-primary">
+                📋 Manage Webform Settings
               </a>
             </div>
             
@@ -4200,6 +4683,384 @@ drush cr
           <li>Submit issues to development team</li>
         </ul>
       </section>
+      
+      <style>
+        /* Enhanced Workflow Styling */
+        .workflow-states-section {
+          background: #f8f9fa;
+          border: 1px solid #dee2e6;
+          border-radius: 8px;
+          padding: 1.5rem;
+          margin: 1.5rem 0;
+        }
+        
+        .workflow-diagram {
+          margin: 1rem 0;
+        }
+        
+        .status-flow {
+          margin: 0.5rem 0;
+          display: flex;
+          align-items: center;
+          flex-wrap: wrap;
+          gap: 0.5rem;
+        }
+        
+        .status {
+          background: #e9ecef;
+          border: 1px solid #ced4da;
+          border-radius: 20px;
+          padding: 0.25rem 0.75rem;
+          font-size: 0.85rem;
+          font-weight: 500;
+        }
+        
+        .status.draft { background: #ffeaa7; border-color: #fdcb6e; }
+        .status.submitted { background: #74b9ff; border-color: #0984e3; color: white; }
+        .status.under-review { background: #fd79a8; border-color: #e84393; color: white; }
+        .status.decision { background: #fdcb6e; border-color: #e17055; }
+        .status.selected { background: #00b894; border-color: #00a085; color: white; }
+        .status.offer-prepared { background: #6c5ce7; border-color: #5f3dc4; color: white; }
+        .status.offer-sent { background: #a29bfe; border-color: #6c5ce7; color: white; }
+        .status.response { background: #fd79a8; border-color: #e84393; color: white; }
+        .status.accepted { background: #00b894; border-color: #00a085; color: white; }
+        .status.joined { background: #0984e3; border-color: #74b9ff; color: white; }
+        .status.completed { background: #636e72; border-color: #2d3436; color: white; }
+        
+        .role-permissions-section {
+          margin: 1.5rem 0;
+        }
+        
+        .permissions-table table {
+          width: 100%;
+          border-collapse: collapse;
+          margin-top: 1rem;
+        }
+        
+        .permissions-table th,
+        .permissions-table td {
+          border: 1px solid #dee2e6;
+          padding: 0.5rem 0.75rem;
+          text-align: center;
+        }
+        
+        .permissions-table th {
+          background: #f8f9fa;
+          font-weight: 600;
+        }
+        
+        .permissions-table td:first-child {
+          text-align: left;
+          font-weight: 500;
+        }
+        
+        .features-grid {
+          display: grid;
+          grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+          gap: 1rem;
+          margin: 1rem 0;
+        }
+        
+        .feature-card {
+          background: #ffffff;
+          border: 1px solid #e9ecef;
+          border-radius: 8px;
+          padding: 1rem;
+          box-shadow: 0 2px 4px rgba(0,0,0,0.1);
+          transition: box-shadow 0.2s ease;
+        }
+        
+        .feature-card:hover {
+          box-shadow: 0 4px 8px rgba(0,0,0,0.15);
+        }
+        
+        .feature-card h5 {
+          color: #495057;
+          margin-bottom: 0.5rem;
+          font-size: 1rem;
+        }
+        
+        .feature-card p {
+          color: #6c757d;
+          font-size: 0.9rem;
+          line-height: 1.4;
+          margin-bottom: 0;
+        }
+        
+        /* Single Form Webform Styling */
+        .approach-benefits {
+          background: #e3f2fd;
+          border: 1px solid #2196f3;
+          border-radius: 8px;
+          padding: 1.5rem;
+          margin: 1.5rem 0;
+        }
+        
+        .benefits-explanation {
+          display: grid;
+          grid-template-columns: repeat(auto-fit, minmax(250px, 1fr));
+          gap: 1rem;
+          margin-top: 1rem;
+        }
+        
+        .benefit-card {
+          background: white;
+          border: 1px solid #bbdefb;
+          border-radius: 6px;
+          padding: 1rem;
+        }
+        
+        .benefit-card h4 {
+          color: #1976d2;
+          margin-bottom: 0.5rem;
+          font-size: 0.9rem;
+        }
+        
+        .benefit-card p {
+          color: #666;
+          font-size: 0.85rem;
+          margin: 0;
+          line-height: 1.4;
+        }
+        
+        .form-structure-overview {
+          margin: 2rem 0;
+        }
+        
+        .structure-diagram {
+          display: grid;
+          grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+          gap: 1.5rem;
+          margin: 1rem 0;
+        }
+        
+        .section {
+          border: 2px solid #ddd;
+          border-radius: 8px;
+          padding: 1.5rem;
+          background: #fafafa;
+        }
+        
+        .section h4 {
+          margin: 0 0 0.5rem 0;
+          font-size: 1.1rem;
+        }
+        
+        .section p {
+          margin: 0 0 1rem 0;
+          font-style: italic;
+          color: #666;
+          font-size: 0.9rem;
+        }
+        
+        .section ul {
+          margin: 0;
+          padding-left: 1.2rem;
+        }
+        
+        .section li {
+          margin-bottom: 0.3rem;
+          font-size: 0.9rem;
+        }
+        
+        .student-section {
+          border-color: #4caf50;
+          background: #f1f8e9;
+        }
+        
+        .student-section h4 {
+          color: #2e7d32;
+        }
+        
+        .faculty-section {
+          border-color: #ff9800;
+          background: #fff3e0;
+        }
+        
+        .faculty-section h4 {
+          color: #f57c00;
+        }
+        
+        .admin-section {
+          border-color: #f44336;
+          background: #ffebee;
+        }
+        
+        .admin-section h4 {
+          color: #c62828;
+        }
+        
+        .implementation-steps {
+          margin: 2rem 0;
+        }
+        
+        .step-section {
+          background: #ffffff;
+          border: 1px solid #e0e0e0;
+          border-radius: 8px;
+          margin: 1rem 0;
+          overflow: hidden;
+        }
+        
+        .step-section h4 {
+          background: #f5f5f5;
+          border-bottom: 1px solid #e0e0e0;
+          margin: 0;
+          padding: 1rem 1.5rem;
+          color: #333;
+        }
+        
+        .step-content {
+          padding: 1.5rem;
+        }
+        
+        .field-config {
+          background: #f8f9fa;
+          border: 1px solid #dee2e6;
+          border-radius: 4px;
+          padding: 1rem;
+          margin: 1rem 0;
+          font-family: monospace;
+          font-size: 0.9rem;
+        }
+        
+        .sub-fields {
+          margin: 0.5rem 0 0 1rem;
+          border-left: 3px solid #e9ecef;
+          padding-left: 1rem;
+        }
+        
+        .sub-field {
+          margin: 0.5rem 0;
+          padding: 0.25rem 0;
+          font-size: 0.85rem;
+        }
+        
+        .conditional-field {
+          margin: 0.5rem 0;
+          padding: 0.5rem;
+          background: #fff3cd;
+          border: 1px solid #ffeaa7;
+          border-radius: 4px;
+        }
+        
+        .access-note {
+          background: #fff3cd;
+          border: 1px solid #ffc107;
+          border-radius: 4px;
+          padding: 0.75rem;
+          margin: 1rem 0;
+          font-weight: 500;
+          color: #856404;
+        }
+        
+        .access-settings,
+        .field-access,
+        .conditional-rules,
+        .notification-handlers {
+          margin: 1rem 0;
+        }
+        
+        .setting-item,
+        .access-rule,
+        .rule-item,
+        .handler-item {
+          background: #f8f9fa;
+          border: 1px solid #e9ecef;
+          border-radius: 4px;
+          padding: 0.75rem;
+          margin: 0.5rem 0;
+        }
+        
+        .workflow-summary {
+          margin: 2rem 0;
+        }
+        
+        .workflow-step {
+          display: flex;
+          align-items: flex-start;
+          margin: 1rem 0;
+          padding: 1rem;
+          background: #ffffff;
+          border: 1px solid #e0e0e0;
+          border-radius: 8px;
+        }
+        
+        .step-number {
+          background: #2196f3;
+          color: white;
+          border-radius: 50%;
+          width: 32px;
+          height: 32px;
+          display: flex;
+          align-items: center;
+          justify-content: center;
+          font-weight: bold;
+          margin-right: 1rem;
+          flex-shrink: 0;
+        }
+        
+        .workflow-step .step-content h4 {
+          margin: 0 0 0.5rem 0;
+          color: #333;
+        }
+        
+        .workflow-step .step-content p {
+          margin: 0 0 0.5rem 0;
+          color: #666;
+        }
+        
+        .workflow-step .status {
+          background: #e8f5e8;
+          color: #2e7d32;
+          padding: 0.25rem 0.5rem;
+          border-radius: 4px;
+          font-size: 0.8rem;
+          font-weight: 500;
+        }
+        
+        .tips-grid {
+          display: grid;
+          grid-template-columns: repeat(auto-fit, minmax(250px, 1fr));
+          gap: 1rem;
+          margin: 1rem 0;
+        }
+        
+        .tip-card {
+          background: #ffffff;
+          border: 1px solid #e0e0e0;
+          border-radius: 8px;
+          padding: 1rem;
+        }
+        
+        .tip-card h4 {
+          color: #333;
+          margin-bottom: 0.5rem;
+          font-size: 1rem;
+        }
+        
+        .tip-card ul {
+          margin: 0;
+          padding-left: 1.2rem;
+        }
+        
+        .tip-card li {
+          margin-bottom: 0.3rem;
+          font-size: 0.9rem;
+          color: #666;
+        }
+        
+        .code-block {
+          background: #f8f9fa;
+          border: 1px solid #e9ecef;
+          border-radius: 4px;
+          padding: 1rem;
+          margin: 1rem 0;
+          font-family: \'Courier New\', monospace;
+          font-size: 0.9rem;
+          overflow-x: auto;
+        }
+      </style>
       
     </div>';
   }
