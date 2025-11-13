@@ -281,6 +281,77 @@ elements: |-
     '#sanitize': true
     '#download': true
     '#view_mode': table
+  faculty_review_section:
+    '#type': fieldset
+    '#title': 'Faculty Review Section'
+    '#description': '<p>Fields for faculty evaluation (Faculty access only)</p>'
+    '#access_create_roles':
+      - faculty
+    faculty_review_status:
+      '#type': select
+      '#title': 'Faculty Review Status'
+      '#options':
+        pending: 'Pending Review'
+        recommended: Recommended
+        not_recommended: 'Not Recommended'
+      '#empty_option': 'Pending Review'
+      '#empty_value': pending
+    faculty_comments:
+      '#type': textarea
+      '#title': 'Faculty Comments'
+      '#description': '<p>Your evaluation and recommendations for this application</p>'
+  admin_processing_section:
+    '#type': fieldset
+    '#title': 'Admin Processing Section'
+    '#description': '<p>Fields for administrative processing (Admin/Coordinator access only)</p>'
+    '#access_create_roles':
+      - administrator
+      - dean_sa
+    application_status:
+      '#type': select
+      '#title': 'Application Status'
+      '#options':
+        submitted: Submitted
+        under_review: under_review
+        faculty_review: faculty_review
+        selected: selected
+        waitlisted: waitlisted
+        rejected: rejected
+        offer_sent: offer_sent
+        accepted: accepted
+        declined: declined
+        joined: joined
+        completed: completed
+        discontinued: discontinued
+      '#empty_option': Submitted
+      '#empty_value': submitted
+    assigned_faculty:
+      '#type': entity_autocomplete
+      '#title': 'Assigned Faculty'
+      '#target_type': user
+      '#selection_handler': 'default:user'
+      '#selection_settings':
+        include_anonymous: false
+        filter:
+          type: role
+          role:
+            faculty: faculty
+            administrator: 0
+            candidate: 0
+            dean_sa: 0
+            coordinator: 0
+        target_bundles: null
+        sort:
+          field: name
+          direction: ASC
+    admin_comments:
+      '#type': textarea
+      '#title': 'Admin Comments'
+      '#description': '<p>Internal administrative notes and decision rationale</p>'
+  internship_type:
+    '#type': hidden
+    '#title': 'Internship Type'
+    '#default_value': summer_internship
 css: ''
 javascript: ''
 settings:
@@ -425,9 +496,12 @@ access:
     users: {  }
     permissions: {  }
   view_any:
-    roles: {  }
-    users: {  }
-    permissions: {  }
+    roles:
+      - faculty
+    users:
+      - 8
+    permissions:
+      - 'access webform submission user'
   update_any:
     roles: {  }
     users: {  }
