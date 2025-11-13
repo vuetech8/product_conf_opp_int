@@ -8,6 +8,16 @@ avt_internship.supervisor_recommendation:
     _access: 'TRUE'
   methods: [GET, POST]
 
+# System overview page
+avt_internship.overview:
+  path: '/admin/internship/overview'
+  defaults:
+    _controller: '\Drupal\avt_internship\Controller\InternshipAdminController::overview'
+    _title: 'System Overview'
+  requirements:
+    _permission: 'administer content'
+  methods: [GET]
+
 # Main admin dashboard
 avt_internship.admin_dashboard:
   path: '/admin/internship'
@@ -77,3 +87,12 @@ avt_internship.webforms:
   requirements:
     _permission: 'administer content'
   methods: [GET]
+
+# AVT Internship settings
+avt_internship.admin_settings:
+  path: '/admin/config/system/avt-internship'
+  defaults:
+    _title: 'AVT Internship Settings'
+    _form: '\Drupal\avt_internship\Form\InternshipSettingsForm'
+  requirements:
+    _permission: 'administer content'
