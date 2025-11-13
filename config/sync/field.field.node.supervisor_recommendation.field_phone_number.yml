@@ -1,0 +1,21 @@
+uuid: e12aeab2-d80c-4173-a261-43e4d7878045
+langcode: en-gb
+status: true
+dependencies:
+  config:
+    - field.storage.node.field_phone_number
+    - node.type.supervisor_recommendation
+  module:
+    - telephone
+id: node.supervisor_recommendation.field_phone_number
+field_name: field_phone_number
+entity_type: node
+bundle: supervisor_recommendation
+label: 'Phone Number'
+description: ''
+required: true
+translatable: false
+default_value: {  }
+default_value_callback: ''
+settings: {  }
+field_type: telephone

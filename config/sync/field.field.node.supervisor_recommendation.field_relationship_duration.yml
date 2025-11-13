@@ -1,0 +1,19 @@
+uuid: 3ae2bd61-224c-46f1-90fd-b193f231ee7d
+langcode: en-gb
+status: true
+dependencies:
+  config:
+    - field.storage.node.field_relationship_duration
+    - node.type.supervisor_recommendation
+id: node.supervisor_recommendation.field_relationship_duration
+field_name: field_relationship_duration
+entity_type: node
+bundle: supervisor_recommendation
+label: 'Relationship Duration'
+description: ''
+required: true
+translatable: false
+default_value: {  }
+default_value_callback: ''
+settings: {  }
+field_type: string

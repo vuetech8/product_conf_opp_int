@@ -1,0 +1,19 @@
+uuid: 774e8cc7-7693-4c0e-b810-a497b2b2bc58
+langcode: en-gb
+status: true
+dependencies:
+  config:
+    - field.storage.node.field_supervisor_name
+    - node.type.supervisor_recommendation
+id: node.supervisor_recommendation.field_supervisor_name
+field_name: field_supervisor_name
+entity_type: node
+bundle: supervisor_recommendation
+label: 'Supervisor Name'
+description: ''
+required: true
+translatable: false
+default_value: {  }
+default_value_callback: ''
+settings: {  }
+field_type: string

@@ -1,0 +1,19 @@
+uuid: 7e26db0c-e66a-4171-b586-7e437aa20cfa
+langcode: en-gb
+status: true
+dependencies:
+  config:
+    - field.storage.node.field_email_address
+    - node.type.supervisor_recommendation
+id: node.supervisor_recommendation.field_email_address
+field_name: field_email_address
+entity_type: node
+bundle: supervisor_recommendation
+label: 'Email Address'
+description: 'Used for recommendation submission link'
+required: true
+translatable: false
+default_value: {  }
+default_value_callback: ''
+settings: {  }
+field_type: email

@@ -1,0 +1,19 @@
+uuid: f115c21e-20bf-4612-8cad-1233dd591b15
+langcode: en-gb
+status: true
+dependencies:
+  module:
+    - node
+    - text
+id: node.field_program_schedule
+field_name: field_program_schedule
+entity_type: node
+type: text_long
+settings: {  }
+module: text
+locked: false
+cardinality: 1
+translatable: true
+indexes: {  }
+persist_with_no_fields: false
+custom_storage: false

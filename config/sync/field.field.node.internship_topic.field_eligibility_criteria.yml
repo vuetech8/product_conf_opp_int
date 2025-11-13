@@ -1,0 +1,24 @@
+uuid: 769bab1b-a507-46f4-aec4-fa3500ae3191
+langcode: en-gb
+status: true
+dependencies:
+  config:
+    - field.storage.node.field_eligibility_criteria
+    - filter.format.basic_html
+    - node.type.internship_topic
+  module:
+    - text
+id: node.internship_topic.field_eligibility_criteria
+field_name: field_eligibility_criteria
+entity_type: node
+bundle: internship_topic
+label: 'Eligibility Criteria'
+description: ''
+required: true
+translatable: false
+default_value: {  }
+default_value_callback: ''
+settings:
+  allowed_formats:
+    - basic_html
+field_type: text_long

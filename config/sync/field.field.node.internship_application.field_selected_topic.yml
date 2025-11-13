@@ -1,0 +1,29 @@
+uuid: b8b4eb9b-a1f7-4abe-8d71-bfb27d265203
+langcode: en-gb
+status: true
+dependencies:
+  config:
+    - field.storage.node.field_selected_topic
+    - node.type.internship_application
+    - node.type.internship_topic
+id: node.internship_application.field_selected_topic
+field_name: field_selected_topic
+entity_type: node
+bundle: internship_application
+label: 'Selected Topic'
+description: ''
+required: false
+translatable: false
+default_value: {  }
+default_value_callback: ''
+settings:
+  handler: 'default:node'
+  handler_settings:
+    target_bundles:
+      internship_topic: internship_topic
+    sort:
+      field: _none
+      direction: ASC
+    auto_create: false
+    auto_create_bundle: ''
+field_type: entity_reference

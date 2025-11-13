@@ -1,0 +1,14 @@
+uuid: f2155067-6cf3-40ca-9a85-6b5d9157739a
+langcode: en-gb
+status: true
+dependencies:
+  config:
+    - user.role.coordinator
+  module:
+    - user
+id: user_remove_role_action.coordinator
+label: 'Remove the Coordinator role from the selected user(s)'
+type: user
+plugin: user_remove_role_action
+configuration:
+  rid: coordinator

@@ -1,0 +1,20 @@
+uuid: 2d5195b3-13ac-4534-b7b3-3bd3f1013268
+langcode: en-gb
+status: true
+dependencies:
+  module:
+    - node
+id: node.field_research_aptitude_rating
+field_name: field_research_aptitude_rating
+entity_type: node
+type: integer
+settings:
+  unsigned: false
+  size: normal
+module: core
+locked: false
+cardinality: 1
+translatable: true
+indexes: {  }
+persist_with_no_fields: false
+custom_storage: false

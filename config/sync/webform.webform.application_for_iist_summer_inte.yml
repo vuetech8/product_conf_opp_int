@@ -1,0 +1,470 @@
+uuid: f0ad4814-5b41-4842-8920-4e518c7440d1
+langcode: en-gb
+status: open
+dependencies:
+  module:
+    - webform_entity_print
+third_party_settings:
+  webform_entity_print:
+    template:
+      header: ''
+      footer: ''
+      css: ''
+    export_types:
+      pdf:
+        enabled: true
+        link_text: 'Download PDF'
+        link_attributes: {  }
+weight: 0
+open: null
+close: null
+uid: 1
+template: false
+archive: false
+id: application_for_iist_summer_inte
+title: 'Application For IIST Summer Internship - Jan - March 2026'
+description: ''
+categories: {  }
+elements: |-
+  personal_details:
+    '#type': webform_wizard_page
+    '#title': 'Personal Details'
+    name:
+      '#type': textfield
+      '#title': Name
+      '#placeholder': 'Please Enter the Full Name'
+      '#required': true
+    gender:
+      '#type': select
+      '#title': Gender
+      '#options':
+        Male: Male
+        Female: Female
+      '#empty_option': Gender
+      '#required': true
+    date_of_birth:
+      '#type': date
+      '#title': 'Date of Birth'
+      '#placeholder': 'Date of Birth'
+      '#required': true
+    landline_no:
+      '#type': number
+      '#title': 'Landline No.'
+      '#placeholder': 'Landline No.'
+    mobile_no:
+      '#type': tel
+      '#title': 'Mobile No'
+      '#placeholder': 'Mobile No'
+      '#required': true
+      '#international': true
+      '#international_initial_country': IN
+    email_id:
+      '#type': email
+      '#title': 'Email ID'
+      '#placeholder': 'Email ID'
+      '#required': true
+    communication_address:
+      '#type': webform_address
+      '#title': 'Communication Address'
+      '#title_display': ''
+      '#required': true
+      '#address__placeholder': Address
+      '#address_2__placeholder': 'Address 2'
+      '#city__placeholder': City/Town
+      '#state_province__placeholder': State/Province
+      '#state_province__type': textfield
+      '#postal_code__placeholder': 'ZIP/Postal Code'
+      '#country__placeholder': Country
+  qualification:
+    '#type': webform_wizard_page
+    '#title': Qualification
+    '#open': true
+    current_programme:
+      '#type': label
+      '#title': 'Current Programme'
+      '#required': true
+    programme:
+      '#type': webform_select_other
+      '#title': Programme
+      '#options':
+        test1: Test1
+        test2: Test2
+        test3: Test3
+      '#required': true
+    specializations:
+      '#type': textfield
+      '#title': Specializations
+      '#required': true
+    flexbox:
+      '#type': webform_flexbox
+      semester:
+        '#type': select
+        '#title': Semester
+        '#options':
+          '1st Sem': '1st Sem'
+          '2nd Sem': '2nd Sem'
+          '3rd Sem': '3rd Sem'
+          '4rt Sem': '4rt Sem'
+          '5th Sem': '5th Sem'
+          '6th Sem': '6th Sem'
+          '7th Sem': '7th Sem'
+          '8th Sem': '8th Sem'
+        '#empty_option': Semester
+        '#required': true
+      year:
+        '#type': date
+        '#title': Year
+        '#required': true
+    name_and_location_of_institution:
+      '#type': textfield
+      '#title': 'Name and Location of Institution'
+      '#required': true
+    webpage_address_of_institutions:
+      '#type': url
+      '#title': 'Webpage Address of Institutions'
+      '#required': true
+    university:
+      '#type': textfield
+      '#title': University
+      '#required': true
+    of_marks_cgpa_up_to_previous_semester_year:
+      '#type': textfield
+      '#title': '% of Marks / CGPA (up to previous semester/year)'
+      '#required': true
+      '#pattern': '^(100|[1-9]?[0-9])(\.[0-9]{1,2})?$'
+      '#pattern_error': 'Please enter a valid number format'
+    no_objection_certificate:
+      '#type': managed_file
+      '#title': ' No Objection Certificate'
+      '#required': true
+      '#file_preview': name
+      '#max_filesize': '4'
+      '#file_extensions': 'pdf doc docx '
+    previous_programme_details:
+      '#type': label
+      '#title': 'Previous Programme Details'
+      '#required': true
+    previous_programme:
+      '#type': webform_custom_composite
+      '#title': 'Previous Programme Details'
+      '#required': true
+      '#element':
+        programme:
+          '#type': webform_select_other
+          '#options':
+            10th: 10th
+            12th: 12th
+          '#required': true
+          '#title': Programme
+        specialization:
+          '#type': textfield
+          '#required': true
+          '#title': Specialization
+        year:
+          '#type': date
+          '#required': true
+          '#title': 'Year of Passing'
+        board:
+          '#type': textfield
+          '#required': true
+          '#title': Board/University
+        cgpa:
+          '#type': textfield
+          '#required': true
+          '#title': '% of Marks / CGPAА'
+          '#pattern': '^(100|[1-9]?[0-9])(\.[0-9]{1,2})?$'
+  topic_preferences:
+    '#type': webform_wizard_page
+    '#title': 'Topic Preferences'
+    '#open': true
+    first_preference:
+      '#type': webform_entity_select
+      '#title': 'First preference'
+      '#required': true
+      '#target_type': node
+      '#selection_handler': views
+      '#selection_settings':
+        view:
+          view_name: topic_select_option
+          display_name: entity_reference_1
+          arguments: {  }
+    second_preference:
+      '#type': webform_entity_select
+      '#title': 'Second Preference'
+      '#target_type': node
+      '#selection_handler': views
+      '#selection_settings':
+        view:
+          view_name: topic_select_option
+          display_name: entity_reference_2
+          arguments: {  }
+    third_preference:
+      '#type': webform_entity_select
+      '#title': 'Third Preference'
+      '#target_type': node
+      '#selection_handler': views
+      '#selection_settings':
+        view:
+          view_name: topic_select_option
+          display_name: entity_reference_1
+          arguments: {  }
+  reference_details:
+    '#type': webform_wizard_page
+    '#title': 'Reference Details'
+    '#open': true
+    details_of_two_faculty:
+      '#type': webform_custom_composite
+      '#title': 'Details of two faculty of your current Institute, who are familiar with your academic performance and co-curricular activities'
+      '#multiple': 2
+      '#required': true
+      '#multiple__min_items': 2
+      '#multiple__empty_items': 2
+      '#element':
+        name:
+          '#type': textfield
+          '#required': true
+          '#title': Name
+        designation:
+          '#type': textfield
+          '#required': true
+          '#title': Designation
+        email:
+          '#type': email
+          '#required': true
+          '#title': 'Email ID'
+        contact:
+          '#type': tel
+          '#required': true
+          '#title': 'Contact No'
+    details_of_a_functionary:
+      '#type': webform_custom_composite
+      '#title': 'Details of a functionary (like HoD or Head of Academic Office) who can authenticate your statement regarding academic performance in the current programme'
+      '#multiple': false
+      '#required': true
+      '#element':
+        name:
+          '#type': textfield
+          '#required': true
+          '#title': Name
+        designation:
+          '#type': textfield
+          '#required': true
+          '#title': Designation
+        email:
+          '#type': email
+          '#required': true
+          '#title': 'Email ID'
+        contact:
+          '#type': tel
+          '#required': true
+          '#title': 'Contact No.'
+  additional_details:
+    '#type': webform_wizard_page
+    '#title': 'Additional Details'
+    '#open': true
+    processed_text:
+      '#type': processed_text
+      '#text': '<h6>Upload your resume as a PDF file (not more than 4 MB), and include in it the following additional informations, ifyou have any, to support your application</h6><ol><li>Names of courses you have done (+two level and above) which you think are relevant for the topics/projects you are applying for, and %marks/grade obtained in each. Mention programme in which the course was done. You can also include relevant short term programmes or workshops you have attended</li><li>Brief descriptions of curricular and cocurricular projects you have undertaken, which are relevant for the topics/projects you are applying for.</li><li>Specific skills you have, which are relevant for the topic you are applying for, and a brief statement indicating the level of the skills</li><li>Special scholarship or fellowship, like KVPY, that you have been awarded (include year, etc).</li></ol>'
+      '#format': full_html
+    resume:
+      '#type': managed_file
+      '#title': 'Use the browse button to select the resume you have created in pdfformat.'
+      '#required': true
+      '#file_preview': name
+      '#max_filesize': '4'
+      '#file_extensions': ' pdf'
+  pdf:
+    '#type': 'webform_entity_print_attachment:pdf'
+    '#title': PDF
+    '#display_on': both
+    '#filename': summer_internship.pdf
+    '#sanitize': true
+    '#download': true
+    '#view_mode': table
+css: ''
+javascript: ''
+settings:
+  ajax: true
+  ajax_scroll_top: form
+  ajax_progress_type: throbber
+  ajax_effect: none
+  ajax_speed: null
+  page: true
+  page_submit_path: ''
+  page_confirm_path: ''
+  page_theme_name: ''
+  form_title: source_entity_webform
+  form_submit_once: false
+  form_open_message: ''
+  form_close_message: ''
+  form_exception_message: ''
+  form_previous_submissions: true
+  form_confidential: false
+  form_confidential_message: ''
+  form_disable_remote_addr: false
+  form_convert_anonymous: false
+  form_prepopulate: false
+  form_prepopulate_source_entity: false
+  form_prepopulate_source_entity_required: false
+  form_prepopulate_source_entity_type: ''
+  form_unsaved: true
+  form_disable_back: false
+  form_submit_back: false
+  form_disable_autocomplete: false
+  form_novalidate: false
+  form_disable_inline_errors: false
+  form_required: true
+  form_autofocus: true
+  form_details_toggle: false
+  form_reset: false
+  form_access_denied: default
+  form_access_denied_title: ''
+  form_access_denied_message: ''
+  form_access_denied_attributes: {  }
+  form_file_limit: ''
+  form_attributes: {  }
+  form_method: ''
+  form_action: ''
+  share: false
+  share_node: false
+  share_theme_name: ''
+  share_title: true
+  share_page_body_attributes: {  }
+  submission_label: ''
+  submission_exception_message: ''
+  submission_locked_message: ''
+  submission_log: false
+  submission_excluded_elements: {  }
+  submission_exclude_empty: false
+  submission_exclude_empty_checkbox: false
+  submission_views: {  }
+  submission_views_replace: {  }
+  submission_user_columns: {  }
+  submission_user_duplicate: false
+  submission_access_denied: default
+  submission_access_denied_title: ''
+  submission_access_denied_message: ''
+  submission_access_denied_attributes: {  }
+  previous_submission_message: ''
+  previous_submissions_message: ''
+  autofill: false
+  autofill_message: ''
+  autofill_excluded_elements: {  }
+  wizard_progress_bar: true
+  wizard_progress_pages: true
+  wizard_progress_percentage: true
+  wizard_progress_link: true
+  wizard_progress_states: true
+  wizard_start_label: ''
+  wizard_preview_link: false
+  wizard_confirmation: true
+  wizard_confirmation_label: ''
+  wizard_auto_forward: true
+  wizard_auto_forward_hide_next_button: false
+  wizard_keyboard: true
+  wizard_track: ''
+  wizard_prev_button_label: ''
+  wizard_next_button_label: ''
+  wizard_toggle: false
+  wizard_toggle_show_label: ''
+  wizard_toggle_hide_label: ''
+  wizard_page_type: container
+  wizard_page_title_tag: h2
+  preview: 2
+  preview_label: ''
+  preview_title: ''
+  preview_message: ''
+  preview_attributes: {  }
+  preview_excluded_elements: {  }
+  preview_exclude_empty: true
+  preview_exclude_empty_checkbox: false
+  draft: none
+  draft_multiple: false
+  draft_auto_save: false
+  draft_saved_message: ''
+  draft_loaded_message: ''
+  draft_pending_single_message: ''
+  draft_pending_multiple_message: ''
+  confirmation_type: page
+  confirmation_url: ''
+  confirmation_title: ''
+  confirmation_message: ''
+  confirmation_attributes: {  }
+  confirmation_back: true
+  confirmation_back_label: ''
+  confirmation_back_attributes: {  }
+  confirmation_exclude_query: false
+  confirmation_exclude_token: false
+  confirmation_update: false
+  limit_total: null
+  limit_total_interval: null
+  limit_total_message: ''
+  limit_total_unique: false
+  limit_user: null
+  limit_user_interval: null
+  limit_user_message: ''
+  limit_user_unique: false
+  entity_limit_total: null
+  entity_limit_total_interval: null
+  entity_limit_user: null
+  entity_limit_user_interval: null
+  purge: none
+  purge_days: null
+  results_disabled: false
+  results_disabled_ignore: false
+  results_customize: false
+  token_view: true
+  token_update: false
+  token_delete: false
+  serial_disabled: false
+access:
+  create:
+    roles:
+      - anonymous
+      - authenticated
+    users: {  }
+    permissions: {  }
+  view_any:
+    roles: {  }
+    users: {  }
+    permissions: {  }
+  update_any:
+    roles: {  }
+    users: {  }
+    permissions: {  }
+  delete_any:
+    roles: {  }
+    users: {  }
+    permissions: {  }
+  purge_any:
+    roles: {  }
+    users: {  }
+    permissions: {  }
+  view_own:
+    roles:
+      - anonymous
+      - authenticated
+    users: {  }
+    permissions: {  }
+  update_own:
+    roles: {  }
+    users: {  }
+    permissions: {  }
+  delete_own:
+    roles: {  }
+    users: {  }
+    permissions: {  }
+  administer:
+    roles: {  }
+    users: {  }
+    permissions: {  }
+  test:
+    roles: {  }
+    users: {  }
+    permissions: {  }
+  configuration:
+    roles: {  }
+    users: {  }
+    permissions: {  }
+handlers: {  }
+variants: {  }

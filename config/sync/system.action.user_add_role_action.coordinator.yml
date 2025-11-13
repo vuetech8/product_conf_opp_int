@@ -1,0 +1,14 @@
+uuid: 3a47ed94-d08a-42fe-9987-7137f751c393
+langcode: en-gb
+status: true
+dependencies:
+  config:
+    - user.role.coordinator
+  module:
+    - user
+id: user_add_role_action.coordinator
+label: 'Add the Coordinator role to the selected user(s)'
+type: user
+plugin: user_add_role_action
+configuration:
+  rid: coordinator

@@ -1,0 +1,29 @@
+uuid: 0be08614-ef67-4666-8873-d4ebd8ed8507
+langcode: en-gb
+status: true
+dependencies:
+  config:
+    - field.storage.node.field_faculty_supervisor
+    - node.type.internship_topic
+id: node.internship_topic.field_faculty_supervisor
+field_name: field_faculty_supervisor
+entity_type: node
+bundle: internship_topic
+label: 'Faculty Supervisor'
+description: ''
+required: true
+translatable: false
+default_value: {  }
+default_value_callback: ''
+settings:
+  handler: 'default:user'
+  handler_settings:
+    target_bundles: null
+    sort:
+      field: _none
+      direction: ASC
+    auto_create: false
+    filter:
+      type: _none
+    include_anonymous: true
+field_type: entity_reference

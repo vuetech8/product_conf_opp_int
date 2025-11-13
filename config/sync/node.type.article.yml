@@ -1,0 +1,11 @@
+uuid: 2a22c170-10a3-45b2-8791-f97a11ecde10
+langcode: en-gb
+status: true
+dependencies: {  }
+name: Article
+type: article
+description: 'Use articles for time-sensitive content like news, press releases or blog posts.'
+help: null
+new_revision: true
+preview_mode: 1
+display_submitted: true

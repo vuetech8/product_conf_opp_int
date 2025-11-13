@@ -1,0 +1,168 @@
+uuid: 031d3cb4-dea4-42f0-936a-52ac8cd1e765
+langcode: en-gb
+status: true
+dependencies:
+  config:
+    - field.field.node.supervisor_recommendation.field_digital_signature
+    - field.field.node.supervisor_recommendation.field_email_address
+    - field.field.node.supervisor_recommendation.field_institution_university
+    - field.field.node.supervisor_recommendation.field_overall_rating
+    - field.field.node.supervisor_recommendation.field_phone_number
+    - field.field.node.supervisor_recommendation.field_recommendation_id
+    - field.field.node.supervisor_recommendation.field_recommendation_letter
+    - field.field.node.supervisor_recommendation.field_recommendation_text
+    - field.field.node.supervisor_recommendation.field_related_application
+    - field.field.node.supervisor_recommendation.field_relationship_duration
+    - field.field.node.supervisor_recommendation.field_research_aptitude_rating
+    - field.field.node.supervisor_recommendation.field_submission_date
+    - field.field.node.supervisor_recommendation.field_supervisor_name
+    - field.field.node.supervisor_recommendation.field_supervisor_title
+    - field.field.node.supervisor_recommendation.field_verification_code
+    - field.field.node.supervisor_recommendation.field_verification_status
+    - node.type.supervisor_recommendation
+  module:
+    - datetime
+    - file
+    - options
+    - text
+    - user
+id: node.supervisor_recommendation.default
+targetEntityType: node
+bundle: supervisor_recommendation
+mode: default
+content:
+  field_digital_signature:
+    type: text_default
+    label: above
+    settings: {  }
+    third_party_settings: {  }
+    weight: 115
+    region: content
+  field_email_address:
+    type: basic_string
+    label: above
+    settings: {  }
+    third_party_settings: {  }
+    weight: 106
+    region: content
+  field_institution_university:
+    type: string
+    label: above
+    settings:
+      link_to_entity: false
+    third_party_settings: {  }
+    weight: 105
+    region: content
+  field_overall_rating:
+    type: list_default
+    label: above
+    settings: {  }
+    third_party_settings: {  }
+    weight: 111
+    region: content
+  field_phone_number:
+    type: basic_string
+    label: above
+    settings: {  }
+    third_party_settings: {  }
+    weight: 107
+    region: content
+  field_recommendation_id:
+    type: string
+    label: above
+    settings:
+      link_to_entity: false
+    third_party_settings: {  }
+    weight: 101
+    region: content
+  field_recommendation_letter:
+    type: file_default
+    label: above
+    settings:
+      use_description_as_link_text: true
+    third_party_settings: {  }
+    weight: 109
+    region: content
+  field_recommendation_text:
+    type: text_default
+    label: above
+    settings: {  }
+    third_party_settings: {  }
+    weight: 110
+    region: content
+  field_related_application:
+    type: entity_reference_label
+    label: above
+    settings:
+      link: true
+    third_party_settings: {  }
+    weight: 102
+    region: content
+  field_relationship_duration:
+    type: string
+    label: above
+    settings:
+      link_to_entity: false
+    third_party_settings: {  }
+    weight: 108
+    region: content
+  field_research_aptitude_rating:
+    type: number_integer
+    label: above
+    settings:
+      thousand_separator: ''
+      prefix_suffix: true
+    third_party_settings: {  }
+    weight: 112
+    region: content
+  field_submission_date:
+    type: datetime_default
+    label: above
+    settings:
+      timezone_override: ''
+      format_type: medium
+    third_party_settings: {  }
+    weight: 108
+    region: content
+  field_supervisor_name:
+    type: string
+    label: above
+    settings:
+      link_to_entity: false
+    third_party_settings: {  }
+    weight: 103
+    region: content
+  field_supervisor_title:
+    type: string
+    label: above
+    settings:
+      link_to_entity: false
+    third_party_settings: {  }
+    weight: 104
+    region: content
+  field_verification_code:
+    type: string
+    label: above
+    settings:
+      link_to_entity: false
+    third_party_settings: {  }
+    weight: 114
+    region: content
+  field_verification_status:
+    type: list_default
+    label: above
+    settings: {  }
+    third_party_settings: {  }
+    weight: 113
+    region: content
+  links:
+    settings: {  }
+    third_party_settings: {  }
+    weight: 100
+    region: content
+hidden:
+  entity_print_view_epub: true
+  entity_print_view_pdf: true
+  entity_print_view_word_docx: true
+  langcode: true
+  search_api_excerpt: true

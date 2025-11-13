@@ -1,0 +1,35 @@
+uuid: 41ca62bb-37d8-492f-9488-7fb740fd2fff
+langcode: en-gb
+status: true
+dependencies:
+  config:
+    - field.storage.node.field_preferred_faculty
+    - node.type.internship_application
+id: node.internship_application.field_preferred_faculty
+field_name: field_preferred_faculty
+entity_type: node
+bundle: internship_application
+label: 'Preferred Faculty'
+description: ''
+required: false
+translatable: false
+default_value: {  }
+default_value_callback: ''
+settings:
+  handler: 'default:user'
+  handler_settings:
+    target_bundles: null
+    sort:
+      field: _none
+      direction: ASC
+    auto_create: false
+    filter:
+      type: role
+      role:
+        faculty: faculty
+        administrator: '0'
+        candidate: '0'
+        dean_sa: '0'
+        coordinator: '0'
+    include_anonymous: true
+field_type: entity_reference

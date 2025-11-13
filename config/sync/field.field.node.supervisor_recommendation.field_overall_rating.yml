@@ -1,0 +1,21 @@
+uuid: 3b3bdab2-ae09-44c0-9b4e-70d9d0119106
+langcode: en-gb
+status: true
+dependencies:
+  config:
+    - field.storage.node.field_overall_rating
+    - node.type.supervisor_recommendation
+  module:
+    - options
+id: node.supervisor_recommendation.field_overall_rating
+field_name: field_overall_rating
+entity_type: node
+bundle: supervisor_recommendation
+label: 'Overall Rating'
+description: ''
+required: true
+translatable: false
+default_value: {  }
+default_value_callback: ''
+settings: {  }
+field_type: list_string

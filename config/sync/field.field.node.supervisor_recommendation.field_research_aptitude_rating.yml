@@ -1,0 +1,23 @@
+uuid: c01f47f8-e6a1-4a5b-b8ad-55dc6d2344d8
+langcode: en-gb
+status: true
+dependencies:
+  config:
+    - field.storage.node.field_research_aptitude_rating
+    - node.type.supervisor_recommendation
+id: node.supervisor_recommendation.field_research_aptitude_rating
+field_name: field_research_aptitude_rating
+entity_type: node
+bundle: supervisor_recommendation
+label: 'Research Aptitude Rating'
+description: ''
+required: true
+translatable: false
+default_value: {  }
+default_value_callback: ''
+settings:
+  min: 1
+  max: 10
+  prefix: ''
+  suffix: ''
+field_type: integer

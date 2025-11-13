@@ -1,0 +1,33 @@
+uuid: 0e999b5d-6867-40ae-be80-e73ce5c5c11e
+langcode: en-gb
+status: true
+dependencies:
+  module:
+    - node
+    - options
+id: node.field_overall_rating
+field_name: field_overall_rating
+entity_type: node
+type: list_string
+settings:
+  allowed_values:
+    -
+      value: excellent
+      label: Excellent
+    -
+      value: very_good
+      label: 'Very Good'
+    -
+      value: good
+      label: Good
+    -
+      value: satisfactory
+      label: Satisfactory
+  allowed_values_function: ''
+module: options
+locked: false
+cardinality: 1
+translatable: true
+indexes: {  }
+persist_with_no_fields: false
+custom_storage: false

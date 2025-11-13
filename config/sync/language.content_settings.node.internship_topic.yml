@@ -1,0 +1,11 @@
+uuid: 4aadc54f-a79f-4810-ac2b-a376a398f13f
+langcode: en-gb
+status: true
+dependencies:
+  config:
+    - node.type.internship_topic
+id: node.internship_topic
+target_entity_type_id: node
+target_bundle: internship_topic
+default_langcode: site_default
+language_alterable: false

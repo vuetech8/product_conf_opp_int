@@ -1,0 +1,25 @@
+uuid: 1ee2c689-5ff0-4028-a87c-c4c1d564d998
+langcode: en-gb
+status: true
+dependencies:
+  config:
+    - field.storage.node.field_documents_package
+    - node.type.internship_application
+  module:
+    - webform
+id: node.internship_application.field_documents_package
+field_name: field_documents_package
+entity_type: node
+bundle: internship_application
+label: 'Documents Package'
+description: ''
+required: false
+translatable: false
+default_value: {  }
+default_value_callback: ''
+settings:
+  handler: 'default:webform'
+  handler_settings:
+    target_bundles: null
+    auto_create: false
+field_type: webform

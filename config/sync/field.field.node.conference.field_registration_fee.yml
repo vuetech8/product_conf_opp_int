@@ -1,0 +1,23 @@
+uuid: 5cb1ab99-282a-4793-8634-6b18862aee08
+langcode: en-gb
+status: true
+dependencies:
+  config:
+    - field.storage.node.field_registration_fee
+    - node.type.conference
+id: node.conference.field_registration_fee
+field_name: field_registration_fee
+entity_type: node
+bundle: conference
+label: 'Registration Fee'
+description: ''
+required: false
+translatable: false
+default_value: {  }
+default_value_callback: ''
+settings:
+  min: null
+  max: null
+  prefix: ''
+  suffix: ''
+field_type: decimal

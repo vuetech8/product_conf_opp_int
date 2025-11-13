@@ -1,0 +1,19 @@
+uuid: 1b2f9015-0337-4c6f-be81-ffb47e079e0b
+langcode: en-gb
+status: true
+dependencies:
+  config:
+    - field.storage.node.field_topic_code
+    - node.type.internship_topic
+id: node.internship_topic.field_topic_code
+field_name: field_topic_code
+entity_type: node
+bundle: internship_topic
+label: 'Topic Code'
+description: ''
+required: true
+translatable: false
+default_value: {  }
+default_value_callback: ''
+settings: {  }
+field_type: string

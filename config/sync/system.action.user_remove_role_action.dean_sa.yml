@@ -1,0 +1,14 @@
+uuid: 2c64316c-348c-4601-9502-de6f5d4bf04e
+langcode: en-gb
+status: true
+dependencies:
+  config:
+    - user.role.dean_sa
+  module:
+    - user
+id: user_remove_role_action.dean_sa
+label: 'Remove the Dean SA role from the selected user(s)'
+type: user
+plugin: user_remove_role_action
+configuration:
+  rid: dean_sa

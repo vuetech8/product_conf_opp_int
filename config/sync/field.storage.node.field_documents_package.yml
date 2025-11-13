@@ -1,0 +1,20 @@
+uuid: be7cef95-639b-4167-a6ca-fde1bf4ef994
+langcode: en-gb
+status: true
+dependencies:
+  module:
+    - node
+    - webform
+id: node.field_documents_package
+field_name: field_documents_package
+entity_type: node
+type: webform
+settings:
+  target_type: webform
+module: webform
+locked: false
+cardinality: 1
+translatable: true
+indexes: {  }
+persist_with_no_fields: false
+custom_storage: false

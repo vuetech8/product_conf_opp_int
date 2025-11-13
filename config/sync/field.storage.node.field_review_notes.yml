@@ -1,0 +1,19 @@
+uuid: a9e78864-62b7-42b6-807d-a681a5e207b5
+langcode: en-gb
+status: true
+dependencies:
+  module:
+    - node
+    - text
+id: node.field_review_notes
+field_name: field_review_notes
+entity_type: node
+type: text_long
+settings: {  }
+module: text
+locked: false
+cardinality: 1
+translatable: true
+indexes: {  }
+persist_with_no_fields: false
+custom_storage: false

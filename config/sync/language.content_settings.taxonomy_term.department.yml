@@ -1,0 +1,11 @@
+uuid: 42c8913e-0435-4348-8562-c486ed7de5fa
+langcode: en-gb
+status: true
+dependencies:
+  config:
+    - taxonomy.vocabulary.department
+id: taxonomy_term.department
+target_entity_type_id: taxonomy_term
+target_bundle: department
+default_langcode: site_default
+language_alterable: false

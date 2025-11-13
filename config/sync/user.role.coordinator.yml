@@ -1,0 +1,9 @@
+uuid: 3a7e6e70-245a-4242-9cde-bea42f87f373
+langcode: en-gb
+status: true
+dependencies: {  }
+id: coordinator
+label: Coordinator
+weight: 7
+is_admin: false
+permissions: {  }

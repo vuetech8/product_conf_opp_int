@@ -1,0 +1,25 @@
+uuid: 4a6a8917-b2a6-4222-9b65-a1b1ac700e3d
+langcode: en-gb
+status: false
+dependencies:
+  config:
+    - system.menu.main
+  module:
+    - system
+  theme:
+    - opportunity_bootstrap
+id: opportunity_bootstrap_mainnavigation_2
+theme: opportunity_bootstrap
+region: primary_menu
+weight: 0
+provider: null
+plugin: 'system_menu_block:main'
+settings:
+  id: 'system_menu_block:main'
+  label: 'Main navigation'
+  label_display: '0'
+  provider: system
+  level: 1
+  depth: 0
+  expand_all_items: false
+visibility: {  }

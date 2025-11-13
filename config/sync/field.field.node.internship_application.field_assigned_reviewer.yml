@@ -1,0 +1,35 @@
+uuid: 1b702d96-057a-42df-85d7-f4051e4136aa
+langcode: en-gb
+status: true
+dependencies:
+  config:
+    - field.storage.node.field_assigned_reviewer
+    - node.type.internship_application
+id: node.internship_application.field_assigned_reviewer
+field_name: field_assigned_reviewer
+entity_type: node
+bundle: internship_application
+label: 'Assigned Reviewer'
+description: ''
+required: false
+translatable: false
+default_value: {  }
+default_value_callback: ''
+settings:
+  handler: 'default:user'
+  handler_settings:
+    target_bundles: null
+    sort:
+      field: _none
+      direction: ASC
+    auto_create: false
+    filter:
+      type: role
+      role:
+        coordinator: coordinator
+        faculty: faculty
+        administrator: '0'
+        candidate: '0'
+        dean_sa: '0'
+    include_anonymous: true
+field_type: entity_reference

@@ -199,11 +199,10 @@ mail:
   roles: {  }
 export:
   temp_directory: ''
-  exporter: delimited
-  delimiter: ','
+  exporter: 'webform_entity_print:pdf'
   multiple_delimiter: ;
-  excel: false
   archive_type: tar
+  file_name: 'submission-[webform_submission:serial]'
   header_format: label
   header_prefix: true
   header_prefix_key_delimiter: __
@@ -219,6 +218,7 @@ export:
   signature_format: status
   composite_element_item_format: label
   excluded_exporters: {  }
+  view_mode: html
 handler:
   excluded_handlers: {  }
 variant:
@@ -320,7 +320,7 @@ ui:
   support_disabled: false
   details_save: true
   description_help: true
-  toolbar_item: false
+  toolbar_item: true
 libraries:
   excluded_libraries:
     - choices
@@ -339,9 +339,9 @@ third_party_settings:
       css: ''
     export_types:
       pdf:
-        enabled: false
+        enabled: true
         link_text: 'Download PDF'
         link_attributes:
           class:
             - button
-    debug: false
+    debug: true

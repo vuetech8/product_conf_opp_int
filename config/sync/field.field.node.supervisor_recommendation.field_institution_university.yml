@@ -1,0 +1,19 @@
+uuid: 443ca2df-1201-49ca-a87b-035d6dfa5302
+langcode: en-gb
+status: true
+dependencies:
+  config:
+    - field.storage.node.field_institution_university
+    - node.type.supervisor_recommendation
+id: node.supervisor_recommendation.field_institution_university
+field_name: field_institution_university
+entity_type: node
+bundle: supervisor_recommendation
+label: 'Institution / University'
+description: "Supervisor's affiliated institution"
+required: true
+translatable: false
+default_value: {  }
+default_value_callback: ''
+settings: {  }
+field_type: string

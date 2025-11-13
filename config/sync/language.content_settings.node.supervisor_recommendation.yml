@@ -1,0 +1,11 @@
+uuid: 223c9e0a-d6e3-4047-adba-72fc4c769580
+langcode: en-gb
+status: true
+dependencies:
+  config:
+    - node.type.supervisor_recommendation
+id: node.supervisor_recommendation
+target_entity_type_id: node
+target_bundle: supervisor_recommendation
+default_langcode: site_default
+language_alterable: false

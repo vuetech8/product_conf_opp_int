@@ -1,0 +1,19 @@
+uuid: 3eb12da2-54a9-430c-85b3-67cc85231c31
+langcode: en-gb
+status: true
+dependencies:
+  config:
+    - field.storage.node.field_verification_code
+    - node.type.supervisor_recommendation
+id: node.supervisor_recommendation.field_verification_code
+field_name: field_verification_code
+entity_type: node
+bundle: supervisor_recommendation
+label: 'Verification Code'
+description: 'Auto-generated, Unique verification identifier'
+required: false
+translatable: false
+default_value: {  }
+default_value_callback: ''
+settings: {  }
+field_type: string

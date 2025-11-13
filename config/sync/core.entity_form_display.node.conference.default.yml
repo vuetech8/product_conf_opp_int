@@ -1,0 +1,213 @@
+uuid: 966835b7-e231-4a7f-b877-61ab9d10d19c
+langcode: en-gb
+status: true
+dependencies:
+  config:
+    - field.field.node.conference.body
+    - field.field.node.conference.field_abstract_submission_form
+    - field.field.node.conference.field_abstract_submission_period
+    - field.field.node.conference.field_additional_information
+    - field.field.node.conference.field_conference_dates
+    - field.field.node.conference.field_conference_status
+    - field.field.node.conference.field_conference_website
+    - field.field.node.conference.field_contact_information
+    - field.field.node.conference.field_important_dates
+    - field.field.node.conference.field_program_schedule
+    - field.field.node.conference.field_registration_fee
+    - field.field.node.conference.field_registration_form
+    - field.field.node.conference.field_registration_period
+    - field.field.node.conference.field_travel_form
+    - field.field.node.conference.field_venue
+    - node.type.conference
+  module:
+    - datetime_range
+    - link
+    - path
+    - text
+    - webform
+id: node.conference.default
+targetEntityType: node
+bundle: conference
+mode: default
+content:
+  body:
+    type: text_textarea_with_summary
+    weight: 121
+    region: content
+    settings:
+      rows: 9
+      summary_rows: 3
+      placeholder: ''
+      show_summary: false
+    third_party_settings: {  }
+  created:
+    type: datetime_timestamp
+    weight: 10
+    region: content
+    settings: {  }
+    third_party_settings: {  }
+  field_abstract_submission_form:
+    type: webform_entity_reference_select
+    weight: 134
+    region: content
+    settings:
+      default_data: true
+      webforms: {  }
+    third_party_settings: {  }
+  field_abstract_submission_period:
+    type: daterange_default
+    weight: 124
+    region: content
+    settings: {  }
+    third_party_settings: {  }
+  field_additional_information:
+    type: text_textarea_with_summary
+    weight: 132
+    region: content
+    settings:
+      rows: 9
+      summary_rows: 3
+      placeholder: ''
+      show_summary: false
+    third_party_settings: {  }
+  field_conference_dates:
+    type: daterange_default
+    weight: 122
+    region: content
+    settings: {  }
+    third_party_settings: {  }
+  field_conference_status:
+    type: options_select
+    weight: 125
+    region: content
+    settings: {  }
+    third_party_settings: {  }
+  field_conference_website:
+    type: link_default
+    weight: 127
+    region: content
+    settings:
+      placeholder_url: ''
+      placeholder_title: ''
+    third_party_settings: {  }
+  field_contact_information:
+    type: text_textarea
+    weight: 130
+    region: content
+    settings:
+      rows: 5
+      placeholder: ''
+    third_party_settings: {  }
+  field_important_dates:
+    type: text_textarea_with_summary
+    weight: 129
+    region: content
+    settings:
+      rows: 9
+      summary_rows: 3
+      placeholder: ''
+      show_summary: false
+    third_party_settings: {  }
+  field_program_schedule:
+    type: text_textarea
+    weight: 131
+    region: content
+    settings:
+      rows: 5
+      placeholder: ''
+    third_party_settings: {  }
+  field_registration_fee:
+    type: number
+    weight: 128
+    region: content
+    settings:
+      placeholder: ''
+    third_party_settings: {  }
+  field_registration_form:
+    type: webform_entity_reference_select
+    weight: 133
+    region: content
+    settings:
+      default_data: true
+      webforms: {  }
+    third_party_settings: {  }
+  field_registration_period:
+    type: daterange_default
+    weight: 123
+    region: content
+    settings: {  }
+    third_party_settings: {  }
+  field_travel_form:
+    type: webform_entity_reference_select
+    weight: 135
+    region: content
+    settings:
+      default_data: true
+      webforms: {  }
+    third_party_settings: {  }
+  field_venue:
+    type: string_textfield
+    weight: 126
+    region: content
+    settings:
+      size: 60
+      placeholder: ''
+    third_party_settings: {  }
+  langcode:
+    type: language_select
+    weight: 2
+    region: content
+    settings:
+      include_locked: true
+    third_party_settings: {  }
+  path:
+    type: path
+    weight: 30
+    region: content
+    settings: {  }
+    third_party_settings: {  }
+  promote:
+    type: boolean_checkbox
+    weight: 15
+    region: content
+    settings:
+      display_label: true
+    third_party_settings: {  }
+  status:
+    type: boolean_checkbox
+    weight: 120
+    region: content
+    settings:
+      display_label: true
+    third_party_settings: {  }
+  sticky:
+    type: boolean_checkbox
+    weight: 16
+    region: content
+    settings:
+      display_label: true
+    third_party_settings: {  }
+  title:
+    type: string_textfield
+    weight: -5
+    region: content
+    settings:
+      size: 60
+      placeholder: ''
+    third_party_settings: {  }
+  uid:
+    type: entity_reference_autocomplete
+    weight: 5
+    region: content
+    settings:
+      match_operator: CONTAINS
+      match_limit: 10
+      size: 60
+      placeholder: ''
+    third_party_settings: {  }
+  url_redirects:
+    weight: 50
+    region: content
+    settings: {  }
+    third_party_settings: {  }
+hidden: {  }

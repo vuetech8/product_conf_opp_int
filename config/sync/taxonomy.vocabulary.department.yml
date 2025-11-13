@@ -1,0 +1,9 @@
+uuid: 0550bff5-59af-46ab-9cc2-df4c9458e562
+langcode: en-gb
+status: true
+dependencies: {  }
+name: Department
+vid: department
+description: 'Department Details'
+weight: 0
+new_revision: false

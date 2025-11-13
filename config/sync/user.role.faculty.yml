@@ -1,0 +1,67 @@
+uuid: 77c18a00-da51-4050-a449-bd4445deeb7f
+langcode: en-gb
+status: true
+dependencies:
+  config:
+    - filter.format.basic_html
+    - filter.format.full_html
+    - filter.format.restricted_html
+    - node.type.internship_topic
+    - workflows.workflow.editorial
+  module:
+    - block_content
+    - content_moderation
+    - contextual
+    - entity_print
+    - field_ui
+    - filter
+    - node
+    - quick_node_clone
+    - system
+    - toolbar
+    - webform
+    - webform_node
+    - webform_templates
+id: faculty
+label: Faculty
+weight: 8
+is_admin: false
+permissions:
+  - 'access content overview'
+  - 'access contextual links'
+  - 'access toolbar'
+  - 'access webform submission user'
+  - 'administer block_content display'
+  - 'administer filters'
+  - 'administer node display'
+  - 'administer node fields'
+  - 'administer node form display'
+  - 'administer nodes'
+  - 'administer user display'
+  - 'administer webform submission'
+  - 'administer webform templates'
+  - 'clone internship_topic content'
+  - 'clone own internship_topic content'
+  - 'create internship_topic content'
+  - 'delete own internship_topic content'
+  - 'edit any webform submission'
+  - 'edit own internship_topic content'
+  - 'edit own webform'
+  - 'edit webform submissions any node'
+  - 'edit webform submissions own node'
+  - 'entity print access type webform_submission'
+  - 'use editorial transition archive'
+  - 'use editorial transition archived_draft'
+  - 'use editorial transition archived_published'
+  - 'use editorial transition create_new_draft'
+  - 'use editorial transition publish'
+  - 'use text format basic_html'
+  - 'use text format full_html'
+  - 'use text format restricted_html'
+  - 'view any unpublished content'
+  - 'view any webform submission'
+  - 'view latest version'
+  - 'view own webform submission'
+  - 'view the administration theme'
+  - 'view webform submissions any node'
+  - 'view webform submissions own node'

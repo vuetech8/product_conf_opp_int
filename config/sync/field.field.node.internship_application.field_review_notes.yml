@@ -1,0 +1,26 @@
+uuid: 42f42ed1-13b2-45c4-9215-a95091345d1f
+langcode: en-gb
+status: true
+dependencies:
+  config:
+    - field.storage.node.field_review_notes
+    - filter.format.basic_html
+    - filter.format.full_html
+    - node.type.internship_application
+  module:
+    - text
+id: node.internship_application.field_review_notes
+field_name: field_review_notes
+entity_type: node
+bundle: internship_application
+label: 'Review Notes'
+description: ''
+required: false
+translatable: false
+default_value: {  }
+default_value_callback: ''
+settings:
+  allowed_formats:
+    - basic_html
+    - full_html
+field_type: text_long
