@@ -1770,70 +1770,335 @@ Item Class: dept-tab
       </section>
 
       <section id="webforms" class="guide-section">
-        <h2>📝 8. Single Form with Conditional Sections (RECOMMENDED APPROACH)</h2>
+        <h2>� 8. Enhanced Separate Webforms (RECOMMENDED APPROACH)</h2>
         
-        <p>Create <strong>one comprehensive webform</strong> with role-based conditional sections for efficient workflow management:</p>
-        
+        <p>Create <strong>three enhanced separate webforms</strong> with type-specific fields and comprehensive workflow integration:</p>
+
         <div class="approach-benefits">
-          <h3>🎯 Why Single Form with Conditional Sections?</h3>
+          <h3>🎯 Why Three Enhanced Separate Forms?</h3>
           <div class="benefits-explanation">
             <div class="benefit-card">
-              <h4>✅ Complete Data Overview</h4>
-              <p>Faculty can see all student information while reviewing. Admin has complete application context for decisions.</p>
+              <h4>✅ Type-Specific Fields</h4>
+              <p>Each form has exactly the fields needed for that internship type. No confusing irrelevant options.</p>
             </div>
             <div class="benefit-card">
-              <h4>✅ Simple Workflow</h4>
-              <p>One submission ID tracks entire process from application to completion. No data fragmentation.</p>
+              <h4>✅ Clear User Experience</h4>
+              <p>Students know exactly which form to use. No conditional logic confusion for applicants.</p>
             </div>
             <div class="benefit-card">
-              <h4>✅ Minimal Extra Fields</h4>
-              <p>Faculty adds only status + remarks. Admin adds only decision + notes. Form stays manageable.</p>
+              <h4>✅ Optimized Workflows</h4>
+              <p>Each form follows its specific process: Summer (topic-based), Year Round (faculty-based), PhD (research-based).</p>
             </div>
             <div class="benefit-card">
-              <h4>✅ Real-time Updates</h4>
-              <p>Status changes instantly visible to all stakeholders. Better collaboration and tracking.</p>
+              <h4>✅ Easy Maintenance</h4>
+              <p>Changes to one program type do not affect others. Independent form evolution and testing.</p>
             </div>
           </div>
         </div>
-        
-        <h3>📋 Complete Form Structure</h3>
-        
-        <div class="form-structure-overview">
-          <div class="structure-diagram">
-            <div class="section student-section">
-              <h4>👨‍🎓 STUDENT SECTION</h4>
-              <p><em>Always visible to students • Main application data</em></p>
+
+        <div class="webform-overview">
+          <div class="form-card summer-form">
+            <h3>☀️ Summer Internship Form</h3>
+            <p><strong>Focus:</strong> Topic-based selection with preferences</p>
+            <div class="form-features">
+              <h4>Key Features:</h4>
               <ul>
-                <li>Personal Information</li>
-                <li>Academic Details</li>
-                <li>Program Type Selection</li>
-                <li>Topic/Faculty Preferences</li>
-                <li>Document Uploads</li>
-                <li>Statement of Purpose</li>
+                <li>✅ Topic selection (1st, 2nd, 3rd preference)</li>
+                <li>✅ Academic year filtering (2025-26, 2026-27)</li>
+                <li>✅ Department-wise topic browsing</li>
+                <li>✅ Structured 6-8 week program details</li>
+                <li>❌ No faculty selection (auto-assigned via topic)</li>
               </ul>
             </div>
-            
-            <div class="section faculty-section">
-              <h4>👨‍🏫 FACULTY SECTION</h4>
-              <p><em>Visible only to assigned faculty • Minimal review fields</em></p>
+          </div>
+          
+          <div class="form-card yearround-form">
+            <h3>� Year Round Internship Form</h3>
+            <p><strong>Focus:</strong> Faculty-based selection with flexibility</p>
+            <div class="form-features">
+              <h4>Key Features:</h4>
               <ul>
-                <li>Review Status (3 options)</li>
-                <li>Faculty Remarks (text area)</li>
-                <li>Interview Rating (1-10)</li>
-                <li>Review Date (auto-populated)</li>
+                <li>✅ Preferred faculty selection</li>
+                <li>✅ Flexible duration (2-6 months)</li>
+                <li>✅ Research interests description</li>
+                <li>✅ Preferred start date selection</li>
+                <li>❌ No topic selection (direct faculty approach)</li>
               </ul>
             </div>
-            
-            <div class="section admin-section">
-              <h4>👨‍💼 ADMIN SECTION</h4>
-              <p><em>Visible only to admin/dean • Final processing</em></p>
+          </div>
+          
+          <div class="form-card phd-form">
+            <h3>🎓 Ph.D. Visiting Student Form</h3>
+            <p><strong>Focus:</strong> Research collaboration with external supervision</p>
+            <div class="form-features">
+              <h4>Key Features:</h4>
               <ul>
-                <li>Final Decision (3 options)</li>
-                <li>Admin Notes (text area)</li>
-                <li>Offer Letter Status</li>
-                <li>Join Date (if applicable)</li>
-                <li>Completion Status</li>
+                <li>✅ External supervisor information</li>
+                <li>✅ Research proposal upload</li>
+                <li>✅ Home institution details</li>
+                <li>✅ Collaboration duration (6-12 months)</li>
+                <li>✅ Visa and legal documentation</li>
               </ul>
+            </div>
+          </div>
+        </div>
+
+        <div class="implementation-steps">
+          <h3>🛠️ Implementation Steps</h3>
+
+          <div class="step-section">
+            <h4>Step 1: Form Type Identification (Hidden Fields)</h4>
+            <div class="step-content">
+              <p>Add hidden field to each form for type identification and workflow processing:</p>
+              
+              <div class="hidden-field-configs">
+                <div class="field-config summer-config">
+                  <h5>Summer Form Hidden Field:</h5>
+                  <div class="code-block">
+                    <code>
+internship_type:
+  &quot;#type&quot;: hidden
+  &quot;#value&quot;: summer_internship
+  &quot;#title&quot;: Internship Type
+                    </code>
+                  </div>
+                </div>
+                
+                <div class="field-config yearround-config">
+                  <h5>Year Round Form Hidden Field:</h5>
+                  <div class="code-block">
+                    <code>
+internship_type:
+  &quot;#type&quot;: hidden
+  &quot;#value&quot;: year_round
+  &quot;#title&quot;: Internship Type
+                    </code>
+                  </div>
+                </div>
+                
+                <div class="field-config phd-config">
+                  <h5>PhD Form Hidden Field:</h5>
+                  <div class="code-block">
+                    <code>
+internship_type:
+  &quot;#type&quot;: hidden
+  &quot;#value&quot;: phd_visiting
+  &quot;#title&quot;: Internship Type
+                    </code>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <div class="step-section">
+            <h4>Step 2: Common Fields (All Three Forms)</h4>
+            <div class="step-content">
+              <p>Fields that appear in all three forms with same configuration:</p>
+              
+              <div class="common-fields">
+                <div class="field-group personal-info">
+                  <h5>👤 Personal Information Section</h5>
+                  <div class="fields-list">
+                    <div class="field-item">
+                      <strong>Full Name:</strong>
+                      <code>Type: Textfield, Required: Yes, Max: 255</code>
+                    </div>
+                    <div class="field-item">
+                      <strong>Email Address:</strong>
+                      <code>Type: Email, Required: Yes, Confirmation field</code>
+                    </div>
+                    <div class="field-item">
+                      <strong>Phone Number:</strong>
+                      <code>Type: Telephone, Required: Yes</code>
+                    </div>
+                    <div class="field-item">
+                      <strong>Date of Birth:</strong>
+                      <code>Type: Date, Required: Yes</code>
+                    </div>
+                    <div class="field-item">
+                      <strong>Gender:</strong>
+                      <code>Type: Select, Options: Male|Female|Other, Required: Yes</code>
+                    </div>
+                    <div class="field-item">
+                      <strong>Nationality:</strong>
+                      <code>Type: Textfield, Required: Yes</code>
+                    </div>
+                  </div>
+                </div>
+                
+                <div class="field-group academic-info">
+                  <h5>🎓 Academic Information Section</h5>
+                  <div class="fields-list">
+                    <div class="field-item">
+                      <strong>Current Institution:</strong>
+                      <code>Type: Textfield, Required: Yes, Max: 255</code>
+                    </div>
+                    <div class="field-item">
+                      <strong>Department/Program:</strong>
+                      <code>Type: Textfield, Required: Yes</code>
+                    </div>
+                    <div class="field-item">
+                      <strong>Current Degree Level:</strong>
+                      <code>Type: Select, Options: Undergraduate|Masters|PhD, Required: Yes</code>
+                    </div>
+                    <div class="field-item">
+                      <strong>Current Year/Semester:</strong>
+                      <code>Type: Textfield, Required: Yes</code>
+                    </div>
+                    <div class="field-item">
+                      <strong>CGPA/Percentage:</strong>
+                      <code>Type: Number, Required: Yes, Step: 0.01</code>
+                    </div>
+                  </div>
+                </div>
+
+                <div class="field-group documents">
+                  <h5>📄 Document Uploads Section</h5>
+                  <div class="fields-list">
+                    <div class="field-item">
+                      <strong>Resume/CV:</strong>
+                      <code>Type: File, Extensions: pdf|doc|docx, Required: Yes, Max: 5MB</code>
+                    </div>
+                    <div class="field-item">
+                      <strong>Academic Transcripts:</strong>
+                      <code>Type: File, Extensions: pdf, Required: Yes, Max: 10MB</code>
+                    </div>
+                    <div class="field-item">
+                      <strong>Statement of Purpose:</strong>
+                      <code>Type: Textarea, Required: Yes, Rows: 8</code>
+                    </div>
+                  </div>
+                </div>
+
+                <div class="field-group workflow">
+                  <h5>⚙️ Workflow Fields Section</h5>
+                  <div class="fields-list">
+                    <div class="field-item">
+                      <strong>Application Status:</strong>
+                      <code>Type: Select, Default: submitted, Admin only</code>
+                      <div class="status-options">
+                        Options: submitted|under_review|faculty_review|selected|waitlisted|rejected|offer_sent|accepted|declined|joined|completed|discontinued
+                      </div>
+                    </div>
+                    <div class="field-item">
+                      <strong>Assigned Faculty:</strong>
+                      <code>Type: Entity Reference, Target: User, Role: Faculty, Admin only</code>
+                    </div>
+                    <div class="field-item">
+                      <strong>Faculty Review Status:</strong>
+                      <code>Type: Select, Options: pending|recommended|not_recommended, Faculty only</code>
+                    </div>
+                    <div class="field-item">
+                      <strong>Faculty Comments:</strong>
+                      <code>Type: Textarea, Rows: 4, Faculty only</code>
+                    </div>
+                    <div class="field-item">
+                      <strong>Admin Comments:</strong>
+                      <code>Type: Textarea, Rows: 4, Admin only</code>
+                    </div>
+                    <div class="field-item">
+                      <strong>Submission Date:</strong>
+                      <code>Type: Date, Auto-populate on submit</code>
+                    </div>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <div class="step-section">
+            <h4>Step 3: Form-Specific Fields</h4>
+            <div class="step-content">
+              <p>Fields that are unique to each form type:</p>
+              
+              <div class="type-specific-fields">
+                <div class="form-specific summer-specific">
+                  <h5>☀️ Summer Internship Form Only</h5>
+                  <div class="fields-list">
+                    <div class="field-item">
+                      <strong>Academic Year:</strong>
+                      <code>Type: Select, Options: 2025-26|2026-27|2027-28, Required: Yes</code>
+                    </div>
+                    <div class="field-item">
+                      <strong>First Preference Topic:</strong>
+                      <code>Type: Entity Reference, Target: Internship Topic Content Type, Required: Yes</code>
+                    </div>
+                    <div class="field-item">
+                      <strong>Second Preference Topic:</strong>
+                      <code>Type: Entity Reference, Target: Internship Topic Content Type</code>
+                    </div>
+                    <div class="field-item">
+                      <strong>Third Preference Topic:</strong>
+                      <code>Type: Entity Reference, Target: Internship Topic Content Type</code>
+                    </div>
+                    <div class="field-item">
+                      <strong>Why This Topic:</strong>
+                      <code>Type: Textarea, Rows: 4, Description: Explain interest in selected topics</code>
+                    </div>
+                  </div>
+                </div>
+                
+                <div class="form-specific yearround-specific">
+                  <h5>🔄 Year Round Internship Form Only</h5>
+                  <div class="fields-list">
+                    <div class="field-item">
+                      <strong>Preferred Faculty:</strong>
+                      <code>Type: Entity Reference, Target: User, Role: Faculty, Required: Yes</code>
+                    </div>
+                    <div class="field-item">
+                      <strong>Preferred Duration:</strong>
+                      <code>Type: Select, Options: 2 months|3 months|4 months|5 months|6 months, Required: Yes</code>
+                    </div>
+                    <div class="field-item">
+                      <strong>Preferred Start Date:</strong>
+                      <code>Type: Date, Required: Yes, Min: Today</code>
+                    </div>
+                    <div class="field-item">
+                      <strong>Research Interests:</strong>
+                      <code>Type: Textarea, Rows: 6, Required: Yes, Description: Describe your research interests and goals</code>
+                    </div>
+                    <div class="field-item">
+                      <strong>Previous Experience:</strong>
+                      <code>Type: Textarea, Rows: 4, Description: Relevant research or project experience</code>
+                    </div>
+                  </div>
+                </div>
+                
+                <div class="form-specific phd-specific">
+                  <h5>🎓 PhD Visiting Student Form Only</h5>
+                  <div class="fields-list">
+                    <div class="field-item">
+                      <strong>External Supervisor Name:</strong>
+                      <code>Type: Textfield, Required: Yes, Max: 255</code>
+                    </div>
+                    <div class="field-item">
+                      <strong>External Supervisor Email:</strong>
+                      <code>Type: Email, Required: Yes</code>
+                    </div>
+                    <div class="field-item">
+                      <strong>External Institution:</strong>
+                      <code>Type: Textfield, Required: Yes, Max: 255</code>
+                    </div>
+                    <div class="field-item">
+                      <strong>Collaboration Duration:</strong>
+                      <code>Type: Select, Options: 6 months|9 months|12 months, Required: Yes</code>
+                    </div>
+                    <div class="field-item">
+                      <strong>Research Proposal:</strong>
+                      <code>Type: File, Extensions: pdf|doc|docx, Required: Yes, Max: 10MB</code>
+                    </div>
+                    <div class="field-item">
+                      <strong>Supervisor Recommendation Letter:</strong>
+                      <code>Type: File, Extensions: pdf, Required: Yes, Max: 5MB</code>
+                    </div>
+                    <div class="field-item">
+                      <strong>Visa Status:</strong>
+                      <code>Type: Select, Options: Not Required|Required - Will Apply|Already Have, Required: Yes</code>
+                    </div>
+                  </div>
+                </div>
+              </div>
             </div>
           </div>
         </div>
@@ -3470,32 +3735,174 @@ IIST Internship Team
       <section id="dashboards" class="guide-section">
         <h2>📊 11. Dashboard Usage</h2>
         
-        <h3>11.1 Faculty Dashboard</h3>
-        <p><strong>URL:</strong> /faculty/internship-dashboard</p>
-        <ul>
-          <li>Pending application reviews</li>
-          <li>Current supervised students</li>
-          <li>Topic management (Summer)</li>
-          <li>Progress tracking tools</li>
-        </ul>
+        <p>Role-based dashboards provide personalized views for managing internship workflows efficiently.</p>
 
-        <h3>11.2 Admin Dashboard</h3>
-        <p><strong>URL:</strong> /admin/internship</p>
-        <ul>
-          <li>System-wide statistics</li>
-          <li>User management</li>
-          <li>Configuration settings</li>
-          <li>Report generation</li>
-        </ul>
+        <h3>11.1 Student Dashboard</h3>
+        <div class="dashboard-section">
+          <p><strong>URL:</strong> <code>/internship/my-applications</code></p>
+          <p><strong>Access:</strong> Student role users only</p>
+          
+          <h4>📋 Key Features:</h4>
+          <ul>
+            <li><strong>Application Status Tracking:</strong> Real-time status of submitted applications</li>
+            <li><strong>Document Management:</strong> Upload/update required documents</li>
+            <li><strong>Offer Management:</strong> Accept/decline offer letters</li>
+            <li><strong>Program Information:</strong> View assigned topics and supervisor details</li>
+            <li><strong>Progress Tracking:</strong> Monitor internship milestones and deadlines</li>
+            <li><strong>Certificate Downloads:</strong> Access completion certificates</li>
+          </ul>
+          
+          <h4>🎯 Dashboard Sections:</h4>
+          <div class="dashboard-widgets">
+            <div class="widget-card">
+              <h5>📝 My Applications</h5>
+              <p>List all submitted applications with status indicators (Submitted, Under Review, Selected, etc.)</p>
+            </div>
+            <div class="widget-card">
+              <h5>📄 Documents</h5>
+              <p>Upload and manage required documents (transcripts, resume, research statement)</p>
+            </div>
+            <div class="widget-card">
+              <h5>📬 Notifications</h5>
+              <p>Recent updates, deadline reminders, and system announcements</p>
+            </div>
+            <div class="widget-card">
+              <h5>📊 Progress Overview</h5>
+              <p>Current status, next steps, and completion percentage</p>
+            </div>
+          </div>
+        </div>
 
-        <h3>11.3 Student Dashboard</h3>
-        <p><strong>URL:</strong> /internship/my-applications</p>
-        <ul>
-          <li>Application status tracking</li>
-          <li>Document uploads</li>
-          <li>Communication tools</li>
-          <li>Offer management</li>
-        </ul>
+        <h3>11.2 Faculty Dashboard</h3>
+        <div class="dashboard-section">
+          <p><strong>URL:</strong> <code>/faculty/internship-dashboard</code></p>
+          <p><strong>Access:</strong> Faculty role users only</p>
+          
+          <h4>👨‍🏫 Key Features:</h4>
+          <ul>
+            <li><strong>Assigned Reviews:</strong> Applications assigned for review with deadlines</li>
+            <li><strong>Topic Management:</strong> Create and manage summer internship topics</li>
+            <li><strong>Student Supervision:</strong> Track current and past supervised students</li>
+            <li><strong>Review Tools:</strong> Webform review interface with recommendation options</li>
+            <li><strong>Workload Overview:</strong> Review assignments and supervision capacity</li>
+            <li><strong>Performance Analytics:</strong> Review completion rates and student outcomes</li>
+          </ul>
+          
+          <h4>🎯 Dashboard Sections:</h4>
+          <div class="dashboard-widgets">
+            <div class="widget-card">
+              <h5>⏰ Pending Reviews</h5>
+              <p>Applications awaiting review with priority indicators and deadlines</p>
+            </div>
+            <div class="widget-card">
+              <h5>🏷️ My Topics</h5>
+              <p>Created summer topics with application counts and status</p>
+            </div>
+            <div class="widget-card">
+              <h5>👥 Current Students</h5>
+              <p>Currently supervised students with progress indicators</p>
+            </div>
+            <div class="widget-card">
+              <h5>📈 Review Statistics</h5>
+              <p>Review completion rates, average review time, and student success metrics</p>
+            </div>
+          </div>
+        </div>
+
+        <h3>11.3 Admin/Coordinator Dashboard</h3>
+        <div class="dashboard-section">
+          <p><strong>URL:</strong> <code>/admin/internship</code></p>
+          <p><strong>Access:</strong> Admin/Coordinator role users</p>
+          
+          <h4>👑 Key Features:</h4>
+          <ul>
+            <li><strong>System Overview:</strong> Real-time statistics across all programs</li>
+            <li><strong>Assignment Management:</strong> Bulk assignment of applications to faculty</li>
+            <li><strong>Workflow Monitoring:</strong> Track application progress and bottlenecks</li>
+            <li><strong>Faculty Management:</strong> Monitor review completion and workload distribution</li>
+            <li><strong>Report Generation:</strong> Export data for institutional reporting</li>
+            <li><strong>System Configuration:</strong> Access to webform settings and system parameters</li>
+          </ul>
+          
+          <h4>🎯 Dashboard Sections:</h4>
+          <div class="dashboard-widgets">
+            <div class="widget-card">
+              <h5>📊 System Statistics</h5>
+              <p>Application volumes, completion rates, and program performance metrics</p>
+            </div>
+            <div class="widget-card">
+              <h5>⚡ Bulk Operations</h5>
+              <p>Mass assignment, status updates, and communication tools</p>
+            </div>
+            <div class="widget-card">
+              <h5>🔍 Application Monitor</h5>
+              <p>Real-time application status tracking with filtering and search</p>
+            </div>
+            <div class="widget-card">
+              <h5>👥 Faculty Overview</h5>
+              <p>Faculty workload, review completion rates, and performance analytics</p>
+            </div>
+            <div class="widget-card">
+              <h5>⚠️ System Alerts</h5>
+              <p>Overdue reviews, system errors, and capacity warnings</p>
+            </div>
+          </div>
+        </div>
+
+        <h3>11.4 Dean SA Dashboard</h3>
+        <div class="dashboard-section">
+          <p><strong>URL:</strong> <code>/dean/internship-oversight</code></p>
+          <p><strong>Access:</strong> Dean SA role users</p>
+          
+          <h4>🏛️ Key Features:</h4>
+          <ul>
+            <li><strong>Offer Management:</strong> Generate and send official offer letters</li>
+            <li><strong>Joining Oversight:</strong> Manage student onboarding and documentation</li>
+            <li><strong>Program Oversight:</strong> High-level program monitoring and approval workflows</li>
+            <li><strong>Institutional Reporting:</strong> Executive summaries and performance dashboards</li>
+            <li><strong>Resource Planning:</strong> Capacity analysis and resource allocation insights</li>
+          </ul>
+          
+          <h4>🎯 Dashboard Sections:</h4>
+          <div class="dashboard-widgets">
+            <div class="widget-card">
+              <h5>📋 Offer Pipeline</h5>
+              <p>Selected students awaiting offer letters and offer response tracking</p>
+            </div>
+            <div class="widget-card">
+              <h5>🎯 Executive Summary</h5>
+              <p>High-level metrics, trends, and program performance indicators</p>
+            </div>
+            <div class="widget-card">
+              <h5>📈 Resource Analytics</h5>
+              <p>Faculty capacity, infrastructure utilization, and growth projections</p>
+            </div>
+          </div>
+        </div>
+
+        <h3>11.5 Dashboard Customization</h3>
+        <div class="customization-section">
+          <h4>⚙️ Personalizing Dashboards:</h4>
+          <ul>
+            <li><strong>Widget Configuration:</strong> Show/hide dashboard widgets based on preference</li>
+            <li><strong>Filter Settings:</strong> Save commonly used filters for quick access</li>
+            <li><strong>Notification Preferences:</strong> Customize email and SMS notification types</li>
+            <li><strong>View Preferences:</strong> Table vs. card view, items per page, sorting preferences</li>
+          </ul>
+          
+          <h4>📊 Dashboard Implementation:</h4>
+          <p>All dashboards are built using Views module with role-based access control:</p>
+          <div class="code-block">
+            <code>
+# Navigate to create dashboard views:
+Structure → Views → Add View
+
+# Base content: Webform Submissions
+# Filter by: User roles and webform type
+# Display: Panel with multiple Views blocks
+            </code>
+          </div>
+        </div>
       </section>
 
       <section id="reports" class="guide-section">
@@ -3503,42 +3910,51 @@ IIST Internship Team
         
         <p>Generate comprehensive reports for program analysis, faculty workload management, and institutional reporting.</p>
 
-        <h3>12.1 Built-in Views Reports</h3>
+        <h3>12.1 Webform-based Reports</h3>
         <div class="views-reports">
           <h4>📊 Create Custom Reports with Views:</h4>
           <p><strong>Navigate to:</strong> Administration → Structure → Views → Add View</p>
+          <p><strong>Base Content:</strong> Webform Submissions (not content types)</p>
           
           <div class="report-templates">
             <div class="report-card">
               <h5>🎓 Application Statistics Report</h5>
               <div class="report-config">
-                <p><strong>Content Type:</strong> Internship Application</p>
-                <p><strong>Display:</strong> Table with grouping</p>
+                <p><strong>Show:</strong> Webform submissions</p>
+                <p><strong>Of type:</strong> internship_application (webform)</p>
+                <p><strong>Display:</strong> Table with aggregation</p>
                 <p><strong>Fields:</strong></p>
                 <ul>
-                  <li>Academic Year (Group by)</li>
-                  <li>Internship Type</li>
-                  <li>Department</li>
-                  <li>Application Status</li>
-                  <li>Count (Aggregated)</li>
+                  <li>Academic Year (from webform data)</li>
+                  <li>Internship Type (webform field)</li>
+                  <li>Department (webform field)</li>
+                  <li>Application Status (webform field)</li>
+                  <li>Submission Count (Aggregated)</li>
+                  <li>Completion Rate (Calculated)</li>
                 </ul>
-                <p><strong>Filters:</strong> Date range, Status, Department</p>
+                <p><strong>Filters:</strong> Submission date range, Status, Department, Academic Year</p>
+                <p><strong>Group by:</strong> Academic Year, then Internship Type</p>
               </div>
             </div>
             
             <div class="report-card">
               <h5>👨‍🏫 Faculty Workload Analysis</h5>
               <div class="report-config">
-                <p><strong>Content Type:</strong> Internship Application</p>
-                <p><strong>Display:</strong> Table</p>
+                <p><strong>Show:</strong> Webform submissions</p>
+                <p><strong>Of type:</strong> internship_application (webform)</p>
+                <p><strong>Display:</strong> Table with aggregation</p>
                 <p><strong>Fields:</strong></p>
                 <ul>
-                  <li>Faculty Name (Group by)</li>
+                  <li>Assigned Faculty (from webform data)</li>
                   <li>Department</li>
                   <li>Applications Assigned (Count)</li>
                   <li>Reviews Completed (Count)</li>
+                  <li>Average Review Time (Calculated)</li>
                   <li>Students Supervised (Count)</li>
+                  <li>Supervision Load (%)</li>
                 </ul>
+                <p><strong>Filters:</strong> Academic Year, Department, Faculty Status</p>
+                <p><strong>Group by:</strong> Faculty Name</p>
                 <p><strong>Sort:</strong> Applications Assigned (Descending)</p>
               </div>
             </div>
@@ -3546,16 +3962,60 @@ IIST Internship Team
             <div class="report-card">
               <h5>📅 Program Timeline Report</h5>
               <div class="report-config">
-                <p><strong>Content Type:</strong> Internship Topic</p>
-                <p><strong>Display:</strong> Timeline view</p>
+                <p><strong>Show:</strong> Content (Internship Topic)</p>
+                <p><strong>Display:</strong> Timeline view with relationships</p>
                 <p><strong>Fields:</strong></p>
                 <ul>
                   <li>Topic Title</li>
                   <li>Faculty Supervisor</li>
-                  <li>Application Deadline</li>
-                  <li>Internship Period</li>
-                  <li>Status</li>
+                  <li>Department</li>
+                  <li>Available Positions</li>
+                  <li>Applications Received (Count via relationship)</li>
+                  <li>Students Selected (Count)</li>
+                  <li>Program Status</li>
                 </ul>
+                <p><strong>Relationship:</strong> Webform submissions → Topic reference</p>
+                <p><strong>Filters:</strong> Academic Year, Department, Status</p>
+              </div>
+            </div>
+            
+            <div class="report-card">
+              <h5>📊 Program Performance Dashboard</h5>
+              <div class="report-config">
+                <p><strong>Show:</strong> Webform submissions with aggregation</p>
+                <p><strong>Display:</strong> Dashboard with multiple displays</p>
+                <p><strong>Key Metrics:</strong></p>
+                <ul>
+                  <li>Total Applications (by program type)</li>
+                  <li>Selection Rate (%)</li>
+                  <li>Completion Rate (%)</li>
+                  <li>Average Time to Decision (days)</li>
+                  <li>Faculty Participation Rate (%)</li>
+                  <li>Student Satisfaction Score</li>
+                </ul>
+                <p><strong>Visualizations:</strong> Charts, gauges, trend graphs</p>
+              </div>
+            </div>
+            
+            <div class="report-card">
+              <h5>🎯 Department-wise Analysis</h5>
+              <div class="report-config">
+                <p><strong>Show:</strong> Webform submissions</p>
+                <p><strong>Display:</strong> Table with department grouping</p>
+                <p><strong>Fields:</strong></p>
+                <ul>
+                  <li>Department (Group by)</li>
+                  <li>Available Topics (Count)</li>
+                  <li>Applications Received (Count)</li>
+                  <li>Students Selected (Count)</li>
+                  <li>Completion Rate (%)</li>
+                  <li>Faculty Participation (Count)</li>
+                </ul>
+                <p><strong>Calculations:</strong> Success rates, capacity utilization</p>
+              </div>
+            </div>
+          </div>
+        </div>
                 <p><strong>Filters:</strong> Academic Year, Department</p>
               </div>
             </div>
