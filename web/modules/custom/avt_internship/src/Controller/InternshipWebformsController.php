@@ -98,7 +98,7 @@ class InternshipWebformsController extends ControllerBase {
             '#markup' => 
               Link::createFromRoute('Edit', 'entity.webform.edit_form', ['webform' => $webform_id], 
                 ['attributes' => ['class' => ['btn', 'btn-sm', 'btn-outline-primary', 'me-2']]])->toString() .
-              Link::createFromRoute('Results', 'entity.webform.results_submissions', ['webform' => $webform_id], 
+              Link::createFromRoute('Results', 'entity.webform.results', ['webform' => $webform_id], 
                 ['attributes' => ['class' => ['btn', 'btn-sm', 'btn-outline-info', 'me-2']]])->toString() .
               Link::createFromRoute('View', 'entity.webform.canonical', ['webform' => $webform_id], 
                 ['attributes' => ['class' => ['btn', 'btn-sm', 'btn-outline-secondary']]])->toString(),
@@ -128,7 +128,7 @@ class InternshipWebformsController extends ControllerBase {
             ['attributes' => ['class' => ['btn', 'btn-primary', 'me-2']]])->toString() .
           Link::createFromRoute('➕ Add Webform', 'entity.webform.add_form', [], 
             ['attributes' => ['class' => ['btn', 'btn-success', 'me-2']]])->toString() .
-          Link::createFromRoute('📊 Results Overview', 'webform.results_submissions', [], 
+          Link::createFromRoute('📊 Submissions', 'entity.webform.collection', [], 
             ['attributes' => ['class' => ['btn', 'btn-info']]])->toString(),
       ];
 

@@ -113,7 +113,7 @@ class InternshipContentTypesController extends ControllerBase {
           ['attributes' => ['class' => ['btn', 'btn-primary']]])->toString() .
         Link::createFromRoute('➕ Add Content Type', 'node.type_add', [], 
           ['attributes' => ['class' => ['btn', 'btn-success', 'ms-2']]])->toString() .
-        Link::createFromRoute('🔧 Field Settings', 'entity.field_config.collection', [], 
+        Link::createFromRoute('🔧 Manage Fields', 'entity.node_type.collection', [], 
           ['attributes' => ['class' => ['btn', 'btn-info', 'ms-2']]])->toString(),
     ];
 

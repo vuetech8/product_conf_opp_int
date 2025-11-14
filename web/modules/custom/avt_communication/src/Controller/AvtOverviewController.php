@@ -43,7 +43,7 @@ class AvtOverviewController extends ControllerBase {
 
     // Check module statuses
     $communication_enabled = \Drupal::moduleHandler()->moduleExists('avt_communication');
-    $webform_enabled = \Drupal::moduleHandler()->moduleExists('avt_custom_webform');
+    $webform_enabled = \Drupal::moduleHandler()->moduleExists('webform');
 
     // Get service statuses
     $sms_available = FALSE;
@@ -152,17 +152,17 @@ class AvtOverviewController extends ControllerBase {
       $webform_comm_settings_link = '#';
       $webform_test_link = '#';
 
-      // Check if routes exist
+      // Check if webform routes exist and create appropriate links
       try {
-        $webform_settings_link = Link::fromTextAndUrl('⚙️ Webform Settings', Url::fromRoute('avt_custom_webform.admin_settings'))->toString();
+        $webform_settings_link = Link::fromTextAndUrl('⚙️ Webform Management', Url::fromRoute('entity.webform.collection'))->toString();
       } catch (\Exception $e) {}
 
       try {
-        $webform_comm_settings_link = Link::fromTextAndUrl('📡 Communication Settings', Url::fromRoute('avt_custom_webform.communication_settings'))->toString();
+        $webform_comm_settings_link = Link::fromTextAndUrl('📡 Communication Settings', Url::fromRoute('avt_communication.settings'))->toString();
       } catch (\Exception $e) {}
 
       try {
-        $webform_test_link = Link::fromTextAndUrl('🧪 Communication Test', Url::fromRoute('avt_custom_webform.communication_test'))->toString();
+        $webform_test_link = Link::fromTextAndUrl('🧪 Communication Test', Url::fromRoute('avt_communication.test'))->toString();
       } catch (\Exception $e) {}
 
       $build['modules']['webform']['content'] = [

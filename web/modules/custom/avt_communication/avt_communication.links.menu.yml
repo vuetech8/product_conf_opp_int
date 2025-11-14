@@ -1,18 +1,13 @@
-# Main AVT Settings Section (moved under Internship Management)
-avt_settings.main:
-  title: '🚀 AVT Settings'
-  description: 'AVT System Configuration - All modules and settings in one place'
-  parent: avt_internship.admin
-  route_name: avt_communication.overview
-  weight: 15
+# AVT Communication integrated under Internship Management
+# No standalone AVT Settings menu - everything goes under avt_internship.admin
 
-# AVT Communication Subsection
+# AVT Communication Subsection under Internship Management
 avt_settings.communication:
   title: '📡 Communication System'
   description: 'Universal SMS and Email API management for all projects'
-  parent: avt_settings.main
+  parent: avt_internship.admin
   route_name: avt_communication.dashboard
-  weight: 10
+  weight: 12
 
 avt_settings.communication.dashboard:
   title: '🚀 Communication Dashboard'
@@ -85,10 +80,10 @@ avt_settings.communication.advanced:
 #   route_name: avt_custom_webform.communication_test
 #   weight: 30
 
-# User Guide Section
+# User Guide Section - moved under Communication System
 avt_settings.guide:
   title: '📚 User Guide & Documentation'
   description: 'Complete documentation and navigation help'
-  parent: avt_settings.main
+  parent: avt_settings.communication
   route_name: avt_communication.user_guide
-  weight: 100
+  weight: 60

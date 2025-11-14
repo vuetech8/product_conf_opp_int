@@ -33,16 +33,20 @@ avt_internship.webforms:
   parent: avt_internship.admin
   weight: 3
 
-avt_internship.settings:
-  title: '⚙️ AVT Settings'
-  description: 'Configure internship system settings'
-  route_name: avt_internship.admin_settings
-  parent: avt_internship.admin
-  weight: 10
+# AVT Settings moved to Communication System
+# Use Communication System menu for all AVT configuration
+# avt_internship.settings:
+#   title: '⚙️ AVT Settings'
+#   description: 'Configure internship system settings'
+#   route_name: avt_internship.admin_settings
+#   parent: avt_internship.admin
+#   weight: 10
 
-avt_internship.notification_settings:
-  title: '📧 Email Notifications'
-  description: 'Configure email and SMS notification settings'
-  route_name: avt_internship.notification_settings
-  parent: avt_internship.admin
-  weight: 15
+# Email Notifications moved to AVT Communication module
+# Use /admin/config/system/avt-communication for notification settings
+# avt_internship.notification_settings:
+#   title: '📧 Email Notifications'
+#   description: 'Configure email and SMS notification settings'
+#   route_name: avt_internship.notification_settings
+#   parent: avt_internship.admin
+#   weight: 15

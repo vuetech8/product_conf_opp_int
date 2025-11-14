@@ -5123,7 +5123,7 @@ drush cr
                 
                 <h5>Settings Management</h5>
                 <ul class="feature-list">
-                  <li>✅ <strong>Configuration Page:</strong> <code>/admin/config/system/avt-internship/notifications</code></li>
+                  <li>✅ <strong>Configuration Page:</strong> <code>/admin/config/system/avt-communication</code></li>
                   <li>✅ <strong>Template Customization:</strong> Editable email/SMS templates</li>
                   <li>✅ <strong>Enable/Disable Options:</strong> Granular control over notification types</li>
                   <li>✅ <strong>Test System:</strong> Built-in notification testing functionality</li>
@@ -5233,7 +5233,7 @@ drush cr
             <div class="test-phase">
               <h4>Phase 4: Email Notification Testing</h4>
               <ol class="test-steps">
-                <li><strong>Configuration:</strong> Access <code>/admin/config/system/avt-internship/notifications</code></li>
+                <li><strong>Configuration:</strong> Access <code>/admin/config/system/avt-communication</code></li>
                 <li><strong>Settings:</strong> Configure admin emails and enable notifications</li>
                 <li><strong>Test Messages:</strong> Use built-in test notification feature</li>
                 <li><strong>Workflow Testing:</strong> Submit application and check email/SMS delivery</li>

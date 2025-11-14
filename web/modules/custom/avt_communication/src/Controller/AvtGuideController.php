@@ -1211,7 +1211,7 @@ lando drush avt-comm:check-connectivity</pre>
               <div class="link-group">
                 <h4>⚙️ Configuration Pages</h4>
                 <ul>
-                  <li>' . Link::fromTextAndUrl('Webform Settings', Url::fromRoute('avt_custom_webform.admin_settings'))->toString() . '</li>
+                  <li>' . Link::fromTextAndUrl('Webform Management', Url::fromRoute('entity.webform.collection'))->toString() . '</li>
                   <li>' . Link::fromTextAndUrl('Communication Config', Url::fromRoute('avt_communication.email_config'))->toString() . '</li>
                   <li>' . Link::fromTextAndUrl('System Status', Url::fromRoute('system.status'))->toString() . '</li>
                 </ul>
@@ -1219,9 +1219,9 @@ lando drush avt-comm:check-connectivity</pre>
               <div class="link-group">
                 <h4>🛠 Admin Tools</h4>
                 <ul>
-                  <li>' . Link::fromTextAndUrl('Reference Dashboard', Url::fromRoute('avt_custom_webform.admin_dashboard'))->toString() . '</li>
-                  <li>' . Link::fromTextAndUrl('Verification Reports', Url::fromRoute('avt_custom_webform.admin_reports'))->toString() . '</li>
-                  <li>' . Link::fromTextAndUrl('Data Cleanup', Url::fromRoute('avt_custom_webform.admin_cleanup'))->toString() . '</li>
+                  <li>' . Link::fromTextAndUrl('Internship Dashboard', Url::fromRoute('avt_internship.overview'))->toString() . '</li>
+                  <li>' . Link::fromTextAndUrl('Communication Dashboard', Url::fromRoute('avt_communication.dashboard'))->toString() . '</li>
+                  <li>' . Link::fromTextAndUrl('System Reports', Url::fromRoute('system.admin_reports'))->toString() . '</li>
                 </ul>
               </div>
             </div>
