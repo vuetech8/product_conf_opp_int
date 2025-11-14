@@ -96,3 +96,12 @@ avt_internship.admin_settings:
     _form: '\Drupal\avt_internship\Form\InternshipSettingsForm'
   requirements:
     _permission: 'administer content'
+
+# Notification settings
+avt_internship.notification_settings:
+  path: '/admin/config/system/avt-internship/notifications'
+  defaults:
+    _title: 'Email Notification Settings'
+    _form: '\Drupal\avt_internship\Form\NotificationSettingsForm'
+  requirements:
+    _permission: 'administer content'
