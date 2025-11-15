@@ -23,6 +23,11 @@ class InternshipGuideController extends ControllerBase
       '#markup' => '<div class="guide-header">
         <h1>📖 AVT Internship Management System - User Guide</h1>
         <p>Complete setup and usage instructions for managing internship programs.</p>
+        <div class="quick-links">
+          <a href="#quick-start" class="btn btn-primary">🚀 Quick Start</a>
+          <a href="/admin/internship" class="btn btn-secondary">📊 Admin Dashboard</a>
+          <a href="/faculty/internship-dashboard" class="btn btn-info">👨‍🏫 Faculty Dashboard</a>
+        </div>
       </div>',
     ];
 
@@ -517,22 +522,24 @@ class InternshipGuideController extends ControllerBase
     return '<div class="guide-toc">
       <h2 title="Click to expand/collapse">📑 Table of Contents</h2>
       <ul class="toc-list">
+        <li><a href="#quick-start">🚀 Quick Start for Production</a></li>
         <li><a href="#overview">1. System Overview</a></li>
         <li><a href="#installation">2. Installation & Initial Setup</a></li>
         <li><a href="#user-roles">3. User Roles & Permissions</a></li>
-        <li><a href="#content-types">4. Content Types Configuration</a></li>
-        <li><a href="#field-types">5. Field Types Reference Guide</a></li>
-        <li><a href="#field-config">6. Field Configuration Tips</a></li>
-        <li><a href="#topic-filtering">7. Topic Filtering with Views + Webform Integration</a></li>
-        <li><a href="#webforms">8. Enhanced Separate Webforms (RECOMMENDED)</a></li>
-        <li><a href="#workflows">9. Application Workflows</a></li>
-        <li><a href="#notifications">10. Email & SMS Notifications</a></li>
-        <li><a href="#dashboards">11. Dashboard Usage</a></li>
-        <li><a href="#reports">12. Reports & Analytics</a></li>
-        <li><a href="#admin-tools">13. Admin Content Creation Tools</a></li>
-        <li><a href="#security-performance">14. Security & Performance</a></li>
-        <li><a href="#migration-upgrade">15. Migration & Upgrade</a></li>
-        <li><a href="#troubleshooting">16. Troubleshooting</a></li>
+        <li><a href="#webforms-production">4. Production Webforms (Anonymous Access)</a></li>
+        <li><a href="#content-types">5. Content Types Configuration</a></li>
+        <li><a href="#field-types">6. Field Types Reference Guide</a></li>
+        <li><a href="#field-config">7. Field Configuration Tips</a></li>
+        <li><a href="#topic-filtering">8. Topic Filtering with Views + Webform Integration</a></li>
+        <li><a href="#webforms">9. Enhanced Separate Webforms (RECOMMENDED)</a></li>
+        <li><a href="#workflows">10. Application Workflows</a></li>
+        <li><a href="#notifications">11. Email & SMS Notifications</a></li>
+        <li><a href="#dashboards">12. Dashboard Usage</a></li>
+        <li><a href="#reports">13. Reports & Analytics</a></li>
+        <li><a href="#admin-tools">14. Admin Content Creation Tools</a></li>
+        <li><a href="#security-performance">15. Security & Performance</a></li>
+        <li><a href="#migration-upgrade">16. Migration & Upgrade</a></li>
+        <li><a href="#troubleshooting">17. Troubleshooting</a></li>
         <li><a href="#implementation-status">🎉 Implementation Status & Current Setup</a></li>
       </ul>
     </div>';

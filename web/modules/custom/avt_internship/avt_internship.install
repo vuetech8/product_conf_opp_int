@@ -1,0 +1,112 @@
+<?php
+
+/**
+ * @file
+ * Install, update and uninstall functions for the avt_internship module.
+ */
+
+use Drupal\user\Entity\Role;
+
+/**
+ * Implements hook_install().
+ */
+function avt_internship_install() {
+  // Ensure all required roles exist with proper permissions
+  _avt_internship_setup_roles();
+  
+  \Drupal::messenger()->addStatus(t('AVT Internship module installed successfully. All user roles and permissions have been configured.'));
+}
+
+/**
+ * Set up user roles with proper permissions.
+ */
+function _avt_internship_setup_roles() {
+  $roles_config = [
+    'student' => [
+      'label' => 'Student',
+      'permissions' => [
+        'access content',
+        'access internship dashboard',
+        'create internship applications',
+        'view own internship applications',
+        'view internship_topic content',
+      ],
+    ],
+    'faculty' => [
+      'label' => 'Faculty',
+      'permissions' => [
+        'access content',
+        'access faculty dashboard',
+        'access internship dashboard',
+        'create internship topics',
+        'edit own internship topics',
+        'approve internship applications',
+        'view all internship applications',
+        'send internship notifications',
+        'view internship statistics',
+      ],
+    ],
+    'coordinator' => [
+      'label' => 'Coordinator',
+      'permissions' => [
+        'access content',
+        'access admin dashboard',
+        'access internship dashboard',
+        'manage internship settings',
+        'manage internship users',
+        'edit all internship topics',
+        'manage webform submissions',
+        'send internship notifications',
+        'view internship statistics',
+        'access internship reports',
+      ],
+    ],
+    'dean_sa' => [
+      'label' => 'Dean SA',
+      'permissions' => [
+        'access content',
+        'access dean dashboard',
+        'access internship dashboard',
+        'view all internship applications',
+        'approve internship applications',
+        'access internship reports',
+        'view internship statistics',
+      ],
+    ],
+  ];
+
+  foreach ($roles_config as $role_id => $config) {
+    $role = Role::load($role_id);
+    if (!$role) {
+      $role = Role::create([
+        'id' => $role_id,
+        'label' => $config['label'],
+      ]);
+      $role->save();
+    }
+
+    // Grant permissions
+    foreach ($config['permissions'] as $permission) {
+      try {
+        $role->grantPermission($permission);
+      }
+      catch (Exception $e) {
+        \Drupal::logger('avt_internship')->warning('Could not grant permission @permission to role @role: @error', [
+          '@permission' => $permission,
+          '@role' => $role_id,
+          '@error' => $e->getMessage(),
+        ]);
+      }
+    }
+    
+    $role->save();
+  }
+}
+
+/**
+ * Update 8001: Setup role permissions.
+ */
+function avt_internship_update_8001() {
+  _avt_internship_setup_roles();
+  return t('Updated role permissions for AVT Internship module.');
+}

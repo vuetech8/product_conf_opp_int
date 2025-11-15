@@ -25,7 +25,7 @@ avt_internship.admin_dashboard:
     _controller: '\Drupal\avt_internship\Controller\InternshipAdminController::dashboard'
     _title: 'Internship Management Dashboard'
   requirements:
-    _permission: 'administer content'
+    _permission: 'access admin dashboard'
   methods: [GET]
 
 # User guide and documentation
@@ -35,7 +35,7 @@ avt_internship.user_guide:
     _controller: '\Drupal\avt_internship\Controller\InternshipGuideController::userGuide'
     _title: 'Internship System User Guide'
   requirements:
-    _permission: 'administer content'
+    _permission: 'access admin dashboard'
   methods: [GET]
 
 # Student/General dashboard
@@ -45,7 +45,7 @@ avt_internship.dashboard:
     _controller: '\Drupal\avt_internship\Controller\InternshipDashboardController::dashboard'
     _title: 'Internship Dashboard'
   requirements:
-    _permission: 'access content'
+    _permission: 'access internship dashboard'
   methods: [GET]
 
 # Faculty-specific dashboard
@@ -55,7 +55,7 @@ avt_internship.faculty_dashboard:
     _controller: '\Drupal\avt_internship\Controller\InternshipDashboardController::facultyDashboard'
     _title: 'Faculty Dashboard'
   requirements:
-    _role: 'faculty'
+    _permission: 'access faculty dashboard'
   methods: [GET]
 
 # Quick setup wizard
@@ -75,7 +75,7 @@ avt_internship.content_types:
     _controller: '\Drupal\avt_internship\Controller\InternshipContentTypesController::contentTypes'
     _title: 'Content Type Manager'
   requirements:
-    _permission: 'administer content'
+    _permission: 'access admin dashboard'
   methods: [GET]
 
 # Webforms management
@@ -85,7 +85,7 @@ avt_internship.webforms:
     _controller: '\Drupal\avt_internship\Controller\InternshipWebformsController::webforms'
     _title: 'Webform Generator'
   requirements:
-    _permission: 'administer content'
+    _permission: 'access admin dashboard'
   methods: [GET]
 
 # AVT Internship settings
@@ -95,7 +95,16 @@ avt_internship.admin_settings:
     _title: 'AVT Internship Settings'
     _form: '\Drupal\avt_internship\Form\InternshipSettingsForm'
   requirements:
-    _permission: 'administer content'
+    _permission: 'manage internship settings'
+
+# Role management
+avt_internship.role_management:
+  path: '/admin/config/system/avt-internship/roles'
+  defaults:
+    _title: 'Internship Role Management'
+    _form: '\Drupal\avt_internship\Form\InternshipRoleManagementForm'
+  requirements:
+    _permission: 'manage internship users'
 
 # Notification settings - DEPRECATED: Use AVT Communication module instead
 # Access notification settings via /admin/config/system/avt-communication

@@ -5,6 +5,20 @@ avt_internship.admin:
   parent: system.admin_content
   weight: -10
 
+avt_internship.dashboard_main:
+  title: '📊 Internship Dashboard'
+  description: 'Access your internship dashboard'
+  route_name: avt_internship.dashboard
+  parent: system.admin
+  weight: -15
+
+avt_internship.faculty_dashboard_menu:
+  title: '👨‍🏫 Faculty Dashboard'
+  description: 'Faculty internship management dashboard'
+  route_name: avt_internship.faculty_dashboard
+  parent: system.admin
+  weight: -14
+
 avt_internship.guide:
   title: '📖 User Guide'
   description: 'Complete setup and usage instructions'
@@ -32,6 +46,20 @@ avt_internship.webforms:
   route_name: avt_internship.webforms
   parent: avt_internship.admin
   weight: 3
+
+avt_internship.settings:
+  title: '⚙️ Internship Settings'
+  description: 'Configure internship system settings'
+  route_name: avt_internship.admin_settings
+  parent: avt_internship.admin
+  weight: 10
+
+avt_internship.role_management:
+  title: '👥 Role Management'
+  description: 'Manage user roles and permissions'
+  route_name: avt_internship.role_management
+  parent: avt_internship.admin
+  weight: 12
 
 # AVT Settings moved to Communication System
 # Use Communication System menu for all AVT configuration

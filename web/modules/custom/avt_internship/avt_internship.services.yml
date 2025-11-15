@@ -17,3 +17,15 @@ services:
       - '@entity_type.manager'
     tags:
       - { name: service }
+
+  avt_internship.role_manager:
+    class: Drupal\avt_internship\Service\InternshipRoleManager
+    arguments: ['@current_user', '@entity_type.manager', '@logger.factory']
+    tags:
+      - { name: service }
+
+  avt_internship.permission_checker:
+    class: Drupal\avt_internship\Service\InternshipPermissionChecker
+    arguments: ['@current_user', '@avt_internship.role_manager']
+    tags:
+      - { name: service }

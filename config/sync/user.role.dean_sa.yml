@@ -1,9 +1,22 @@
 uuid: b538bfb0-0a40-48ee-9c73-964696a80cb3
 langcode: en-gb
 status: true
-dependencies: {  }
+dependencies:
+  module:
+    - system
+    - toolbar
+    - webform
 id: dean_sa
 label: 'Dean SA'
 weight: 6
 is_admin: false
-permissions: {  }
+permissions:
+  - 'access administration pages'
+  - 'access any webform configuration'
+  - 'access content'
+  - 'access toolbar'
+  - 'access webform overview'
+  - 'administer site configuration'
+  - 'administer webform submission'
+  - 'edit any webform submission'
+  - 'view any webform submission'

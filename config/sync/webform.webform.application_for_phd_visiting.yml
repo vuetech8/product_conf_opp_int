@@ -435,12 +435,9 @@ access:
     users: {  }
     permissions: {  }
   view_any:
-    roles:
-      - faculty
-    users:
-      - 8
-    permissions:
-      - 'access webform submission user'
+    roles: {  }
+    users: {  }
+    permissions: {  }
   update_any:
     roles: {  }
     users: {  }

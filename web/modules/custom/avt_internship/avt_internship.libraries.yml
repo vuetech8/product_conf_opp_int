@@ -9,6 +9,17 @@ admin-dashboard:
     - core/drupal
     - core/jquery
 
+dashboard-styles:
+  version: 1.x
+  css:
+    theme:
+      css/dashboard-styles.css: {}
+  js:
+    js/dashboard-interactions.js: {}
+  dependencies:
+    - core/drupal
+    - core/jquery
+
 user-guide:
   version: 1.x
   css:

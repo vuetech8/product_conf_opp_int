@@ -1,0 +1,80 @@
+access internship dashboard:
+  title: 'Access internship dashboard'
+  description: 'Allows access to the general internship dashboard'
+
+access faculty dashboard:
+  title: 'Access faculty dashboard'
+  description: 'Allows access to the faculty-specific internship dashboard'
+
+access admin dashboard:
+  title: 'Access admin dashboard'
+  description: 'Allows access to the administrative internship dashboard'
+
+access dean dashboard:
+  title: 'Access Dean SA dashboard'
+  description: 'Allows access to the Dean SA oversight dashboard'
+
+create internship applications:
+  title: 'Create internship applications'
+  description: 'Allows users to submit new internship applications'
+
+view own internship applications:
+  title: 'View own internship applications'
+  description: 'Allows users to view their own internship applications'
+
+view all internship applications:
+  title: 'View all internship applications'
+  description: 'Allows users to view all internship applications in the system'
+
+edit internship applications:
+  title: 'Edit internship applications'
+  description: 'Allows users to edit internship applications'
+
+approve internship applications:
+  title: 'Approve internship applications'
+  description: 'Allows users to approve or reject internship applications'
+
+create internship topics:
+  title: 'Create internship topics'
+  description: 'Allows faculty to create new internship topics'
+
+edit own internship topics:
+  title: 'Edit own internship topics'
+  description: 'Allows faculty to edit their own internship topics'
+
+edit all internship topics:
+  title: 'Edit all internship topics'
+  description: 'Allows editing of all internship topics in the system'
+
+view internship statistics:
+  title: 'View internship statistics'
+  description: 'Allows access to internship program statistics'
+
+manage internship settings:
+  title: 'Manage internship settings'
+  description: 'Allows configuration of internship system settings'
+  restrict access: true
+
+access webform submissions:
+  title: 'Access webform submissions'
+  description: 'Allows access to view webform submissions for internships'
+
+manage webform submissions:
+  title: 'Manage webform submissions'
+  description: 'Allows full management of internship webform submissions'
+
+send internship notifications:
+  title: 'Send internship notifications'
+  description: 'Allows sending of email and SMS notifications for internships'
+
+supervisor recommend:
+  title: 'Submit supervisor recommendations'
+  description: 'Allows supervisors to submit recommendations for PhD students'
+
+access internship reports:
+  title: 'Access internship reports'
+  description: 'Allows access to internship program reports and analytics'
+
+manage internship users:
+  title: 'Manage internship users'
+  description: 'Allows management of users in the internship system'
