@@ -179,7 +179,7 @@ class InternshipAdminController extends ControllerBase {
                 <li>Faculty create specific research topics</li>
                 <li>Students apply with preferences</li>
                 <li>Structured 6-8 week programs</li>
-                <li>Fixed application deadlines</li>
+                <li>Admin-controlled application periods</li>
               </ul>
             </div>
             
@@ -290,28 +290,44 @@ class InternshipAdminController extends ControllerBase {
             'attributes' => ['class' => ['btn', 'btn-success']],
           ])->toString(),
         ],
+        'webforms' => [
+          '#markup' => '<a href="/admin/structure/webform" class="btn btn-outline-info">📝 Webforms</a>',
+        ],
         'content' => [
-          '#markup' => Link::createFromRoute('🏗️ Content Types', 'avt_internship.content_types', [], [
-            'attributes' => ['class' => ['btn', 'btn-outline-secondary']],
-          ])->toString(),
-        ],
-        'forms' => [
-          '#markup' => Link::createFromRoute('📝 Webforms', 'avt_internship.webforms', [], [
-            'attributes' => ['class' => ['btn', 'btn-outline-info']],
-          ])->toString(),
-        ],
-        'topic_filtering' => [
-          '#markup' => Link::createFromRoute('🎯 Topic Filtering', 'avt_topic_filter.admin_settings', [], [
-            'attributes' => ['class' => ['btn', 'btn-outline-primary']],
-          ])->toString(),
+          '#markup' => '<a href="/admin/content" class="btn btn-outline-warning">🎯 Content Management</a>',
         ],
         'settings' => [
           '#markup' => Link::createFromRoute('⚙️ Settings', 'avt_internship.admin_settings', [], [
-            'attributes' => ['class' => ['btn', 'btn-outline-warning']],
+            'attributes' => ['class' => ['btn', 'btn-outline-secondary']],
           ])->toString(),
         ],
-        'file_system' => [
-          '#markup' => '<a href="/admin/config/media/file-system" class="btn btn-outline-success">📁 File System</a>',
+      ],
+    ];
+
+    // Webform Management Section
+    $build['webform_management'] = [
+      '#type' => 'container',
+      '#attributes' => ['class' => ['dashboard-section', 'webform-management']],
+      'title' => [
+        '#markup' => '<h2 class="section-title">📋 Application Forms</h2>',
+      ],
+      'description' => [
+        '#markup' => '<p style="margin-bottom: 15px; color: #666;">Manage webform applications and submissions. Access control is configured per webform.</p>',
+      ],
+      'links' => [
+        '#type' => 'container',
+        '#attributes' => ['class' => ['webform-buttons']],
+        'webform_list' => [
+          '#markup' => '<a href="/admin/structure/webform" class="btn btn-primary">📝 All Webforms</a>',
+        ],
+        'summer_webform' => [
+          '#markup' => '<a href="/admin/structure/webform/manage/application_for_iist_summer_inte" class="btn btn-outline-primary">☀️ Summer Applications</a>',
+        ],
+        'yearround_webform' => [
+          '#markup' => '<a href="/admin/structure/webform/manage/application_for_year_round" class="btn btn-outline-success">📅 Year Round Applications</a>',
+        ],
+        'phd_webform' => [
+          '#markup' => '<a href="/admin/structure/webform/manage/application_for_phd_visiting" class="btn btn-outline-info">🎓 Ph.D. Visiting Applications</a>',
         ],
       ],
     ];
@@ -328,35 +344,29 @@ class InternshipAdminController extends ControllerBase {
       ],
     ];
 
-    // Content Management Section  
-    $build['content_management'] = [
+    // User Management Section
+    $build['user_management'] = [
       '#type' => 'container',
-      '#attributes' => ['class' => ['dashboard-section', 'content-management']],
+      '#attributes' => ['class' => ['dashboard-section', 'user-management']],
       'title' => [
-        '#markup' => '<h2 class="section-title">📋 Content Management</h2>',
+        '#markup' => '<h2 class="section-title">� User Management</h2>',
+      ],
+      'description' => [
+        '#markup' => '<p style="margin-bottom: 15px; color: #666;">Manage users and their roles. Access control follows the webform permission model.</p>',
       ],
       'links' => [
         '#type' => 'container',
-        '#attributes' => ['class' => ['management-buttons']],
-        'all_content' => [
-          '#markup' => Link::createFromRoute('📄 All Content', 'system.admin_content', [], [
-            'attributes' => ['class' => ['btn', 'btn-outline-primary']],
+        '#attributes' => ['class' => ['user-buttons']],
+        'all_users' => [
+          '#markup' => Link::createFromRoute('� All Users', 'entity.user.collection', [], [
+            'attributes' => ['class' => ['btn', 'btn-primary']],
           ])->toString(),
         ],
-        'content_types' => [
-          '#markup' => Link::createFromRoute('🏗️ Content Types', 'avt_internship.content_types', [], [
-            'attributes' => ['class' => ['btn', 'btn-outline-secondary']],
-          ])->toString(),
+        'roles' => [
+          '#markup' => '<a href="/admin/people/roles" class="btn btn-outline-secondary">🎭 Roles & Permissions</a>',
         ],
-        'users' => [
-          '#markup' => Link::createFromRoute('👥 Users', 'entity.user.collection', [], [
-            'attributes' => ['class' => ['btn', 'btn-outline-info']],
-          ])->toString(),
-        ],
-        'webforms' => [
-          '#markup' => Link::createFromRoute('📝 Webforms', 'avt_internship.webforms', [], [
-            'attributes' => ['class' => ['btn', 'btn-outline-success']],
-          ])->toString(),
+        'permissions' => [
+          '#markup' => '<a href="/admin/people/permissions" class="btn btn-outline-info">🔐 Permissions</a>',
         ],
       ],
     ];
@@ -401,19 +411,19 @@ class InternshipAdminController extends ControllerBase {
     return '<div class="stats-grid">
       <div class="stat-item">
         <div class="stat-number">' . $stats['total_applications'] . '</div>
-        <div class="stat-label">Total Applications</div>
+        <div class="stat-label">Total Submissions</div>
       </div>
       <div class="stat-item">
         <div class="stat-number">' . $stats['pending_reviews'] . '</div>
-        <div class="stat-label">Pending Reviews</div>
+        <div class="stat-label">Unassigned Submissions</div>
       </div>
       <div class="stat-item">
         <div class="stat-number">' . $stats['active_internships'] . '</div>
-        <div class="stat-label">Active Internships</div>
+        <div class="stat-label">Assigned to Faculty</div>
       </div>
       <div class="stat-item">
         <div class="stat-number">' . $stats['completed_internships'] . '</div>
-        <div class="stat-label">Completed Programs</div>
+        <div class="stat-label">Recent Submissions</div>
       </div>
     </div>';
   }
@@ -450,10 +460,10 @@ class InternshipAdminController extends ControllerBase {
    */
   protected function getApplicationCount() {
     try {
-      $query = \Drupal::entityQuery('node')
-        ->condition('type', 'internship_application')
-        ->accessCheck(FALSE);
-      return $query->count()->execute();
+      $query = \Drupal::database()->select('webform_submission', 'ws')
+        ->fields('ws', ['sid'])
+        ->countQuery();
+      return $query->execute()->fetchField();
     }
     catch (\Exception $e) {
       return 0;
@@ -465,11 +475,12 @@ class InternshipAdminController extends ControllerBase {
    */
   protected function getPendingReviews() {
     try {
-      $query = \Drupal::entityQuery('node')
-        ->condition('type', 'internship_application')
-        ->condition('field_application_status', ['submitted', 'under_review'], 'IN')
-        ->accessCheck(FALSE);
-      return $query->count()->execute();
+      // Count unassigned submissions (uid = 0)
+      $query = \Drupal::database()->select('webform_submission', 'ws')
+        ->fields('ws', ['sid'])
+        ->condition('uid', 0)
+        ->countQuery();
+      return $query->execute()->fetchField();
     }
     catch (\Exception $e) {
       return 0;
@@ -481,11 +492,12 @@ class InternshipAdminController extends ControllerBase {
    */
   protected function getActiveInternships() {
     try {
-      $query = \Drupal::entityQuery('node')
-        ->condition('type', 'internship_application')
-        ->condition('field_application_status', 'joined')
-        ->accessCheck(FALSE);
-      return $query->count()->execute();
+      // Count assigned submissions (uid > 0)
+      $query = \Drupal::database()->select('webform_submission', 'ws')
+        ->fields('ws', ['sid'])
+        ->condition('uid', 0, '>')
+        ->countQuery();
+      return $query->execute()->fetchField();
     }
     catch (\Exception $e) {
       return 0;
@@ -497,11 +509,12 @@ class InternshipAdminController extends ControllerBase {
    */
   protected function getCompletedInternships() {
     try {
-      $query = \Drupal::entityQuery('node')
-        ->condition('type', 'internship_application')
-        ->condition('field_application_status', 'completed')
-        ->accessCheck(FALSE);
-      return $query->count()->execute();
+      // For now, return completed submissions (you can enhance this logic)
+      $query = \Drupal::database()->select('webform_submission', 'ws')
+        ->fields('ws', ['sid'])
+        ->condition('completed', time() - (30 * 24 * 60 * 60), '<') // Last 30 days
+        ->countQuery();
+      return $query->execute()->fetchField();
     }
     catch (\Exception $e) {
       return 0;

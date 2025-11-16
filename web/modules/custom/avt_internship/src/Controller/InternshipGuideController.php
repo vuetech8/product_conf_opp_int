@@ -190,31 +190,17 @@ class InternshipGuideController extends ControllerBase
             </div>
           </div>
           
-          <div class="template-card topic-template" data-field-type="positions-field">
-            <h4>👥 Positions Available</h4>
+          <div class="template-card topic-template" data-field-type="published-status">
+            <h4>📊 Published Status (Built-in)</h4>
             <div class="template-config">
               <strong>Configuration:</strong>
               <ul>
-                <li>Type: Number (integer)</li>
-                <li>Min: 1, Max: 10</li>
-                <li>Suffix: positions</li>
-                <li>Default: 1</li>
+                <li>Type: Built-in Boolean</li>
+                <li>Values: Published/Unpublished</li>
+                <li>Widget: Checkbox</li>
+                <li>Default: Unpublished (Draft)</li>
               </ul>
-              <strong>Use case:</strong> Track available student positions
-            </div>
-          </div>
-          
-          <div class="template-card topic-template" data-field-type="topic-status">
-            <h4>📊 Topic Status Field</h4>
-            <div class="template-config">
-              <strong>Configuration:</strong>
-              <ul>
-                <li>Type: List (text)</li>
-                <li>Values: draft|Draft, active|Active, filled|Filled</li>
-                <li>Widget: Select list</li>
-                <li>Default: draft</li>
-              </ul>
-              <strong>Use case:</strong> Topic lifecycle management
+              <strong>Use case:</strong> Topic visibility management
             </div>
           </div>
           
@@ -563,7 +549,7 @@ class InternshipGuideController extends ControllerBase
               <li>Faculty create specific research topics</li>
               <li>Students apply with preferences</li>
               <li>Structured 6-8 week programs</li>
-              <li>Fixed application deadlines</li>
+              <li>Admin-controlled application periods</li>
             </ul>
           </div>
           
@@ -731,24 +717,8 @@ drush en avt_internship -y
               <span class="field-config">- Basic HTML format, Required, Text area (4+ rows)</span>
             </div>
             <div class="field-item">
-              <strong>Positions Available:</strong> <span class="field-type">Number (integer)</span>
-              <span class="field-config">- Min: 1, Max: 10, Required, Suffix: "positions"</span>
-            </div>
-            <div class="field-item">
-              <strong>Internship Period:</strong> <span class="field-type">Date range</span>
-              <span class="field-config">- Start/End dates, Required, Date range picker widget</span>
-            </div>
-            <div class="field-item">
-              <strong>Application Deadline:</strong> <span class="field-type">Date</span>
-              <span class="field-config">- Required, HTML5 date picker, Future date validation</span>
-            </div>
-            <div class="field-item">
-              <strong>Topic Status:</strong> <span class="field-type">List (text)</span>
-              <span class="field-config">- Values: draft|Draft, active|Active, filled|Filled, closed|Closed</span>
-            </div>
-            <div class="field-item">
-              <strong>Created Date:</strong> <span class="field-type">Date</span>
-              <span class="field-config">- Default: Current date, Optional, For tracking purposes</span>
+              <strong>Published Status:</strong> <span class="field-type">Boolean (Built-in)</span>
+              <span class="field-config">- Options: Published, Unpublished (controls visibility)</span>
             </div>
           </div>
         </div>
@@ -861,7 +831,7 @@ drush en avt_internship -y
               <h4>Date Range</h4>
               <ul>
                 <li><strong>Components:</strong> Start and end dates</li>
-                <li><strong>Examples:</strong> Internship periods, events</li>
+                <li><strong>Examples:</strong> Academic terms, events</li>
                 <li><strong>Validation:</strong> End date after start date</li>
                 <li><strong>Display:</strong> Various format options</li>
               </ul>
@@ -956,12 +926,7 @@ drush en avt_internship -y
               <tr>
                 <td>Duration in Weeks</td>
                 <td>Number (integer)</td>
-                <td>Min: 1, Max: 52, Suffix: weeks</td>
-              </tr>
-              <tr>
-                <td>Application Deadline</td>
-                <td>Date</td>
-                <td>Required, future date validation</td>
+                <td>Min: 1, Max: 10, Suffix: positions</td>
               </tr>
               <tr>
                 <td>Faculty Supervisor</td>
@@ -1104,9 +1069,7 @@ drush en field -y
                 <li><strong>Title</strong> (title) - Link to content</li>
                 <li><strong>Department</strong> (field_department) - Display as link</li>
                 <li><strong>Faculty Supervisor</strong> (field_faculty_supervisor) - Display name</li>
-                <li><strong>Positions Available</strong> (field_positions_available)</li>
-                <li><strong>Application Deadline</strong> (field_application_deadline) - Format: Short date</li>
-                <li><strong>Status</strong> (field_topic_status)</li>
+                <li><strong>Academic Year</strong> (field_academic_year) - Target academic year</li>
               </ol>
             </div>
             
@@ -1125,10 +1088,10 @@ drush en field -y
                 </li>
                 
                 <li>
-                  <strong>Status (field_topic_status)</strong>
+                  <strong>Published Status (Built-in)</strong>
                   <ul>
-                    <li><strong>When filter not available:</strong> Use default value</li>
-                    <li><strong>Default value:</strong> active</li>
+                    <li><strong>When filter not available:</strong> Show only published</li>
+                    <li><strong>Default value:</strong> Published</li>
                   </ul>
                 </li>
               </ol>
@@ -1570,9 +1533,9 @@ Item Class: dept-tab
               <p><strong>Smart Filtering:</strong> Topics filter automatically based on:</p>
               <ul>
                 <li>Academic year (current year by default)</li>
-                <li>Topic status (only active topics shown)</li>
+                <li>Published status (only published topics shown)</li>
                 <li>Department selection (via contextual filter)</li>
-                <li>Application deadlines (hide expired topics)</li>
+                <li>Available positions (hide fully allocated topics)</li>
               </ul>
             </div>
             
@@ -2721,9 +2684,6 @@ internship_type:
                       <li>Academic Year: <strong>2026-27</strong> (Next year)</li>
                       <li>Project Description: Detailed research description</li>
                       <li>Eligibility Criteria: Student requirements</li>
-                      <li>Positions Available: Number of students (1-5)</li>
-                      <li>Internship Period: Start/End dates</li>
-                      <li>Application Deadline: When applications close</li>
                     </ul>
                   </li>
                   <li><strong>Status:</strong> Set as "Draft" initially</li>
@@ -2787,16 +2747,16 @@ Filtering: Managed in View settings
                   <li><strong>Faculty Notification:</strong> Reminder to create 2027 topics</li>
                 </ol>
                 
-                <h6>📊 Topic Status Transitions:</h6>
+                <h6>📊 Topic Publication Status:</h6>
                 <div class="status-transitions">
                   <div class="transition-item">
-                    <strong>2025 Topics:</strong> Active → Filled → Completed → Archived
+                    <strong>Current Year Topics:</strong> Published → Visible to Students
                   </div>
                   <div class="transition-item">
-                    <strong>2026 Topics:</strong> Draft → Active → Available for Applications
+                    <strong>New Year Topics:</strong> Unpublished (Draft) → Published when ready
                   </div>
                   <div class="transition-item">
-                    <strong>2027 Topics:</strong> Faculty starts creating (Draft status)
+                    <strong>Next Year Topics:</strong> Faculty starts creating (Unpublished)
                   </div>
                 </div>
               </div>
@@ -2865,7 +2825,7 @@ Filtering: Managed in View settings
             <div class="admin-features">
               <h5>🛠️ Administrative Controls</h5>
               <ul>
-                <li><strong>Bulk Status Updates:</strong> Change multiple topic statuses at once</li>
+                <li><strong>Bulk Publishing:</strong> Publish multiple topics at once</li>
                 <li><strong>Academic Year Rollover:</strong> Automated transition between years</li>
                 <li><strong>Topic Validation:</strong> Review and approve new topics</li>
                 <li><strong>Department Oversight:</strong> Monitor topics per department</li>
@@ -2893,7 +2853,7 @@ Filtering: Managed in View settings
                     <li>Update webform entity reference filters</li>
                     <li>Test topic visibility in forms</li>
                     <li>Configure department-wise grouping</li>
-                    <li>Set up application deadline reminders</li>
+                    <li>Set up application period reminders</li>
                   </ul>
                 </div>
                 
@@ -2920,11 +2880,7 @@ Filtering: Managed in View settings
                 <li><strong>field_academic_year:</strong> List (text) - 2025-26, 2026-27, etc.</li>
                 <li><strong>field_department:</strong> Entity Reference (Taxonomy)</li>
                 <li><strong>field_faculty_supervisor:</strong> Entity Reference (User)</li>
-                <li><strong>field_topic_status:</strong> List (text) - draft, active, filled, completed, archived</li>
-                <li><strong>field_positions_available:</strong> Number (integer)</li>
-                <li><strong>field_positions_filled:</strong> Number (integer) - Auto-calculated</li>
-                <li><strong>field_application_deadline:</strong> Date</li>
-                <li><strong>field_internship_period:</strong> Date Range</li>
+                <li><strong>Published Status:</strong> Boolean (Built-in) - Published/Unpublished</li>
               </ul>
             </div>
             
@@ -2937,9 +2893,6 @@ Selection Criteria:
 - Content Type: internship_topic
 - Published: Yes  
 - Academic Year: [current_application_year]
-- Status: active
-- Application Deadline: >= [current_date]
-- Positions Available: > Positions Filled
 
 Sort Order:
 - Department (ascending)
@@ -4222,7 +4175,7 @@ Structure → Views → Add View
               <li><strong>Setup Department Taxonomy:</strong> For topic organization and filtering</li>
               <li><strong>Configure Topic Views:</strong> Department-wise listings and webform integration</li>
               <li><strong>Annual Topic Migration:</strong> Archive old topics and prepare for new academic year</li>
-              <li><strong>Topic Status Automation:</strong> Rules for deadline-based status updates</li>
+              <li><strong>Topic Publication Management:</strong> Rules for automated publishing</li>
             </ul>
             
             <div class="topic-links">
@@ -4713,7 +4666,7 @@ drush field:list
                   <li>Export all application data to CSV</li>
                   <li>Generate final completion reports</li>
                   <li>Archive student documents to secure storage</li>
-                  <li>Update topic status to "Completed" or "Archived"</li>
+                  <li>Archive completed topics (set to unpublished)</li>
                 </ul>
               </div>
             </div>
@@ -5096,16 +5049,20 @@ drush cr
                 <h5>Admin Processing Section</h5>
                 <ul class="feature-list">
                   <li>✅ <strong>Access Control:</strong> Administrator and Dean SA roles</li>
-                  <li>✅ <strong>Application Status:</strong> Complete workflow statuses</li>
-                  <li>✅ <strong>Faculty Assignment:</strong> Entity autocomplete with role filtering</li>
-                  <li>✅ <strong>Admin Comments:</strong> Processing notes system</li>
+                  <li>✅ <strong>Built-in Assignment:</strong> Uses webform submission uid field</li>
+                  <li>✅ <strong>Assignment Notes:</strong> Built-in notes field for instructions</li>
+                  <li>✅ <strong>Priority Marking:</strong> Sticky field for urgent applications</li>
+                  <li>✅ <strong>Review Locking:</strong> Locked field prevents changes during review</li>
                 </ul>
                 
-                <h5>Status Tracking</h5>
+                <h5>Assignment Workflow (Using Built-in Webform Features)</h5>
                 <ul class="feature-list">
-                  <li>✅ <strong>Submitted</strong> → <strong>Under Review</strong> → <strong>Faculty Review</strong></li>
-                  <li>✅ <strong>Approved/Rejected</strong> → <strong>Offer Sent</strong> → <strong>Accepted/Declined</strong></li>
-                  <li>✅ <strong>Joined</strong> → <strong>Completed/Discontinued</strong></li>
+                  <li>✅ <strong>Anonymous Submission:</strong> Student applies without account (uid=0)</li>
+                  <li>✅ <strong>Admin Assignment:</strong> Set submission uid to assign to faculty</li>
+                  <li>✅ <strong>Faculty Dashboard:</strong> View submissions assigned to current user</li>
+                  <li>✅ <strong>Role-based Access:</strong> Webform Access tab controls permissions</li>
+                  <li>✅ <strong>Assignment Notes:</strong> Built-in notes field for instructions</li>
+                  <li>✅ <strong>Priority System:</strong> Sticky flag for urgent submissions</li>
                 </ul>
               </div>
             </div>
@@ -5406,29 +5363,29 @@ drush cr
           </div>
           
           <div class="ref-section">
-            <h3>📋 Content Type Fields</h3>
-            <div class="fields-summary">
-              <div class="field-group">
-                <strong>Internship Topic:</strong>
+            <h3>📋 System Architecture</h3>
+            <div class="architecture-summary">
+              <div class="component-group">
+                <strong>Internship Topic (Content Type):</strong>
                 <ul>
-                  <li>Topic Code (text)</li>
-                  <li>Department (taxonomy reference)</li>
-                  <li>Faculty Supervisor (user reference)</li>
-                  <li>Academic Year (select list)</li>
-                  <li>Status (select list)</li>
-                  <li>Positions Available (number)</li>
+                  <li>Topic Code (text) - Unique identifier</li>
+                  <li>Department (taxonomy reference) - Academic department</li>
+                  <li>Faculty Supervisor (user reference) - Responsible faculty</li>
+                  <li>Academic Year (select list) - Target year</li>
+                  <li>Published Status (boolean) - Published/Unpublished</li>
                 </ul>
+                <p><em>Used for: Faculty creates research topics that students can apply for</em></p>
               </div>
-              <div class="field-group">
-                <strong>Internship Application:</strong>
+              <div class="component-group">
+                <strong>Webform Applications (No Content Type Needed):</strong>
                 <ul>
-                  <li>Application ID (text)</li>
-                  <li>Internship Type (select list)</li>
-                  <li>Candidate (user reference)</li>
-                  <li>Status (select list)</li>
-                  <li>Assigned Reviewer (user reference)</li>
-                  <li>Academic Year (select list)</li>
+                  <li>Built-in webform submission entity handles all applications</li>
+                  <li>Assignment via uid field (0=unassigned, >0=assigned to faculty)</li>
+                  <li>Notes field for assignment tracking and communication</li>
+                  <li>Sticky field for priority flagging</li>
+                  <li>Locked field for preventing modifications</li>
                 </ul>
+                <p><em>Used for: Student applications processed through webform submissions with built-in assignment workflow</em></p>
               </div>
             </div>
           </div>

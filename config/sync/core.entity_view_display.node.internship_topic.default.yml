@@ -5,19 +5,12 @@ dependencies:
   config:
     - field.field.node.internship_topic.body
     - field.field.node.internship_topic.field_academic_year
-    - field.field.node.internship_topic.field_application_deadline
-    - field.field.node.internship_topic.field_created_date
     - field.field.node.internship_topic.field_department
     - field.field.node.internship_topic.field_eligibility_criteria
     - field.field.node.internship_topic.field_faculty_supervisor
-    - field.field.node.internship_topic.field_internship_period
-    - field.field.node.internship_topic.field_positions_available
     - field.field.node.internship_topic.field_topic_code
-    - field.field.node.internship_topic.field_topic_status
     - node.type.internship_topic
   module:
-    - datetime
-    - datetime_range
     - options
     - text
     - user
@@ -48,15 +41,6 @@ content:
       format_type: medium
     third_party_settings: {  }
     weight: 109
-    region: content
-  field_created_date:
-    type: datetime_default
-    label: above
-    settings:
-      timezone_override: ''
-      format_type: medium
-    third_party_settings: {  }
-    weight: 111
     region: content
   field_department:
     type: entity_reference_label
@@ -92,15 +76,6 @@ content:
     third_party_settings: {  }
     weight: 108
     region: content
-  field_positions_available:
-    type: number_integer
-    label: above
-    settings:
-      thousand_separator: ''
-      prefix_suffix: true
-    third_party_settings: {  }
-    weight: 107
-    region: content
   field_topic_code:
     type: string
     label: above
@@ -108,13 +83,6 @@ content:
       link_to_entity: false
     third_party_settings: {  }
     weight: 102
-    region: content
-  field_topic_status:
-    type: list_default
-    label: above
-    settings: {  }
-    third_party_settings: {  }
-    weight: 110
     region: content
   links:
     settings: {  }

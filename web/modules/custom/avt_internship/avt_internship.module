@@ -13,6 +13,11 @@
  */
 
 use Drupal\Core\Routing\RouteMatchInterface;
+use Drupal\Core\Form\FormStateInterface;
+use Drupal\Core\Access\AccessResult;
+use Drupal\Core\Session\AccountInterface;
+use Drupal\node\NodeInterface;
+use Drupal\user\Entity\User;
 
 /**
  * Implements hook_help().
@@ -33,6 +38,103 @@ function avt_internship_help($route_name, RouteMatchInterface $route_match) {
 
     default:
   }
+}
+
+/**
+ * Implements hook_form_alter().
+ */
+function avt_internship_form_alter(&$form, FormStateInterface $form_state, $form_id) {
+  
+  // Auto-populate Faculty Supervisor for Internship Topic creation/editing
+  if ($form_id == 'node_internship_topic_form' || $form_id == 'node_internship_topic_edit_form') {
+    avt_internship_alter_topic_form($form, $form_state);
+  }
+}
+
+/**
+ * Alter the internship topic form to auto-populate faculty supervisor.
+ */
+function avt_internship_alter_topic_form(&$form, FormStateInterface $form_state) {
+  $current_user = \Drupal::currentUser();
+  
+  // Check if current user is faculty
+  $user = User::load($current_user->id());
+  if (!$user || !$user->hasRole('faculty')) {
+    return;
+  }
+  
+  // Auto-populate Faculty Supervisor field with current user
+  if (isset($form['field_faculty_supervisor'])) {
+    // Set default value to current faculty user
+    $form['field_faculty_supervisor']['widget'][0]['target_id']['#default_value'] = $user;
+    
+    // Make the field disabled/read-only for faculty users
+    $form['field_faculty_supervisor']['widget'][0]['target_id']['#disabled'] = TRUE;
+    
+    // Update the description to explain why it's disabled
+    $form['field_faculty_supervisor']['widget'][0]['target_id']['#description'] = 
+      t('You are automatically assigned as the supervisor for topics you create. Faculty members cannot create topics for other faculty.');
+    
+    // Add validation to ensure only faculty members can be selected
+    $form['#validate'][] = 'avt_internship_validate_faculty_supervisor';
+  }
+  
+  // Also auto-populate the author information
+  if (isset($form['uid'])) {
+    $form['uid']['widget'][0]['target_id']['#default_value'] = $user;
+  }
+}
+
+/**
+ * Validation handler to ensure Faculty Supervisor is a faculty member.
+ */
+function avt_internship_validate_faculty_supervisor($form, FormStateInterface $form_state) {
+  $supervisor_value = $form_state->getValue('field_faculty_supervisor');
+  $current_user = \Drupal::currentUser();
+  
+  if (!empty($supervisor_value[0]['target_id'])) {
+    $supervisor_id = $supervisor_value[0]['target_id'];
+    $supervisor_user = User::load($supervisor_id);
+    
+    // Check if supervisor is a faculty member
+    if (!$supervisor_user || !$supervisor_user->hasRole('faculty')) {
+      $form_state->setErrorByName('field_faculty_supervisor', 
+        t('Faculty Supervisor must be a user with faculty role.'));
+      return;
+    }
+    
+    // If current user is faculty, they can only select themselves
+    $current_user_obj = User::load($current_user->id());
+    if ($current_user_obj && $current_user_obj->hasRole('faculty')) {
+      if ($supervisor_id != $current_user->id()) {
+        $form_state->setErrorByName('field_faculty_supervisor', 
+          t('As a faculty member, you can only assign yourself as the supervisor. You cannot create topics for other faculty members.'));
+      }
+    }
+  }
+}
+
+/**
+ * Implements hook_node_access().
+ */
+function avt_internship_node_access(NodeInterface $node, $op, AccountInterface $account) {
+  // Custom access control for internship topics
+  if ($node->getType() == 'internship_topic') {
+    
+    // Faculty can edit their own topics
+    if ($op == 'update' && $account->hasRole('faculty')) {
+      if ($node->getOwnerId() == $account->id()) {
+        return AccessResult::allowed();
+      }
+    }
+    
+    // Faculty can view all topics
+    if ($op == 'view' && $account->hasRole('faculty')) {
+      return AccessResult::allowed();
+    }
+  }
+  
+  return AccessResult::neutral();
 }
 
 /**

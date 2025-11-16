@@ -291,6 +291,508 @@
   color: white;
 }
 
+/* Faculty Submissions Statistics */
+.submissions-statistics .statistics-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+  gap: 15px;
+  margin-top: 15px;
+}
+
+.statistics-grid .stat-card {
+  background: white;
+  border: 1px solid #e0e0e0;
+  border-radius: 8px;
+  padding: 20px;
+  text-align: center;
+  box-shadow: 0 2px 4px rgba(0,0,0,0.05);
+  transition: transform 0.2s;
+}
+
+.statistics-grid .stat-card:hover {
+  transform: translateY(-2px);
+  box-shadow: 0 4px 8px rgba(0,0,0,0.1);
+}
+
+.stat-card .stat-number {
+  font-size: 2.5em;
+  font-weight: bold;
+  margin-bottom: 5px;
+}
+
+.stat-card .stat-label {
+  color: #666;
+  font-size: 0.9em;
+}
+
+.stat-card.total .stat-number { color: #2196F3; }
+.stat-card.pending .stat-number { color: #FF9800; }
+.stat-card.approved .stat-number { color: #4CAF50; }
+.stat-card.rejected .stat-number { color: #F44336; }
+.stat-card.revision .stat-number { color: #9C27B0; }
+
+/* Faculty Submissions Table */
+.submissions-table-wrapper {
+  overflow-x: auto;
+  margin-top: 15px;
+  background: white;
+  border-radius: 8px;
+  box-shadow: 0 2px 4px rgba(0,0,0,0.05);
+}
+
+.submissions-table {
+  width: 100%;
+  border-collapse: collapse;
+  margin: 0;
+}
+
+.submissions-table thead {
+  background: #f8f9fa;
+}
+
+.submissions-table th,
+.submissions-table td {
+  padding: 12px 15px;
+  text-align: left;
+  border-bottom: 1px solid #e0e0e0;
+}
+
+.submissions-table th {
+  font-weight: 600;
+  color: #333;
+  font-size: 0.95em;
+}
+
+.submissions-table tbody tr {
+  transition: background-color 0.2s;
+}
+
+.submissions-table tbody tr:hover {
+  background-color: #f8f9fa;
+}
+
+/* Row coloring based on status */
+.submissions-table .row-approved { border-left: 4px solid #4CAF50; }
+.submissions-table .row-rejected { border-left: 4px solid #F44336; }
+.submissions-table .row-revision { border-left: 4px solid #9C27B0; }
+.submissions-table .row-pending { border-left: 4px solid #FF9800; }
+
+.submissions-table .actions-cell {
+  white-space: nowrap;
+}
+
+.no-submissions,
+.no-statistics {
+  text-align: center;
+  padding: 40px;
+  background: #f8f9fa;
+  border-radius: 8px;
+  color: #666;
+}
+
+/* Button styling for submissions */
+.btn-sm {
+  padding: 6px 12px;
+  font-size: 0.875rem;
+  border-radius: 4px;
+}
+
+/* Faculty Review Form Enhancement */
+.faculty-review-section {
+  background: white;
+  border-radius: 10px;
+  padding: 30px;
+  box-shadow: 0 3px 15px rgba(0,0,0,0.1);
+  margin: 20px 0;
+}
+
+.faculty-review-form {
+  max-width: 600px;
+}
+
+.faculty-review-form .form-group {
+  margin-bottom: 25px;
+}
+
+.faculty-review-form label {
+  font-weight: 600;
+  color: #333;
+  margin-bottom: 8px;
+  display: block;
+}
+
+.faculty-review-form .required {
+  color: #dc3545;
+}
+
+.faculty-review-form .form-control {
+  border: 2px solid #e9ecef;
+  border-radius: 6px;
+  padding: 12px 15px;
+  font-size: 1rem;
+  transition: all 0.3s ease;
+  width: 100%;
+}
+
+.faculty-review-form .form-control:focus {
+  border-color: #28a745;
+  box-shadow: 0 0 0 3px rgba(40, 167, 69, 0.1);
+  outline: none;
+}
+
+.faculty-review-form select.form-control {
+  height: auto;
+  padding: 12px 15px;
+}
+
+.faculty-review-form textarea.form-control {
+  resize: vertical;
+  min-height: 120px;
+  font-family: inherit;
+  line-height: 1.5;
+}
+
+.faculty-review-form .form-text {
+  font-size: 0.875rem;
+  color: #6c757d;
+  margin-top: 5px;
+  line-height: 1.4;
+}
+
+.faculty-review-form .form-actions {
+  margin-top: 30px;
+  padding-top: 25px;
+  border-top: 1px solid #e9ecef;
+  display: flex;
+  gap: 15px;
+  flex-wrap: wrap;
+}
+
+.faculty-review-form .btn {
+  padding: 12px 24px;
+  font-size: 1rem;
+  font-weight: 600;
+  border-radius: 6px;
+  text-decoration: none;
+  border: none;
+  cursor: pointer;
+  transition: all 0.3s ease;
+  display: inline-block;
+  text-align: center;
+}
+
+.faculty-review-form .btn-lg {
+  padding: 15px 30px;
+  font-size: 1.1rem;
+}
+
+.faculty-review-form .btn-success {
+  background: linear-gradient(135deg, #28a745, #20c997);
+  color: white;
+  box-shadow: 0 4px 12px rgba(40, 167, 69, 0.3);
+}
+
+.faculty-review-form .btn-success:hover {
+  background: linear-gradient(135deg, #218838, #1ea080);
+  transform: translateY(-2px);
+  box-shadow: 0 6px 20px rgba(40, 167, 69, 0.4);
+  color: white;
+  text-decoration: none;
+}
+
+.faculty-review-form .btn-success:disabled {
+  background: #6c757d;
+  cursor: not-allowed;
+  transform: none;
+  box-shadow: none;
+}
+
+.faculty-review-form .btn-secondary {
+  background: #6c757d;
+  color: white;
+}
+
+.faculty-review-form .btn-secondary:hover {
+  background: #545b62;
+  color: white;
+  text-decoration: none;
+}
+
+.faculty-review-form .btn-outline-secondary {
+  background: white;
+  color: #6c757d;
+  border: 2px solid #6c757d;
+}
+
+.faculty-review-form .btn-outline-secondary:hover {
+  background: #6c757d;
+  color: white;
+  text-decoration: none;
+}
+
+/* Form validation states */
+.faculty-review-form .form-control.is-invalid {
+  border-color: #dc3545;
+  box-shadow: 0 0 0 3px rgba(220, 53, 69, 0.1);
+}
+
+.faculty-review-form .form-control.is-valid {
+  border-color: #28a745;
+  box-shadow: 0 0 0 3px rgba(40, 167, 69, 0.1);
+}
+
+/* Status-specific styling */
+.faculty-review-form select[data-status="approved"] {
+  border-color: #28a745;
+  background-color: #f8fff9;
+}
+
+.faculty-review-form select[data-status="rejected"] {
+  border-color: #dc3545;
+  background-color: #fff8f8;
+}
+
+.faculty-review-form select[data-status="needs_revision"] {
+  border-color: #ffc107;
+  background-color: #fffef8;
+}
+
+/* Responsive form design */
+@media (max-width: 768px) {
+  .faculty-review-section {
+    padding: 20px;
+    margin: 15px 0;
+  }
+  
+  .faculty-review-form .form-actions {
+    flex-direction: column;
+  }
+  
+  .faculty-review-form .btn {
+    width: 100%;
+    margin-bottom: 10px;
+  }
+}
+
+/* Faculty Review Form - Improved Styling */
+.faculty-review-section { 
+  background: #fff; 
+  padding: 25px; 
+  border-radius: 8px; 
+  margin: 20px 0;
+  box-shadow: 0 2px 10px rgba(0,0,0,0.1);
+  border: 1px solid #e0e0e0;
+}
+
+.faculty-review-section h3 {
+  margin-top: 0;
+  margin-bottom: 25px;
+  color: #333;
+  border-bottom: 2px solid #28a745;
+  padding-bottom: 10px;
+}
+
+.faculty-review-form .form-item { 
+  margin-bottom: 20px; 
+}
+
+.faculty-review-form label {
+  display: block;
+  margin-bottom: 5px;
+  font-weight: 600;
+  color: #333;
+}
+
+.faculty-review-form .form-control { 
+  width: 100%; 
+  padding: 10px; 
+  border: 1px solid #ddd; 
+  border-radius: 4px; 
+  font-size: 14px;
+  font-family: inherit;
+  transition: border-color 0.2s;
+}
+
+.faculty-review-form .form-control:focus {
+  border-color: #28a745;
+  outline: none;
+  box-shadow: 0 0 0 2px rgba(40, 167, 69, 0.1);
+}
+
+.faculty-review-form .required { 
+  color: #dc3545; 
+}
+
+.faculty-review-form .form-description {
+  display: block;
+  margin-top: 5px;
+  color: #6c757d;
+  font-size: 0.875rem;
+  line-height: 1.4;
+}
+
+.faculty-review-form .radio-option,
+.faculty-review-form .checkbox-option {
+  margin-bottom: 8px;
+}
+
+.faculty-review-form .radio-option label,
+.faculty-review-form .checkbox-option label {
+  font-weight: normal;
+  display: flex;
+  align-items: center;
+  cursor: pointer;
+}
+
+.faculty-review-form .radio-option input,
+.faculty-review-form .checkbox-option input {
+  margin-right: 8px;
+  width: auto;
+}
+
+.faculty-review-form .form-actions {
+  margin-top: 25px;
+  padding-top: 20px;
+  border-top: 1px solid #eee;
+  display: flex;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+
+.faculty-review-form .btn { 
+  padding: 12px 20px; 
+  border: none; 
+  border-radius: 4px; 
+  cursor: pointer; 
+  text-decoration: none; 
+  display: inline-block;
+  font-weight: 600;
+  font-size: 14px;
+  transition: all 0.2s;
+}
+
+.faculty-review-form .btn-success { 
+  background: #28a745; 
+  color: white; 
+}
+
+.faculty-review-form .btn-success:hover {
+  background: #218838;
+  color: white;
+  text-decoration: none;
+  transform: translateY(-1px);
+}
+
+.faculty-review-form .btn-secondary { 
+  background: #6c757d; 
+  color: white; 
+}
+
+.faculty-review-form .btn-secondary:hover {
+  background: #545b62;
+  color: white;
+  text-decoration: none;
+  transform: translateY(-1px);
+}
+
+/* Responsive adjustments */
+@media (max-width: 768px) {
+  .faculty-review-section {
+    padding: 20px;
+    margin: 15px 0;
+  }
+  
+  .faculty-review-form .form-actions {
+    flex-direction: column;
+  }
+  
+  .faculty-review-form .btn {
+    width: 100%;
+    text-align: center;
+  }
+}
+
+/* Faculty Links */
+.faculty-links {
+  display: flex;
+  gap: 15px;
+  justify-content: center;
+  padding: 20px 0;
+  margin-top: 20px;
+}
+
+.faculty-links .btn {
+  padding: 10px 20px;
+  border-radius: 6px;
+  text-decoration: none;
+  font-weight: 500;
+  transition: all 0.3s ease;
+  border: none;
+  display: inline-block;
+}
+
+.faculty-links .btn-secondary {
+  background: #6c757d;
+  color: white;
+}
+
+.faculty-links .btn-secondary:hover {
+  background: #545b62;
+  color: white;
+  text-decoration: none;
+}
+
+.faculty-links .btn-success {
+  background: #28a745;
+  color: white;
+}
+
+.faculty-links .btn-success:hover {
+  background: #1e7e34;
+  color: white;
+  text-decoration: none;
+}
+
+.faculty-links .btn-primary {
+  background: #007bff;
+  color: white;
+}
+
+.faculty-links .btn-primary:hover {
+  background: #0056b3;
+  color: white;
+  text-decoration: none;
+}
+
+/* Status badges in table */
+.status-badge {
+  padding: 4px 8px;
+  border-radius: 12px;
+  font-size: 0.8em;
+  font-weight: 500;
+  white-space: nowrap;
+}
+
+.status-badge.approved {
+  background: #d4edda;
+  color: #155724;
+}
+
+.status-badge.rejected {
+  background: #f8d7da;
+  color: #721c24;
+}
+
+.status-badge.revision {
+  background: #e2e3f1;
+  color: #383d41;
+}
+
+.status-badge.pending {
+  background: #fff3cd;
+  color: #856404;
+}
+
 /* Recent Applications & Topics */
 .recent-applications,
 .faculty-topics,

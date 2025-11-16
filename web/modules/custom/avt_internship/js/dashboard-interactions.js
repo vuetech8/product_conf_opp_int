@@ -6,6 +6,40 @@
   'use strict';
 
   /**
+   * Faculty Review Form Enhancement - Simplified
+   */
+  Drupal.behaviors.facultyReviewForm = {
+    attach: function (context, settings) {
+      // Simple form validation without complex interactions
+      const form = document.getElementById("reviewForm");
+      if (!form) return;
+
+      const statusSelect = document.getElementById("faculty_review_status");
+      const submitBtn = document.getElementById("submitBtn");
+      
+      if (!statusSelect || !submitBtn) return;
+
+      // Simple form validation
+      form.addEventListener("submit", function(e) {
+        const status = statusSelect.value;
+        
+        if (!status) {
+          e.preventDefault();
+          alert("⚠️ Please select a review status before saving.");
+          statusSelect.focus();
+          return false;
+        }
+        
+        // Show loading state
+        submitBtn.disabled = true;
+        submitBtn.innerHTML = "⏳ Saving Review...";
+        
+        return true;
+      });
+    }
+  };
+
+  /**
    * Dashboard behavior for enhanced user experience.
    */
   Drupal.behaviors.avtInternshipDashboard = {

@@ -5,19 +5,12 @@ dependencies:
   config:
     - field.field.node.internship_topic.body
     - field.field.node.internship_topic.field_academic_year
-    - field.field.node.internship_topic.field_application_deadline
-    - field.field.node.internship_topic.field_created_date
     - field.field.node.internship_topic.field_department
     - field.field.node.internship_topic.field_eligibility_criteria
     - field.field.node.internship_topic.field_faculty_supervisor
-    - field.field.node.internship_topic.field_internship_period
-    - field.field.node.internship_topic.field_positions_available
     - field.field.node.internship_topic.field_topic_code
-    - field.field.node.internship_topic.field_topic_status
     - node.type.internship_topic
   module:
-    - datetime
-    - datetime_range
     - path
     - text
 id: node.internship_topic.default
@@ -50,12 +43,6 @@ content:
   field_application_deadline:
     type: datetime_default
     weight: 129
-    region: content
-    settings: {  }
-    third_party_settings: {  }
-  field_created_date:
-    type: datetime_default
-    weight: 131
     region: content
     settings: {  }
     third_party_settings: {  }
@@ -93,13 +80,6 @@ content:
     region: content
     settings: {  }
     third_party_settings: {  }
-  field_positions_available:
-    type: number
-    weight: 127
-    region: content
-    settings:
-      placeholder: ''
-    third_party_settings: {  }
   field_topic_code:
     type: string_textfield
     weight: 122
@@ -107,12 +87,6 @@ content:
     settings:
       size: 60
       placeholder: ''
-    third_party_settings: {  }
-  field_topic_status:
-    type: options_select
-    weight: 130
-    region: content
-    settings: {  }
     third_party_settings: {  }
   langcode:
     type: language_select

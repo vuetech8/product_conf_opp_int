@@ -78,3 +78,8 @@ access internship reports:
 manage internship users:
   title: 'Manage internship users'
   description: 'Allows management of users in the internship system'
+
+assign internship submissions:
+  title: 'Assign internship submissions to faculty'
+  description: 'Allows assigning webform submissions to faculty members for review'
+  restrict access: true

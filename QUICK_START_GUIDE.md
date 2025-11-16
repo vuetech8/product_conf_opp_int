@@ -114,7 +114,7 @@ The AVT Internship Management System is a complete solution for managing interns
    - Department: [Select department]
    - Topic Code: [Unique identifier]
    - Description: [Detailed description]
-   - Duration: [Internship period]
+   - Academic Year: [Target year]
    - Prerequisites: [Required skills/knowledge]
 4. Save
 ```

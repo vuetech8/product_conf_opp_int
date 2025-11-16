@@ -4,7 +4,7 @@
 
 The AVT Internship Management System provides a comprehensive solution for managing three types of internship programs at IIST (Indian Institute of Space Science and Technology):
 
-1. **Summer Internships** - Structured program with topics and application deadlines
+1. **Summer Internships** - Structured program with centrally managed application periods
 2. **Year Round Internships** - Continuous applications with faculty approval workflow  
 3. **Ph.D. Visiting Students** - International students with supervisor recommendation requirements
 
@@ -118,12 +118,10 @@ The module automatically creates the following content types during installation
 - **Title**: Topic title
 - **Description**: Detailed topic description  
 - **Faculty Supervisor**: Reference to faculty user
-- **Department**: Taxonomy term
+- **Department**: Taxonomy term  
 - **Prerequisites**: Required skills/knowledge
-- **Duration**: Internship duration
-- **Maximum Students**: Number of positions available
-- **Application Deadline**: When applications close
-- **Topic Status**: Draft/Published/Closed/Completed
+- **Academic Year**: Target year (2025-26, 2026-27, etc.)
+- **Published Status**: Published/Unpublished (controls visibility)
 
 ### 2. Internship Application
 **Machine Name**: `internship_application`

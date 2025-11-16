@@ -29,3 +29,9 @@ services:
     arguments: ['@current_user', '@avt_internship.role_manager']
     tags:
       - { name: service }
+
+  avt_internship.assignment_service:
+    class: Drupal\avt_internship\Service\WebformAssignmentService
+    arguments: ['@entity_type.manager', '@current_user', '@logger.factory']
+    tags:
+      - { name: service }

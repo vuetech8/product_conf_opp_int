@@ -38,7 +38,7 @@ avt_internship.user_guide:
     _permission: 'access admin dashboard'
   methods: [GET]
 
-# Student/General dashboard
+# Student/General dashboard - redirects to webform interface
 avt_internship.dashboard:
   path: '/internship/dashboard'
   defaults:
@@ -48,7 +48,7 @@ avt_internship.dashboard:
     _permission: 'access internship dashboard'
   methods: [GET]
 
-# Faculty-specific dashboard
+# Faculty-specific dashboard - uses webform access control
 avt_internship.faculty_dashboard:
   path: '/faculty/internship-dashboard'
   defaults:
@@ -57,6 +57,46 @@ avt_internship.faculty_dashboard:
   requirements:
     _permission: 'access faculty dashboard'
   methods: [GET]
+
+# Faculty webforms - shows webforms faculty has access to
+avt_internship.faculty_webforms:
+  path: '/faculty/webforms'
+  defaults:
+    _controller: '\Drupal\avt_internship\Controller\InternshipDashboardController::facultyWebforms'
+    _title: 'My Webforms'
+  requirements:
+    _role: 'faculty'
+  methods: [GET]
+
+# Faculty webform submissions view (custom)
+avt_internship.faculty_webform_submissions:
+  path: '/faculty/webform/{webform_id}/submissions'
+  defaults:
+    _controller: '\Drupal\avt_internship\Controller\InternshipDashboardController::facultyWebformSubmissions'
+    _title: 'View Submissions'
+  requirements:
+    _role: 'faculty'
+  methods: [GET]
+
+# Faculty webform applications list
+avt_internship.faculty_webform_applications:
+  path: '/faculty/webform/{webform_id}/applications'
+  defaults:
+    _controller: '\Drupal\avt_internship\Controller\InternshipDashboardController::facultyWebformApplications'
+    _title: 'Review Applications'
+  requirements:
+    _role: 'faculty'
+  methods: [GET]
+
+# Faculty review specific submission
+avt_internship.faculty_review_submission:
+  path: '/faculty/review/{submission_id}'
+  defaults:
+    _controller: '\Drupal\avt_internship\Controller\InternshipDashboardController::facultyReviewSubmission'
+    _title: 'Review Application'
+  requirements:
+    _role: 'faculty'
+  methods: [GET, POST]
 
 # Quick setup wizard
 avt_internship.quick_setup:
@@ -67,26 +107,6 @@ avt_internship.quick_setup:
   requirements:
     _permission: 'administer content'
   methods: [GET, POST]
-
-# Content types management
-avt_internship.content_types:
-  path: '/admin/internship/content-types'
-  defaults:
-    _controller: '\Drupal\avt_internship\Controller\InternshipContentTypesController::contentTypes'
-    _title: 'Content Type Manager'
-  requirements:
-    _permission: 'access admin dashboard'
-  methods: [GET]
-
-# Webforms management
-avt_internship.webforms:
-  path: '/admin/internship/webforms'
-  defaults:
-    _controller: '\Drupal\avt_internship\Controller\InternshipWebformsController::webforms'
-    _title: 'Webform Generator'
-  requirements:
-    _permission: 'access admin dashboard'
-  methods: [GET]
 
 # AVT Internship settings
 avt_internship.admin_settings:
