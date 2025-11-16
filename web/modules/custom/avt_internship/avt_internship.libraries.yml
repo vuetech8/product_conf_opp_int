@@ -8,6 +8,7 @@ admin-dashboard:
   dependencies:
     - core/drupal
     - core/jquery
+    - core/once
 
 dashboard-styles:
   version: 1.x
@@ -19,6 +20,7 @@ dashboard-styles:
   dependencies:
     - core/drupal
     - core/jquery
+    - core/once
 
 user-guide:
   version: 1.x
@@ -30,6 +32,7 @@ user-guide:
   dependencies:
     - core/drupal
     - core/jquery
+    - core/once
 
 content-types:
   version: 1.x
@@ -46,3 +49,19 @@ webforms:
       css/internship-webforms.css: {}
   dependencies:
     - core/drupal
+
+faculty-form:
+  version: 1.x
+  css:
+    theme:
+      css/faculty-form.css: {}
+  dependencies:
+    - core/drupal
+
+webform-tabs:
+  version: 1.x
+  js:
+    js/webform-tabs.js: {}
+  dependencies:
+    - core/drupal
+    - core/once

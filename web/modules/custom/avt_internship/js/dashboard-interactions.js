@@ -2,7 +2,7 @@
  * Dashboard interactions for AVT Internship Management System
  */
 
-(function ($, Drupal) {
+(function ($, Drupal, once) {
   'use strict';
 
   /**
@@ -46,25 +46,27 @@
     attach: function (context, settings) {
       
       // Add loading states for action buttons
-      $('.action-btn', context).once('dashboard-loading').on('click', function() {
-        var $btn = $(this);
-        $btn.addClass('loading');
-        
-        // Remove loading state after navigation (in case of back button)
-        setTimeout(function() {
-          $btn.removeClass('loading');
-        }, 2000);
+      once('dashboard-loading', '.action-btn', context).forEach(function(element) {
+        element.addEventListener('click', function() {
+          var btn = this;
+          btn.classList.add('loading');
+          
+          // Remove loading state after navigation (in case of back button)
+          setTimeout(function() {
+            btn.classList.remove('loading');
+          }, 2000);
+        });
       });
       
       // Add hover effects and tooltips
-      $('.stat-card', context).once('stat-hover').hover(
-        function() {
-          $(this).addClass('hover-effect');
-        },
-        function() {
-          $(this).removeClass('hover-effect');
-        }
-      );
+      once('stat-hover', '.stat-card', context).forEach(function(element) {
+        element.addEventListener('mouseenter', function() {
+          this.classList.add('hover-effect');
+        });
+        element.addEventListener('mouseleave', function() {
+          this.classList.remove('hover-effect');
+        });
+      });
       
       // Auto-refresh stats every 5 minutes (300000ms)
       if (context === document) {
@@ -74,36 +76,43 @@
       }
       
       // Notification handling
-      $('.approval-item', context).once('approval-attention').each(function() {
-        var $item = $(this);
-        var count = parseInt($item.find('.approval-count').text(), 10);
-        
-        if (count > 0) {
-          $item.addClass('has-items');
+      once('approval-attention', '.approval-item', context).forEach(function(element) {
+        var countElement = element.querySelector('.approval-count');
+        if (countElement) {
+          var count = parseInt(countElement.textContent, 10);
           
-          // Add subtle pulse animation for urgent items
-          if (count > 5) {
-            $item.addClass('urgent');
+          if (count > 0) {
+            element.classList.add('has-items');
+            
+            // Add subtle pulse animation for urgent items
+            if (count > 5) {
+              element.classList.add('urgent');
+            }
           }
         }
       });
       
       // Quick search functionality
-      $('#dashboard-quick-search', context).once('quick-search').on('input', function() {
-        var searchTerm = $(this).val().toLowerCase();
-        filterDashboardItems(searchTerm);
+      once('quick-search', '#dashboard-quick-search', context).forEach(function(element) {
+        element.addEventListener('input', function() {
+          var searchTerm = this.value.toLowerCase();
+          filterDashboardItems(searchTerm);
+        });
       });
       
       // Smooth scrolling for anchor links
-      $('a[href^="#"]', context).once('smooth-scroll').on('click', function(e) {
-        e.preventDefault();
-        var target = $($(this).attr('href'));
-        
-        if (target.length) {
-          $('html, body').animate({
-            scrollTop: target.offset().top - 100
-          }, 600);
-        }
+      once('smooth-scroll', 'a[href^="#"]', context).forEach(function(element) {
+        element.addEventListener('click', function(e) {
+          e.preventDefault();
+          var target = document.querySelector(this.getAttribute('href'));
+          
+          if (target) {
+            window.scrollTo({
+              top: target.offsetTop - 100,
+              behavior: 'smooth'
+            });
+          }
+        });
       });
     }
   };
@@ -247,4 +256,4 @@
     }
   });
 
-})(jQuery, Drupal);
+})(jQuery, Drupal, once);

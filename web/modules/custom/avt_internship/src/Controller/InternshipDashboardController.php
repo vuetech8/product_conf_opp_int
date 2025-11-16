@@ -1073,11 +1073,13 @@ class InternshipDashboardController extends ControllerBase {
             <span class="submission-count">' . $submission_count . ' submissions</span>
           </div>
           <div class="webform-actions">
-            <a href="/faculty/webform/' . $webform_id . '/submissions" class="btn btn-primary">View Submissions</a>
-            <a href="/faculty/webform/' . $webform_id . '/applications" class="btn btn-success">Review Applications</a>
+            <a href="/faculty/webform/' . $webform_id . '/submissions" class="btn btn-primary">📊 View Submissions</a>
+            <a href="/faculty/webform/' . $webform_id . '/applications" class="btn btn-success">✅ Review Applications</a>
           </div>
           <div class="webform-description">
-            <p>Access and review submissions for this webform based on your permissions.</p>
+            <p><strong>📊 View Submissions:</strong> Uses native webform table view with sorting, filtering, and export</p>
+            <p><strong>✅ Review Applications:</strong> Faculty review interface for decision making</p>
+            <p><strong>Native Views:</strong> All webform views rendered directly in faculty interface</p>
           </div>
         </div>';
       }
@@ -1152,7 +1154,33 @@ class InternshipDashboardController extends ControllerBase {
   }
 
   /**
+   * Redirect to native webform submissions table view.
+   */
+  public function facultyWebformSubmissionsRedirect($webform_id) {
+    $webform = Webform::load($webform_id);
+    
+    if (!$webform) {
+      throw new NotFoundHttpException();
+    }
+    
+    // Check access to this webform
+    if (!$this->isInternshipRelatedWebform($webform_id, $webform)) {
+      throw new AccessDeniedHttpException();
+    }
+    
+    // Redirect to the native webform submissions table
+    // This uses the existing webform table view functionality
+    $url = Url::fromRoute('entity.webform.results_submissions', [
+      'webform' => $webform_id,
+      'submission_view' => 'table'
+    ])->toString();
+    
+    return new RedirectResponse($url);
+  }
+
+  /**
    * Faculty webform submissions view - custom submissions interface.
+   * @deprecated Use facultyWebformSubmissionsRedirect() instead to leverage native webform table
    */
   public function facultyWebformSubmissions($webform_id) {
     $webform = Webform::load($webform_id);
@@ -1545,14 +1573,116 @@ class InternshipDashboardController extends ControllerBase {
       throw new AccessDeniedHttpException();
     }
     
-    // Handle form submission
-    if (\Drupal::request()->getMethod() === 'POST') {
-      return $this->handleFacultyReviewSubmission($submission);
-    }
-    
     $build = [];
-    // Remove JavaScript library that might be causing issues
-    // $build['#attached']['library'][] = 'avt_internship/dashboard-styles';
+    $build['#attached']['library'][] = 'avt_internship/dashboard-styles';
+    $build['#attached']['library'][] = 'avt_internship/webform-tabs';
+    $build['#attached']['library'][] = 'core/drupal.bootstrap';
+    
+    // Add temporary debugging script
+    $build['#attached']['html_head'][] = [
+      [
+        '#tag' => 'script',
+        '#value' => '
+          document.addEventListener("DOMContentLoaded", function() {
+            console.log("DOM loaded - looking for tabs");
+            var tabs = document.querySelectorAll(".nav-tabs .nav-link");
+            console.log("Found tabs:", tabs.length);
+            
+            tabs.forEach(function(tab, index) {
+              console.log("Tab " + index + ":", tab.textContent.trim(), tab.getAttribute("data-bs-target"));
+              
+              tab.addEventListener("click", function(e) {
+                e.preventDefault();
+                console.log("Tab clicked:", this.getAttribute("data-bs-target"));
+                
+                // Manual tab switching for testing
+                var targetId = this.getAttribute("data-bs-target");
+                var allTabs = document.querySelectorAll(".nav-tabs .nav-link");
+                var allPanes = document.querySelectorAll(".tab-pane");
+                var targetPane = document.querySelector(targetId);
+                
+                console.log("Target pane found:", !!targetPane);
+                
+                // Remove active from all
+                allTabs.forEach(function(t) { t.classList.remove("active"); });
+                allPanes.forEach(function(p) { p.classList.remove("show", "active"); });
+                
+                // Add active to current
+                this.classList.add("active");
+                if (targetPane) {
+                  targetPane.classList.add("show", "active");
+                  console.log("Activated pane:", targetId);
+                }
+              });
+            });
+          });
+        ',
+      ],
+      'debug-tabs'
+    ];
+    
+    // Add custom CSS for tabs and table view
+    $build['#attached']['html_head'][] = [
+      [
+        '#tag' => 'style',
+        '#value' => '
+          .view-options-tabs {
+            margin-bottom: 20px;
+          }
+          .nav-tabs .nav-link {
+            border: 1px solid #ddd;
+            background: #f8f9fa;
+            color: #495057;
+            padding: 8px 16px;
+            border-radius: 4px 4px 0 0;
+            margin-right: 2px;
+            cursor: pointer;
+          }
+          .nav-tabs .nav-link.active {
+            background: #fff;
+            color: #007cba;
+            border-bottom: 1px solid #fff;
+            font-weight: 600;
+          }
+          .nav-tabs .nav-link:hover {
+            background: #e9ecef;
+          }
+          .tab-content {
+            border: 1px solid #ddd;
+            border-radius: 0 4px 4px 4px;
+            padding: 20px;
+            background: #fff;
+          }
+          .tab-pane {
+            display: none;
+          }
+          .tab-pane.show.active {
+            display: block;
+          }
+          .webform-submission-table table {
+            width: 100%;
+            border-collapse: collapse;
+            margin: 0;
+          }
+          .webform-submission-table th,
+          .webform-submission-table td {
+            padding: 12px 8px;
+            border: 1px solid #ddd;
+            vertical-align: top;
+            text-align: left;
+          }
+          .webform-submission-table th {
+            background: #f8f9fa;
+            font-weight: 600;
+            color: #495057;
+          }
+          .webform-submission-table tr:nth-child(even) {
+            background: #f8f9fa;
+          }
+        ',
+      ],
+      'webform-view-tabs-styles'
+    ];
     
     $data = $submission->getData();
     $applicant_name = $data['name'] ?? $data['full_name'] ?? 'Unknown Applicant';
@@ -1564,27 +1694,63 @@ class InternshipDashboardController extends ControllerBase {
       </div>',
     ];
     
-    // Application data (read-only)
+    // Application data with native webform view options
     $build['application_data'] = [
       '#type' => 'container',
       '#attributes' => ['class' => ['dashboard-section', 'application-data']],
       'title' => ['#markup' => '<h2>📄 Application Details</h2>'],
-      'content' => ['#markup' => $this->formatApplicationData($submission, $data)],
+      'view_options' => [
+        '#type' => 'container',
+        '#attributes' => ['class' => ['view-options-tabs']],
+        'tabs' => [
+          '#markup' => '<div class="nav nav-tabs" role="tablist">
+            <button class="nav-link active" id="formatted-tab" data-bs-toggle="tab" data-bs-target="#formatted" type="button" role="tab">
+              📄 Formatted View
+            </button>
+            <button class="nav-link" id="table-tab" data-bs-toggle="tab" data-bs-target="#table" type="button" role="tab">
+              📊 Table View
+            </button>
+          </div>',
+        ],
+      ],
+      'tab_content' => [
+        '#type' => 'container',
+        '#attributes' => ['class' => ['tab-content']],
+        'formatted_view' => [
+          '#type' => 'container',
+          '#attributes' => ['class' => ['tab-pane', 'show', 'active'], 'id' => 'formatted', 'role' => 'tabpanel'],
+          'content' => $this->getNativeWebformView($submission),
+        ],
+        'table_view' => [
+          '#type' => 'container',
+          '#attributes' => ['class' => ['tab-pane'], 'id' => 'table', 'role' => 'tabpanel'],
+          'content' => $this->getNativeWebformTableView($submission),
+        ],
+      ],
     ];
     
-    // Faculty review form
+    // Faculty review section with link to form
     $build['faculty_review'] = [
       '#type' => 'container',
       '#attributes' => ['class' => ['dashboard-section', 'faculty-review-container']],
       'title' => ['#markup' => '<h2>👩‍🏫 Faculty Review</h2>'],
-      'content' => $this->getFacultyReviewForm($submission, $data),
+      'content' => [
+        '#markup' => '
+        <div class="review-actions">
+          <p>Use the form below to provide your review and recommendation for this internship application.</p>
+          <a href="/faculty/review/' . $submission_id . '/form" class="btn btn-primary btn-lg">
+            📝 Start Review
+          </a>
+        </div>
+        ' . $this->displayCurrentReviewStatus($data),
+      ],
     ];
     
     $build['links'] = [
       '#markup' => '
       <div class="review-links">
         <a href="/faculty/webform/' . $webform_id . '/applications" class="btn btn-secondary">← Back to Applications</a>
-        <a href="/faculty/webforms" class="btn btn-outline-secondary">My Webforms</a>
+        <a href="/faculty/review/' . $submission_id . '/form" class="btn btn-primary">📝 Review Application</a>
       </div>',
     ];
 
@@ -1592,16 +1758,33 @@ class InternshipDashboardController extends ControllerBase {
   }
 
   /**
-   * Format application data for display (read-only).
+   * Get native webform submission table view excluding faculty fields.
    */
-  protected function formatApplicationData($submission, $data) {
+  protected function getNativeWebformTableView($submission) {
     $webform = $submission->getWebform();
     $elements = $webform->getElementsInitialized();
+    $data = $submission->getData();
     
-    $output = '<div class="application-data-display">';
+    // Remove faculty review fields from display
+    $faculty_fields = [
+      'faculty_review_section', 
+      'faculty_review_status', 
+      'faculty_comments', 
+      'admin_processing_section', 
+      'application_status', 
+      'assigned_faculty', 
+      'admin_comments'
+    ];
     
-    // Exclude faculty review fields from display
-    $faculty_fields = ['faculty_review_section', 'faculty_review_status', 'faculty_comments', 'admin_processing_section', 'application_status', 'assigned_faculty', 'admin_comments'];
+    $table = [
+      '#type' => 'table',
+      '#attributes' => ['class' => ['webform-submission-table', 'table', 'table-striped']],
+      '#header' => [
+        'label' => 'Field',
+        'value' => 'Value',
+      ],
+      '#rows' => [],
+    ];
     
     foreach ($data as $key => $value) {
       if (in_array($key, $faculty_fields) || empty($value)) {
@@ -1611,7 +1794,7 @@ class InternshipDashboardController extends ControllerBase {
       $element_info = $elements[$key] ?? [];
       $label = $element_info['#title'] ?? $this->formatFieldLabel($key);
       
-      // Handle array values properly
+      // Format value properly
       if (is_array($value)) {
         // Filter out empty values and convert to string
         $filtered_values = array_filter($value, function($v) {
@@ -1627,34 +1810,160 @@ class InternshipDashboardController extends ControllerBase {
             $string_values[] = (string) $v;
           }
         }
-        $value = implode(', ', $string_values);
-      }
-      
-      // Handle file uploads
-      if (isset($element_info['#type']) && $element_info['#type'] === 'managed_file') {
-        if (!empty($value) && !is_array($value) && is_numeric($value)) {
-          $file = \Drupal\file\Entity\File::load($value);
-          if ($file) {
-            $value = '<a href="' . $file->createFileUrl() . '" target="_blank">📎 ' . $file->getFilename() . '</a>';
-          }
-        }
+        $formatted_value = implode(', ', $string_values);
       } else {
-        // Ensure we have a string before processing
-        if (!is_string($value)) {
-          $value = is_scalar($value) ? (string) $value : '';
+        // Handle file uploads
+        if (isset($element_info['#type']) && $element_info['#type'] === 'managed_file') {
+          if (!empty($value) && !is_array($value) && is_numeric($value)) {
+            $file = \Drupal\file\Entity\File::load($value);
+            if ($file) {
+              $formatted_value = [
+                '#markup' => '<a href="' . $file->createFileUrl() . '" target="_blank">📎 ' . $file->getFilename() . '</a>'
+              ];
+            } else {
+              $formatted_value = 'File not found';
+            }
+          } else {
+            $formatted_value = 'No file uploaded';
+          }
+        } else {
+          // Ensure we have a string before processing
+          if (!is_string($value)) {
+            $value = is_scalar($value) ? (string) $value : '';
+          }
+          $formatted_value = [
+            '#markup' => nl2br(htmlspecialchars($value))
+          ];
         }
-        $value = nl2br(htmlspecialchars($value));
       }
       
-      $output .= '
-      <div class="data-row">
-        <div class="data-label"><strong>' . htmlspecialchars($label) . ':</strong></div>
-        <div class="data-value">' . $value . '</div>
-      </div>';
+      $table['#rows'][] = [
+        'label' => [
+          '#markup' => '<strong>' . htmlspecialchars($label) . '</strong>'
+        ],
+        'value' => is_string($formatted_value) ? ['#markup' => htmlspecialchars($formatted_value)] : $formatted_value,
+      ];
+    }
+    
+    if (empty($table['#rows'])) {
+      return [
+        '#markup' => '<div class="alert alert-info">No application data to display in table format.</div>'
+      ];
+    }
+    
+    return $table;
+  }
+
+  /**
+   * Get native webform submission view excluding faculty fields.
+   */
+  protected function getNativeWebformView($submission) {
+    // Use native webform submission view builder
+    $view_builder = \Drupal::entityTypeManager()->getViewBuilder('webform_submission');
+    
+    // Render the submission in 'html' view mode
+    $build = $view_builder->view($submission, 'html');
+    
+    // Remove faculty review fields from the rendered output
+    $faculty_fields = [
+      'faculty_review_section', 
+      'faculty_review_status', 
+      'faculty_comments', 
+      'admin_processing_section', 
+      'application_status', 
+      'assigned_faculty', 
+      'admin_comments'
+    ];
+    
+    // Process the build array to exclude faculty fields
+    if (isset($build['submission'])) {
+      foreach ($faculty_fields as $field) {
+        if (isset($build['submission'][$field])) {
+          unset($build['submission'][$field]);
+        }
+      }
+    }
+    
+    return $build;
+  }
+
+  /**
+   * Format application data for display using native webform rendering.
+   * @deprecated Use getNativeWebformView() instead for direct render array
+   */
+  protected function formatApplicationData($submission, $data) {
+    // Use native webform submission view builder for proper rendering
+    $view_builder = \Drupal::entityTypeManager()->getViewBuilder('webform_submission');
+    
+    // Render the submission in 'html' view mode (default webform view)
+    $build = $view_builder->view($submission, 'html');
+    
+    // Remove faculty review fields from the rendered output
+    $faculty_fields = [
+      'faculty_review_section', 
+      'faculty_review_status', 
+      'faculty_comments', 
+      'admin_processing_section', 
+      'application_status', 
+      'assigned_faculty', 
+      'admin_comments'
+    ];
+    
+    // Process the build array to exclude faculty fields
+    if (isset($build['submission'])) {
+      foreach ($faculty_fields as $field) {
+        if (isset($build['submission'][$field])) {
+          unset($build['submission'][$field]);
+        }
+      }
+    }
+    
+    // Render to HTML and return
+    return \Drupal::service('renderer')->render($build);
+  }
+
+  /**
+   * Display current review status if any.
+   */
+  protected function displayCurrentReviewStatus($data) {
+    if (empty($data['faculty_review_status'])) {
+      return '<div class="alert alert-info"><strong>Status:</strong> Pending Review</div>';
+    }
+
+    $status = $data['faculty_review_status'];
+    $comments = $data['faculty_comments'] ?? '';
+    $reviewer = $data['faculty_reviewer'] ?? 'Unknown';
+    $review_date = $data['faculty_review_date'] ?? '';
+
+    $status_badges = [
+      'approved' => '<span class="badge bg-success">✅ Approved</span>',
+      'rejected' => '<span class="badge bg-danger">❌ Rejected</span>',
+      'needs_revision' => '<span class="badge bg-warning">📝 Needs Revision</span>',
+      'pending' => '<span class="badge bg-info">⏳ Pending Review</span>',
+      'recommended' => '<span class="badge bg-success">👍 Recommended</span>',
+      'not_recommended' => '<span class="badge bg-danger">👎 Not Recommended</span>',
+    ];
+
+    $badge = $status_badges[$status] ?? '<span class="badge bg-secondary">' . htmlspecialchars($status) . '</span>';
+
+    $output = '<div class="alert alert-light border">
+      <h5>Current Review Status</h5>
+      <p><strong>Status:</strong> ' . $badge . '</p>';
+    
+    if ($reviewer) {
+      $output .= '<p><strong>Reviewer:</strong> ' . htmlspecialchars($reviewer) . '</p>';
+    }
+    
+    if ($review_date) {
+      $output .= '<p><strong>Review Date:</strong> ' . htmlspecialchars($review_date) . '</p>';
+    }
+    
+    if ($comments) {
+      $output .= '<p><strong>Comments:</strong></p><blockquote class="blockquote">' . nl2br(htmlspecialchars($comments)) . '</blockquote>';
     }
     
     $output .= '</div>';
-    
+
     return $output;
   }
 

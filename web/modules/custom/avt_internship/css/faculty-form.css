@@ -1,0 +1,121 @@
+/**
+ * Faculty Review Form Styles
+ * Simple CSS without JavaScript dependencies
+ */
+
+.faculty-review-form {
+  max-width: 800px;
+  margin: 20px auto;
+  padding: 20px;
+  background: #fff;
+  border: 1px solid #ddd;
+  border-radius: 8px;
+  box-shadow: 0 2px 4px rgba(0,0,0,0.1);
+}
+
+.faculty-review-form h3 {
+  color: #333;
+  margin-bottom: 10px;
+  border-bottom: 2px solid #007cba;
+  padding-bottom: 10px;
+}
+
+.faculty-review-form .form-item {
+  margin-bottom: 1.5rem;
+}
+
+.faculty-review-form label {
+  display: block;
+  margin-bottom: 5px;
+  font-weight: 600;
+  color: #333;
+}
+
+.faculty-review-form .required {
+  color: #e74c3c;
+}
+
+.faculty-review-form input,
+.faculty-review-form select,
+.faculty-review-form textarea {
+  width: 100%;
+  padding: 10px 12px;
+  border: 1px solid #ddd;
+  border-radius: 4px;
+  font-size: 14px;
+  font-family: inherit;
+  transition: border-color 0.3s ease;
+}
+
+.faculty-review-form input:focus,
+.faculty-review-form select:focus,
+.faculty-review-form textarea:focus {
+  outline: none;
+  border-color: #007cba;
+  box-shadow: 0 0 0 2px rgba(0, 124, 186, 0.2);
+}
+
+.faculty-review-form textarea {
+  resize: vertical;
+  min-height: 100px;
+}
+
+.faculty-review-form .form-actions {
+  margin-top: 30px;
+  padding-top: 20px;
+  border-top: 1px solid #eee;
+  text-align: center;
+}
+
+.faculty-review-form .btn {
+  display: inline-block;
+  padding: 12px 24px;
+  margin: 0 8px;
+  text-decoration: none;
+  border: none;
+  border-radius: 4px;
+  font-size: 14px;
+  font-weight: 500;
+  cursor: pointer;
+  transition: background-color 0.3s ease;
+}
+
+.faculty-review-form .btn-primary {
+  background-color: #007cba;
+  color: white;
+}
+
+.faculty-review-form .btn-primary:hover {
+  background-color: #005a87;
+}
+
+.faculty-review-form .btn-secondary {
+  background-color: #6c757d;
+  color: white;
+}
+
+.faculty-review-form .btn-secondary:hover {
+  background-color: #545b62;
+}
+
+.faculty-review-form .form-description {
+  display: block;
+  margin-top: 5px;
+  font-size: 12px;
+  color: #666;
+  font-style: italic;
+}
+
+/* Responsive design */
+@media (max-width: 768px) {
+  .faculty-review-form {
+    margin: 10px;
+    padding: 15px;
+  }
+  
+  .faculty-review-form .btn {
+    display: block;
+    width: 100%;
+    margin: 5px 0;
+  }
+}

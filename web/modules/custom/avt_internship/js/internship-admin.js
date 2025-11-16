@@ -1,4 +1,4 @@
-(function ($, Drupal) {
+(function ($, Drupal, once) {
   "use strict";
 
   /**
@@ -17,23 +17,21 @@
      */
     initDashboard: function (context) {
       // Add smooth scrolling for anchor links
-      $('.dashboard-nav a[href^="#"]', context)
-        .once("dashboard-scroll")
-        .click(function (e) {
+      once("dashboard-scroll", '.dashboard-nav a[href^="#"]', context).forEach(function(element) {
+        element.addEventListener('click', function(e) {
           e.preventDefault();
-          var target = $(this.getAttribute("href"));
-          if (target.length) {
-            $("html, body").animate(
-              {
-                scrollTop: target.offset().top - 20,
-              },
-              500
-            );
+          var target = document.querySelector(this.getAttribute("href"));
+          if (target) {
+            window.scrollTo({
+              top: target.offsetTop - 20,
+              behavior: 'smooth'
+            });
           }
         });
+      });
 
       // Auto-refresh statistics every 5 minutes
-      if ($(".statistics-grid", context).length) {
+      if (context.querySelector(".statistics-grid")) {
         setInterval(function () {
           Drupal.behaviors.avtInternshipAdmin.refreshStatistics();
         }, 300000); // 5 minutes
@@ -45,27 +43,30 @@
      */
     initStatistics: function (context) {
       // Add hover effects to statistics cards
-      $(".stat-card", context)
-        .once("stat-hover")
-        .hover(
-          function () {
-            $(this).addClass("stat-card-hover");
-          },
-          function () {
-            $(this).removeClass("stat-card-hover");
-          }
-        );
+      once("stat-hover", ".stat-card", context).forEach(function(element) {
+        element.addEventListener('mouseenter', function() {
+          this.classList.add("stat-card-hover");
+        });
+        element.addEventListener('mouseleave', function() {
+          this.classList.remove("stat-card-hover");
+        });
+      });
 
       // Add click-to-expand functionality for detailed stats
-      $(".stat-card", context)
-        .once("stat-expand")
-        .click(function () {
-          var details = $(this).find(".stat-details");
-          if (details.length) {
-            details.slideToggle(300);
-            $(this).toggleClass("expanded");
+      once("stat-expand", ".stat-card", context).forEach(function(element) {
+        element.addEventListener('click', function() {
+          var details = this.querySelector(".stat-details");
+          if (details) {
+            if (details.style.display === 'none' || !details.style.display) {
+              details.style.display = 'block';
+              this.classList.add("expanded");
+            } else {
+              details.style.display = 'none';
+              this.classList.remove("expanded");
+            }
           }
         });
+      });
     },
 
     /**
@@ -73,23 +74,25 @@
      */
     initQuickActions: function (context) {
       // Add confirmation for critical actions
-      $(".quick-action.critical", context)
-        .once("action-confirm")
-        .click(function (e) {
+      once("action-confirm", ".quick-action.critical", context).forEach(function(element) {
+        element.addEventListener('click', function(e) {
           if (!confirm("Are you sure you want to perform this action?")) {
             e.preventDefault();
             return false;
           }
         });
+      });
 
       // Add loading states for actions
-      $(".quick-action", context)
-        .once("action-loading")
-        .click(function () {
-          $(this)
-            .addClass("loading")
-            .prepend('<span class="loading-spinner">⟳</span>');
+      once("action-loading", ".quick-action", context).forEach(function(element) {
+        element.addEventListener('click', function() {
+          this.classList.add("loading");
+          var spinner = document.createElement('span');
+          spinner.className = 'loading-spinner';
+          spinner.textContent = '⟳';
+          this.insertBefore(spinner, this.firstChild);
         });
+      });
     },
 
     /**
@@ -148,4 +151,4 @@
       }
     },
   };
-})(jQuery, Drupal);
+})(jQuery, Drupal, once);

@@ -1,4 +1,4 @@
-(function ($, Drupal) {
+(function ($, Drupal, once) {
   "use strict";
 
   /**
@@ -20,10 +20,8 @@
       if ($toc.length === 0) return;
 
       // Add collapse/expand functionality
-      $toc
-        .find("h2")
-        .once("toc-toggle")
-        .click(function (e) {
+      once("toc-toggle", $toc.find("h2")).forEach(function(element) {
+        element.addEventListener('click', function(e) {
           e.preventDefault();
           $toc.toggleClass("collapsed");
 
@@ -31,6 +29,7 @@
           var isCollapsed = $toc.hasClass("collapsed");
           localStorage.setItem("internship-guide-toc-collapsed", isCollapsed);
         });
+      });
 
       // Restore collapsed state from localStorage
       var isCollapsed =
@@ -43,25 +42,22 @@
       // TOC now flows naturally with the content
 
       // Smooth scrolling for TOC links
-      $toc
-        .find('a[href^="#"]')
-        .once("toc-scroll")
-        .click(function (e) {
+      once("toc-scroll", $toc.find('a[href^="#"]')).forEach(function(element) {
+        element.addEventListener('click', function(e) {
           e.preventDefault();
-          var target = $(this.getAttribute("href"));
-          if (target.length) {
-            $("html, body").animate(
-              {
-                scrollTop: target.offset().top - 100,
-              },
-              500
-            );
+          var target = document.querySelector(this.getAttribute("href"));
+          if (target) {
+            window.scrollTo({
+              top: target.offsetTop - 100,
+              behavior: 'smooth'
+            });
 
             // Update active TOC item
             $toc.find("li").removeClass("active");
             $(this).closest("li").addClass("active");
           }
         });
+      });
 
       // Highlight current section in TOC
       this.updateTocHighlight();
@@ -96,9 +92,8 @@
      */
     initSectionNavigation: function (context) {
       // Add expand/collapse functionality to sections
-      $(".section-header", context)
-        .once("section-toggle")
-        .click(function () {
+      once("section-toggle", ".section-header", context).forEach(function(element) {
+        element.addEventListener('click', function() {
           var $section = $(this).closest(".guide-section");
           var $content = $section.find(".section-content");
 
@@ -109,6 +104,7 @@
           var $icon = $(this).find(".toggle-icon");
           $icon.text($section.hasClass("collapsed") ? "+" : "−");
         });
+      });
 
       // Add navigation buttons between sections
       this.addSectionNavigation(context);
@@ -169,18 +165,23 @@
       var $clear = $("#guide-search-clear", context);
 
       // Search functionality
-      $input.once("guide-search").on(
-        "input",
-        $.debounce(300, function () {
-          var query = $(this).val().toLowerCase();
-          Drupal.behaviors.avtInternshipGuide.performSearch(query, context);
-        })
-      );
+      once("guide-search", $input).forEach(function(element) {
+        var searchTimeout;
+        element.addEventListener('input', function() {
+          clearTimeout(searchTimeout);
+          var query = this.value.toLowerCase();
+          searchTimeout = setTimeout(function() {
+            Drupal.behaviors.avtInternshipGuide.performSearch(query, context);
+          }, 300);
+        });
+      });
 
       // Clear search
-      $clear.once("guide-clear").click(function () {
-        $input.val("");
-        Drupal.behaviors.avtInternshipGuide.clearSearch(context);
+      once("guide-clear", $clear).forEach(function(element) {
+        element.addEventListener('click', function() {
+          $input.val("");
+          Drupal.behaviors.avtInternshipGuide.clearSearch(context);
+        });
       });
     },
 
@@ -268,16 +269,18 @@
       );
       $(".guide-header", context).append($printBtn);
 
-      $printBtn.once("guide-print").click(function () {
-        // Expand all sections before printing
-        $(".guide-section.collapsed .section-content").show();
-        $(".guide-section").removeClass("collapsed");
+      once("guide-print", $printBtn).forEach(function(element) {
+        element.addEventListener('click', function() {
+          // Expand all sections before printing
+          $(".guide-section.collapsed .section-content").show();
+          $(".guide-section").removeClass("collapsed");
 
-        // Clear search highlighting
-        Drupal.behaviors.avtInternshipGuide.clearSearch(context);
+          // Clear search highlighting
+          Drupal.behaviors.avtInternshipGuide.clearSearch(context);
 
-        // Print
-        window.print();
+          // Print
+          window.print();
+        });
       });
     },
   };
@@ -345,4 +348,4 @@
       }
     };
   };
-})(jQuery, Drupal);
+})(jQuery, Drupal, once);
