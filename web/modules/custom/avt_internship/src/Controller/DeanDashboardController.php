@@ -37,12 +37,15 @@ class DeanDashboardController extends ControllerBase {
     // Enhanced header with dean role identification
     $build['header'] = [
       '#markup' => '<div class="dashboard-header dean-header">
+        <div class="title-block">
+            <h1>Welcome, ' . htmlspecialchars($user_name) . '</h1>
+            <p>Dean Dashboard - Administrative oversight and system management</p>
+        </div>
         <div class="dashboard-role-badge">
           <span class="role-icon">👨‍💼</span>
           <span class="role-text">Dean Portal</span>
         </div>
-        <h1>Welcome, ' . htmlspecialchars($user_name) . '</h1>
-        <p>Dean Dashboard - Administrative oversight and system management</p>
+        
       </div>',
     ];
     
@@ -365,12 +368,15 @@ class DeanDashboardController extends ControllerBase {
     
     $build['header'] = [
       '#markup' => '<div class="dashboard-header dean-header">
+        <div class="title-block">
+            <h1>📋 All Webforms</h1>
+            <p>Administrative access to all system webforms</p>
+        </div>
         <div class="dashboard-role-badge">
           <span class="role-icon">👨‍💼</span>
           <span class="role-text">Dean Portal</span>
         </div>
-        <h1>📋 All Webforms</h1>
-        <p>Administrative access to all system webforms</p>
+        
       </div>',
     ];
     
@@ -483,12 +489,15 @@ class DeanDashboardController extends ControllerBase {
     
     $build['header'] = [
       '#markup' => '<div class="dashboard-header dean-header">
+        <div class="title-block">
+            <h1>📋 Administrative Review: ' . $webform->label() . '</h1>
+            <p>Dean administrative oversight of all applications</p>
+        </div>
         <div class="dashboard-role-badge">
           <span class="role-icon">👨‍💼</span>
           <span class="role-text">Dean Portal</span>
         </div>
-        <h1>📋 Administrative Review: ' . $webform->label() . '</h1>
-        <p>Dean administrative oversight of all applications</p>
+        
       </div>',
     ];
     
@@ -928,12 +937,15 @@ class DeanDashboardController extends ControllerBase {
     
     $build['header'] = [
       '#markup' => '<div class="dashboard-header dean-header">
+        <div class="title-block">
+            <h1>🔍 Review Application: ' . htmlspecialchars($applicant_name) . '</h1>
+            <p>' . $webform->label() . ' - Submission #' . $submission_id . ' (Administrative Review)</p>
+        </div>
         <div class="dashboard-role-badge">
           <span class="role-icon">👨‍💼</span>
           <span class="role-text">Dean Portal</span>
         </div>
-        <h1>🔍 Review Application: ' . htmlspecialchars($applicant_name) . '</h1>
-        <p>' . $webform->label() . ' - Submission #' . $submission_id . ' (Administrative Review)</p>
+        
       </div>',
     ];
     
@@ -1167,12 +1179,15 @@ class DeanDashboardController extends ControllerBase {
     
     $build['header'] = [
       '#markup' => '<div class="dashboard-header dean-header">
+        <div class="title-block">
+            <h1>📊 Applications Overview</h1>
+            <p>System-wide view of all internship applications</p>
+        </div>
         <div class="dashboard-role-badge">
           <span class="role-icon">👨‍💼</span>
           <span class="role-text">Dean Portal</span>
         </div>
-        <h1>📊 Applications Overview</h1>
-        <p>System-wide view of all internship applications</p>
+        
       </div>',
     ];
     
