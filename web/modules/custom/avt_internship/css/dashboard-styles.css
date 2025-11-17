@@ -2082,6 +2082,66 @@
   color: #4c4d7a;
 }
 
+/* Dean Pending Reviews Enhancements */
+.pending-breakdown {
+  margin-top: 10px;
+  display: flex;
+  gap: 12px;
+  flex-wrap: wrap;
+  font-size: 0.9em;
+}
+
+.faculty-pending,
+.admin-pending,
+.dean-pending {
+  padding: 4px 8px;
+  border-radius: 4px;
+  font-weight: 500;
+}
+
+.faculty-pending {
+  background: #fff3cd;
+  color: #856404;
+}
+
+.admin-pending {
+  background: #d1ecf1;
+  color: #0c5460;
+}
+
+.dean-pending {
+  background: #f8d7da;
+  color: #721c24;
+}
+
+/* Dean Status Badges */
+.status-badge.dean-approved {
+  background: linear-gradient(135deg, #28a745, #20c997);
+  color: white;
+  font-weight: 600;
+  padding: 6px 12px;
+  border-radius: 20px;
+}
+
+.status-badge.approved {
+  background: linear-gradient(135deg, #17a2b8, #20c997);
+  color: white;
+  font-weight: 600;
+  padding: 6px 12px;
+  border-radius: 20px;
+}
+
+/* Row styling for dean status */
+.row-dean-approved {
+  background: rgba(40, 167, 69, 0.05);
+  border-left: 4px solid #28a745;
+}
+
+.row-approved {
+  background: rgba(23, 162, 184, 0.05);
+  border-left: 4px solid #17a2b8;
+}
+
 /* Dean Admin Actions */
 .dean-admin-actions-grid {
   display: grid;
@@ -2689,4 +2749,32 @@
 
 .dean-review-form .form-actions .btn {
   margin: 0 10px;
+}
+
+/* Additional Dean Status Styles */
+.status-badge.dean-approved {
+  background: linear-gradient(135deg, #28a745, #20c997);
+  color: white;
+  font-weight: 600;
+  padding: 6px 12px;
+  border-radius: 20px;
+}
+
+.status-badge.approved {
+  background: linear-gradient(135deg, #17a2b8, #20c997);
+  color: white;
+  font-weight: 600;
+  padding: 6px 12px;
+  border-radius: 20px;
+}
+
+/* Row styling for dean status */
+.row-dean-approved {
+  background: rgba(40, 167, 69, 0.05);
+  border-left: 4px solid #28a745;
+}
+
+.row-approved {
+  background: rgba(23, 162, 184, 0.05);
+  border-left: 4px solid #17a2b8;
 }

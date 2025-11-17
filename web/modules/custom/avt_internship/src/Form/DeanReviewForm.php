@@ -241,36 +241,104 @@ class DeanReviewForm extends FormBase {
    * Build default administrative review fields.
    */
   protected function buildDefaultAdminFields(&$form, $data) {
-    $form['application_status'] = [
-      '#type' => 'select',
-      '#title' => $this->t('Application Status'),
-      '#options' => [
-        '' => '-- Select Status --',
-        'approved' => '✅ Approved',
-        'rejected' => '❌ Rejected',
-        'pending' => '⏳ Pending Review',
-        'on_hold' => '⏸️ On Hold',
-        'withdrawn' => '🚫 Withdrawn',
-      ],
-      '#default_value' => $data['application_status'] ?? '',
-      '#required' => TRUE,
-      '#description' => $this->t('Select the final administrative status for this application.'),
-    ];
+    $faculty_status = $data['faculty_review_status'] ?? 'pending';
+    $current_admin_status = $data['application_status'] ?? 'pending';
+    
+    // Show different fields based on workflow stage
+    if ($faculty_status === 'recommended') {
+      if ($current_admin_status === 'pending' || in_array($current_admin_status, ['submitted', 'under_review'])) {
+        // Admin processing stage
+        $form['application_status'] = [
+          '#type' => 'select',
+          '#title' => $this->t('Administrative Decision'),
+          '#options' => [
+            '' => '-- Select Administrative Decision --',
+            'approved' => '✅ Approve for Dean Review',
+            'rejected' => '❌ Reject Application',
+            'on_hold' => '⏸️ Place On Hold',
+            'withdrawn' => '🚫 Mark as Withdrawn',
+          ],
+          '#default_value' => $data['application_status'] ?? '',
+          '#required' => TRUE,
+          '#description' => $this->t('Administrative decision on the faculty-recommended application.'),
+        ];
 
-    $form['admin_comments'] = [
-      '#type' => 'textarea',
-      '#title' => $this->t('Administrative Comments'),
-      '#default_value' => $data['admin_comments'] ?? '',
-      '#rows' => 6,
-      '#description' => $this->t('Administrative notes and comments for this application.'),
+        $form['admin_comments'] = [
+          '#type' => 'textarea',
+          '#title' => $this->t('Administrative Comments'),
+          '#default_value' => $data['admin_comments'] ?? '',
+          '#rows' => 4,
+          '#description' => $this->t('Administrative notes regarding this decision.'),
+        ];
+        
+      } elseif ($current_admin_status === 'approved') {
+        // Dean review stage
+        $form['dean_review_status'] = [
+          '#type' => 'select',
+          '#title' => $this->t('Dean Review Decision'),
+          '#options' => [
+            '' => '-- Select Dean Decision --',
+            'dean_approved' => '🎓 Approve Application',
+            'dean_rejected' => '❌ Reject Application',
+            'dean_on_hold' => '⏸️ Place On Hold',
+            'dean_needs_info' => '📋 Request Additional Information',
+          ],
+          '#default_value' => $data['dean_review_status'] ?? '',
+          '#required' => TRUE,
+          '#description' => $this->t('Final dean approval decision for this application.'),
+        ];
+
+        $form['dean_comments'] = [
+          '#type' => 'textarea',
+          '#title' => $this->t('Dean Comments'),
+          '#default_value' => $data['dean_comments'] ?? '',
+          '#rows' => 4,
+          '#description' => $this->t('Dean-level notes and final decision comments.'),
+        ];
+        
+        // Show current admin status as read-only
+        $form['current_admin_status'] = [
+          '#type' => 'item',
+          '#title' => $this->t('Administrative Status'),
+          '#markup' => '<strong>✅ Approved by Administration</strong>',
+          '#description' => $this->t('This application has been approved by administration and is ready for dean review.'),
+        ];
+      } else {
+        // Already processed - show status
+        $form['current_status'] = [
+          '#type' => 'item',
+          '#title' => $this->t('Current Status'),
+          '#markup' => '<strong>' . ucfirst(str_replace('_', ' ', $current_admin_status)) . '</strong>',
+          '#description' => $this->t('This application has already been processed.'),
+        ];
+      }
+    } else {
+      // Faculty not recommended or still pending
+      $form['faculty_status_info'] = [
+        '#type' => 'item',
+        '#title' => $this->t('Faculty Review Status'),
+        '#markup' => '<strong>' . ucfirst(str_replace('_', ' ', $faculty_status)) . '</strong>',
+        '#description' => $faculty_status === 'pending' ? 
+          $this->t('This application is still awaiting faculty review.') :
+          $this->t('This application was not recommended by faculty.'),
+      ];
+    }
+
+    // Always add reviewer and date fields
+    $form['admin_reviewer'] = [
+      '#type' => 'textfield',
+      '#title' => $this->t('Reviewed By'),
+      '#default_value' => $data['admin_reviewer'] ?? $this->currentUser->getDisplayName(),
+      '#attributes' => ['readonly' => 'readonly'],
+      '#description' => $this->t('Administrator conducting this review.'),
     ];
 
     $form['admin_review_date'] = [
       '#type' => 'date',
-      '#title' => $this->t('Administrative Review Date'),
+      '#title' => $this->t('Review Date'),
       '#default_value' => date('Y-m-d'),
       '#attributes' => ['readonly' => 'readonly'],
-      '#description' => $this->t('Date of this administrative review (automatically set to today).'),
+      '#description' => $this->t('Date of this administrative review.'),
     ];
   }
 
@@ -384,40 +452,63 @@ class DeanReviewForm extends FormBase {
 
     // Update submission data with admin review data
     foreach ($form_values as $key => $value) {
-      if ($key !== 'actions') {
+      if ($key !== 'actions' && !empty($value)) {
         $current_data[$key] = $value;
       }
     }
 
-    // Add auto-populated fields
+    // Add auto-populated fields based on what type of review this is
     $current_data['admin_reviewer'] = $this->currentUser->getDisplayName();
     $current_data['admin_reviewer_id'] = $this->currentUser->id();
     $current_data['admin_review_timestamp'] = time();
     $current_data['admin_review_date'] = date('Y-m-d H:i:s');
+
+    // If dean review status was set, also update dean reviewer info
+    if (!empty($form_values['dean_review_status'])) {
+      $current_data['dean_reviewer'] = $this->currentUser->getDisplayName();
+      $current_data['dean_reviewer_id'] = $this->currentUser->id();
+      $current_data['dean_review_timestamp'] = time();
+      $current_data['dean_review_date'] = date('Y-m-d H:i:s');
+    }
 
     try {
       // Save updated data to webform submission
       $submission->setData($current_data);
       $submission->save();
 
-      // Add success message based on application status
-      $status = $current_data['application_status'] ?? '';
-      $status_messages = [
-        'approved' => 'Application has been approved and processed successfully.',
-        'rejected' => 'Application has been rejected.',
-        'pending' => 'Application marked as pending review.',
-        'on_hold' => 'Application has been placed on hold.',
-        'withdrawn' => 'Application marked as withdrawn.',
-      ];
+      // Add success message based on the type of review and status
+      $message = 'Review has been saved successfully.';
+      
+      if (!empty($form_values['application_status'])) {
+        $status = $form_values['application_status'];
+        $status_messages = [
+          'approved' => 'Application has been approved for dean review.',
+          'rejected' => 'Application has been rejected.',
+          'on_hold' => 'Application has been placed on hold.',
+          'withdrawn' => 'Application marked as withdrawn.',
+        ];
+        $message = $status_messages[$status] ?? $message;
+      }
+      
+      if (!empty($form_values['dean_review_status'])) {
+        $dean_status = $form_values['dean_review_status'];
+        $dean_messages = [
+          'dean_approved' => 'Application has been approved by the dean.',
+          'dean_rejected' => 'Application has been rejected by the dean.',
+          'dean_on_hold' => 'Application has been placed on hold by the dean.',
+          'dean_needs_info' => 'Additional information has been requested.',
+        ];
+        $message = $dean_messages[$dean_status] ?? $message;
+      }
 
-      $message = $status_messages[$status] ?? 'Administrative review has been saved successfully.';
-      $this->messenger->addMessage($message);
+      $this->messenger->addStatus($message);
 
       // Log the review action
+      $log_status = $form_values['dean_review_status'] ?? $form_values['application_status'] ?? 'unknown';
       \Drupal::logger('avt_internship')->notice('Dean administrative review submitted by @user for submission @sid with status @status', [
         '@user' => $this->currentUser->getDisplayName(),
         '@sid' => $submission_id,
-        '@status' => $status,
+        '@status' => $log_status,
       ]);
 
     } catch (\Exception $e) {
