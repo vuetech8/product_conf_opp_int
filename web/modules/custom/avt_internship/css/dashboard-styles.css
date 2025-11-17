@@ -1146,8 +1146,8 @@
   border-left: 4px solid #007cba;
 }
 
-.stat-card.pending {
-  border-left: 4px solid #f39c12;
+.stat-card.reviewed {
+  border-left: 4px solid #2e8b57;
 }
 
 .stat-card.recommended {
@@ -1182,8 +1182,8 @@
   color: #007cba;
 }
 
-.stat-card.pending .stat-number {
-  color: #f39c12;
+.stat-card.reviewed .stat-number {
+  color: #2e8b57;
 }
 
 .stat-card.recommended .stat-number {
@@ -1300,6 +1300,54 @@
 .actions-cell {
   min-width: 100px;
   text-align: center;
+}
+
+.actions-cell .btn {
+  font-weight: 600;
+  border-radius: 20px;
+  padding: 6px 12px;
+  font-size: 0.85em;
+  text-decoration: none;
+  transition: all 0.3s ease;
+}
+
+.actions-cell .btn-primary {
+  background: linear-gradient(45deg, #007bff, #0056b3);
+  border: none;
+  color: white;
+  box-shadow: 0 2px 4px rgba(0,123,255,0.3);
+}
+
+.actions-cell .btn-primary:hover {
+  background: linear-gradient(45deg, #0056b3, #004085);
+  transform: translateY(-1px);
+  box-shadow: 0 4px 8px rgba(0,123,255,0.4);
+}
+
+.actions-cell .btn-success {
+  background: linear-gradient(45deg, #28a745, #1e7e34);
+  border: none;
+  color: white;
+  box-shadow: 0 2px 4px rgba(40,167,69,0.3);
+}
+
+.actions-cell .btn-success:hover {
+  background: linear-gradient(45deg, #1e7e34, #155724);
+  transform: translateY(-1px);
+  box-shadow: 0 4px 8px rgba(40,167,69,0.4);
+}
+
+.actions-cell .btn-info {
+  background: linear-gradient(45deg, #17a2b8, #138496);
+  border: none;
+  color: white;
+  box-shadow: 0 2px 4px rgba(23,162,184,0.3);
+}
+
+.actions-cell .btn-info:hover {
+  background: linear-gradient(45deg, #138496, #117a8b);
+  transform: translateY(-1px);
+  box-shadow: 0 4px 8px rgba(23,162,184,0.4);
 }
 
 /* Status badges */

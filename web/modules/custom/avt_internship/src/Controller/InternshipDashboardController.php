@@ -1504,6 +1504,9 @@ class InternshipDashboardController extends ControllerBase {
         }
       }
       
+      // Calculate reviewed applications (non-pending)
+      $stats['reviewed'] = $stats['recommended'] + $stats['not_recommended'] + $stats['under_review'];
+      
       return '
       <div class="applications-stats-grid">
         <div class="stat-card total">
@@ -1513,11 +1516,11 @@ class InternshipDashboardController extends ControllerBase {
             <div class="stat-label">Total Applications</div>
           </div>
         </div>
-        <div class="stat-card pending">
-          <div class="stat-icon">⏳</div>
+        <div class="stat-card reviewed">
+          <div class="stat-icon">📋</div>
           <div class="stat-content">
-            <div class="stat-number">' . $stats['pending'] . '</div>
-            <div class="stat-label">Pending Review</div>
+            <div class="stat-number">' . $stats['total'] . '/' . $stats['reviewed'] . '</div>
+            <div class="stat-label">Total/Reviewed</div>
           </div>
         </div>
         <div class="stat-card recommended">
@@ -1639,6 +1642,14 @@ class InternshipDashboardController extends ControllerBase {
           $last_review = date('M d, Y', strtotime($last_review));
         }
         
+        // Show appropriate button based on review status
+        $action_button = '';
+        if ($faculty_review_status === 'pending') {
+          $action_button = '<a href="/faculty/review/' . $submission_id . '" class="btn btn-sm btn-primary">📝 Review</a>';
+        } else {
+          $action_button = '<a href="/faculty/review/' . $submission_id . '" class="btn btn-sm btn-info">👁️ View</a>';
+        }
+        
         $output .= '
         <tr class="' . $row_class . '">
           <td class="id-cell">#' . $submission_id . '</td>
@@ -1649,9 +1660,7 @@ class InternshipDashboardController extends ControllerBase {
           <td class="date-cell">' . $created . '</td>
           <td class="status-cell">' . $status_badge . '</td>
           <td class="review-cell">' . htmlspecialchars($last_review) . '</td>
-          <td class="actions-cell">
-            <a href="/faculty/review/' . $submission_id . '" class="btn btn-sm btn-primary">📝 Review</a>
-          </td>
+          <td class="actions-cell">' . $action_button . '</td>
         </tr>';
         
         // Add comments row if there are comments
@@ -1809,6 +1818,7 @@ class InternshipDashboardController extends ControllerBase {
     
     $data = $submission->getData();
     $applicant_name = $data['name'] ?? $data['full_name'] ?? 'Unknown Applicant';
+    $faculty_review_status = $data['faculty_review_status'] ?? 'pending';
     
     $build['header'] = [
       '#markup' => '<div class="dashboard-header faculty-header">
@@ -1825,28 +1835,46 @@ class InternshipDashboardController extends ControllerBase {
       'content' => $this->getNativeWebformView($submission),
     ];
     
-    // Faculty review section with link to form
-    $build['faculty_review'] = [
-      '#type' => 'container',
-      '#attributes' => ['class' => ['dashboard-section', 'faculty-review-container']],
-      'title' => ['#markup' => '<h2>👩‍🏫 Faculty Review</h2>'],
-      'content' => [
-        '#markup' => '
+    // Faculty review section - conditional based on review status
+    $review_section_content = '';
+    if ($faculty_review_status === 'pending') {
+      // Show review buttons for pending applications
+      $review_section_content = '
         <div class="review-actions">
           <p>Use the form below to provide your review and recommendation for this internship application.</p>
           <a href="/faculty/review/' . $submission_id . '/form" class="btn btn-primary btn-lg">
             📝 Start Review
           </a>
         </div>
-        ' . $this->displayCurrentReviewStatus($data),
+        ' . $this->displayCurrentReviewStatus($data);
+    } else {
+      // Show only status for reviewed applications
+      $review_section_content = '
+        <div class="review-completed">
+          <p><strong>This application has been reviewed.</strong> You can view the details and status below.</p>
+        </div>
+        ' . $this->displayCurrentReviewStatus($data);
+    }
+    
+    $build['faculty_review'] = [
+      '#type' => 'container',
+      '#attributes' => ['class' => ['dashboard-section', 'faculty-review-container']],
+      'title' => ['#markup' => '<h2>👩‍🏫 Faculty Review</h2>'],
+      'content' => [
+        '#markup' => $review_section_content,
       ],
     ];
+    
+    // Conditional links based on review status
+    $links_content = '<a href="/faculty/webform/' . $webform_id . '/applications" class="btn btn-secondary">← Back to Applications</a>';
+    if ($faculty_review_status === 'pending') {
+      $links_content .= ' <a href="/faculty/review/' . $submission_id . '/form" class="btn btn-primary">📝 Review Application</a>';
+    }
     
     $build['links'] = [
       '#markup' => '
       <div class="review-links">
-        <a href="/faculty/webform/' . $webform_id . '/applications" class="btn btn-secondary">← Back to Applications</a>
-        <a href="/faculty/review/' . $submission_id . '/form" class="btn btn-primary">📝 Review Application</a>
+        ' . $links_content . '
       </div>',
     ];
 
