@@ -405,6 +405,35 @@
   margin-top: 20px;
 }
 
+/* Action Buttons Grid Layout - for quick actions sections */
+.action-buttons-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+  gap: 15px;
+}
+
+/* For dean dashboard with 4 buttons - optional override */
+.dean-header ~ * .action-buttons-grid {
+  grid-template-columns: repeat(4, 1fr);
+}
+
+/* Responsive adjustments for action buttons */
+@media (max-width: 992px) {
+  .action-buttons-grid,
+  .dean-header ~ * .action-buttons-grid {
+    grid-template-columns: repeat(2, 1fr);
+    gap: 12px;
+  }
+}
+
+@media (max-width: 576px) {
+  .action-buttons-grid,
+  .dean-header ~ * .action-buttons-grid {
+    grid-template-columns: 1fr;
+    gap: 10px;
+  }
+}
+
 .action-btn {
   display: flex;
   align-items: center;
@@ -1947,37 +1976,42 @@
 .dean-webform-card .webform-header {
   margin-bottom: 15px;
   position: relative;
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
 }
 
 .dean-webform-card .webform-header h3 {
   margin: 0;
   color: #333;
   font-size: 1.2em;
+  flex: 1;
+  padding-right: 10px;
 }
 
 .pending-badge {
-  position: absolute;
-  top: -5px;
-  right: 0;
   background: #ffc107;
   color: #212529;
-  padding: 3px 8px;
+  padding: 4px 8px;
   border-radius: 12px;
   font-size: 0.8em;
   font-weight: 600;
+  white-space: nowrap;
+  flex-shrink: 0;
 }
 
 .dean-webform-card .webform-actions {
   margin-top: 15px;
   display: flex;
-  gap: 10px;
+  flex-direction: column;
+  gap: 8px;
 }
 
 .dean-webform-card .webform-actions .btn {
-  flex: 1;
   text-align: center;
   padding: 8px 12px;
   font-size: 0.9em;
+  white-space: nowrap;
 }
 
 .pending-text {

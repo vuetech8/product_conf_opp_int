@@ -49,11 +49,11 @@ class DeanDashboardController extends ControllerBase {
     $build['quick_actions'] = [
       '#markup' => '<div class="dashboard-section quick-actions">
         <h2>⚡ Administrative Actions</h2>
-        <div class="action-buttons" style="display: grid; grid-template-columns: repeat(4, 1fr); gap: 15px;">
+        <div class="action-buttons action-buttons-grid">
           <a href="/dean/webforms" class="action-btn primary">📋 All Webforms</a>
           <a href="/dean/applications/overview" class="action-btn success">📊 Applications Overview</a>
           <a href="/admin/people" class="action-btn info">👥 User Management</a>
-          <a href="/admin/structure/webform" class="action-btn warning">⚙️ Webform Config</a>
+          <a href="/admin/webform" class="action-btn warning">⚙️ Webform Config</a>
         </div>
       </div>',
     ];
@@ -90,7 +90,6 @@ class DeanDashboardController extends ControllerBase {
     $total_webforms = count(\Drupal::entityTypeManager()->getStorage('webform')->loadMultiple());
     $total_topics = $this->getNodeCount('internship_topic');
     $active_faculty = $this->getActiveUserCount('faculty');
-    $total_students = $this->getActiveUserCount('student');
     
     return '
     <div class="dean-overview-grid">
@@ -116,14 +115,6 @@ class DeanDashboardController extends ControllerBase {
           <h3>' . $active_faculty . '</h3>
           <p>Active Faculty</p>
           <a href="/admin/people?role=faculty" class="overview-link">Manage →</a>
-        </div>
-      </div>
-      <div class="overview-card students">
-        <div class="overview-icon">🎓</div>
-        <div class="overview-content">
-          <h3>' . $total_students . '</h3>
-          <p>Students</p>
-          <a href="/admin/people?role=student" class="overview-link">Manage →</a>
         </div>
       </div>
     </div>';
@@ -339,7 +330,7 @@ class DeanDashboardController extends ControllerBase {
       '#markup' => '
       <div class="dean-links">
         <a href="/dean/internship-dashboard" class="btn btn-secondary">← Back to Dashboard</a>
-        <a href="/admin/structure/webform" class="btn btn-info">⚙️ Webform Configuration</a>
+        <a href="/admin/webform" class="btn btn-info">⚙️ Webform Configuration</a>
       </div>',
     ];
 
@@ -405,9 +396,6 @@ class DeanDashboardController extends ControllerBase {
           <a href="/dean/webform/' . $webform_id . '/applications" class="btn btn-primary">📋 Review Applications</a>
           <a href="/admin/webform/manage/' . $webform_id . '" class="btn btn-outline-secondary">⚙️ Configure</a>
         </div>
-        <div class="webform-description">
-          <p>Dean administrative access to review all submissions, manage settings, and oversee the application process.</p>
-        </div>
       </div>';
       
       $form_count++;
@@ -416,7 +404,7 @@ class DeanDashboardController extends ControllerBase {
     if ($form_count === 0) {
       $output = '<div class="no-webforms">
         <p>No webforms found in the system.</p>
-        <a href="/admin/structure/webform/add" class="btn btn-primary">Create First Webform</a>
+        <a href="/admin/webform/add" class="btn btn-primary">Create First Webform</a>
       </div>';
     } else {
       $output .= '</div>';
@@ -1194,7 +1182,7 @@ class DeanDashboardController extends ControllerBase {
     if (empty($webforms_data)) {
       return '<div class="no-webforms">
         <p>No webforms found in the system.</p>
-        <a href="/admin/structure/webform/add" class="btn btn-primary">Create First Webform</a>
+        <a href="/admin/webform/add" class="btn btn-primary">Create First Webform</a>
       </div>';
     }
     
