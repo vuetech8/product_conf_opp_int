@@ -424,20 +424,21 @@
         }
     }
 
-    .webform-confirmation {
-        .webform-confirmation__message {
-            background: #ccc;
-            padding: 40px;
-            text-align: center;
-            font-size: 1.3rem;
-            color: green;
-            border-radius: 15px;
-            margin-top: 40px;
-        }
-    }
     .webform-element {
         label {
             font-family: f.$lato-bold;
         }
+    }
+}
+
+.webform-confirmation {
+    .webform-confirmation__message {
+        background: #ccc;
+        padding: 40px;
+        text-align: center;
+        font-size: 1.3rem;
+        color: green;
+        border-radius: 15px;
+        margin-top: 40px;
     }
 }

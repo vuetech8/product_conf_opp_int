@@ -2477,7 +2477,11 @@ textarea {
 .webform-submission-form .item-list .list-group .list-group-item {
   padding: 20px;
 }
-.webform-submission-form .webform-confirmation .webform-confirmation__message {
+.webform-submission-form .webform-element label {
+  font-family: "Lato-Bold";
+}
+
+.webform-confirmation .webform-confirmation__message {
   background: #ccc;
   padding: 40px;
   text-align: center;
@@ -2485,9 +2489,6 @@ textarea {
   color: green;
   border-radius: 15px;
   margin-top: 40px;
-}
-.webform-submission-form .webform-element label {
-  font-family: "Lato-Bold";
 }
 
 .card-grid .view-content {
