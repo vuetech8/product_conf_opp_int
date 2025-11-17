@@ -667,10 +667,10 @@ class DeanDashboardController extends ControllerBase {
               <th>Applicant Name</th>
               <th>Email</th>
               <th>Submitted</th>
-              <th>Status</th>
               <th>Faculty Review</th>
+              <th>Admin Review</th>
               <th>Last Updated</th>
-              <th>Admin Actions</th>
+              <th>Actions</th>
             </tr>
           </thead>
           <tbody>';
@@ -707,72 +707,104 @@ class DeanDashboardController extends ControllerBase {
         $faculty_reviewer = $data['faculty_reviewer'] ?? 'Not assigned';
         $last_review = $data['faculty_review_date'] ?? 'Never';
         
-        // Determine overall status based on workflow
-        $overall_status = $faculty_review_status;
-        if ($faculty_review_status === 'recommended' && $admin_review_status !== 'pending') {
-          if ($admin_review_status === 'approved' && $dean_review_status !== 'pending') {
-            $overall_status = $dean_review_status;
-          } else {
-            $overall_status = $admin_review_status;
-          }
-        }
-        
-        $status_badge = '';
-        $row_class = '';
-        switch ($overall_status) {
+        // Create faculty status badge
+        $faculty_status_badge = '';
+        $faculty_row_class = '';
+        switch ($faculty_review_status) {
           case 'recommended':
-            if ($admin_review_status === 'pending') {
-              $status_badge = '<span class="status-badge recommended">✅ Faculty Recommended</span>';
-            } else {
-              $status_badge = '<span class="status-badge recommended">✅ Recommended (Admin: ' . ucfirst($admin_review_status) . ')</span>';
-            }
-            $row_class = 'row-recommended';
+            $faculty_status_badge = '<span class="status-badge recommended">✅ Recommended</span>';
+            $faculty_row_class = 'faculty-recommended';
             break;
           case 'not_recommended':
-            $status_badge = '<span class="status-badge not-recommended">❌ Faculty Rejected</span>';
-            $row_class = 'row-not-recommended';
+            $faculty_status_badge = '<span class="status-badge not-recommended">❌ Not Recommended</span>';
+            $faculty_row_class = 'faculty-not-recommended';
             break;
           case 'under_review':
-            $status_badge = '<span class="status-badge under-review">👀 Under Review</span>';
-            $row_class = 'row-under-review';
-            break;
-          case 'approved':
-            if ($dean_review_status === 'pending') {
-              $status_badge = '<span class="status-badge approved">🎯 Admin Approved (Awaiting Dean)</span>';
-            } else {
-              $status_badge = '<span class="status-badge approved">✅ Dean Approved</span>';
-            }
-            $row_class = 'row-approved';
-            break;
-          case 'dean_approved':
-            $status_badge = '<span class="status-badge dean-approved">🎓 Dean Approved</span>';
-            $row_class = 'row-dean-approved';
-            break;
-          case 'rejected':
-            $status_badge = '<span class="status-badge rejected">❌ Admin Rejected</span>';
-            $row_class = 'row-rejected';
+            $faculty_status_badge = '<span class="status-badge under-review">👀 Under Review</span>';
+            $faculty_row_class = 'faculty-under-review';
             break;
           default:
-            $status_badge = '<span class="status-badge pending text-white">⏳ Pending Faculty Review</span>';
-            $row_class = 'row-pending';
+            $faculty_status_badge = '<span class="status-badge pending text-white">⏳ Pending Review</span>';
+            $faculty_row_class = 'faculty-pending';
         }
         
-        // Format review info
-        if ($last_review !== 'Never' && !empty($last_review)) {
-          $last_review = date('M d, Y', strtotime($last_review));
+        // Create admin status badge
+        $admin_status_badge = '';
+        $admin_row_class = '';
+        if ($faculty_review_status === 'recommended') {
+          switch ($admin_review_status) {
+            case 'approved':
+              if ($dean_review_status === 'pending') {
+                $admin_status_badge = '<span class="status-badge approved">✅ Approved (Awaiting Dean)</span>';
+                $admin_row_class = 'admin-approved-pending-dean';
+              } elseif ($dean_review_status === 'dean_approved') {
+                $admin_status_badge = '<span class="status-badge dean-approved">🎓 Dean Approved</span>';
+                $admin_row_class = 'admin-dean-approved';
+              } else {
+                $admin_status_badge = '<span class="status-badge approved">✅ Approved</span>';
+                $admin_row_class = 'admin-approved';
+              }
+              break;
+            case 'rejected':
+              $admin_status_badge = '<span class="status-badge rejected">❌ Rejected</span>';
+              $admin_row_class = 'admin-rejected';
+              break;
+            case 'on_hold':
+              $admin_status_badge = '<span class="status-badge on-hold">⏸️ On Hold</span>';
+              $admin_row_class = 'admin-on-hold';
+              break;
+            case 'under_review':
+              $admin_status_badge = '<span class="status-badge under-review">👀 Under Review</span>';
+              $admin_row_class = 'admin-under-review';
+              break;
+            default:
+              $admin_status_badge = '<span class="status-badge pending text-white">⏳ Pending Admin Review</span>';
+              $admin_row_class = 'admin-pending';
+          }
+        } elseif ($faculty_review_status === 'not_recommended') {
+          $admin_status_badge = '<span class="status-badge not-applicable">➖ Not Applicable</span>';
+          $admin_row_class = 'admin-not-applicable';
+        } else {
+          $admin_status_badge = '<span class="status-badge pending text-white">⏳ Pending</span>';
+          $admin_row_class = 'admin-awaiting';
         }
         
-        $faculty_info = $faculty_review_status !== 'pending' ? 
-          '<div class="faculty-review-info">
-            <div><strong>Reviewer:</strong> ' . htmlspecialchars($faculty_reviewer) . '</div>
-            <div><strong>Date:</strong> ' . $last_review . '</div>
-          </div>' : 
-          '<div class="no-review">Not yet reviewed</div>';
+        // Combine row classes
+        $row_class = $faculty_row_class . ' ' . $admin_row_class;
+        
+        // Format review info for faculty column
+        $faculty_info = '';
+        if ($faculty_review_status !== 'pending') {
+          if (!empty($faculty_reviewer)) {
+            $faculty_info .= '<div class="reviewer-name">' . htmlspecialchars($faculty_reviewer) . '</div>';
+          }
+          if ($last_review !== 'Never' && !empty($last_review)) {
+            $formatted_date = date('M d, Y', strtotime($last_review));
+            $faculty_info .= '<div class="review-date">' . $formatted_date . '</div>';
+          }
+        } else {
+          $faculty_info = '<div class="no-review">Not yet reviewed</div>';
+        }
+        
+        // Format admin review info
+        $admin_info = '';
+        if ($faculty_review_status === 'recommended') {
+          $admin_reviewer = $data['admin_reviewer'] ?? '';
+          $admin_review_date = $data['admin_review_date'] ?? '';
+          
+          if ($admin_review_status !== 'pending' && !empty($admin_reviewer)) {
+            $admin_info .= '<div class="reviewer-name">' . htmlspecialchars($admin_reviewer) . '</div>';
+            if (!empty($admin_review_date)) {
+              $formatted_admin_date = date('M d, Y', strtotime($admin_review_date));
+              $admin_info .= '<div class="review-date">' . $formatted_admin_date . '</div>';
+            }
+          }
+        }
         
         // Admin action buttons - based on overall workflow status
         $admin_actions = '';
         if ($faculty_review_status === 'pending') {
-          $admin_actions = '<a href="/dean/review/' . $submission_id . '" class="btn btn-sm btn-secondary">⏳ Awaiting Faculty</a>';
+          $admin_actions = '<a href="/dean/review/' . $submission_id . '" class="btn btn-sm btn-primary">📝 Review</a>';
         } elseif ($faculty_review_status === 'not_recommended') {
           $admin_actions = '<a href="/dean/review/' . $submission_id . '" class="btn btn-sm btn-outline-dark">👁️ View Rejected</a>';
         } elseif ($faculty_review_status === 'recommended') {
@@ -795,8 +827,18 @@ class DeanDashboardController extends ControllerBase {
           </td>
           <td class="email-cell">' . htmlspecialchars($applicant_email) . '</td>
           <td class="date-cell">' . $created . '</td>
-          <td class="status-cell">' . $status_badge . '</td>
-          <td class="review-cell">' . $faculty_info . '</td>
+          <td class="faculty-review-cell">
+            <div class="status-container">
+              ' . $faculty_status_badge . '
+              ' . $faculty_info . '
+            </div>
+          </td>
+          <td class="admin-review-cell">
+            <div class="status-container">
+              ' . $admin_status_badge . '
+              ' . $admin_info . '
+            </div>
+          </td>
           <td class="date-cell">' . $updated . '</td>
           <td class="actions-cell">' . $admin_actions . '</td>
         </tr>';
