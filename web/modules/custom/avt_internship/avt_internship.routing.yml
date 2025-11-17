@@ -38,11 +38,11 @@ avt_internship.user_guide:
     _permission: 'access admin dashboard'
   methods: [GET]
 
-# Student/General dashboard - redirects to webform interface
+# Student/General dashboard - redirects to appropriate dashboard based on user role
 avt_internship.dashboard:
   path: '/internship/dashboard'
   defaults:
-    _controller: '\Drupal\avt_internship\Controller\InternshipDashboardController::dashboard'
+    _controller: '\Drupal\avt_internship\Controller\InternshipAdminController::dashboard'
     _title: 'Internship Dashboard'
   requirements:
     _permission: 'access internship dashboard'
@@ -52,7 +52,7 @@ avt_internship.dashboard:
 avt_internship.faculty_dashboard:
   path: '/faculty/internship-dashboard'
   defaults:
-    _controller: '\Drupal\avt_internship\Controller\InternshipDashboardController::facultyDashboard'
+    _controller: '\Drupal\avt_internship\Controller\FacultyDashboardController::facultyDashboard'
     _title: 'Faculty Dashboard'
   requirements:
     _permission: 'access faculty dashboard'
@@ -62,7 +62,7 @@ avt_internship.faculty_dashboard:
 avt_internship.faculty_webforms:
   path: '/faculty/webforms'
   defaults:
-    _controller: '\Drupal\avt_internship\Controller\InternshipDashboardController::facultyWebforms'
+    _controller: '\Drupal\avt_internship\Controller\FacultyDashboardController::facultyWebforms'
     _title: 'My Webforms'
   requirements:
     _role: 'faculty'
@@ -72,7 +72,7 @@ avt_internship.faculty_webforms:
 avt_internship.faculty_webform_submissions:
   path: '/faculty/webform/{webform_id}/submissions'
   defaults:
-    _controller: '\Drupal\avt_internship\Controller\InternshipDashboardController::facultyWebformSubmissionsRedirect'
+    _controller: '\Drupal\avt_internship\Controller\FacultyDashboardController::facultyWebformSubmissionsRedirect'
     _title: 'View Submissions'
   requirements:
     _role: 'faculty'
@@ -82,7 +82,7 @@ avt_internship.faculty_webform_submissions:
 avt_internship.faculty_webform_applications:
   path: '/faculty/webform/{webform_id}/applications'
   defaults:
-    _controller: '\Drupal\avt_internship\Controller\InternshipDashboardController::facultyWebformApplications'
+    _controller: '\Drupal\avt_internship\Controller\FacultyDashboardController::facultyWebformApplications'
     _title: 'Review Applications'
   requirements:
     _role: 'faculty'
@@ -92,7 +92,7 @@ avt_internship.faculty_webform_applications:
 avt_internship.faculty_review_submission:
   path: '/faculty/review/{submission_id}'
   defaults:
-    _controller: '\Drupal\avt_internship\Controller\InternshipDashboardController::facultyReviewSubmission'
+    _controller: '\Drupal\avt_internship\Controller\FacultyDashboardController::facultyReviewSubmission'
     _title: 'Review Application'
   requirements:
     _role: 'faculty'

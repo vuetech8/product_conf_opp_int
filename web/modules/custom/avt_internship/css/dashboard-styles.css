@@ -347,7 +347,7 @@
 }
 
 .submissions-table thead {
-  background: #f8f9fa;
+  background: #495057;
 }
 
 .submissions-table th,
@@ -359,7 +359,7 @@
 
 .submissions-table th {
   font-weight: 600;
-  color: #333;
+  color: white;
   font-size: 0.95em;
 }
 
@@ -1219,8 +1219,8 @@
 }
 
 .applications-table th {
-  background: #f8f9fa;
-  color: #495057;
+  background: #495057;
+  color: white;
   font-weight: 600;
   padding: 15px 12px;
   text-align: left;
