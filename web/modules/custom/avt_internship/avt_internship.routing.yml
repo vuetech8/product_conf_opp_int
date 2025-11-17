@@ -108,6 +108,56 @@ avt_internship.faculty_review_form:
     _role: 'faculty'
   methods: [GET, POST]
 
+# Dean/System Administrator dashboard routes
+avt_internship.dean_dashboard:
+  path: '/dean/internship-dashboard'
+  defaults:
+    _controller: '\Drupal\avt_internship\Controller\DeanDashboardController::deanDashboard'
+    _title: 'Dean Dashboard'
+  requirements:
+    _role: 'dean_sa'
+  methods: [GET]
+
+# Dean webforms - shows all webforms with administrative access
+avt_internship.dean_webforms:
+  path: '/dean/webforms'
+  defaults:
+    _controller: '\Drupal\avt_internship\Controller\DeanDashboardController::deanWebforms'
+    _title: 'All Webforms (Dean)'
+  requirements:
+    _role: 'dean_sa'
+  methods: [GET]
+
+# Dean webform applications list - administrative view
+avt_internship.dean_webform_applications:
+  path: '/dean/webform/{webform_id}/applications'
+  defaults:
+    _controller: '\Drupal\avt_internship\Controller\DeanDashboardController::deanWebformApplications'
+    _title: 'Administrative Review'
+  requirements:
+    _role: 'dean_sa'
+  methods: [GET]
+
+# Dean review specific submission - administrative oversight
+avt_internship.dean_review_submission:
+  path: '/dean/review/{submission_id}'
+  defaults:
+    _controller: '\Drupal\avt_internship\Controller\DeanDashboardController::deanReviewSubmission'
+    _title: 'Administrative Review'
+  requirements:
+    _role: 'dean_sa'
+  methods: [GET]
+
+# Dean applications overview - system-wide view
+avt_internship.dean_applications_overview:
+  path: '/dean/applications/overview'
+  defaults:
+    _controller: '\Drupal\avt_internship\Controller\DeanDashboardController::applicationsOverview'
+    _title: 'Applications Overview'
+  requirements:
+    _role: 'dean_sa'
+  methods: [GET]
+
 # Quick setup wizard
 avt_internship.quick_setup:
   path: '/admin/internship/quick-setup'

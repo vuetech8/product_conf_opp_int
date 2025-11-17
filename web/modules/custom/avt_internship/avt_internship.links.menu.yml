@@ -19,6 +19,13 @@ avt_internship.faculty_dashboard_menu:
   parent: system.admin
   weight: -14
 
+avt_internship.dean_dashboard_menu:
+  title: '👨‍💼 Dean SA Dashboard'
+  description: 'Dean SA administrative oversight dashboard'
+  route_name: avt_internship.dean_dashboard
+  parent: system.admin
+  weight: -13
+
 avt_internship.guide:
   title: '📖 User Guide'
   description: 'Complete setup and usage instructions'

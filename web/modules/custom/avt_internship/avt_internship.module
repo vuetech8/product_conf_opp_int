@@ -146,6 +146,16 @@ function avt_internship_theme() {
       'variables' => ['content' => NULL],
       'template' => 'internship-dashboard',
     ],
+    'dashboard_navigation' => [
+      'variables' => [
+        'role' => NULL,
+        'role_icon' => NULL,
+        'role_label' => NULL,
+        'description' => NULL,
+        'navigation_items' => [],
+      ],
+      'template' => 'dashboard-navigation',
+    ],
     'internship_offer_letter' => [
       'variables' => [
         'candidate_name' => NULL,

@@ -45,26 +45,6 @@ class FacultyDashboardController extends ControllerBase {
       </div>',
     ];
     
-    // Role indicator sidebar
-    $build['role_sidebar'] = [
-      '#markup' => '<div class="dashboard-role-sidebar">
-        <div class="role-indicator faculty-role">
-          <div class="role-avatar">
-            <span class="avatar-icon">👩‍🏫</span>
-          </div>
-          <div class="role-info">
-            <h4>Faculty Access</h4>
-            <p>Review applications, manage topics</p>
-            <div class="role-permissions">
-              <span class="permission-badge">✓ Review Applications</span>
-              <span class="permission-badge">✓ Manage Topics</span>
-              <span class="permission-badge">✓ View Statistics</span>
-            </div>
-          </div>
-        </div>
-      </div>',
-    ];
-    
     $build['quick_actions'] = [
       '#markup' => '<div class="dashboard-section quick-actions">
         <h2>⚡ Quick Actions</h2>
