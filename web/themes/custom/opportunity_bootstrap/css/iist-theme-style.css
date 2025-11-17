@@ -2458,17 +2458,20 @@ textarea {
 .webform-submission-form ol {
   padding-left: 18px;
 }
-.webform-submission-form .webform-submission-data--webform-application-for-iist-summer-inte .webform-container {
+.webform-submission-form .webform-submission-data--webform-application-for-iist-summer-inte .webform-container,
+.webform-submission-form .webform-submission-data .webform-container {
   border: 1px solid #afafaf;
   background-color: #f6f6f6;
   padding: 10px;
   margin-bottom: 15px;
 }
-.webform-submission-form .webform-submission-data--webform-application-for-iist-summer-inte .webform-container summary {
+.webform-submission-form .webform-submission-data--webform-application-for-iist-summer-inte .webform-container summary,
+.webform-submission-form .webform-submission-data .webform-container summary {
   font-size: 1.5rem;
   color: #31849b;
 }
-.webform-submission-form .webform-submission-data--webform-application-for-iist-summer-inte .webform-container .details-wrapper {
+.webform-submission-form .webform-submission-data--webform-application-for-iist-summer-inte .webform-container .details-wrapper,
+.webform-submission-form .webform-submission-data .webform-container .details-wrapper {
   padding: 10px 26px;
 }
 .webform-submission-form .item-list .list-group .list-group-item {
