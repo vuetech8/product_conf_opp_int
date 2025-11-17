@@ -148,6 +148,16 @@ avt_internship.dean_review_submission:
     _role: 'dean_sa'
   methods: [GET]
 
+# Dean review form - proper Drupal form for administrative editing
+avt_internship.dean_review_form:
+  path: '/dean/review/{submission_id}/form'
+  defaults:
+    _form: '\Drupal\avt_internship\Form\DeanReviewForm'
+    _title: 'Dean Administrative Review Form'
+  requirements:
+    _role: 'dean_sa'
+  methods: [GET, POST]
+
 # Dean applications overview - system-wide view
 avt_internship.dean_applications_overview:
   path: '/dean/applications/overview'

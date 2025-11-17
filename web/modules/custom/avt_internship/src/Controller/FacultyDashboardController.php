@@ -48,7 +48,7 @@ class FacultyDashboardController extends ControllerBase {
     $build['quick_actions'] = [
       '#markup' => '<div class="dashboard-section quick-actions">
         <h2>⚡ Quick Actions</h2>
-        <div class="action-buttons">
+        <div class="action-buttons action-buttons-grid">
           <a href="/faculty/webforms" class="action-btn primary">📋 My Webforms</a>
           <a href="/node/add/internship_topic" class="action-btn secondary">➕ Create Topic</a>
           <a href="/admin/content/node?type=internship_topic" class="action-btn info">📊 Manage My Topics</a>
@@ -745,7 +745,6 @@ class FacultyDashboardController extends ControllerBase {
       'faculty_comments', 
       'admin_processing_section', 
       'application_status', 
-      'assigned_faculty', 
       'admin_comments'
     ];
     
