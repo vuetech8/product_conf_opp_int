@@ -1,0 +1,27 @@
+avt_conference.admin:
+  title: 'Conference Management'
+  description: 'Manage conference system settings and content'
+  parent: system.admin_content
+  route_name: avt_conference.admin_dashboard
+  weight: -10
+
+avt_conference.user_guide:
+  title: 'User Guide'
+  description: 'Conference system setup and usage guide'
+  parent: avt_conference.admin
+  route_name: avt_conference.user_guide
+  weight: -5
+
+avt_conference.content_types:
+  title: 'Content Type Generator'
+  description: 'Generate conference-related content types'
+  parent: avt_conference.admin
+  route_name: avt_conference.content_types
+  weight: -3
+
+avt_conference.webforms:
+  title: 'Webform Generator'
+  description: 'Generate conference registration webforms'
+  parent: avt_conference.admin
+  route_name: avt_conference.webforms
+  weight: -2

@@ -1,6 +1,6 @@
 <?php
 
-namespace Drupal\conference_system\Controller;
+namespace Drupal\avt_conference\Controller;
 
 use Drupal\Core\Access\AccessResult;
 use Drupal\Core\Controller\ControllerBase;
@@ -67,7 +67,7 @@ class ConferenceRegistrationController extends ControllerBase {
               <p>' . $registration_status['description'] . '</p>
               <div class="card-actions">
                 <a href="' . $node->toUrl()->toString() . '#registration" class="button button--primary">Register Now</a>
-                <a href="' . Url::fromRoute('conference_system.conference_register', ['node' => $node->id()])->toString() . '" class="button button--secondary">Standalone Form</a>
+                <a href="' . Url::fromRoute('avt_conference.conference_register', ['node' => $node->id()])->toString() . '" class="button button--secondary">Standalone Form</a>
               </div>
             </div>
           </div>',
@@ -89,7 +89,7 @@ class ConferenceRegistrationController extends ControllerBase {
             <div class="card-body">
               <p>' . $abstract_status['description'] . '</p>
               <div class="card-actions">
-                <a href="' . Url::fromRoute('conference_system.conference_abstract', ['node' => $node->id()])->toString() . '" class="button button--primary">Submit Abstract</a>
+                <a href="' . Url::fromRoute('avt_conference.conference_abstract', ['node' => $node->id()])->toString() . '" class="button button--primary">Submit Abstract</a>
               </div>
             </div>
           </div>',
@@ -111,7 +111,7 @@ class ConferenceRegistrationController extends ControllerBase {
             <div class="card-body">
               <p>' . $travel_status['description'] . '</p>
               <div class="card-actions">
-                <a href="' . Url::fromRoute('conference_system.conference_travel', ['node' => $node->id()])->toString() . '" class="button button--primary">Travel Form</a>
+                <a href="' . Url::fromRoute('avt_conference.conference_travel', ['node' => $node->id()])->toString() . '" class="button button--primary">Travel Form</a>
               </div>
             </div>
           </div>',
@@ -145,7 +145,7 @@ class ConferenceRegistrationController extends ControllerBase {
       </div>',
     ];
     
-    $build['#attached']['library'][] = 'conference_system/frontend';
+    $build['#attached']['library'][] = 'avt_conference/frontend';
     
     return $build;
   }
@@ -306,7 +306,7 @@ class ConferenceRegistrationController extends ControllerBase {
     
     $build['webform'] = \Drupal::formBuilder()->getForm($webform_submission_form);
     
-    $build['#attached']['library'][] = 'conference_system/frontend';
+    $build['#attached']['library'][] = 'avt_conference/frontend';
     
     return $build;
   }
@@ -366,7 +366,7 @@ class ConferenceRegistrationController extends ControllerBase {
     
     $build['webform'] = \Drupal::formBuilder()->getForm($webform_submission_form);
     
-    $build['#attached']['library'][] = 'conference_system/frontend';
+    $build['#attached']['library'][] = 'avt_conference/frontend';
     
     return $build;
   }
@@ -426,7 +426,7 @@ class ConferenceRegistrationController extends ControllerBase {
     
     $build['webform'] = \Drupal::formBuilder()->getForm($webform_submission_form);
     
-    $build['#attached']['library'][] = 'conference_system/frontend';
+    $build['#attached']['library'][] = 'avt_conference/frontend';
     
     return $build;
   }

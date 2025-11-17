@@ -1,6 +1,6 @@
 <?php
 
-namespace Drupal\conference_system\Controller;
+namespace Drupal\avt_conference\Controller;
 
 use Drupal\Core\Controller\ControllerBase;
 use Drupal\Core\Link;
@@ -79,7 +79,7 @@ class ConferenceContentTypesController extends ControllerBase {
       ],
     ];
 
-        $build['#attached']['library'][] = 'conference_system/content-types';
+        $build['#attached']['library'][] = 'avt_conference/content-types';
 
     return $build;
   }

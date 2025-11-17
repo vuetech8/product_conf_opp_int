@@ -1,0 +1,69 @@
+admin-dashboard:
+  version: 1.x
+  css:
+    theme:
+      css/conference-admin.css: {}
+  js:
+    js/conference-admin.js: {}
+  dependencies:
+    - core/drupal
+    - core/jquery
+    - core/once
+
+dashboard-styles:
+  version: 1.x
+  css:
+    theme:
+      css/dashboard-styles.css: {}
+  js:
+    js/dashboard-interactions.js: {}
+  dependencies:
+    - core/drupal
+    - core/jquery
+    - core/once
+
+user-guide:
+  version: 1.x
+  css:
+    theme:
+      css/conference-guide.css: {}
+  js:
+    js/conference-guide.js: {}
+  dependencies:
+    - core/drupal
+    - core/jquery
+    - core/once
+
+content-types:
+  version: 1.x
+  css:
+    theme:
+      css/conference-content-types.css: {}
+  dependencies:
+    - core/drupal
+
+webforms:
+  version: 1.x
+  css:
+    theme:
+      css/conference-webforms.css: {}
+  dependencies:
+    - core/drupal
+
+landing-page:
+  version: 1.x
+  css:
+    theme:
+      css/conference-landing.css: {}
+  js:
+    js/conference-landing.js: {}
+  dependencies:
+    - core/drupal
+
+frontend:
+  version: 1.x
+  css:
+    theme:
+      css/conference-frontend.css: {}
+  dependencies:
+    - core/drupal

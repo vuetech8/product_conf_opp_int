@@ -12,9 +12,9 @@ use Drupal\node\Entity\Node;
 /**
  * Implements hook_help().
  */
-function conference_system_help($route_name, RouteMatchInterface $route_match) {
+function avt_conference_help($route_name, RouteMatchInterface $route_match) {
   switch ($route_name) {
-    case 'help.page.conference_system':
+    case 'help.page.avt_conference':
       return '<h2>' . t('Conference System') . '</h2>'
         . '<p>' . t('This module provides a comprehensive conference management system that allows you to:') . '</p>'
         . '<ul>'
@@ -31,7 +31,7 @@ function conference_system_help($route_name, RouteMatchInterface $route_match) {
 /**
  * Implements hook_theme().
  */
-function conference_system_theme() {
+function avt_conference_theme() {
   return [
     'node__conference' => [
       'template' => 'node--conference',
@@ -69,19 +69,19 @@ function conference_system_theme() {
 /**
  * Implements hook_preprocess_node().
  */
-function conference_system_preprocess_node(&$variables) {
+function avt_conference_preprocess_node(&$variables) {
   $node = $variables['node'];
   
   // Add CSS library for conference-related content types
   if (in_array($node->bundle(), ['conference', 'conference_speaker', 'conference_committee'])) {
-    $variables['#attached']['library'][] = 'conference_system/frontend';
+    $variables['#attached']['library'][] = 'avt_conference/frontend';
   }
   
   if ($node->bundle() == 'conference') {
     // Add conference-specific variables.
     $variables['conference_status'] = $node->get('field_conference_status')->value;
-    $variables['registration_open'] = conference_system_is_registration_open($node->id());
-    $variables['abstract_submission_open'] = conference_system_is_abstract_submission_open($node->id());
+    $variables['registration_open'] = avt_conference_is_registration_open($node->id());
+    $variables['abstract_submission_open'] = avt_conference_is_abstract_submission_open($node->id());
     
     // Load related speakers.
     $speakers = \Drupal::entityTypeManager()
@@ -108,7 +108,7 @@ function conference_system_preprocess_node(&$variables) {
 /**
  * Implements hook_form_alter().
  */
-function conference_system_form_alter(&$form, FormStateInterface $form_state, $form_id) {
+function avt_conference_form_alter(&$form, FormStateInterface $form_state, $form_id) {
   // Enhance conference forms with custom validation and submission handling.
   if (in_array($form_id, [
     'node_conference_form',
@@ -122,17 +122,17 @@ function conference_system_form_alter(&$form, FormStateInterface $form_state, $f
   ])) {
     
     // Add custom validation.
-    $form['#validate'][] = 'conference_system_node_form_validate';
+    $form['#validate'][] = 'avt_conference_node_form_validate';
     
     // Add custom submit handler.
-    $form['actions']['submit']['#submit'][] = 'conference_system_node_form_submit';
+    $form['actions']['submit']['#submit'][] = 'avt_conference_node_form_submit';
   }
 }
 
 /**
  * Custom validation for conference-related forms.
  */
-function conference_system_node_form_validate($form, FormStateInterface $form_state) {
+function avt_conference_node_form_validate($form, FormStateInterface $form_state) {
   $values = $form_state->getValues();
   
   // Validate conference dates.
@@ -167,7 +167,7 @@ function conference_system_node_form_validate($form, FormStateInterface $form_st
 /**
  * Custom submit handler for conference-related forms.
  */
-function conference_system_node_form_submit($form, FormStateInterface $form_state) {
+function avt_conference_node_form_submit($form, FormStateInterface $form_state) {
   $entity = $form_state->getFormObject()->getEntity();
   
   // Log conference creation/updates.
@@ -176,7 +176,7 @@ function conference_system_node_form_submit($form, FormStateInterface $form_stat
       ? t('Conference "@title" has been created.', ['@title' => $entity->getTitle()])
       : t('Conference "@title" has been updated.', ['@title' => $entity->getTitle()]);
     
-    \Drupal::logger('conference_system')->notice($message);
+    \Drupal::logger('avt_conference')->notice($message);
   }
   
   // Auto-set submission date for abstracts.
@@ -189,7 +189,7 @@ function conference_system_node_form_submit($form, FormStateInterface $form_stat
 /**
  * Get conferences by status.
  */
-function conference_system_get_conferences_by_status($status = NULL) {
+function avt_conference_get_conferences_by_status($status = NULL) {
   $query = \Drupal::entityTypeManager()
     ->getStorage('node')
     ->getQuery()
@@ -207,7 +207,7 @@ function conference_system_get_conferences_by_status($status = NULL) {
 /**
  * Get speakers for a conference.
  */
-function conference_system_get_conference_speakers($conference_id) {
+function avt_conference_get_conference_speakers($conference_id) {
   $query = \Drupal::entityTypeManager()
     ->getStorage('node')
     ->getQuery()
@@ -224,7 +224,7 @@ function conference_system_get_conference_speakers($conference_id) {
 /**
  * Get committee members for a conference.
  */
-function conference_system_get_conference_committee($conference_id) {
+function avt_conference_get_conference_committee($conference_id) {
   $query = \Drupal::entityTypeManager()
     ->getStorage('node')
     ->getQuery()
@@ -243,7 +243,7 @@ function conference_system_get_conference_committee($conference_id) {
 /**
  * Check if conference registration is open.
  */
-function conference_system_is_registration_open($conference_id) {
+function avt_conference_is_registration_open($conference_id) {
   $conference = Node::load($conference_id);
   if (!$conference) {
     return FALSE;
@@ -274,7 +274,7 @@ function conference_system_is_registration_open($conference_id) {
 /**
  * Check if abstract submission is open.
  */
-function conference_system_is_abstract_submission_open($conference_id) {
+function avt_conference_is_abstract_submission_open($conference_id) {
   $conference = Node::load($conference_id);
   if (!$conference) {
     return FALSE;

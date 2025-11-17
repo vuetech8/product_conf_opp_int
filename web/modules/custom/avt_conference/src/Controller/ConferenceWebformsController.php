@@ -1,6 +1,6 @@
 <?php
 
-namespace Drupal\conference_system\Controller;
+namespace Drupal\avt_conference\Controller;
 
 use Drupal\Core\Controller\ControllerBase;
 use Drupal\Core\Link;
@@ -97,7 +97,7 @@ class ConferenceWebformsController extends ControllerBase {
       ],
     ];
 
-    $build['#attached']['library'][] = 'conference_system/webforms';
+    $build['#attached']['library'][] = 'avt_conference/webforms';
 
     return $build;
   }

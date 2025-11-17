@@ -1,0 +1,27 @@
+access admin dashboard:
+  title: 'Access admin dashboard'
+  description: 'Allows access to the conference admin dashboard'
+
+access organizer dashboard:
+  title: 'Access organizer dashboard'
+  description: 'Allows access to the conference organizer dashboard'
+
+access committee dashboard:
+  title: 'Access committee dashboard'
+  description: 'Allows access to the committee dashboard for reviewing submissions'
+
+access reviewer dashboard:
+  title: 'Access reviewer dashboard'
+  description: 'Allows access to the reviewer dashboard for evaluating abstracts'
+
+access speaker dashboard:
+  title: 'Access speaker dashboard'
+  description: 'Allows access to the speaker dashboard for managing presentations'
+
+access participant dashboard:
+  title: 'Access participant dashboard'
+  description: 'Allows access to the participant dashboard for viewing registration details'
+
+access conference dashboard:
+  title: 'Access conference dashboard'
+  description: 'Allows access to general conference features and information'

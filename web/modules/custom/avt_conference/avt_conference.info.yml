@@ -1,0 +1,22 @@
+name: 'AVT Conference Management System'
+type: module
+description: 'Complete conference management system with conferences, speakers, committee members, registrations, abstracts, and role-based dashboards.'
+core_version_requirement: ^10 || ^11
+package: 'AVT Conference'
+version: '1.0.0'
+dependencies:
+  - drupal:node
+  - drupal:user
+  - drupal:taxonomy
+  - drupal:field
+  - drupal:datetime_range
+  - drupal:file
+  - drupal:image
+  - drupal:link
+  - drupal:options
+  - drupal:text
+  - drupal:telephone
+  - webform:webform
+  - drupal:views
+  - drupal:menu_link_content
+configure: avt_conference.user_guide

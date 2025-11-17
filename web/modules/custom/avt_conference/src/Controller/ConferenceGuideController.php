@@ -1,6 +1,6 @@
 <?php
 
-namespace Drupal\conference_system\Controller;
+namespace Drupal\avt_conference\Controller;
 
 use Drupal\Core\Controller\ControllerBase;
 use Drupal\Core\Link;
@@ -63,7 +63,7 @@ class ConferenceGuideController extends ControllerBase {
     ];
 
     // Add CSS
-    $build['#attached']['library'][] = 'conference_system/guide';
+    $build['#attached']['library'][] = 'avt_conference/guide';
 
     return $build;
   }
@@ -84,7 +84,7 @@ class ConferenceGuideController extends ControllerBase {
     
     $build['breadcrumb'] = [
       '#markup' => '<nav class="breadcrumb">
-        <a href="' . Url::fromRoute('conference_system.user_guide')->toString() . '">← Back to User Guide</a>
+        <a href="' . Url::fromRoute('avt_conference.user_guide')->toString() . '">← Back to User Guide</a>
       </nav>',
     ];
 
@@ -96,7 +96,7 @@ class ConferenceGuideController extends ControllerBase {
       '#markup' => $section_data['actions'],
     ];
 
-    $build['#attached']['library'][] = 'conference_system/guide';
+    $build['#attached']['library'][] = 'avt_conference/guide';
 
     return $build;
   }
@@ -294,7 +294,7 @@ class ConferenceGuideController extends ControllerBase {
   protected function getContentTypesActions() {
     return '
     <div class="action-buttons">
-      <a href="' . Url::fromRoute('conference_system.content_types')->toString() . '" class="button button--primary">📋 View Content Type Setup Guide</a>
+      <a href="' . Url::fromRoute('avt_conference.content_types')->toString() . '" class="button button--primary">📋 View Content Type Setup Guide</a>
       <a href="' . Url::fromRoute('node.type_add')->toString() . '" class="button">➕ Add Content Type Manually</a>
     </div>
     ';
