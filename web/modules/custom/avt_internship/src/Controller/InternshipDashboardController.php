@@ -1431,11 +1431,19 @@ class InternshipDashboardController extends ControllerBase {
       </div>',
     ];
     
+    // Statistics summary
+    $build['statistics'] = [
+      '#type' => 'container',
+      '#attributes' => ['class' => ['dashboard-section', 'applications-statistics']],
+      'title' => ['#markup' => '<h2>📈 Application Statistics</h2>'],
+      'content' => ['#markup' => $this->getApplicationsStatistics($webform_id)],
+    ];
+    
     $build['applications_list'] = [
       '#type' => 'container',
-      '#attributes' => ['class' => ['dashboard-section', 'faculty-applications-list']],
-      'title' => ['#markup' => '<h2>📝 Submitted Applications</h2>'],
-      'content' => ['#markup' => $this->getFacultyApplicationsList($webform_id)],
+      '#attributes' => ['class' => ['dashboard-section', 'faculty-applications-table']],
+      'title' => ['#markup' => '<h2>� Submitted Applications</h2>'],
+      'content' => ['#markup' => $this->getFacultyApplicationsTable($webform_id)],
     ];
     
     $build['links'] = [
@@ -1447,6 +1455,228 @@ class InternshipDashboardController extends ControllerBase {
     ];
 
     return $build;
+  }
+
+  /**
+   * Get application statistics for faculty applications page.
+   */
+  protected function getApplicationsStatistics($webform_id) {
+    try {
+      // Get all submissions for this webform
+      $query = \Drupal::entityQuery('webform_submission')
+        ->condition('webform_id', $webform_id)
+        ->accessCheck(FALSE);
+      $submission_ids = $query->execute();
+      
+      if (empty($submission_ids)) {
+        return '<div class="no-statistics">
+          <p>📊 No applications submitted yet.</p>
+        </div>';
+      }
+      
+      $submissions = \Drupal::entityTypeManager()->getStorage('webform_submission')->loadMultiple($submission_ids);
+      
+      // Count by status
+      $stats = [
+        'total' => count($submissions),
+        'pending' => 0,
+        'recommended' => 0,
+        'not_recommended' => 0,
+        'under_review' => 0,
+      ];
+      
+      foreach ($submissions as $submission) {
+        $data = $submission->getData();
+        $status = $data['faculty_review_status'] ?? 'pending';
+        
+        switch ($status) {
+          case 'recommended':
+            $stats['recommended']++;
+            break;
+          case 'not_recommended':
+            $stats['not_recommended']++;
+            break;
+          case 'under_review':
+            $stats['under_review']++;
+            break;
+          default:
+            $stats['pending']++;
+        }
+      }
+      
+      return '
+      <div class="applications-stats-grid">
+        <div class="stat-card total">
+          <div class="stat-icon">📊</div>
+          <div class="stat-content">
+            <div class="stat-number">' . $stats['total'] . '</div>
+            <div class="stat-label">Total Applications</div>
+          </div>
+        </div>
+        <div class="stat-card pending">
+          <div class="stat-icon">⏳</div>
+          <div class="stat-content">
+            <div class="stat-number">' . $stats['pending'] . '</div>
+            <div class="stat-label">Pending Review</div>
+          </div>
+        </div>
+        <div class="stat-card recommended">
+          <div class="stat-icon">✅</div>
+          <div class="stat-content">
+            <div class="stat-number">' . $stats['recommended'] . '</div>
+            <div class="stat-label">Recommended</div>
+          </div>
+        </div>
+        <div class="stat-card not-recommended">
+          <div class="stat-icon">❌</div>
+          <div class="stat-content">
+            <div class="stat-number">' . $stats['not_recommended'] . '</div>
+            <div class="stat-label">Not Recommended</div>
+          </div>
+        </div>
+        <div class="stat-card under-review">
+          <div class="stat-icon">👀</div>
+          <div class="stat-content">
+            <div class="stat-number">' . $stats['under_review'] . '</div>
+            <div class="stat-label">Under Review</div>
+          </div>
+        </div>
+      </div>';
+      
+    } catch (\Exception $e) {
+      return '<div class="error">Unable to load application statistics.</div>';
+    }
+  }
+
+  /**
+   * Get faculty applications in table format for better space efficiency.
+   */
+  protected function getFacultyApplicationsTable($webform_id) {
+    try {
+      // Get all submissions for this webform
+      $query = \Drupal::entityQuery('webform_submission')
+        ->condition('webform_id', $webform_id)
+        ->sort('created', 'DESC')
+        ->accessCheck(FALSE);
+      
+      $submission_ids = $query->execute();
+      
+      if (empty($submission_ids)) {
+        return '<div class="no-applications">
+          <p>📝 No applications submitted yet for this webform.</p>
+          <p>Applications will appear here when students submit them.</p>
+        </div>';
+      }
+      
+      $submissions = \Drupal::entityTypeManager()->getStorage('webform_submission')->loadMultiple($submission_ids);
+      
+      $output = '
+      <div class="applications-table-wrapper">
+        <table class="applications-table table table-striped">
+          <thead>
+            <tr>
+              <th>ID</th>
+              <th>Applicant Name</th>
+              <th>Email</th>
+              <th>Submitted</th>
+              <th>Status</th>
+              <th>Last Review</th>
+              <th>Actions</th>
+            </tr>
+          </thead>
+          <tbody>';
+      
+      foreach ($submissions as $submission) {
+        $created = date('M d, Y', $submission->getCreatedTime());
+        $submission_id = $submission->id();
+        $data = $submission->getData();
+        
+        // Get applicant info
+        $applicant_name = 'Unknown Applicant';
+        $applicant_email = 'Not provided';
+        
+        if (isset($data['name'])) {
+          $applicant_name = $data['name'];
+        } elseif (isset($data['full_name'])) {
+          $applicant_name = $data['full_name'];
+        } elseif (isset($data['first_name']) && isset($data['last_name'])) {
+          $applicant_name = $data['first_name'] . ' ' . $data['last_name'];
+        }
+        
+        if (isset($data['email'])) {
+          $applicant_email = $data['email'];
+        } elseif (isset($data['email_address'])) {
+          $applicant_email = $data['email_address'];
+        }
+        
+        // Get faculty review status
+        $faculty_review_status = $data['faculty_review_status'] ?? 'pending';
+        $faculty_comments = $data['faculty_comments'] ?? '';
+        $last_review = $data['faculty_review_date'] ?? 'Not reviewed';
+        
+        $status_badge = '';
+        $row_class = '';
+        switch ($faculty_review_status) {
+          case 'recommended':
+            $status_badge = '<span class="status-badge recommended">✅ Recommended</span>';
+            $row_class = 'row-recommended';
+            break;
+          case 'not_recommended':
+            $status_badge = '<span class="status-badge not-recommended">❌ Not Recommended</span>';
+            $row_class = 'row-not-recommended';
+            break;
+          case 'under_review':
+            $status_badge = '<span class="status-badge under-review">👀 Under Review</span>';
+            $row_class = 'row-under-review';
+            break;
+          default:
+            $status_badge = '<span class="status-badge pending">⏳ Pending</span>';
+            $row_class = 'row-pending';
+        }
+        
+        // Format last review date
+        if ($last_review !== 'Not reviewed' && !empty($last_review)) {
+          $last_review = date('M d, Y', strtotime($last_review));
+        }
+        
+        $output .= '
+        <tr class="' . $row_class . '">
+          <td class="id-cell">#' . $submission_id . '</td>
+          <td class="name-cell">
+            <div class="applicant-name">' . htmlspecialchars($applicant_name) . '</div>
+          </td>
+          <td class="email-cell">' . htmlspecialchars($applicant_email) . '</td>
+          <td class="date-cell">' . $created . '</td>
+          <td class="status-cell">' . $status_badge . '</td>
+          <td class="review-cell">' . htmlspecialchars($last_review) . '</td>
+          <td class="actions-cell">
+            <a href="/faculty/review/' . $submission_id . '" class="btn btn-sm btn-primary">📝 Review</a>
+          </td>
+        </tr>';
+        
+        // Add comments row if there are comments
+        if (!empty($faculty_comments)) {
+          $output .= '
+          <tr class="comments-row ' . $row_class . '">
+            <td colspan="7" class="comments-cell">
+              <div class="comments-content">
+                <strong>Comments:</strong> ' . nl2br(htmlspecialchars($faculty_comments)) . '
+              </div>
+            </td>
+          </tr>';
+        }
+      }
+      
+      $output .= '
+          </tbody>
+        </table>
+      </div>';
+      
+      return $output;
+      
+    } catch (\Exception $e) {
+      return '<div class="error">Unable to load applications table.</div>';
+    }
   }
 
   /**
@@ -1575,114 +1805,7 @@ class InternshipDashboardController extends ControllerBase {
     
     $build = [];
     $build['#attached']['library'][] = 'avt_internship/dashboard-styles';
-    $build['#attached']['library'][] = 'avt_internship/webform-tabs';
     $build['#attached']['library'][] = 'core/drupal.bootstrap';
-    
-    // Add temporary debugging script
-    $build['#attached']['html_head'][] = [
-      [
-        '#tag' => 'script',
-        '#value' => '
-          document.addEventListener("DOMContentLoaded", function() {
-            console.log("DOM loaded - looking for tabs");
-            var tabs = document.querySelectorAll(".nav-tabs .nav-link");
-            console.log("Found tabs:", tabs.length);
-            
-            tabs.forEach(function(tab, index) {
-              console.log("Tab " + index + ":", tab.textContent.trim(), tab.getAttribute("data-bs-target"));
-              
-              tab.addEventListener("click", function(e) {
-                e.preventDefault();
-                console.log("Tab clicked:", this.getAttribute("data-bs-target"));
-                
-                // Manual tab switching for testing
-                var targetId = this.getAttribute("data-bs-target");
-                var allTabs = document.querySelectorAll(".nav-tabs .nav-link");
-                var allPanes = document.querySelectorAll(".tab-pane");
-                var targetPane = document.querySelector(targetId);
-                
-                console.log("Target pane found:", !!targetPane);
-                
-                // Remove active from all
-                allTabs.forEach(function(t) { t.classList.remove("active"); });
-                allPanes.forEach(function(p) { p.classList.remove("show", "active"); });
-                
-                // Add active to current
-                this.classList.add("active");
-                if (targetPane) {
-                  targetPane.classList.add("show", "active");
-                  console.log("Activated pane:", targetId);
-                }
-              });
-            });
-          });
-        ',
-      ],
-      'debug-tabs'
-    ];
-    
-    // Add custom CSS for tabs and table view
-    $build['#attached']['html_head'][] = [
-      [
-        '#tag' => 'style',
-        '#value' => '
-          .view-options-tabs {
-            margin-bottom: 20px;
-          }
-          .nav-tabs .nav-link {
-            border: 1px solid #ddd;
-            background: #f8f9fa;
-            color: #495057;
-            padding: 8px 16px;
-            border-radius: 4px 4px 0 0;
-            margin-right: 2px;
-            cursor: pointer;
-          }
-          .nav-tabs .nav-link.active {
-            background: #fff;
-            color: #007cba;
-            border-bottom: 1px solid #fff;
-            font-weight: 600;
-          }
-          .nav-tabs .nav-link:hover {
-            background: #e9ecef;
-          }
-          .tab-content {
-            border: 1px solid #ddd;
-            border-radius: 0 4px 4px 4px;
-            padding: 20px;
-            background: #fff;
-          }
-          .tab-pane {
-            display: none;
-          }
-          .tab-pane.show.active {
-            display: block;
-          }
-          .webform-submission-table table {
-            width: 100%;
-            border-collapse: collapse;
-            margin: 0;
-          }
-          .webform-submission-table th,
-          .webform-submission-table td {
-            padding: 12px 8px;
-            border: 1px solid #ddd;
-            vertical-align: top;
-            text-align: left;
-          }
-          .webform-submission-table th {
-            background: #f8f9fa;
-            font-weight: 600;
-            color: #495057;
-          }
-          .webform-submission-table tr:nth-child(even) {
-            background: #f8f9fa;
-          }
-        ',
-      ],
-      'webform-view-tabs-styles'
-    ];
     
     $data = $submission->getData();
     $applicant_name = $data['name'] ?? $data['full_name'] ?? 'Unknown Applicant';
@@ -1694,39 +1817,12 @@ class InternshipDashboardController extends ControllerBase {
       </div>',
     ];
     
-    // Application data with native webform view options
+    // Application data with native webform view
     $build['application_data'] = [
       '#type' => 'container',
       '#attributes' => ['class' => ['dashboard-section', 'application-data']],
       'title' => ['#markup' => '<h2>📄 Application Details</h2>'],
-      'view_options' => [
-        '#type' => 'container',
-        '#attributes' => ['class' => ['view-options-tabs']],
-        'tabs' => [
-          '#markup' => '<div class="nav nav-tabs" role="tablist">
-            <button class="nav-link active" id="formatted-tab" data-bs-toggle="tab" data-bs-target="#formatted" type="button" role="tab">
-              📄 Formatted View
-            </button>
-            <button class="nav-link" id="table-tab" data-bs-toggle="tab" data-bs-target="#table" type="button" role="tab">
-              📊 Table View
-            </button>
-          </div>',
-        ],
-      ],
-      'tab_content' => [
-        '#type' => 'container',
-        '#attributes' => ['class' => ['tab-content']],
-        'formatted_view' => [
-          '#type' => 'container',
-          '#attributes' => ['class' => ['tab-pane', 'show', 'active'], 'id' => 'formatted', 'role' => 'tabpanel'],
-          'content' => $this->getNativeWebformView($submission),
-        ],
-        'table_view' => [
-          '#type' => 'container',
-          '#attributes' => ['class' => ['tab-pane'], 'id' => 'table', 'role' => 'tabpanel'],
-          'content' => $this->getNativeWebformTableView($submission),
-        ],
-      ],
+      'content' => $this->getNativeWebformView($submission),
     ];
     
     // Faculty review section with link to form
