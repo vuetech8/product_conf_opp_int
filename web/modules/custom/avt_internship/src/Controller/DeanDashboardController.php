@@ -860,7 +860,6 @@ class DeanDashboardController extends ControllerBase {
       <div class="faculty-links">
         <a href="/dean/webform/' . $webform_id . '/applications" class="btn btn-secondary">← Back to Applications</a>
         <a href="/dean/review/' . $submission_id . '/form" class="btn btn-warning">📝 Review Application</a>
-        <a href="/admin/webform/manage/' . $webform_id . '/submission/' . $submission_id . '" class="btn btn-info">🔧 Advanced View</a>
       </div>',
     ];
 
