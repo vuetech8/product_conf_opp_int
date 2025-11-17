@@ -36,12 +36,15 @@ class FacultyDashboardController extends ControllerBase {
     // Enhanced header with role identification
     $build['header'] = [
       '#markup' => '<div class="dashboard-header faculty-header">
+        <div class="title-block">
+          <h1>Welcome, ' . htmlspecialchars($user_name) . '</h1>
+          <p>Faculty Dashboard - Manage your internship topics and review applications</p>
+        </div>
         <div class="dashboard-role-badge">
           <span class="role-icon">👩‍🏫</span>
           <span class="role-text">Faculty Portal</span>
         </div>
-        <h1>Welcome, ' . htmlspecialchars($user_name) . '</h1>
-        <p>Faculty Dashboard - Manage your internship topics and review applications</p>
+        
       </div>',
     ];
     
@@ -189,12 +192,15 @@ class FacultyDashboardController extends ControllerBase {
     
     $build['header'] = [
       '#markup' => '<div class="dashboard-header faculty-header">
+        <div class="title-block">
+          <h1>📋 My Webforms</h1>
+          <p>Access webforms you have permission to view and manage</p>
+        </div>
         <div class="dashboard-role-badge">
           <span class="role-icon">👩‍🏫</span>
           <span class="role-text">Faculty Portal</span>
         </div>
-        <h1>📋 My Webforms</h1>
-        <p>Access webforms you have permission to view and manage</p>
+        
       </div>',
     ];
     
@@ -372,12 +378,15 @@ class FacultyDashboardController extends ControllerBase {
     
     $build['header'] = [
       '#markup' => '<div class="dashboard-header faculty-header">
+        <div class="title-block">
+          <h1>📋 Review Applications: ' . $webform->label() . '</h1>
+          <p>Review submitted applications and add faculty comments</p>
+        </div>
         <div class="dashboard-role-badge">
           <span class="role-icon">👩‍🏫</span>
           <span class="role-text">Faculty Portal</span>
         </div>
-        <h1>📋 Review Applications: ' . $webform->label() . '</h1>
-        <p>Review submitted applications and add faculty comments</p>
+        
       </div>',
     ];
     
@@ -665,12 +674,14 @@ class FacultyDashboardController extends ControllerBase {
     
     $build['header'] = [
       '#markup' => '<div class="dashboard-header faculty-header">
+      <div class="title-block">
+        <h1>📋 Review Application: ' . htmlspecialchars($applicant_name) . '</h1>
+        <p>' . $webform->label() . ' - Submission #' . $submission_id . '</p>
+      </div>
         <div class="dashboard-role-badge">
           <span class="role-icon">👩‍🏫</span>
           <span class="role-text">Faculty Portal</span>
         </div>
-        <h1>📋 Review Application: ' . htmlspecialchars($applicant_name) . '</h1>
-        <p>' . $webform->label() . ' - Submission #' . $submission_id . '</p>
       </div>',
     ];
     
