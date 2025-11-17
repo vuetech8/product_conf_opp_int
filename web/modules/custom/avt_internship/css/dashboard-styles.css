@@ -14,6 +14,7 @@
   margin-bottom: 30px;
   box-shadow: 0 4px 12px rgba(0,0,0,0.15);
   text-align: center;
+  position: relative;
 }
 
 .dashboard-header h1 {
@@ -23,9 +24,172 @@
 }
 
 .dashboard-header p {
-  margin: 0;
+  margin: 0 0 15px 0;
   font-size: 1.1em;
   opacity: 0.95;
+}
+
+/* Role Badge */
+.dashboard-role-badge {
+  position: absolute;
+  top: 15px;
+  right: 25px;
+  background: rgba(255, 255, 255, 0.15);
+  padding: 8px 15px;
+  border-radius: 25px;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  backdrop-filter: blur(10px);
+  border: 1px solid rgba(255, 255, 255, 0.2);
+}
+
+.role-icon {
+  font-size: 1.2em;
+}
+
+.role-text {
+  font-size: 0.9em;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.5px;
+}
+
+/* Breadcrumb Navigation */
+.dashboard-breadcrumb {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  margin-top: 15px;
+  font-size: 0.9em;
+  opacity: 0.9;
+}
+
+.breadcrumb-item {
+  color: white;
+  text-decoration: none;
+  padding: 4px 8px;
+  border-radius: 15px;
+  transition: all 0.3s ease;
+  display: flex;
+  align-items: center;
+  gap: 5px;
+}
+
+.breadcrumb-item:hover {
+  background: rgba(255, 255, 255, 0.15);
+  color: white;
+  text-decoration: none;
+}
+
+.breadcrumb-item.active {
+  background: rgba(255, 255, 255, 0.2);
+  font-weight: 600;
+}
+
+.breadcrumb-separator {
+  color: rgba(255, 255, 255, 0.7);
+  font-weight: bold;
+}
+
+/* Role Sidebar */
+.dashboard-role-sidebar {
+  position: fixed;
+  top: 20px;
+  left: 20px;
+  z-index: 1000;
+  width: 280px;
+}
+
+.role-indicator {
+  background: white;
+  border-radius: 12px;
+  padding: 20px;
+  box-shadow: 0 4px 20px rgba(0,0,0,0.1);
+  border: 2px solid transparent;
+  transition: all 0.3s ease;
+}
+
+.role-indicator:hover {
+  transform: translateY(-2px);
+  box-shadow: 0 6px 25px rgba(0,0,0,0.15);
+}
+
+.faculty-role {
+  border-color: #28a745;
+}
+
+.role-indicator {
+  display: flex;
+  align-items: flex-start;
+  gap: 15px;
+}
+
+.role-avatar {
+  background: linear-gradient(135deg, #28a745, #20c997);
+  width: 50px;
+  height: 50px;
+  border-radius: 50%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+}
+
+.avatar-icon {
+  font-size: 1.5em;
+  color: white;
+}
+
+.role-info h4 {
+  margin: 0 0 8px 0;
+  color: #333;
+  font-size: 1.1em;
+  font-weight: 600;
+}
+
+.role-info p {
+  margin: 0 0 12px 0;
+  color: #666;
+  font-size: 0.9em;
+}
+
+.role-permissions {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.permission-badge {
+  background: #e8f5e8;
+  color: #2e7d32;
+  padding: 3px 8px;
+  border-radius: 12px;
+  font-size: 0.8em;
+  font-weight: 500;
+  width: fit-content;
+}
+
+/* Responsive adjustments for role sidebar */
+@media (max-width: 1200px) {
+  .dashboard-role-sidebar {
+    position: relative;
+    top: auto;
+    left: auto;
+    width: 100%;
+    margin-bottom: 20px;
+  }
+  
+  .role-indicator {
+    padding: 15px;
+  }
+  
+  .dashboard-role-badge {
+    position: static;
+    margin-bottom: 15px;
+    justify-content: center;
+  }
 }
 
 /* Role-specific header colors */

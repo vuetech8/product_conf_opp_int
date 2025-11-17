@@ -28,14 +28,40 @@ class FacultyDashboardController extends ControllerBase {
    */
   public function facultyDashboard() {
     $current_user = $this->currentUser();
+    $user_name = $current_user->getDisplayName();
     $build = [];
     
     $build['#attached']['library'][] = 'avt_internship/dashboard-styles';
     
+    // Enhanced header with role identification
     $build['header'] = [
       '#markup' => '<div class="dashboard-header faculty-header">
-        <h1>👩‍🏫 Faculty Dashboard</h1>
-        <p>Manage your internship topics and review applications</p>
+        <div class="dashboard-role-badge">
+          <span class="role-icon">👩‍🏫</span>
+          <span class="role-text">Faculty Portal</span>
+        </div>
+        <h1>Welcome, ' . htmlspecialchars($user_name) . '</h1>
+        <p>Faculty Dashboard - Manage your internship topics and review applications</p>
+      </div>',
+    ];
+    
+    // Role indicator sidebar
+    $build['role_sidebar'] = [
+      '#markup' => '<div class="dashboard-role-sidebar">
+        <div class="role-indicator faculty-role">
+          <div class="role-avatar">
+            <span class="avatar-icon">👩‍🏫</span>
+          </div>
+          <div class="role-info">
+            <h4>Faculty Access</h4>
+            <p>Review applications, manage topics</p>
+            <div class="role-permissions">
+              <span class="permission-badge">✓ Review Applications</span>
+              <span class="permission-badge">✓ Manage Topics</span>
+              <span class="permission-badge">✓ View Statistics</span>
+            </div>
+          </div>
+        </div>
       </div>',
     ];
     
@@ -176,12 +202,17 @@ class FacultyDashboardController extends ControllerBase {
    */
   public function facultyWebforms() {
     $current_user = $this->currentUser();
+    $user_name = $current_user->getDisplayName();
     $build = [];
     
     $build['#attached']['library'][] = 'avt_internship/dashboard-styles';
     
     $build['header'] = [
       '#markup' => '<div class="dashboard-header faculty-header">
+        <div class="dashboard-role-badge">
+          <span class="role-icon">👩‍🏫</span>
+          <span class="role-text">Faculty Portal</span>
+        </div>
         <h1>📋 My Webforms</h1>
         <p>Access webforms you have permission to view and manage</p>
       </div>',
@@ -361,6 +392,10 @@ class FacultyDashboardController extends ControllerBase {
     
     $build['header'] = [
       '#markup' => '<div class="dashboard-header faculty-header">
+        <div class="dashboard-role-badge">
+          <span class="role-icon">👩‍🏫</span>
+          <span class="role-text">Faculty Portal</span>
+        </div>
         <h1>📋 Review Applications: ' . $webform->label() . '</h1>
         <p>Review submitted applications and add faculty comments</p>
       </div>',
@@ -650,6 +685,10 @@ class FacultyDashboardController extends ControllerBase {
     
     $build['header'] = [
       '#markup' => '<div class="dashboard-header faculty-header">
+        <div class="dashboard-role-badge">
+          <span class="role-icon">👩‍🏫</span>
+          <span class="role-text">Faculty Portal</span>
+        </div>
         <h1>📋 Review Application: ' . htmlspecialchars($applicant_name) . '</h1>
         <p>' . $webform->label() . ' - Submission #' . $submission_id . '</p>
       </div>',
