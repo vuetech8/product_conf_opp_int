@@ -653,6 +653,7 @@ class DeanDashboardController extends ControllerBase {
         
         // Get review status and details
         $faculty_review_status = $data['faculty_review_status'] ?? 'pending';
+        $admin_review_status = $data['application_status'] ?? 'pending';
         $faculty_comments = $data['faculty_comments'] ?? '';
         $faculty_reviewer = $data['faculty_reviewer'] ?? 'Not assigned';
         $last_review = $data['faculty_review_date'] ?? 'Never';
@@ -673,7 +674,7 @@ class DeanDashboardController extends ControllerBase {
             $row_class = 'row-under-review';
             break;
           default:
-            $status_badge = '<span class="status-badge pending">⏳ Pending</span>';
+            $status_badge = '<span class="status-badge pending text-white">⏳ Pending</span>';
             $row_class = 'row-pending';
         }
         
@@ -689,12 +690,13 @@ class DeanDashboardController extends ControllerBase {
           </div>' : 
           '<div class="no-review">Not yet reviewed</div>';
         
-        // Admin action buttons
-        $admin_actions = '
-        <div class="admin-action-buttons">
-          <a href="/dean/review/' . $submission_id . '" class="btn btn-sm btn-primary">👁️ View</a>
-          <a href="/admin/webform/manage/' . $webform_id . '/submission/' . $submission_id . '/edit" class="btn btn-sm btn-warning">✏️ Edit</a>
-        </div>';
+        // Admin action buttons - based on admin review status, not faculty
+        $admin_actions = '';
+        if ($admin_review_status === 'pending') {
+          $admin_actions = '<a href="/dean/review/' . $submission_id . '" class="btn btn-sm btn-primary">📝 Review</a>';
+        } else {
+          $admin_actions = '<a href="/dean/review/' . $submission_id . '" class="btn btn-sm btn-info">👁️ View</a>';
+        }
         
         $output .= '
         <tr class="' . $row_class . '">
@@ -882,7 +884,6 @@ class DeanDashboardController extends ControllerBase {
       'faculty_comments', 
       'admin_processing_section', 
       'application_status', 
-      'assigned_faculty', 
       'admin_comments'
     ];
     
@@ -1277,7 +1278,6 @@ class DeanDashboardController extends ControllerBase {
     $admin_comments = $data['admin_comments'] ?? '';
     $admin_reviewer = $data['admin_reviewer'] ?? '';
     $admin_review_date = $data['admin_review_date'] ?? '';
-    $assigned_faculty = $data['assigned_faculty'] ?? '';
     
     $status_html = '<div class="admin-status">';
     
@@ -1350,10 +1350,6 @@ class DeanDashboardController extends ControllerBase {
       if (!empty($admin_review_date)) {
         $formatted_date = date('F j, Y \a\t g:i A', strtotime($admin_review_date));
         $status_html .= '<p><strong>Review date:</strong> ' . $formatted_date . '</p>';
-      }
-      
-      if (!empty($assigned_faculty)) {
-        $status_html .= '<p><strong>Assigned Faculty:</strong> ' . htmlspecialchars($assigned_faculty) . '</p>';
       }
       
       if (!empty($admin_comments)) {

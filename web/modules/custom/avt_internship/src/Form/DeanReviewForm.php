@@ -257,13 +257,6 @@ class DeanReviewForm extends FormBase {
       '#description' => $this->t('Select the final administrative status for this application.'),
     ];
 
-    $form['assigned_faculty'] = [
-      '#type' => 'textfield',
-      '#title' => $this->t('Assigned Faculty'),
-      '#default_value' => $data['assigned_faculty'] ?? '',
-      '#description' => $this->t('Faculty member assigned to supervise this internship.'),
-    ];
-
     $form['admin_comments'] = [
       '#type' => 'textarea',
       '#title' => $this->t('Administrative Comments'),

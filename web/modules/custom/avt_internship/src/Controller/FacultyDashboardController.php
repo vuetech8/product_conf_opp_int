@@ -745,7 +745,6 @@ class FacultyDashboardController extends ControllerBase {
       'faculty_comments', 
       'admin_processing_section', 
       'application_status', 
-      'assigned_faculty', 
       'admin_comments'
     ];
     

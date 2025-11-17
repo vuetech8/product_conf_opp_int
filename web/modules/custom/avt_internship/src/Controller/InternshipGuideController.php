@@ -1953,10 +1953,6 @@ internship_type:
                       </div>
                     </div>
                     <div class="field-item">
-                      <strong>Assigned Faculty:</strong>
-                      <code>Type: Entity Reference, Target: User, Role: Faculty, Admin only</code>
-                    </div>
-                    <div class="field-item">
                       <strong>Faculty Review Status:</strong>
                       <code>Type: Select, Options: pending|recommended|not_recommended, Faculty only</code>
                     </div>
@@ -3904,7 +3900,7 @@ Structure → Views → Add View
                 <p><strong>Display:</strong> Table with aggregation</p>
                 <p><strong>Fields:</strong></p>
                 <ul>
-                  <li>Assigned Faculty (from webform data)</li>
+                  <li>Faculty Name (from access permissions)</li>
                   <li>Department</li>
                   <li>Applications Assigned (Count)</li>
                   <li>Reviews Completed (Count)</li>
