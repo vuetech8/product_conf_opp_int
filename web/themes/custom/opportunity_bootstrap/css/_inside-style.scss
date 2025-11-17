@@ -400,7 +400,8 @@
     ol {
         padding-left: 18px;
     }
-    .webform-submission-data--webform-application-for-iist-summer-inte {
+    .webform-submission-data--webform-application-for-iist-summer-inte,
+    .webform-submission-data {
         .webform-container {
             border: 1px solid #afafaf;
             background-color: #f6f6f6;
@@ -421,5 +422,23 @@
                 padding: 20px;
             }
         }
+    }
+
+    .webform-element {
+        label {
+            font-family: f.$lato-bold;
+        }
+    }
+}
+
+.webform-confirmation {
+    .webform-confirmation__message {
+        background: #ccc;
+        padding: 40px;
+        text-align: center;
+        font-size: 1.3rem;
+        color: green;
+        border-radius: 15px;
+        margin-top: 40px;
     }
 }
