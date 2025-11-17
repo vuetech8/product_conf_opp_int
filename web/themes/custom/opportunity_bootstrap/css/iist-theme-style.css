@@ -2416,6 +2416,65 @@ textarea {
   text-align: right;
 }
 
+.webform-submission-form .webform-address--wrapper {
+  margin-top: 40px;
+  border: 1px solid #a3a3a3;
+  padding: 25px;
+  border-radius: 15px;
+  background: #f2f2f2;
+}
+.webform-submission-form .webform-address--wrapper legend {
+  float: none;
+  width: auto;
+  background: #31849b;
+  color: #fff;
+  padding: 0px 15px;
+  border-radius: 7px;
+}
+.webform-submission-form .form-actions .form-submit {
+  width: auto;
+  background-color: #31849b;
+  padding: 7px 30px;
+  border-color: #31849b;
+}
+.webform-submission-form table .js-form-item {
+  margin: 0px !important;
+}
+.webform-submission-form table fieldset legend {
+  margin: 0px !important;
+}
+.webform-submission-form .tabledrag-toggle-weight-wrapper .tabledrag-toggle-weight {
+  background-color: #ccc !important;
+}
+.webform-submission-form .webform-multiple-add .js-form-submit {
+  width: auto;
+  background-color: #31849b;
+  padding: 7px 30px;
+  border-color: #31849b;
+}
+.webform-submission-form .js-form-submit {
+  width: auto;
+}
+.webform-submission-form ol {
+  padding-left: 18px;
+}
+.webform-submission-form .webform-submission-data--webform-application-for-iist-summer-inte .webform-container {
+  border: 1px solid #afafaf;
+  background-color: #f6f6f6;
+  padding: 10px;
+  margin-bottom: 15px;
+}
+.webform-submission-form .webform-submission-data--webform-application-for-iist-summer-inte .webform-container summary {
+  font-size: 1.5rem;
+  color: #31849b;
+}
+.webform-submission-form .webform-submission-data--webform-application-for-iist-summer-inte .webform-container .details-wrapper {
+  padding: 10px 26px;
+}
+.webform-submission-form .item-list .list-group .list-group-item {
+  padding: 20px;
+}
+
 .card-grid .view-content {
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(370px, 1fr));

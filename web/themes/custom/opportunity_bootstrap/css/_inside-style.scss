@@ -346,3 +346,80 @@
         text-align: right;
     }
 }
+
+.webform-submission-form {
+    .webform-address--wrapper {
+        margin-top: 40px;
+        border: 1px solid #a3a3a3;
+        padding: 25px;
+        border-radius: 15px;
+        background: #f2f2f2;
+        legend {
+            float: none;
+            width: auto;
+            background: #31849b;
+            color: #fff;
+            padding: 0px 15px;
+            border-radius: 7px;
+        }
+    }
+    .form-actions {
+        .form-submit {
+            width: auto;
+            background-color: c.$iist-secondary-color;
+            padding: 7px 30px;
+            border-color: c.$iist-secondary-color;
+        }
+    }
+    table {
+        .js-form-item {
+            margin: 0px !important;
+        }
+        fieldset {
+            legend {
+                margin: 0px !important;
+            }
+        }
+    }
+    .tabledrag-toggle-weight-wrapper {
+        .tabledrag-toggle-weight {
+            background-color: #ccc !important;
+        }
+    }
+    .webform-multiple-add {
+        .js-form-submit {
+            width: auto;
+            background-color: c.$iist-secondary-color;
+            padding: 7px 30px;
+            border-color: c.$iist-secondary-color;
+        }
+    }
+    .js-form-submit {
+        width: auto;
+    }
+    ol {
+        padding-left: 18px;
+    }
+    .webform-submission-data--webform-application-for-iist-summer-inte {
+        .webform-container {
+            border: 1px solid #afafaf;
+            background-color: #f6f6f6;
+            padding: 10px;
+            margin-bottom: 15px;
+            summary {
+                font-size: 1.5rem;
+                color: #31849b;
+            }
+            .details-wrapper {
+                padding: 10px 26px;
+            }
+        }
+    }
+    .item-list {
+        .list-group {
+            .list-group-item {
+                padding: 20px;
+            }
+        }
+    }
+}
