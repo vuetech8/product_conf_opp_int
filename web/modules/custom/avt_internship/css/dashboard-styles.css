@@ -6,12 +6,10 @@
 }
 
 .layout-main-wrapper main {
-  padding: 0px 100px;
+  padding: 0px 80px;
 }
 
-.layout-main-wrapper #main {
-  padding: 0px 100px;
-}
+
 
 /* Dashboard Header Styles */
 .dashboard-header {
