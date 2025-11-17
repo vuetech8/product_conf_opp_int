@@ -805,44 +805,59 @@ class DeanDashboardController extends ControllerBase {
           <span class="role-icon">👨‍💼</span>
           <span class="role-text">Dean Portal</span>
         </div>
-        <h1>🔍 Administrative Review: ' . htmlspecialchars($applicant_name) . '</h1>
-        <p>' . $webform->label() . ' - Submission #' . $submission_id . ' (Dean Oversight)</p>
+        <h1>🔍 Review Application: ' . htmlspecialchars($applicant_name) . '</h1>
+        <p>' . $webform->label() . ' - Submission #' . $submission_id . ' (Administrative Review)</p>
       </div>',
     ];
     
-    // Application data with administrative context
+    // Application data with native webform view - same structure as faculty
     $build['application_data'] = [
       '#type' => 'container',
-      '#attributes' => ['class' => ['dashboard-section', 'dean-application-data']],
-      'title' => ['#markup' => '<h2>📋 Application Details</h2>'],
+      '#attributes' => ['class' => ['dashboard-section', 'application-data']],
+      'title' => ['#markup' => '<h2>� Application Details</h2>'],
+      'content' => $this->getNativeWebformView($submission),
+    ];
+    
+    // Faculty review status section - similar to faculty but from dean perspective
+    $build['faculty_review'] = [
+      '#type' => 'container',
+      '#attributes' => ['class' => ['dashboard-section', 'faculty-review-container']],
+      'title' => ['#markup' => '<h2>�‍🏫 Faculty Review Status</h2>'],
       'content' => [
-        '#type' => 'webform_submission',
-        '#webform_submission' => $submission,
-        '#view_mode' => 'table',
+        '#markup' => $this->displayCurrentReviewStatus($data),
       ],
     ];
     
-    // Administrative oversight section
-    $build['admin_oversight'] = [
+    // Dean Administrative Review Section - similar to faculty review section
+    $build['dean_review'] = [
       '#type' => 'container',
-      '#attributes' => ['class' => ['dashboard-section', 'dean-oversight']],
-      'title' => ['#markup' => '<h2>👨‍💼 Administrative Oversight</h2>'],
-      'content' => ['#markup' => $this->getDeanOversightInfo($submission)],
+      '#attributes' => ['class' => ['dashboard-section', 'dean-review-section']],
+      'title' => ['#markup' => '<h2>👨‍💼 Administrative Review</h2>'],
+      'content' => [
+        '#markup' => '<p>Use the form below to provide your administrative review and decision for this internship application.</p>
+        <div class="review-actions">
+          <a href="/dean/review/' . $submission_id . '/form" class="btn btn-primary">📝 Start Review</a>
+        </div>',
+      ],
     ];
     
-    // Faculty review status (read-only for dean unless they want to override)
-    $build['faculty_review'] = [
-      '#type' => 'container',
-      '#attributes' => ['class' => ['dashboard-section', 'dean-faculty-review']],
-      'title' => ['#markup' => '<h2>👩‍🏫 Faculty Review Status</h2>'],
-      'content' => ['#markup' => $this->getDeanFacultyReviewDisplay($submission)],
-    ];
+    // Current administrative status display
+    $application_status = $data['application_status'] ?? 'pending';
+    if ($application_status !== 'pending') {
+      $status_display = $this->getAdminStatusDisplay($data);
+      $build['admin_status'] = [
+        '#type' => 'container',
+        '#attributes' => ['class' => ['dashboard-section', 'admin-status-display']],
+        'title' => ['#markup' => '<h2>📋 Administrative Status</h2>'],
+        'content' => ['#markup' => $status_display],
+      ];
+    }
     
     $build['links'] = [
       '#markup' => '
-      <div class="dean-links">
+      <div class="faculty-links">
         <a href="/dean/webform/' . $webform_id . '/applications" class="btn btn-secondary">← Back to Applications</a>
-        <a href="/admin/webform/manage/' . $webform_id . '/submission/' . $submission_id . '/edit" class="btn btn-warning">✏️ Edit Application</a>
+        <a href="/dean/review/' . $submission_id . '/form" class="btn btn-warning">📝 Review Application</a>
         <a href="/admin/webform/manage/' . $webform_id . '/submission/' . $submission_id . '" class="btn btn-info">🔧 Advanced View</a>
       </div>',
     ];
@@ -851,102 +866,122 @@ class DeanDashboardController extends ControllerBase {
   }
 
   /**
-   * Get dean oversight information.
+   * Get native webform submission view excluding faculty fields.
    */
-  protected function getDeanOversightInfo($submission) {
-    $data = $submission->getData();
-    $webform = $submission->getWebform();
+  protected function getNativeWebformView($submission) {
+    // Use native webform submission view builder
+    $view_builder = \Drupal::entityTypeManager()->getViewBuilder('webform_submission');
     
-    $created = date('F j, Y \a\t g:i A', $submission->getCreatedTime());
-    $updated = date('F j, Y \a\t g:i A', $submission->getChangedTime());
-    $ip = $submission->getRemoteAddr();
+    // Render the submission in 'html' view mode
+    $build = $view_builder->view($submission, 'html');
     
-    return '
-    <div class="dean-oversight-info">
-      <div class="oversight-section">
-        <h4>📊 Submission Metadata</h4>
-        <table class="oversight-table">
-          <tr><td><strong>Submission ID:</strong></td><td>#' . $submission->id() . '</td></tr>
-          <tr><td><strong>Webform:</strong></td><td>' . $webform->label() . ' (' . $webform->id() . ')</td></tr>
-          <tr><td><strong>Submitted:</strong></td><td>' . $created . '</td></tr>
-          <tr><td><strong>Last Modified:</strong></td><td>' . $updated . '</td></tr>
-          <tr><td><strong>IP Address:</strong></td><td>' . $ip . '</td></tr>
-        </table>
-      </div>
-      
-      <div class="oversight-section">
-        <h4>🔍 Review Status</h4>
-        <table class="oversight-table">
-          <tr><td><strong>Current Status:</strong></td><td>' . ($data['faculty_review_status'] ?? 'pending') . '</td></tr>
-          <tr><td><strong>Reviewer:</strong></td><td>' . ($data['faculty_reviewer'] ?? 'Not assigned') . '</td></tr>
-          <tr><td><strong>Review Date:</strong></td><td>' . ($data['faculty_review_date'] ?? 'Not reviewed') . '</td></tr>
-          <tr><td><strong>Comments:</strong></td><td>' . (empty($data['faculty_comments']) ? 'No comments' : htmlspecialchars($data['faculty_comments'])) . '</td></tr>
-        </table>
-      </div>
-    </div>';
+    // Remove faculty review fields from the rendered output
+    $faculty_fields = [
+      'faculty_review_section', 
+      'faculty_review_status', 
+      'faculty_comments', 
+      'admin_processing_section', 
+      'application_status', 
+      'assigned_faculty', 
+      'admin_comments'
+    ];
+    
+    // Process the build array to exclude faculty fields
+    if (isset($build['submission'])) {
+      foreach ($faculty_fields as $field) {
+        if (isset($build['submission'][$field])) {
+          unset($build['submission'][$field]);
+        }
+      }
+    }
+    
+    return $build;
   }
 
   /**
-   * Get dean faculty review display.
+   * Display current review status for dean view.
    */
-  protected function getDeanFacultyReviewDisplay($submission) {
-    $data = $submission->getData();
+  protected function displayCurrentReviewStatus($data) {
     $faculty_review_status = $data['faculty_review_status'] ?? 'pending';
+    $faculty_comments = $data['faculty_comments'] ?? '';
+    $faculty_reviewer = $data['faculty_reviewer'] ?? 'Not assigned';
+    $faculty_review_date = $data['faculty_review_date'] ?? '';
     
-    $status_display = '';
+    $status_html = '<div class="current-status">';
+    
     switch ($faculty_review_status) {
       case 'recommended':
-        $status_display = '<div class="status-display recommended">
-          <div class="status-icon">✅</div>
-          <div class="status-text">
-            <h4>Application Recommended</h4>
-            <p>Faculty has recommended this application for approval.</p>
+        $status_html .= '
+        <div class="status-display recommended">
+          <div class="status-header">
+            <span class="status-icon">✅</span>
+            <h4>Faculty Recommended</h4>
           </div>
+          <p>This application has been recommended by faculty for approval.</p>
         </div>';
         break;
+        
       case 'not_recommended':
-        $status_display = '<div class="status-display not-recommended">
-          <div class="status-icon">❌</div>
-          <div class="status-text">
-            <h4>Application Not Recommended</h4>
-            <p>Faculty has not recommended this application.</p>
+        $status_html .= '
+        <div class="status-display not-recommended">
+          <div class="status-header">
+            <span class="status-icon">❌</span>
+            <h4>Not Recommended</h4>
           </div>
+          <p>This application was not recommended by faculty.</p>
         </div>';
         break;
+        
       case 'under_review':
-        $status_display = '<div class="status-display under-review">
-          <div class="status-icon">👀</div>
-          <div class="status-text">
+        $status_html .= '
+        <div class="status-display under-review">
+          <div class="status-header">
+            <span class="status-icon">👀</span>
             <h4>Under Faculty Review</h4>
-            <p>Application is currently being reviewed by faculty.</p>
           </div>
+          <p>This application is currently being reviewed by faculty.</p>
         </div>';
         break;
+        
       default:
-        $status_display = '<div class="status-display pending">
-          <div class="status-icon">⏳</div>
-          <div class="status-text">
+        $status_html .= '
+        <div class="status-display pending">
+          <div class="status-header">
+            <span class="status-icon">⏳</span>
             <h4>Pending Faculty Review</h4>
-            <p>Application is waiting for faculty review.</p>
           </div>
+          <p>This application is waiting for faculty review.</p>
         </div>';
     }
     
-    return $status_display . '
-    <div class="faculty-review-details">
-      <h4>Review Details</h4>
-      <div class="review-detail-grid">
-        <div class="detail-item">
-          <strong>Reviewer:</strong> ' . ($data['faculty_reviewer'] ?? 'Not assigned') . '
-        </div>
-        <div class="detail-item">
-          <strong>Review Date:</strong> ' . ($data['faculty_review_date'] ?? 'Not reviewed') . '
-        </div>
-        <div class="detail-item">
-          <strong>Comments:</strong> ' . (empty($data['faculty_comments']) ? 'No comments provided' : '<br>' . htmlspecialchars($data['faculty_comments'])) . '
-        </div>
-      </div>
-    </div>';
+    // Add review details if available
+    if ($faculty_review_status !== 'pending') {
+      $status_html .= '<div class="review-details">';
+      $status_html .= '<h5>Review Information</h5>';
+      $status_html .= '<div class="review-meta">';
+      
+      if (!empty($faculty_reviewer)) {
+        $status_html .= '<p><strong>Reviewed by:</strong> ' . htmlspecialchars($faculty_reviewer) . '</p>';
+      }
+      
+      if (!empty($faculty_review_date)) {
+        $formatted_date = date('F j, Y \a\t g:i A', strtotime($faculty_review_date));
+        $status_html .= '<p><strong>Review date:</strong> ' . $formatted_date . '</p>';
+      }
+      
+      if (!empty($faculty_comments)) {
+        $status_html .= '<div class="faculty-comments">';
+        $status_html .= '<p><strong>Faculty Comments:</strong></p>';
+        $status_html .= '<div class="comments-text">' . nl2br(htmlspecialchars($faculty_comments)) . '</div>';
+        $status_html .= '</div>';
+      }
+      
+      $status_html .= '</div></div>';
+    }
+    
+    $status_html .= '</div>';
+    
+    return $status_html;
   }
 
   // Helper methods (similar to faculty controller but with administrative scope)
@@ -1232,5 +1267,107 @@ class DeanDashboardController extends ControllerBase {
     $output .= '</div>';
     
     return $output;
+  }
+
+  /**
+   * Get administrative status display for dean review.
+   */
+  protected function getAdminStatusDisplay($data) {
+    $application_status = $data['application_status'] ?? 'pending';
+    $admin_comments = $data['admin_comments'] ?? '';
+    $admin_reviewer = $data['admin_reviewer'] ?? '';
+    $admin_review_date = $data['admin_review_date'] ?? '';
+    $assigned_faculty = $data['assigned_faculty'] ?? '';
+    
+    $status_html = '<div class="admin-status">';
+    
+    switch ($application_status) {
+      case 'approved':
+        $status_html .= '
+        <div class="status-display approved">
+          <div class="status-header">
+            <span class="status-icon">✅</span>
+            <h4>Application Approved</h4>
+          </div>
+          <p>This application has been approved by the dean and is ready for processing.</p>
+        </div>';
+        break;
+        
+      case 'rejected':
+        $status_html .= '
+        <div class="status-display rejected">
+          <div class="status-header">
+            <span class="status-icon">❌</span>
+            <h4>Application Rejected</h4>
+          </div>
+          <p>This application has been rejected by the administrative review.</p>
+        </div>';
+        break;
+        
+      case 'on_hold':
+        $status_html .= '
+        <div class="status-display on-hold">
+          <div class="status-header">
+            <span class="status-icon">⏸️</span>
+            <h4>Application On Hold</h4>
+          </div>
+          <p>This application has been placed on hold pending additional information.</p>
+        </div>';
+        break;
+        
+      case 'withdrawn':
+        $status_html .= '
+        <div class="status-display withdrawn">
+          <div class="status-header">
+            <span class="status-icon">🚫</span>
+            <h4>Application Withdrawn</h4>
+          </div>
+          <p>This application has been withdrawn by the applicant or administration.</p>
+        </div>';
+        break;
+        
+      default:
+        $status_html .= '
+        <div class="status-display pending">
+          <div class="status-header">
+            <span class="status-icon">⏳</span>
+            <h4>Pending Administrative Review</h4>
+          </div>
+          <p>This application is pending administrative review.</p>
+        </div>';
+    }
+    
+    // Add administrative details if available
+    if ($application_status !== 'pending') {
+      $status_html .= '<div class="admin-details">';
+      $status_html .= '<h5>Administrative Information</h5>';
+      $status_html .= '<div class="admin-meta">';
+      
+      if (!empty($admin_reviewer)) {
+        $status_html .= '<p><strong>Reviewed by:</strong> ' . htmlspecialchars($admin_reviewer) . '</p>';
+      }
+      
+      if (!empty($admin_review_date)) {
+        $formatted_date = date('F j, Y \a\t g:i A', strtotime($admin_review_date));
+        $status_html .= '<p><strong>Review date:</strong> ' . $formatted_date . '</p>';
+      }
+      
+      if (!empty($assigned_faculty)) {
+        $status_html .= '<p><strong>Assigned Faculty:</strong> ' . htmlspecialchars($assigned_faculty) . '</p>';
+      }
+      
+      if (!empty($admin_comments)) {
+        $status_html .= '<div class="admin-comments">';
+        $status_html .= '<p><strong>Administrative Comments:</strong></p>';
+        $status_html .= '<div class="comments-text">' . nl2br(htmlspecialchars($admin_comments)) . '</div>';
+        $status_html .= '</div>';
+      }
+      
+      $status_html .= '</div></div>';
+    }
+    
+    $status_html .= '</div>';
+    
+    return $status_html;
   }
 }
