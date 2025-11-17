@@ -5,23 +5,39 @@
   box-sizing: border-box;
 }
 
+.layout-main-wrapper main {
+  padding: 0px 100px;
+}
+
+.layout-main-wrapper #main {
+  padding: 0px 100px;
+}
+
 /* Dashboard Header Styles */
 .dashboard-header {
   background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
   color: white;
   padding: 30px;
-  padding-right: 180px; /* Add padding to avoid overlap with role badge */
+
+  /* Add padding to avoid overlap with role badge */
   border-radius: 10px;
   margin-bottom: 30px;
-  box-shadow: 0 4px 12px rgba(0,0,0,0.15);
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.15);
   text-align: center;
   position: relative;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
 }
 
 .dashboard-header h1 {
   margin: 0 0 10px 0;
   font-size: 2.2em;
   font-weight: 600;
+}
+
+.dashboard-header .title-block {
+  text-align: left;
 }
 
 .dashboard-header p {
@@ -32,9 +48,7 @@
 
 /* Role Badge */
 .dashboard-role-badge {
-  position: absolute;
-  top: 15px;
-  right: 25px;
+
   background: rgba(255, 255, 255, 0.15);
   padding: 8px 15px;
   border-radius: 25px;
@@ -109,14 +123,14 @@
   background: white;
   border-radius: 12px;
   padding: 20px;
-  box-shadow: 0 4px 20px rgba(0,0,0,0.1);
+  box-shadow: 0 4px 20px rgba(0, 0, 0, 0.1);
   border: 2px solid transparent;
   transition: all 0.3s ease;
 }
 
 .role-indicator:hover {
   transform: translateY(-2px);
-  box-shadow: 0 6px 25px rgba(0,0,0,0.15);
+  box-shadow: 0 6px 25px rgba(0, 0, 0, 0.15);
 }
 
 .faculty-role {
@@ -182,12 +196,38 @@
   width: fit-content;
 }
 
+.access-info ul {
+  padding-left: 0;
+  list-style-type: none;
+}
+
+.access-info ul li {
+  padding: 8px 0px;
+}
+
+.faculty-webforms-grid .faculty-webform-card {
+  margin-bottom: 20px;
+
+  border-bottom: 1px solid #ccc;
+}
+
+.faculty-webforms-grid .faculty-webform-card:last-child {
+  border-bottom: 0px;
+  margin: 0px;
+}
+
+.faculty-webforms-grid .faculty-webform-card .webform-actions {
+  display: flex;
+  margin-bottom: 10px;
+}
+
 /* Responsive adjustments for role sidebar */
 @media (max-width: 992px) {
   .dashboard-header {
-    padding-right: 30px; /* Remove extra padding on smaller screens */
+    padding-right: 30px;
+    /* Remove extra padding on smaller screens */
   }
-  
+
   .dashboard-role-sidebar {
     position: relative;
     top: auto;
@@ -195,17 +235,22 @@
     width: 100%;
     margin-bottom: 20px;
   }
-  
+
   .role-indicator {
     padding: 15px;
   }
-  
+
   .dashboard-role-badge {
     position: static;
     margin-bottom: 15px;
     justify-content: center;
     margin-top: 0;
   }
+
+  .layout-main-wrapper main {
+    padding: 0px 20px;
+  }
+
 }
 
 /* Additional breakpoint for smaller screens */
@@ -214,7 +259,7 @@
     padding: 20px;
     text-align: left;
   }
-  
+
   .dashboard-role-badge {
     position: static;
     margin-bottom: 15px;
@@ -227,7 +272,7 @@
 .dashboard-navigation-block {
   background: #fff;
   border-radius: 10px;
-  box-shadow: 0 2px 10px rgba(0,0,0,0.1);
+  box-shadow: 0 2px 10px rgba(0, 0, 0, 0.1);
   margin-bottom: 20px;
   overflow: hidden;
 }
@@ -353,28 +398,28 @@
   .navigation-header {
     padding: 15px;
   }
-  
+
   .role-badge {
     gap: 10px;
   }
-  
+
   .role-badge .role-icon {
     font-size: 2em;
   }
-  
+
   .navigation-link {
     padding: 12px 15px;
     gap: 10px;
   }
-  
+
   .role-info h4 {
     font-size: 1.1em;
   }
-  
+
   .item-label {
     font-size: 0.9em;
   }
-  
+
   .item-description {
     font-size: 0.8em;
   }
@@ -402,7 +447,7 @@
   margin-bottom: 40px;
   background: white;
   border-radius: 10px;
-  box-shadow: 0 2px 10px rgba(0,0,0,0.08);
+  box-shadow: 0 2px 10px rgba(0, 0, 0, 0.08);
   overflow: hidden;
 }
 
@@ -416,7 +461,7 @@
   border-bottom: 1px solid #dee2e6;
 }
 
-.dashboard-section > div:not(.dashboard-section) {
+.dashboard-section>div:not(.dashboard-section) {
   padding: 30px;
 }
 
@@ -436,22 +481,24 @@
 }
 
 /* For dean dashboard with 4 buttons - optional override */
-.dean-header ~ * .action-buttons-grid {
+.dean-header~* .action-buttons-grid {
   grid-template-columns: repeat(4, 1fr);
 }
 
 /* Responsive adjustments for action buttons */
 @media (max-width: 992px) {
+
   .action-buttons-grid,
-  .dean-header ~ * .action-buttons-grid {
+  .dean-header~* .action-buttons-grid {
     grid-template-columns: repeat(2, 1fr);
     gap: 12px;
   }
 }
 
 @media (max-width: 576px) {
+
   .action-buttons-grid,
-  .dean-header ~ * .action-buttons-grid {
+  .dean-header~* .action-buttons-grid {
     grid-template-columns: 1fr;
     gap: 10px;
   }
@@ -467,14 +514,14 @@
   font-weight: 500;
   font-size: 0.95em;
   transition: all 0.3s ease;
-  box-shadow: 0 2px 8px rgba(0,0,0,0.1);
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.1);
   border: 2px solid transparent;
   text-align: center;
 }
 
 .action-btn:hover {
   transform: translateY(-2px);
-  box-shadow: 0 4px 15px rgba(0,0,0,0.2);
+  box-shadow: 0 4px 15px rgba(0, 0, 0, 0.2);
   text-decoration: none;
 }
 
@@ -553,7 +600,7 @@
   border-radius: 8px;
   padding: 20px;
   text-align: center;
-  box-shadow: 0 2px 8px rgba(0,0,0,0.1);
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.1);
   border-left: 4px solid;
   transition: transform 0.3s ease;
 }
@@ -648,12 +695,12 @@
   font-weight: 600;
   font-size: 1.1em;
   transition: all 0.3s ease;
-  box-shadow: 0 3px 12px rgba(0,0,0,0.15);
+  box-shadow: 0 3px 12px rgba(0, 0, 0, 0.15);
 }
 
 .apply-btn:hover {
   transform: translateY(-3px);
-  box-shadow: 0 6px 20px rgba(0,0,0,0.25);
+  box-shadow: 0 6px 20px rgba(0, 0, 0, 0.25);
   text-decoration: none;
 }
 
@@ -686,13 +733,13 @@
   border-radius: 8px;
   padding: 20px;
   text-align: center;
-  box-shadow: 0 2px 4px rgba(0,0,0,0.05);
+  box-shadow: 0 2px 4px rgba(0, 0, 0, 0.05);
   transition: transform 0.2s;
 }
 
 .statistics-grid .stat-card:hover {
   transform: translateY(-2px);
-  box-shadow: 0 4px 8px rgba(0,0,0,0.1);
+  box-shadow: 0 4px 8px rgba(0, 0, 0, 0.1);
 }
 
 .stat-card .stat-number {
@@ -706,11 +753,25 @@
   font-size: 0.9em;
 }
 
-.stat-card.total .stat-number { color: #2196F3; }
-.stat-card.pending .stat-number { color: #FF9800; }
-.stat-card.approved .stat-number { color: #4CAF50; }
-.stat-card.rejected .stat-number { color: #F44336; }
-.stat-card.revision .stat-number { color: #9C27B0; }
+.stat-card.total .stat-number {
+  color: #2196F3;
+}
+
+.stat-card.pending .stat-number {
+  color: #FF9800;
+}
+
+.stat-card.approved .stat-number {
+  color: #4CAF50;
+}
+
+.stat-card.rejected .stat-number {
+  color: #F44336;
+}
+
+.stat-card.revision .stat-number {
+  color: #9C27B0;
+}
 
 /* Faculty Submissions Table */
 .submissions-table-wrapper {
@@ -718,7 +779,7 @@
   margin-top: 15px;
   background: white;
   border-radius: 8px;
-  box-shadow: 0 2px 4px rgba(0,0,0,0.05);
+  box-shadow: 0 2px 4px rgba(0, 0, 0, 0.05);
 }
 
 .submissions-table {
@@ -753,10 +814,21 @@
 }
 
 /* Row coloring based on status */
-.submissions-table .row-approved { border-left: 4px solid #4CAF50; }
-.submissions-table .row-rejected { border-left: 4px solid #F44336; }
-.submissions-table .row-revision { border-left: 4px solid #9C27B0; }
-.submissions-table .row-pending { border-left: 4px solid #FF9800; }
+.submissions-table .row-approved {
+  border-left: 4px solid #4CAF50;
+}
+
+.submissions-table .row-rejected {
+  border-left: 4px solid #F44336;
+}
+
+.submissions-table .row-revision {
+  border-left: 4px solid #9C27B0;
+}
+
+.submissions-table .row-pending {
+  border-left: 4px solid #FF9800;
+}
 
 .submissions-table .actions-cell {
   white-space: nowrap;
@@ -783,7 +855,7 @@
   background: white;
   border-radius: 10px;
   padding: 30px;
-  box-shadow: 0 3px 15px rgba(0,0,0,0.1);
+  box-shadow: 0 3px 15px rgba(0, 0, 0, 0.1);
   margin: 20px 0;
 }
 
@@ -944,11 +1016,11 @@
     padding: 20px;
     margin: 15px 0;
   }
-  
+
   .faculty-review-form .form-actions {
     flex-direction: column;
   }
-  
+
   .faculty-review-form .btn {
     width: 100%;
     margin-bottom: 10px;
@@ -956,12 +1028,12 @@
 }
 
 /* Faculty Review Form - Improved Styling */
-.faculty-review-section { 
-  background: #fff; 
-  padding: 25px; 
-  border-radius: 8px; 
+.faculty-review-section {
+  background: #fff;
+  padding: 25px;
+  border-radius: 8px;
   margin: 20px 0;
-  box-shadow: 0 2px 10px rgba(0,0,0,0.1);
+  box-shadow: 0 2px 10px rgba(0, 0, 0, 0.1);
   border: 1px solid #e0e0e0;
 }
 
@@ -973,8 +1045,8 @@
   padding-bottom: 10px;
 }
 
-.faculty-review-form .form-item { 
-  margin-bottom: 20px; 
+.faculty-review-form .form-item {
+  margin-bottom: 20px;
 }
 
 .faculty-review-form label {
@@ -984,11 +1056,11 @@
   color: #333;
 }
 
-.faculty-review-form .form-control { 
-  width: 100%; 
-  padding: 10px; 
-  border: 1px solid #ddd; 
-  border-radius: 4px; 
+.faculty-review-form .form-control {
+  width: 100%;
+  padding: 10px;
+  border: 1px solid #ddd;
+  border-radius: 4px;
   font-size: 14px;
   font-family: inherit;
   transition: border-color 0.2s;
@@ -1000,8 +1072,8 @@
   box-shadow: 0 0 0 2px rgba(40, 167, 69, 0.1);
 }
 
-.faculty-review-form .required { 
-  color: #dc3545; 
+.faculty-review-form .required {
+  color: #dc3545;
 }
 
 .faculty-review-form .form-description {
@@ -1040,21 +1112,21 @@
   flex-wrap: wrap;
 }
 
-.faculty-review-form .btn { 
-  padding: 12px 20px; 
-  border: none; 
-  border-radius: 4px; 
-  cursor: pointer; 
-  text-decoration: none; 
+.faculty-review-form .btn {
+  padding: 12px 20px;
+  border: none;
+  border-radius: 4px;
+  cursor: pointer;
+  text-decoration: none;
   display: inline-block;
   font-weight: 600;
   font-size: 14px;
   transition: all 0.2s;
 }
 
-.faculty-review-form .btn-success { 
-  background: #28a745; 
-  color: white; 
+.faculty-review-form .btn-success {
+  background: #28a745;
+  color: white;
 }
 
 .faculty-review-form .btn-success:hover {
@@ -1064,9 +1136,9 @@
   transform: translateY(-1px);
 }
 
-.faculty-review-form .btn-secondary { 
-  background: #6c757d; 
-  color: white; 
+.faculty-review-form .btn-secondary {
+  background: #6c757d;
+  color: white;
 }
 
 .faculty-review-form .btn-secondary:hover {
@@ -1082,11 +1154,11 @@
     padding: 20px;
     margin: 15px 0;
   }
-  
+
   .faculty-review-form .form-actions {
     flex-direction: column;
   }
-  
+
   .faculty-review-form .btn {
     width: 100%;
     text-align: center;
@@ -1331,7 +1403,7 @@
   padding: 25px;
   border-radius: 10px;
   text-align: center;
-  box-shadow: 0 2px 10px rgba(0,0,0,0.1);
+  box-shadow: 0 2px 10px rgba(0, 0, 0, 0.1);
 }
 
 .dean-stat h3 {
@@ -1429,41 +1501,41 @@
   .action-grid {
     grid-template-columns: 1fr;
   }
-  
+
   .apply-grid {
     grid-template-columns: 1fr;
   }
-  
+
   .stats-grid {
     grid-template-columns: repeat(2, 1fr);
   }
-  
+
   .dean-stats {
     grid-template-columns: repeat(2, 1fr);
   }
-  
+
   .program-performance {
     grid-template-columns: 1fr;
   }
-  
+
   .dashboard-header {
     padding: 20px;
     text-align: left;
   }
-  
+
   .dashboard-header h1 {
     font-size: 1.8em;
   }
-  
+
   .dashboard-section h2 {
     padding: 15px 20px;
     font-size: 1.2em;
   }
-  
-  .dashboard-section > div:not(.dashboard-section) {
+
+  .dashboard-section>div:not(.dashboard-section) {
     padding: 20px;
   }
-  
+
   .app-meta,
   .topic-meta,
   .pending-meta {
@@ -1477,21 +1549,21 @@
   .stats-grid {
     grid-template-columns: 1fr;
   }
-  
+
   .dean-stats {
     grid-template-columns: 1fr;
   }
-  
+
   .faculty-stats {
     grid-template-columns: 1fr;
   }
-  
+
   .approval-item {
     flex-direction: column;
     text-align: center;
     gap: 10px;
   }
-  
+
   .approval-desc {
     margin: 0;
   }
@@ -1509,18 +1581,19 @@
   background: white;
   border-radius: 8px;
   padding: 15px;
-  box-shadow: 0 2px 8px rgba(0,0,0,0.1);
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.1);
   display: flex;
   align-items: center;
   gap: 12px;
   transition: transform 0.2s ease, box-shadow 0.2s ease;
-  min-width: 0; /* Allow cards to shrink */
+  min-width: 0;
+  /* Allow cards to shrink */
 }
 
 
 .stat-card:hover {
   transform: translateY(-2px);
-  box-shadow: 0 4px 12px rgba(0,0,0,0.15);
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.15);
 }
 
 .stat-card.total {
@@ -1589,7 +1662,7 @@
 .applications-table-wrapper {
   background: white;
   border-radius: 10px;
-  box-shadow: 0 2px 8px rgba(0,0,0,0.1);
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.1);
   overflow: hidden;
 }
 
@@ -1696,39 +1769,39 @@
   background: linear-gradient(45deg, #007bff, #0056b3);
   border: none;
   color: white;
-  box-shadow: 0 2px 4px rgba(0,123,255,0.3);
+  box-shadow: 0 2px 4px rgba(0, 123, 255, 0.3);
 }
 
 .actions-cell .btn-primary:hover {
   background: linear-gradient(45deg, #0056b3, #004085);
   transform: translateY(-1px);
-  box-shadow: 0 4px 8px rgba(0,123,255,0.4);
+  box-shadow: 0 4px 8px rgba(0, 123, 255, 0.4);
 }
 
 .actions-cell .btn-success {
   background: linear-gradient(45deg, #28a745, #1e7e34);
   border: none;
   color: white;
-  box-shadow: 0 2px 4px rgba(40,167,69,0.3);
+  box-shadow: 0 2px 4px rgba(40, 167, 69, 0.3);
 }
 
 .actions-cell .btn-success:hover {
   background: linear-gradient(45deg, #1e7e34, #155724);
   transform: translateY(-1px);
-  box-shadow: 0 4px 8px rgba(40,167,69,0.4);
+  box-shadow: 0 4px 8px rgba(40, 167, 69, 0.4);
 }
 
 .actions-cell .btn-info {
   background: linear-gradient(45deg, #17a2b8, #138496);
   border: none;
   color: white;
-  box-shadow: 0 2px 4px rgba(23,162,184,0.3);
+  box-shadow: 0 2px 4px rgba(23, 162, 184, 0.3);
 }
 
 .actions-cell .btn-info:hover {
   background: linear-gradient(45deg, #138496, #117a8b);
   transform: translateY(-1px);
-  box-shadow: 0 4px 8px rgba(23,162,184,0.4);
+  box-shadow: 0 4px 8px rgba(23, 162, 184, 0.4);
 }
 
 /* Status badges */
@@ -1790,20 +1863,20 @@
   .applications-stats-grid {
     gap: 10px;
   }
-  
+
   .stat-card {
     padding: 12px;
     gap: 10px;
   }
-  
+
   .stat-icon {
     font-size: 1.2em;
   }
-  
+
   .stat-number {
     font-size: 1.3em;
   }
-  
+
   .stat-label {
     font-size: 0.8em;
   }
@@ -1814,35 +1887,35 @@
     grid-template-columns: repeat(5, 1fr);
     gap: 8px;
   }
-  
+
   .stat-card {
     padding: 10px;
     gap: 8px;
     flex-direction: column;
     text-align: center;
   }
-  
+
   .stat-icon {
     font-size: 1.5em;
   }
-  
+
   .stat-number {
     font-size: 1.2em;
   }
-  
+
   .stat-label {
     font-size: 0.7em;
     line-height: 1.2;
   }
-  
+
   .applications-table-wrapper {
     overflow-x: auto;
   }
-  
+
   .applications-table {
     min-width: 800px;
   }
-  
+
   .applications-table th,
   .applications-table td {
     padding: 8px;
@@ -1867,7 +1940,7 @@
   background: white;
   border-radius: 10px;
   padding: 20px;
-  box-shadow: 0 2px 8px rgba(0,0,0,0.1);
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.1);
   display: flex;
   align-items: center;
   gap: 15px;
@@ -1877,7 +1950,7 @@
 
 .overview-card:hover {
   transform: translateY(-2px);
-  box-shadow: 0 4px 15px rgba(0,0,0,0.15);
+  box-shadow: 0 4px 15px rgba(0, 0, 0, 0.15);
 }
 
 .overview-card.webforms {
@@ -1937,7 +2010,7 @@
   background: white;
   border-radius: 8px;
   padding: 15px;
-  box-shadow: 0 2px 8px rgba(0,0,0,0.1);
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.1);
   display: flex;
   align-items: center;
   gap: 12px;
@@ -1946,7 +2019,7 @@
 
 .dean-stats-grid .stat-card:hover {
   transform: translateY(-2px);
-  box-shadow: 0 4px 12px rgba(0,0,0,0.15);
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.15);
 }
 
 .dean-stats-grid .stat-card.total {
@@ -1985,7 +2058,7 @@
   background: white;
   border-radius: 10px;
   padding: 20px;
-  box-shadow: 0 2px 10px rgba(0,0,0,0.1);
+  box-shadow: 0 2px 10px rgba(0, 0, 0, 0.1);
   transition: all 0.3s ease;
   position: relative;
   border: 1px solid #e0e0e0;
@@ -1993,7 +2066,7 @@
 
 .dean-webform-card:hover {
   transform: translateY(-3px);
-  box-shadow: 0 6px 20px rgba(0,0,0,0.15);
+  box-shadow: 0 6px 20px rgba(0, 0, 0, 0.15);
 }
 
 .dean-webform-card .webform-header {
@@ -2154,7 +2227,7 @@
   background: white;
   border-radius: 8px;
   padding: 20px;
-  box-shadow: 0 2px 8px rgba(0,0,0,0.1);
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.1);
   display: flex;
   align-items: flex-start;
   gap: 15px;
@@ -2163,7 +2236,7 @@
 
 .admin-action-card:hover {
   transform: translateY(-2px);
-  box-shadow: 0 4px 12px rgba(0,0,0,0.15);
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.15);
 }
 
 .action-icon {
@@ -2200,7 +2273,7 @@
   background: white;
   border-radius: 10px;
   padding: 20px;
-  box-shadow: 0 2px 8px rgba(0,0,0,0.1);
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.1);
   display: flex;
   align-items: center;
   gap: 15px;
@@ -2210,7 +2283,7 @@
 
 .summary-stat:hover {
   transform: translateY(-2px);
-  box-shadow: 0 4px 12px rgba(0,0,0,0.15);
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.15);
 }
 
 .summary-stat.total-apps {
@@ -2263,13 +2336,13 @@
   background: white;
   border-radius: 8px;
   padding: 20px;
-  box-shadow: 0 2px 8px rgba(0,0,0,0.1);
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.1);
   transition: transform 0.3s ease;
 }
 
 .webform-overview-card:hover {
   transform: translateY(-2px);
-  box-shadow: 0 4px 12px rgba(0,0,0,0.15);
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.15);
 }
 
 .webform-overview-card .webform-header h4 {
@@ -2455,38 +2528,38 @@
   .dean-overview-grid {
     grid-template-columns: repeat(2, 1fr);
   }
-  
+
   .dean-stats-grid {
     grid-template-columns: repeat(2, 1fr);
     gap: 10px;
   }
-  
+
   .system-summary-grid {
     grid-template-columns: repeat(2, 1fr);
   }
-  
+
   .dean-webforms-grid {
     grid-template-columns: 1fr;
   }
-  
+
   .dean-admin-actions-grid {
     grid-template-columns: 1fr;
   }
-  
+
   .webforms-overview-grid {
     grid-template-columns: 1fr;
   }
-  
+
   .pending-review-item {
     flex-direction: column;
     text-align: center;
     gap: 15px;
   }
-  
+
   .dean-links {
     flex-direction: column;
   }
-  
+
   .dean-links .btn {
     width: 100%;
     text-align: center;
@@ -2500,7 +2573,7 @@
   padding: 30px;
   background: #fff;
   border-radius: 10px;
-  box-shadow: 0 2px 10px rgba(0,0,0,0.1);
+  box-shadow: 0 2px 10px rgba(0, 0, 0, 0.1);
 }
 
 .dean-form-header {
