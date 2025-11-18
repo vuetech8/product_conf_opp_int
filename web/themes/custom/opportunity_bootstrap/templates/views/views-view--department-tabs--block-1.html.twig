@@ -1,0 +1,171 @@
+{#
+/**
+ * @file
+ * Theme override to display a view as a list - Department Tabs.
+ *
+ * Available variables:
+ * - view: The view object.
+ * - rows: A list of the view's row items.
+ * - title: The title of the view.
+ * - list: The list attributes.
+ */
+#}
+{{ attach_library('opportunity_bootstrap/topics-tabs') }}
+
+{% if title %}
+  <h3>{{ title }}</h3>
+{% endif %}
+
+{# Load all internship topics and group by department #}
+{% set topics_by_dept = {} %}
+{% set view_results = drupal_view_result('internship_topic', 'block_1') %}
+
+{% for result in view_results %}
+  {% set topic = result._entity %}
+  {% if topic.field_department.entity %}
+    {% set dept_name = topic.field_department.entity.name.value %}
+    {% set dept_tid = topic.field_department.entity.id %}
+    
+    {% if dept_name not in topics_by_dept|keys %}
+      {% set topics_by_dept = topics_by_dept|merge({
+        (dept_name): {
+          'tid': dept_tid,
+          'topics': []
+        }
+      }) %}
+    {% endif %}
+    
+    {% set current_dept = topics_by_dept[dept_name] %}
+    {% set current_topics = current_dept.topics|merge([topic]) %}
+    {% set topics_by_dept = topics_by_dept|merge({
+      (dept_name): {
+        'tid': dept_tid,
+        'topics': current_topics
+      }
+    }) %}
+  {% endif %}
+{% endfor %}
+
+{# Create Bootstrap tabs - ONLY ONCE #}
+{% if topics_by_dept %}
+  <div class="internship-topics-tabs">
+    <ul class="nav nav-tabs mb-4" id="departmentTabs" role="tablist">
+      {% set first = true %}
+      {% for dept_name, dept_data in topics_by_dept %}
+        {% set dept_id = dept_name|clean_class %}
+        <li class="nav-item" role="presentation">
+          <button class="nav-link{% if first %} active{% endif %}" 
+                  id="{{ dept_id }}-tab" 
+                  data-bs-toggle="tab" 
+                  data-bs-target="#{{ dept_id }}" 
+                  type="button" 
+                  role="tab" 
+                  aria-controls="{{ dept_id }}" 
+                  aria-selected="{% if first %}true{% else %}false{% endif %}">
+            {{ dept_name }}
+            <span class="badge bg-secondary ms-2">{{ dept_data.topics|length }}</span>
+          </button>
+        </li>
+        {% set first = false %}
+      {% endfor %}
+    </ul>
+
+    <div class="tab-content" id="departmentTabsContent">
+      {% set first = true %}
+      {% for dept_name, dept_data in topics_by_dept %}
+        {% set dept_id = dept_name|clean_class %}
+        <div class="tab-pane fade{% if first %} show active{% endif %}" 
+             id="{{ dept_id }}" 
+             role="tabpanel" 
+             aria-labelledby="{{ dept_id }}-tab">
+          <div class="department-topics">
+            <h3 class="department-title mb-4">{{ dept_name }} Department</h3>
+            <div class="topics-list">
+              {% for topic in dept_data.topics %}
+                <div class="topic-card-full mb-3">
+                  <div class="topic-card-header">
+                    {% if topic.field_topic_code.value %}
+                      <span class="topic-code badge bg-info me-2">{{ topic.field_topic_code.value }}</span>
+                    {% endif %}
+                    <h4 class="topic-title d-inline-block mb-0">
+                      {{ topic.title.value }}
+                    </h4>
+                  </div>
+                  
+                  <div class="topic-card-body">
+                    <div class="row">
+                      <div class="col-md-8">
+                        {% if topic.body.value %}
+                          <div class="topic-description mb-3">
+                            <strong>Description:</strong>
+                            <div>{{ topic.body.value|raw }}</div>
+                          </div>
+                        {% endif %}
+                        
+                        {% if topic.field_eligibility_criteria.value %}
+                          <div class="topic-eligibility mb-3">
+                            <strong>Eligibility Criteria:</strong>
+                            <div>{{ topic.field_eligibility_criteria.value|raw }}</div>
+                          </div>
+                        {% endif %}
+                        
+                        {% if topic.field_prerequisites.value %}
+                          <div class="topic-prerequisites mb-3">
+                            <strong>Prerequisites:</strong>
+                            <div>{{ topic.field_prerequisites.value|raw }}</div>
+                          </div>
+                        {% endif %}
+                      </div>
+                      
+                      <div class="col-md-4">
+                        {% if topic.field_faculty_supervisor.entity %}
+                          <div class="topic-faculty mb-3">
+                            <strong>Faculty Supervisor:</strong><br>
+                            {{ topic.field_faculty_supervisor.entity.label }}
+                          </div>
+                        {% endif %}
+                        
+                        {% if topic.field_duration.value %}
+                          <div class="topic-duration mb-3">
+                            <strong>Duration:</strong><br>
+                            {{ topic.field_duration.value }}
+                          </div>
+                        {% endif %}
+                        
+                        {% if topic.field_stipend.value %}
+                          <div class="topic-stipend mb-3">
+                            <strong>Stipend:</strong><br>
+                            {{ topic.field_stipend.value }}
+                          </div>
+                        {% endif %}
+                        
+                        {% if topic.field_number_of_positions.value %}
+                          <div class="topic-positions mb-3">
+                            <strong>Positions Available:</strong><br>
+                            {{ topic.field_number_of_positions.value }}
+                          </div>
+                        {% endif %}
+                        
+                        {% if topic.field_application_deadline.value %}
+                          <div class="topic-deadline mb-3">
+                            <strong>Deadline:</strong><br>
+                            {{ topic.field_application_deadline.value|date('d M Y') }}
+                          </div>
+                        {% endif %}
+                      </div>
+                    </div>
+                  </div>
+                </div>
+              {% endfor %}
+            </div>
+          </div>
+        </div>
+        {% set first = false %}
+      {% endfor %}
+    </div>
+  </div>
+{% else %}
+  <div class="no-topics-message alert alert-info">
+    <p class="mb-0">No internship topics are currently available.</p>
+  </div>
+{% endif %}

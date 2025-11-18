@@ -1,0 +1,135 @@
+{#
+/**
+ * @file
+ * Theme override to display a view of unformatted rows - Department Tabs.
+ *
+ * Available variables:
+ * - title: The title of this group of rows.
+ * - rows: A list of the view's row items.
+ *   - attributes: The row's HTML attributes.
+ *   - content: The row's content.
+ * - view: The view object.
+ * - default_row_class: A flag indicating whether default classes should be
+ *   used on rows.
+ */
+#}
+{{ attach_library('opportunity_bootstrap/topics-tabs') }}
+
+{% if title %}
+  <h3>{{ title }}</h3>
+{% endif %}
+
+{# Load all internship topics and group by department #}
+{% set topics_by_dept = {} %}
+{% set view_results = drupal_view_result('internship_topic', 'block_1') %}
+
+{% for result in view_results %}
+  {% set topic = result._entity %}
+  {% if topic.field_department.entity %}
+    {% set dept_name = topic.field_department.entity.name.value %}
+    {% set dept_tid = topic.field_department.entity.id %}
+    
+    {% if dept_name not in topics_by_dept|keys %}
+      {% set topics_by_dept = topics_by_dept|merge({
+        (dept_name): {
+          'tid': dept_tid,
+          'topics': []
+        }
+      }) %}
+    {% endif %}
+    
+    {% set current_dept = topics_by_dept[dept_name] %}
+    {% set current_topics = current_dept.topics|merge([topic]) %}
+    {% set topics_by_dept = topics_by_dept|merge({
+      (dept_name): {
+        'tid': dept_tid,
+        'topics': current_topics
+      }
+    }) %}
+  {% endif %}
+{% endfor %}
+
+{# Create Bootstrap tabs #}
+{% if topics_by_dept %}
+  <div class="internship-topics-tabs">
+    <ul class="nav nav-tabs mb-4" id="departmentTabs" role="tablist">
+      {% set first = true %}
+      {% for dept_name, dept_data in topics_by_dept %}
+        {% set dept_id = dept_name|clean_class %}
+        <li class="nav-item" role="presentation">
+          <button class="nav-link{% if first %} active{% endif %}" 
+                  id="{{ dept_id }}-tab" 
+                  data-bs-toggle="tab" 
+                  data-bs-target="#{{ dept_id }}" 
+                  type="button" 
+                  role="tab" 
+                  aria-controls="{{ dept_id }}" 
+                  aria-selected="{% if first %}true{% else %}false{% endif %}">
+            {{ dept_name }}
+            <span class="badge bg-secondary ms-2">{{ dept_data.topics|length }}</span>
+          </button>
+        </li>
+        {% set first = false %}
+      {% endfor %}
+    </ul>
+
+    <div class="tab-content" id="departmentTabsContent">
+      {% set first = true %}
+      {% for dept_name, dept_data in topics_by_dept %}
+        {% set dept_id = dept_name|clean_class %}
+        <div class="tab-pane fade{% if first %} show active{% endif %}" 
+             id="{{ dept_id }}" 
+             role="tabpanel" 
+             aria-labelledby="{{ dept_id }}-tab">
+          <div class="department-topics">
+            <h3 class="department-title mb-4">{{ dept_name }} Department</h3>
+            <div class="topics-list row">
+              {% for topic in dept_data.topics %}
+                <div class="col-md-6 col-lg-4 mb-4">
+                  <div class="topic-card h-100">
+                    <div class="topic-card-header">
+                      {% if topic.field_topic_code.value %}
+                        <span class="topic-code badge bg-info">{{ topic.field_topic_code.value }}</span>
+                      {% endif %}
+                      <h4 class="topic-title mt-2">
+                        <a href="{{ path('entity.node.canonical', {'node': topic.id}) }}">
+                          {{ topic.title.value }}
+                        </a>
+                      </h4>
+                    </div>
+                    
+                    <div class="topic-card-body">
+                      {% if topic.field_faculty_supervisor.entity %}
+                        <div class="topic-faculty mb-2">
+                          <strong>Supervisor:</strong><br>
+                          {{ topic.field_faculty_supervisor.entity.label }}
+                        </div>
+                      {% endif %}
+                      
+                      {% if topic.body.value %}
+                        <div class="topic-description">
+                          {{ topic.body.value|striptags|slice(0, 150) }}{% if topic.body.value|length > 150 %}...{% endif %}
+                        </div>
+                      {% endif %}
+                    </div>
+                    
+                    <div class="topic-card-footer mt-auto">
+                      <a href="{{ path('entity.node.canonical', {'node': topic.id}) }}" class="btn btn-sm btn-primary">
+                        View Details →
+                      </a>
+                    </div>
+                  </div>
+                </div>
+              {% endfor %}
+            </div>
+          </div>
+        </div>
+        {% set first = false %}
+      {% endfor %}
+    </div>
+  </div>
+{% else %}
+  <div class="no-topics-message alert alert-info">
+    <p class="mb-0">No internship topics are currently available.</p>
+  </div>
+{% endif %}

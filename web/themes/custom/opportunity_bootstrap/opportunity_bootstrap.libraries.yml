@@ -71,4 +71,14 @@ section-styles:
     - core/drupal
     - opportunity_bootstrap/bootstrap-components
 
+# Topics tabs styling
+topics-tabs:
+  version: VERSION
+  css:
+    component:
+      css/topics-tabs.css: {}
+  dependencies:
+    - core/drupal
+    - opportunity_bootstrap/bootstrap-components
+
 

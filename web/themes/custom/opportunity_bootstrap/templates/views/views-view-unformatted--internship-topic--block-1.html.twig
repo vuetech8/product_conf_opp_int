@@ -1,0 +1,80 @@
+{#
+/**
+ * @file
+ * Theme override to display a view of unformatted rows - Internship Topics with Bootstrap Tabs.
+ *
+ * Available variables:
+ * - title: The title of this group of rows. May be empty.
+ * - rows: A list of the view's row items.
+ *   - attributes: The row's HTML attributes.
+ *   - content: The row's content.
+ * - view: The view object.
+ * - default_row_class: A flag indicating whether default classes should be
+ *   used on rows.
+ */
+#}
+{{ attach_library('opportunity_bootstrap/topics-tabs') }}
+
+{% if rows %}
+  {# Group topics by department #}
+  {% set topics_by_dept = {} %}
+  {% for key, row in rows %}
+    {% set row_entity = view.result[key]._entity %}
+    {% if row_entity.field_department.entity %}
+      {% set dept = row_entity.field_department.entity.name.value %}
+      {% if dept not in topics_by_dept|keys %}
+        {% set topics_by_dept = topics_by_dept|merge({(dept): []}) %}
+      {% endif %}
+      {% set current_topics = topics_by_dept[dept] %}
+      {% set current_topics = current_topics|merge([row]) %}
+      {% set topics_by_dept = topics_by_dept|merge({(dept): current_topics}) %}
+    {% endif %}
+  {% endfor %}
+
+  {# Create Bootstrap tabs #}
+  <div class="internship-topics-tabs">
+    <ul class="nav nav-tabs mb-4" id="departmentTabs" role="tablist">
+      {% set first = true %}
+      {% for dept_name, dept_topics in topics_by_dept %}
+        {% set dept_id = dept_name|clean_class %}
+        <li class="nav-item" role="presentation">
+          <button class="nav-link{% if first %} active{% endif %}" 
+                  id="{{ dept_id }}-tab" 
+                  data-bs-toggle="tab" 
+                  data-bs-target="#{{ dept_id }}" 
+                  type="button" 
+                  role="tab" 
+                  aria-controls="{{ dept_id }}" 
+                  aria-selected="{% if first %}true{% else %}false{% endif %}">
+            {{ dept_name }}
+            <span class="badge bg-secondary ms-2">{{ dept_topics|length }}</span>
+          </button>
+        </li>
+        {% set first = false %}
+      {% endfor %}
+    </ul>
+
+    <div class="tab-content" id="departmentTabsContent">
+      {% set first = true %}
+      {% for dept_name, dept_topics in topics_by_dept %}
+        {% set dept_id = dept_name|clean_class %}
+        <div class="tab-pane fade{% if first %} show active{% endif %}" 
+             id="{{ dept_id }}" 
+             role="tabpanel" 
+             aria-labelledby="{{ dept_id }}-tab">
+          <div class="department-topics">
+            <h3 class="department-title mb-4">{{ dept_name }}</h3>
+            <div class="topics-list">
+              {% for topic_row in dept_topics %}
+                <div class="topic-card mb-3">
+                  {{ topic_row.content }}
+                </div>
+              {% endfor %}
+            </div>
+          </div>
+        </div>
+        {% set first = false %}
+      {% endfor %}
+    </div>
+  </div>
+{% endif %}
