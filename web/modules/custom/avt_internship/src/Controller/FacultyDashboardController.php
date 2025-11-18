@@ -54,7 +54,7 @@ class FacultyDashboardController extends ControllerBase {
         <div class="action-buttons action-buttons-grid">
           <a href="/faculty/webforms" class="action-btn primary">📋 My Webforms</a>
           <a href="/node/add/internship_topic" class="action-btn secondary">➕ Create Topic</a>
-          <a href="/admin/content/node?type=internship_topic" class="action-btn info">📊 Manage My Topics</a>
+          <a href="/faculty/my-topics" class="action-btn info">📊 Manage My Topics</a>
         </div>
       </div>',
     ];
@@ -219,6 +219,120 @@ class FacultyDashboardController extends ControllerBase {
     ];
 
     return $build;
+  }
+
+  /**
+   * Faculty my topics page - shows only topics created by the logged-in faculty.
+   */
+  public function facultyMyTopics() {
+    $current_user = $this->currentUser();
+    $user_name = $current_user->getDisplayName();
+    $uid = $current_user->id();
+    $build = [];
+    
+    $build['#attached']['library'][] = 'avt_internship/dashboard-styles';
+    
+    $build['header'] = [
+      '#markup' => '<div class="dashboard-header faculty-header">
+        <div class="title-block">
+          <h1>📊 Manage My Topics</h1>
+          <p>View and manage your internship research topics</p>
+        </div>
+        <div class="dashboard-role-badge">
+          <span class="role-icon">👩‍🏫</span>
+          <span class="role-text">Faculty Portal</span>
+        </div>
+      </div>',
+    ];
+    
+    $build['actions'] = [
+      '#markup' => '<div class="dashboard-section quick-actions">
+        <div class="action-buttons">
+          <a href="/node/add/internship_topic" class="action-btn primary">➕ Create New Topic</a>
+          <a href="/faculty/internship-dashboard" class="action-btn secondary">← Back to Dashboard</a>
+        </div>
+      </div>',
+    ];
+    
+    $build['topics_list'] = [
+      '#type' => 'container',
+      '#attributes' => ['class' => ['dashboard-section', 'faculty-topics-list']],
+      'title' => ['#markup' => '<h2>🎯 Your Research Topics</h2>'],
+      'content' => ['#markup' => $this->getMyTopicsList($uid)],
+    ];
+
+    return $build;
+  }
+
+  /**
+   * Get list of topics created by the faculty member.
+   */
+  protected function getMyTopicsList($uid) {
+    $query = \Drupal::entityQuery('node')
+      ->condition('type', 'internship_topic')
+      ->condition('uid', $uid)
+      ->sort('created', 'DESC')
+      ->accessCheck(FALSE);
+    
+    $nids = $query->execute();
+    
+    if (empty($nids)) {
+      return '<div class="no-topics">
+        <p>You haven\'t created any research topics yet.</p>
+        <p><a href="/node/add/internship_topic" class="btn btn-primary">Create your first topic →</a></p>
+      </div>';
+    }
+    
+    $topics = Node::loadMultiple($nids);
+    $output = '<div class="topics-table-wrapper">';
+    $output .= '<table class="topics-table">';
+    $output .= '<thead>
+      <tr>
+        <th>Topic Title</th>
+        <th>Department</th>
+        <th>Topic Code</th>
+        <th>Created</th>
+        <th>Status</th>
+        <th>Actions</th>
+      </tr>
+    </thead>
+    <tbody>';
+    
+    foreach ($topics as $topic) {
+      $department = $topic->hasField('field_department') && !$topic->get('field_department')->isEmpty()
+        ? $topic->get('field_department')->entity->label()
+        : 'Not specified';
+      
+      $topic_code = $topic->hasField('field_topic_code') && !$topic->get('field_topic_code')->isEmpty()
+        ? $topic->get('field_topic_code')->value
+        : 'N/A';
+      
+      $status = $topic->isPublished() ? '<span class="status-badge published">Published</span>' : '<span class="status-badge unpublished">Unpublished</span>';
+      
+      $view_url = $topic->toUrl()->toString();
+      $edit_url = $topic->toUrl('edit-form')->toString();
+      $delete_url = $topic->toUrl('delete-form')->toString();
+      
+      $output .= '<tr>
+        <td><a href="' . $view_url . '">' . htmlspecialchars($topic->getTitle()) . '</a></td>
+        <td>' . htmlspecialchars($department) . '</td>
+        <td>' . htmlspecialchars($topic_code) . '</td>
+        <td>' . date('M d, Y', $topic->getCreatedTime()) . '</td>
+        <td>' . $status . '</td>
+        <td class="actions-cell">
+          <a href="' . $edit_url . '" class="action-link edit" title="Edit">✏️ Edit</a>
+        </td>
+      </tr>';
+    }
+    
+    $output .= '</tbody></table></div>';
+    
+    $total = count($topics);
+    $output .= '<div class="topics-summary">
+      <p><strong>Total Topics:</strong> ' . $total . '</p>
+    </div>';
+    
+    return $output;
   }
 
   /**
@@ -563,10 +677,12 @@ class FacultyDashboardController extends ControllerBase {
         } elseif (isset($data['first_name']) && isset($data['last_name'])) {
           $applicant_name = $data['first_name'] . ' ' . $data['last_name'];
         }
-        
+        //echo '<pre>';print_r($data);echo '</pre>';
         if (isset($data['email'])) {
           $applicant_email = $data['email'];
-        } elseif (isset($data['email_address'])) {
+        } elseif (isset($data['email_id'])) {
+          $applicant_email = $data['email_id'];
+        }elseif (isset($data['email_address'])) {
           $applicant_email = $data['email_address'];
         }
         
@@ -591,7 +707,7 @@ class FacultyDashboardController extends ControllerBase {
             $row_class = 'row-under-review';
             break;
           default:
-            $status_badge = '<span class="status-badge pending">⏳ Pending</span>';
+            $status_badge = '<span class="status-badge pending text-white">⏳ Pending</span>';
             $row_class = 'row-pending';
         }
         

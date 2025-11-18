@@ -68,6 +68,16 @@ avt_internship.faculty_webforms:
     _role: 'faculty'
   methods: [GET]
 
+# Faculty my topics - shows only topics created by the logged-in faculty
+avt_internship.faculty_my_topics:
+  path: '/faculty/my-topics'
+  defaults:
+    _controller: '\Drupal\avt_internship\Controller\FacultyDashboardController::facultyMyTopics'
+    _title: 'Manage My Topics'
+  requirements:
+    _role: 'faculty'
+  methods: [GET]
+
 # Faculty webform submissions view (redirects to native webform table)
 avt_internship.faculty_webform_submissions:
   path: '/faculty/webform/{webform_id}/submissions'
