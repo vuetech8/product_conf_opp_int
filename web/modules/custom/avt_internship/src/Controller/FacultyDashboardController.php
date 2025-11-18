@@ -559,7 +559,9 @@ class FacultyDashboardController extends ControllerBase {
       
       foreach ($submissions as $submission) {
         $data = $submission->getData();
-        $status = $data['faculty_review_status'] ?? 'pending';
+        $status = (isset($data['faculty_review_status']) && !empty($data['faculty_review_status'])) 
+          ? $data['faculty_review_status'] 
+          : 'pending';
         
         switch ($status) {
           case 'recommended':
@@ -686,8 +688,10 @@ class FacultyDashboardController extends ControllerBase {
           $applicant_email = $data['email_address'];
         }
         
-        // Get faculty review status
-        $faculty_review_status = $data['faculty_review_status'] ?? 'pending';
+        // Get faculty review status - check if key exists and is not blank
+        $faculty_review_status = (isset($data['faculty_review_status']) && !empty($data['faculty_review_status'])) 
+          ? $data['faculty_review_status'] 
+          : 'pending';
         $faculty_comments = $data['faculty_comments'] ?? '';
         $last_review = $data['faculty_review_date'] ?? 'Not reviewed';
         
@@ -786,7 +790,9 @@ class FacultyDashboardController extends ControllerBase {
     
     $data = $submission->getData();
     $applicant_name = $data['name'] ?? $data['full_name'] ?? 'Unknown Applicant';
-    $faculty_review_status = $data['faculty_review_status'] ?? 'pending';
+    $faculty_review_status = (isset($data['faculty_review_status']) && !empty($data['faculty_review_status'])) 
+      ? $data['faculty_review_status'] 
+      : 'pending';
     
     $build['header'] = [
       '#markup' => '<div class="dashboard-header faculty-header">
@@ -891,7 +897,7 @@ class FacultyDashboardController extends ControllerBase {
    * Display current review status if any.
    */
   protected function displayCurrentReviewStatus($data) {
-    if (empty($data['faculty_review_status'])) {
+    if (!isset($data['faculty_review_status']) || empty($data['faculty_review_status'])) {
       return '<div class="alert alert-info"><strong>Status:</strong> Pending Review</div>';
     }
 
