@@ -580,7 +580,7 @@ class FacultyDashboardController extends ControllerBase {
             '';//$stats['pending']++;
         }
       }
-      echo '<pre>';print_r($stats);echo '</pre>';
+      //echo '<pre>';print_r($stats);echo '</pre>';
       // Calculate reviewed applications (anything that's not blank and not pending)
       $stats['reviewed'] = $stats['total'] - $stats['pending'];
       
