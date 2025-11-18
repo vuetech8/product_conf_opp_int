@@ -55,6 +55,7 @@ class DeanDashboardController extends ControllerBase {
         <div class="action-buttons action-buttons-grid">
           <a href="/dean/webforms" class="action-btn primary">📋 All Webforms</a>
           <a href="/dean/applications/overview" class="action-btn success">📊 Applications Overview</a>
+          <a href="/dean/all-topics" class="action-btn info">🎯 Manage Topics</a>
           <a href="/admin/people" class="action-btn info">👥 User Management</a>
           <a href="/admin/webform" class="action-btn warning">⚙️ Webform Config</a>
         </div>
@@ -109,7 +110,7 @@ class DeanDashboardController extends ControllerBase {
         <div class="overview-content">
           <h3>' . $total_topics . '</h3>
           <p>Research Topics</p>
-          <a href="/admin/content/node?type=internship_topic" class="overview-link">View →</a>
+          <a href="/dean/all-topics" class="overview-link">Manage →</a>
         </div>
       </div>
       <div class="overview-card faculty">
@@ -476,6 +477,409 @@ class DeanDashboardController extends ControllerBase {
     } else {
       $output .= '</div>';
     }
+    
+    return $output;
+  }
+
+  /**
+   * Dean all topics page - shows all topics in the system.
+   */
+  public function deanAllTopics() {
+    $current_user = $this->currentUser();
+    $user_name = $current_user->getDisplayName();
+    $build = [];
+    
+    // Load configuration
+    $config = \Drupal::config('avt_internship.dean_topics_settings');
+    $view_id = $config->get('dean_topics_view_id');
+    $display_id = $config->get('dean_topics_view_display');
+    $show_search_filters = $config->get('show_search_filters') ?? FALSE;
+    $custom_css_class = $config->get('custom_css_class') ?: '';
+    
+    $build['#attached']['library'][] = 'avt_internship/dashboard-styles';
+    
+    if ($show_search_filters) {
+      $build['#attached']['library'][] = 'avt_internship/dean-topics';
+    }
+    
+    $build['header'] = [
+      '#markup' => '<div class="dashboard-header dean-header">
+        <div class="title-block">
+          <h1>🎯 View All Topics</h1>
+          <p>Browse all internship research topics in the system</p>
+        </div>
+        <div class="dashboard-role-badge">
+          <span class="role-icon">👨‍💼</span>
+          <span class="role-text">Dean Portal</span>
+        </div>
+      </div>',
+    ];
+    
+    $build['actions'] = [
+      '#markup' => '<div class="topic-actions-bar">
+          <a href="/dean/dashboard" class="btn-back">← Dashboard</a>
+          <a href="/admin/config/system/avt-internship/dean-topics" class="btn-settings">⚙️ Configure View</a>
+      </div>',
+    ];
+    
+    // Check if view is configured
+    if (empty($view_id) || empty($display_id)) {
+      // Show configuration required message
+      $build['config_required'] = [
+        '#markup' => '<div class="dashboard-section dean-topics-view-wrapper">
+          <div class="messages messages--warning view-not-configured">
+            <div class="message-icon">⚠️</div>
+            <div class="message-content">
+              <h3>View Not Configured</h3>
+              <p>The Dean Topics dashboard view has not been configured yet. Please select a view to display the topics listing.</p>
+              <div class="message-actions">
+                <a href="/admin/config/system/avt-internship/dean-topics" class="btn btn-primary">
+                  ⚙️ Configure View Now
+                </a>
+                <a href="/admin/structure/views" class="btn btn-secondary">
+                  Create New View
+                </a>
+              </div>
+              <div class="help-text">
+                <strong>Quick Setup:</strong>
+                <ol>
+                  <li>Click "Configure View Now" above</li>
+                  <li>Select a view from the dropdown (e.g., "Internship Topic")</li>
+                  <li>Choose a display (e.g., "Default" or "Block")</li>
+                  <li>Adjust settings as needed</li>
+                  <li>Save configuration</li>
+                </ol>
+              </div>
+            </div>
+          </div>
+        </div>',
+      ];
+      
+      return $build;
+    }
+    
+    // Show custom search filters if enabled and view is configured
+    if ($show_search_filters) {
+      $build['search_filters'] = [
+        '#markup' => $this->getSearchFiltersUI(),
+      ];
+    }
+    
+    // Embed the configured view
+    $build['topics_view'] = [
+      '#type' => 'container',
+      '#attributes' => [
+        'class' => array_filter([
+          'dashboard-section',
+          'dean-topics-view-wrapper',
+          $custom_css_class,
+        ]),
+      ],
+    ];
+    
+    $view = \Drupal\views\Views::getView($view_id);
+    if ($view && $view->access($display_id)) {
+      $view->setDisplay($display_id);
+      
+      // Apply settings from configuration
+      $items_per_page = $config->get('items_per_page');
+      if ($items_per_page !== NULL) {
+        $view->setItemsPerPage($items_per_page);
+      }
+      
+      $view->preExecute();
+      $view->execute();
+      
+      $build['topics_view']['view'] = [
+        '#type' => 'view',
+        '#name' => $view_id,
+        '#display_id' => $display_id,
+        '#arguments' => [],
+        '#cache' => [
+          'max-age' => $config->get('cache_max_age') ?? 300,
+        ],
+      ];
+      
+      // Add export functionality if enabled
+      if ($config->get('enable_export') ?? FALSE) {
+        $build['topics_view']['export'] = [
+          '#markup' => '<div class="view-actions">
+            <button onclick="exportTopicsToCSV()" class="btn-export">📥 Export to CSV</button>
+          </div>',
+          '#weight' => -10,
+        ];
+      }
+    }
+    else {
+      // Fallback if view doesn't exist or user doesn't have access
+      $build['topics_view']['error'] = [
+        '#markup' => '<div class="messages messages--error">
+          <div class="message-icon">❌</div>
+          <div class="message-content">
+            <h3>View Error</h3>
+            <p>The configured view "' . htmlspecialchars($view_id) . '" (display: "' . htmlspecialchars($display_id) . '") could not be loaded or you do not have permission to access it.</p>
+            <div class="message-actions">
+              <a href="/admin/config/system/avt-internship/dean-topics" class="btn btn-primary">Configure Different View</a>
+              <a href="/admin/structure/views" class="btn btn-secondary">Manage Views</a>
+            </div>
+          </div>
+        </div>',
+      ];
+    }
+
+    return $build;
+  }
+
+  /**
+   * Get list of all topics in the system.
+   */
+  protected function getAllTopicsList() {
+    $query = \Drupal::entityQuery('node')
+      ->condition('type', 'internship_topic')
+      ->sort('created', 'DESC')
+      ->accessCheck(FALSE);
+    
+    $nids = $query->execute();
+    
+    if (empty($nids)) {
+      return '<div class="no-topics">
+        <p>No research topics have been created yet.</p>
+      </div>';
+    }
+    
+    $topics = Node::loadMultiple($nids);
+    $output = '<div class="topics-table-wrapper">';
+    $output .= '<table class="topics-table">';
+    $output .= '<thead>
+      <tr>
+        <th>Topic Code</th>
+        <th>Topic Title</th>
+        <th>Faculty Supervisor</th>
+        <th>Department</th>
+        <th>Academic Year</th>
+        <th>Eligibility</th>
+        <th>Created</th>
+        <th>Status</th>
+        <th>View</th>
+      </tr>
+    </thead>
+    <tbody>';
+    
+    foreach ($topics as $topic) {
+      $nid = $topic->id();
+      
+      // Get faculty supervisor
+      $faculty_name = 'Not assigned';
+      if ($topic->hasField('field_faculty_supervisor') && !$topic->get('field_faculty_supervisor')->isEmpty()) {
+        $faculty_user = $topic->get('field_faculty_supervisor')->entity;
+        if ($faculty_user) {
+          $faculty_name = $faculty_user->getDisplayName();
+        }
+      } else {
+        $author = $topic->getOwner();
+        if ($author) {
+          $faculty_name = $author->getDisplayName();
+        }
+      }
+      
+      $department = $topic->hasField('field_department') && !$topic->get('field_department')->isEmpty()
+        ? $topic->get('field_department')->entity->label()
+        : 'Not specified';
+      
+      $topic_code = $topic->hasField('field_topic_code') && !$topic->get('field_topic_code')->isEmpty()
+        ? $topic->get('field_topic_code')->value
+        : 'N/A';
+      
+      $academic_year = $topic->hasField('field_academic_year') && !$topic->get('field_academic_year')->isEmpty()
+        ? $topic->get('field_academic_year')->value
+        : 'N/A';
+      
+      $eligibility = $topic->hasField('field_eligibility_criteria') && !$topic->get('field_eligibility_criteria')->isEmpty()
+        ? strip_tags($topic->get('field_eligibility_criteria')->value)
+        : 'Not specified';
+      $eligibility_short = strlen($eligibility) > 50 ? substr($eligibility, 0, 50) . '...' : $eligibility;
+      
+      // Get description (body field)
+      $description = '';
+      if ($topic->hasField('body') && !$topic->get('body')->isEmpty()) {
+        $description = $topic->get('body')->value;
+      }
+      $description_short = strip_tags($description);
+      $description_short = strlen($description_short) > 60 ? substr($description_short, 0, 60) . '...' : $description_short;
+      
+      $status = $topic->isPublished() ? '<span class="status-badge published">Published</span>' : '<span class="status-badge unpublished">Unpublished</span>';
+      
+      // Prepare data for modal
+      $modal_data = [
+        'nid' => $nid,
+        'title' => htmlspecialchars($topic->getTitle()),
+        'topic_code' => htmlspecialchars($topic_code),
+        'faculty' => htmlspecialchars($faculty_name),
+        'department' => htmlspecialchars($department),
+        'academic_year' => htmlspecialchars($academic_year),
+        'eligibility' => htmlspecialchars($eligibility),
+        'description' => $description,
+        'created' => date('F d, Y', $topic->getCreatedTime()),
+        'status' => $topic->isPublished() ? 'Published' : 'Unpublished',
+      ];
+      $modal_json = htmlspecialchars(json_encode($modal_data), ENT_QUOTES, 'UTF-8');
+      
+      $output .= '<tr>
+        <td>' . htmlspecialchars($topic_code) . '</td>
+        <td><strong>' . htmlspecialchars($topic->getTitle()) . '</strong><br><small class="text-muted">' . $description_short . '</small></td>
+        <td>' . htmlspecialchars($faculty_name) . '</td>
+        <td>' . htmlspecialchars($department) . '</td>
+        <td>' . htmlspecialchars($academic_year) . '</td>
+        <td><small>' . htmlspecialchars($eligibility_short) . '</small></td>
+        <td>' . date('M d, Y', $topic->getCreatedTime()) . '</td>
+        <td>' . $status . '</td>
+        <td class="actions-cell">
+          <button class="btn-view-topic" onclick="showTopicModal(' . $modal_json . ')" title="View Full Details">
+            👁️ View
+          </button>
+        </td>
+      </tr>';
+    }
+    
+    $output .= '</tbody></table></div>';
+    
+    $total = count($topics);
+    $published = count(array_filter($topics, function($t) { return $t->isPublished(); }));
+    $unpublished = $total - $published;
+    
+    $output .= '<div class="topics-summary">
+      <p><strong>Total Topics:</strong> ' . $total . ' | '
+      . '<strong>Published:</strong> ' . $published . ' | '
+      . '<strong>Unpublished:</strong> ' . $unpublished . '</p>
+    </div>';
+    
+    // Add modal HTML
+    $output .= '
+    <div id="topicModal" class="topic-modal">
+      <div class="topic-modal-content">
+        <span class="topic-modal-close" onclick="closeTopicModal()">&times;</span>
+        <div class="topic-modal-header">
+          <h2 id="modalTitle"></h2>
+          <span id="modalStatus" class="status-badge"></span>
+        </div>
+        <div class="topic-modal-body">
+          <div class="modal-field">
+            <label>Topic Code:</label>
+            <div id="modalTopicCode"></div>
+          </div>
+          <div class="modal-field">
+            <label>Faculty Supervisor:</label>
+            <div id="modalFaculty"></div>
+          </div>
+          <div class="modal-field">
+            <label>Department:</label>
+            <div id="modalDepartment"></div>
+          </div>
+          <div class="modal-field">
+            <label>Academic Year:</label>
+            <div id="modalAcademicYear"></div>
+          </div>
+          <div class="modal-field">
+            <label>Eligibility Criteria:</label>
+            <div id="modalEligibility"></div>
+          </div>
+          <div class="modal-field">
+            <label>Description:</label>
+            <div id="modalDescription" class="description-content"></div>
+          </div>
+          <div class="modal-field">
+            <label>Created Date:</label>
+            <div id="modalCreated"></div>
+          </div>
+        </div>
+      </div>
+    </div>';
+    
+    return $output;
+  }
+
+  /**
+   * Get search and filters UI.
+   */
+  protected function getSearchFiltersUI() {
+    // Get unique departments and years for filters
+    $query = \Drupal::entityQuery('node')
+      ->condition('type', 'internship_topic')
+      ->accessCheck(FALSE);
+    $nids = $query->execute();
+    
+    $departments = [];
+    $years = [];
+    
+    if (!empty($nids)) {
+      $topics = Node::loadMultiple($nids);
+      foreach ($topics as $topic) {
+        // Collect departments
+        if ($topic->hasField('field_department') && !$topic->get('field_department')->isEmpty()) {
+          $dept = $topic->get('field_department')->entity->label();
+          $departments[$dept] = $dept;
+        }
+        
+        // Collect academic years
+        if ($topic->hasField('field_academic_year') && !$topic->get('field_academic_year')->isEmpty()) {
+          $year = $topic->get('field_academic_year')->value;
+          $years[$year] = $year;
+        }
+      }
+    }
+    
+    sort($departments);
+    rsort($years);
+    
+    $output = '
+    <div class="topics-search-filters">
+      <div class="filters-container">
+        <div class="search-box">
+          <input type="text" id="topicsSearch" class="form-control" placeholder="🔍 Search topics by title, code, faculty, or keywords...">
+        </div>
+        <div class="filters-row">
+          <div class="filter-group">
+            <label for="departmentFilter">Department:</label>
+            <select id="departmentFilter" class="form-control">
+              <option value="">All Departments</option>';
+    
+    foreach ($departments as $dept) {
+      $output .= '<option value="' . htmlspecialchars($dept) . '">' . htmlspecialchars($dept) . '</option>';
+    }
+    
+    $output .= '
+            </select>
+          </div>
+          
+          <div class="filter-group">
+            <label for="yearFilter">Academic Year:</label>
+            <select id="yearFilter" class="form-control">
+              <option value="">All Years</option>';
+    
+    foreach ($years as $year) {
+      $output .= '<option value="' . htmlspecialchars($year) . '">' . htmlspecialchars($year) . '</option>';
+    }
+    
+    $output .= '
+            </select>
+          </div>
+          
+          <div class="filter-group">
+            <label for="statusFilter">Status:</label>
+            <select id="statusFilter" class="form-control">
+              <option value="">All Status</option>
+              <option value="Published">Published</option>
+              <option value="Unpublished">Unpublished</option>
+            </select>
+          </div>
+          
+          <div class="filter-actions">
+            <button id="clearFilters" class="btn-clear-filters">🔄 Clear Filters</button>
+            <button onclick="exportTopicsToCSV()" class="btn-export">📥 Export CSV</button>
+          </div>
+        </div>
+      </div>
+    </div>';
     
     return $output;
   }

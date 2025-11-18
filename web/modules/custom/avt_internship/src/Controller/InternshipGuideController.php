@@ -520,7 +520,16 @@ class InternshipGuideController extends ControllerBase
         <li><a href="#webforms">9. Enhanced Separate Webforms (RECOMMENDED)</a></li>
         <li><a href="#workflows">10. Application Workflows</a></li>
         <li><a href="#notifications">11. Email & SMS Notifications</a></li>
-        <li><a href="#dashboards">12. Dashboard Usage</a></li>
+        <li><a href="#dashboards">12. Dashboard Usage</a>
+          <ul>
+            <li><a href="#dashboards">11.1 Student Dashboard</a></li>
+            <li><a href="#dashboards">11.2 Faculty Dashboard</a></li>
+            <li><a href="#dashboards">11.3 Admin/Coordinator Dashboard</a></li>
+            <li><a href="#dashboards">11.4 Dean SA Dashboard</a></li>
+            <li><a href="#dashboards">11.5 Dean Topics Dashboard Configuration</a></li>
+            <li><a href="#dashboards">11.6 Dashboard Customization</a></li>
+          </ul>
+        </li>
         <li><a href="#reports">13. Reports & Analytics</a></li>
         <li><a href="#admin-tools">14. Admin Content Creation Tools</a></li>
         <li><a href="#security-performance">15. Security & Performance</a></li>
@@ -3835,7 +3844,456 @@ IIST Internship Team
           </div>
         </div>
 
-        <h3>11.5 Dashboard Customization</h3>
+        <h3>11.5 Dean Topics Dashboard Configuration</h3>
+        <div class="dean-topics-dashboard">
+          <p><strong>URL:</strong> <code>/dean/all-topics</code></p>
+          <p><strong>Admin Configuration:</strong> <code>/admin/config/system/avt-internship/dean-topics</code></p>
+          <p><strong>Access:</strong> Dean SA role users</p>
+          
+          <h4>🎯 Overview</h4>
+          <p>The Dean Topics Dashboard provides a flexible, Views-based display system that allows administrators to configure exactly how the Dean views internship topics. Instead of hardcoded topic lists, this system uses Drupal Views for maximum flexibility and customization.</p>
+          
+          <div class="approach-benefits">
+            <h5>✅ Benefits of Views-Based Approach:</h5>
+            <ul>
+              <li><strong>No Custom Code:</strong> All configuration through Drupal\'s admin interface</li>
+              <li><strong>Flexible Filtering:</strong> Configure any combination of filters (department, year, status, etc.)</li>
+              <li><strong>Dynamic Updates:</strong> Changes to topics immediately reflect in dashboard</li>
+              <li><strong>Customizable Display:</strong> Choose table, grid, or custom format</li>
+              <li><strong>Search & Export:</strong> Optional search filters and CSV export functionality</li>
+              <li><strong>Performance Optimized:</strong> Views caching ensures fast loading</li>
+              <li><strong>Easy Maintenance:</strong> Site admins can reconfigure without developer help</li>
+            </ul>
+          </div>
+
+          <h4>⚙️ Configuration Steps</h4>
+          <div class="config-steps">
+            <div class="config-step">
+              <h5>Step 1: Access Configuration Form</h5>
+              <div class="step-content">
+                <ol>
+                  <li>Navigate to: <strong>Administration → Configuration → System → AVT Internship</strong></li>
+                  <li>Click on: <strong>"Dean Topics Dashboard Settings"</strong></li>
+                  <li>Or directly access: <code>/admin/config/system/avt-internship/dean-topics</code></li>
+                </ol>
+                
+                <div class="access-note">
+                  <p><strong>🔒 Required Permission:</strong> "Manage internship settings"</p>
+                  <p>Typically assigned to Super User, Admin, and Dean SA roles.</p>
+                </div>
+              </div>
+            </div>
+
+            <div class="config-step">
+              <h5>Step 2: Select View to Display</h5>
+              <div class="step-content">
+                <div class="field-explanation">
+                  <p><strong>Field:</strong> View to Display</p>
+                  <p><strong>Type:</strong> Dropdown select</p>
+                  <p><strong>Description:</strong> Choose which View will be embedded in the Dean Topics dashboard</p>
+                  
+                  <h6>Available Options:</h6>
+                  <ul>
+                    <li><strong>Internship Topic</strong> - Default view showing all topics</li>
+                    <li><strong>Custom Views</strong> - Any View you create targeting internship topics</li>
+                  </ul>
+                  
+                  <h6>Creating a Custom View:</h6>
+                  <div class="code-block">
+                    <pre>
+1. Navigate to: Structure → Views → Add View
+2. Basic Settings:
+   - View name: Dean Topics Custom View
+   - Show: Content
+   - Of type: Internship Topic
+3. Create a Page or Block display
+4. Add fields: Topic Code, Title, Faculty, Department, Status
+5. Add filters: Published status, Academic year
+6. Save the View
+7. Return to Dean Topics Settings and select your new view
+                    </pre>
+                  </div>
+                </div>
+              </div>
+            </div>
+
+            <div class="config-step">
+              <h5>Step 3: Choose Display Mode</h5>
+              <div class="step-content">
+                <div class="field-explanation">
+                  <p><strong>Field:</strong> Display to Use</p>
+                  <p><strong>Type:</strong> Dropdown select (dynamically populated)</p>
+                  <p><strong>Description:</strong> Select which display mode from the chosen View to use</p>
+                  
+                  <h6>Common Display Options:</h6>
+                  <ul>
+                    <li><strong>default</strong> - Master display (usually table format)</li>
+                    <li><strong>page_1</strong> - Page display with URL path</li>
+                    <li><strong>block_1</strong> - Block display for embedding</li>
+                    <li><strong>entity_reference_1</strong> - For dropdown population</li>
+                  </ul>
+                  
+                  <div class="display-tips">
+                    <p><strong>💡 Tip:</strong> The display dropdown updates automatically when you change the selected View, showing only displays available for that specific View.</p>
+                  </div>
+                </div>
+              </div>
+            </div>
+
+            <div class="config-step">
+              <h5>Step 4: Configure Pagination</h5>
+              <div class="step-content">
+                <div class="field-explanation">
+                  <p><strong>Field:</strong> Items Per Page</p>
+                  <p><strong>Type:</strong> Number input</p>
+                  <p><strong>Default:</strong> 50</p>
+                  <p><strong>Range:</strong> 10 - 500</p>
+                  
+                  <h6>Pagination Recommendations:</h6>
+                  <ul>
+                    <li><strong>10-20:</strong> For detailed views with many fields</li>
+                    <li><strong>25-50:</strong> Balanced approach (recommended)</li>
+                    <li><strong>100+:</strong> For compact lists or high-performance servers</li>
+                    <li><strong>0 (All):</strong> Display all records (use with caution for large datasets)</li>
+                  </ul>
+                </div>
+              </div>
+            </div>
+
+            <div class="config-step">
+              <h5>Step 5: Enable AJAX (Optional)</h5>
+              <div class="step-content">
+                <div class="field-explanation">
+                  <p><strong>Field:</strong> Use AJAX</p>
+                  <p><strong>Type:</strong> Checkbox</p>
+                  <p><strong>Default:</strong> Checked (enabled)</p>
+                  
+                  <h6>Benefits of AJAX:</h6>
+                  <ul>
+                    <li>✅ Smooth page transitions without full reload</li>
+                    <li>✅ Faster pagination and filtering</li>
+                    <li>✅ Better user experience</li>
+                    <li>✅ Reduced server load</li>
+                  </ul>
+                  
+                  <h6>When to Disable AJAX:</h6>
+                  <ul>
+                    <li>❌ Compatibility issues with certain Views configurations</li>
+                    <li>❌ JavaScript conflicts with other modules</li>
+                    <li>❌ Debugging complex Views</li>
+                  </ul>
+                </div>
+              </div>
+            </div>
+
+            <div class="config-step">
+              <h5>Step 6: Enable Search Filters (Optional)</h5>
+              <div class="step-content">
+                <div class="field-explanation">
+                  <p><strong>Field:</strong> Show Search Filters</p>
+                  <p><strong>Type:</strong> Checkbox</p>
+                  <p><strong>Default:</strong> Checked (enabled)</p>
+                  
+                  <h6>Search Filter Features:</h6>
+                  <ul>
+                    <li><strong>Search Text:</strong> Find topics by keywords in title or description</li>
+                    <li><strong>Department Filter:</strong> Filter by specific departments</li>
+                    <li><strong>Status Filter:</strong> Show only published, unpublished, or all topics</li>
+                    <li><strong>Year Filter:</strong> Filter by academic year</li>
+                  </ul>
+                  
+                  <div class="filter-note">
+                    <p><strong>📋 Note:</strong> Search filters are managed via JavaScript and work independently of View filters. They provide client-side filtering for improved performance.</p>
+                  </div>
+                </div>
+              </div>
+            </div>
+
+            <div class="config-step">
+              <h5>Step 7: Enable Export to CSV (Optional)</h5>
+              <div class="step-content">
+                <div class="field-explanation">
+                  <p><strong>Field:</strong> Enable Export to CSV</p>
+                  <p><strong>Type:</strong> Checkbox</p>
+                  <p><strong>Default:</strong> Checked (enabled)</p>
+                  
+                  <h6>Export Functionality:</h6>
+                  <ul>
+                    <li>Exports visible topics to CSV format</li>
+                    <li>Includes: Topic Code, Title, Faculty, Department, Status</li>
+                    <li>Respects current filters and search criteria</li>
+                    <li>Client-side generation (no server processing)</li>
+                  </ul>
+                  
+                  <h6>Use Cases for CSV Export:</h6>
+                  <ul>
+                    <li>📊 Annual program reporting</li>
+                    <li>📈 Data analysis in Excel/Google Sheets</li>
+                    <li>📧 Sharing topic lists via email</li>
+                    <li>📁 Archival and record-keeping</li>
+                  </ul>
+                </div>
+              </div>
+            </div>
+
+            <div class="config-step">
+              <h5>Step 8: Customize CSS (Advanced)</h5>
+              <div class="step-content">
+                <div class="field-explanation">
+                  <p><strong>Field:</strong> Custom CSS Class</p>
+                  <p><strong>Type:</strong> Text input</p>
+                  <p><strong>Default:</strong> Empty (uses default styling)</p>
+                  
+                  <h6>Custom Styling Examples:</h6>
+                  <div class="code-block">
+                    <pre>
+# Add custom class name: dean-topics-compact
+
+# Then in your theme CSS:
+.dean-topics-compact .views-table {
+  font-size: 0.9em;
+  line-height: 1.4;
+}
+
+.dean-topics-compact td {
+  padding: 0.5rem;
+}
+
+.dean-topics-compact .topic-code {
+  font-weight: bold;
+  color: #0066cc;
+}
+                    </pre>
+                  </div>
+                </div>
+              </div>
+            </div>
+
+            <div class="config-step">
+              <h5>Step 9: Configure Caching</h5>
+              <div class="step-content">
+                <div class="field-explanation">
+                  <p><strong>Field:</strong> Cache Maximum Age</p>
+                  <p><strong>Type:</strong> Number (seconds)</p>
+                  <p><strong>Default:</strong> 300 (5 minutes)</p>
+                  
+                  <h6>Cache Duration Guidelines:</h6>
+                  <ul>
+                    <li><strong>0 seconds:</strong> No caching (always fresh, slower performance)</li>
+                    <li><strong>300 (5 min):</strong> Frequent updates expected (recommended)</li>
+                    <li><strong>900 (15 min):</strong> Moderate update frequency</li>
+                    <li><strong>3600 (1 hour):</strong> Infrequent updates, maximum performance</li>
+                  </ul>
+                  
+                  <div class="cache-note">
+                    <p><strong>⚡ Performance Tip:</strong> Higher cache times improve page load speed but may show slightly outdated data. Balance between freshness and performance based on your usage patterns.</p>
+                  </div>
+                </div>
+              </div>
+            </div>
+
+            <div class="config-step">
+              <h5>Step 10: Save Configuration</h5>
+              <div class="step-content">
+                <ol>
+                  <li>Review all your settings carefully</li>
+                  <li>Click <strong>"Save configuration"</strong> button</li>
+                  <li>System will display confirmation message</li>
+                  <li>Visit <code>/dean/all-topics</code> to see your configured dashboard</li>
+                </ol>
+              </div>
+            </div>
+          </div>
+
+          <h4>🔍 Troubleshooting</h4>
+          <div class="troubleshooting-section">
+            <div class="issue-card">
+              <h5>❌ "View Not Configured" Message Displayed</h5>
+              <div class="solution">
+                <p><strong>Cause:</strong> No View has been selected in configuration</p>
+                <p><strong>Solution:</strong></p>
+                <ol>
+                  <li>Go to configuration form: <code>/admin/config/system/avt-internship/dean-topics</code></li>
+                  <li>Select a View from "View to Display" dropdown</li>
+                  <li>Select a Display mode</li>
+                  <li>Save configuration</li>
+                </ol>
+              </div>
+            </div>
+
+            <div class="issue-card">
+              <h5>❌ "View [name] does not exist" Error</h5>
+              <div class="solution">
+                <p><strong>Cause:</strong> Previously configured View was deleted or disabled</p>
+                <p><strong>Solution:</strong></p>
+                <ol>
+                  <li>Check if the View exists: <code>Structure → Views</code></li>
+                  <li>If deleted, create a new View or enable the old one</li>
+                  <li>Return to Dean Topics settings and select existing View</li>
+                  <li>Save configuration</li>
+                </ol>
+              </div>
+            </div>
+
+            <div class="issue-card">
+              <h5>❌ Search Filters Not Working</h5>
+              <div class="solution">
+                <p><strong>Cause:</strong> JavaScript not loading or conflicts</p>
+                <p><strong>Solution:</strong></p>
+                <ol>
+                  <li>Clear Drupal cache: <code>Configuration → Performance → Clear all caches</code></li>
+                  <li>Check browser console for JavaScript errors (F12 → Console tab)</li>
+                  <li>Verify dean-topics library is enabled in <code>avt_internship.libraries.yml</code></li>
+                  <li>Ensure jQuery and Drupal.behaviors are loading properly</li>
+                </ol>
+              </div>
+            </div>
+
+            <div class="issue-card">
+              <h5>❌ Export to CSV Not Working</h5>
+              <div class="solution">
+                <p><strong>Cause:</strong> JavaScript function not executing or data not available</p>
+                <p><strong>Solution:</strong></p>
+                <ol>
+                  <li>Check if "Enable Export to CSV" is checked in settings</li>
+                  <li>Verify topics are visible in the table before exporting</li>
+                  <li>Clear browser cache and try again</li>
+                  <li>Check browser console for JavaScript errors</li>
+                </ol>
+              </div>
+            </div>
+
+            <div class="issue-card">
+              <h5>❌ AJAX Pagination Not Working</h5>
+              <div class="solution">
+                <p><strong>Cause:</strong> AJAX configuration issue or JavaScript conflicts</p>
+                <p><strong>Solution:</strong></p>
+                <ol>
+                  <li>Verify "Use AJAX" is enabled in both dashboard settings and View settings</li>
+                  <li>Check View advanced settings: <code>Advanced → Use AJAX</code> should be "Yes"</li>
+                  <li>Clear all caches</li>
+                  <li>If issues persist, disable AJAX temporarily for debugging</li>
+                </ol>
+              </div>
+            </div>
+
+            <div class="issue-card">
+              <h5>❌ Performance Issues (Slow Loading)</h5>
+              <div class="solution">
+                <p><strong>Cause:</strong> Large dataset, no caching, or inefficient View query</p>
+                <p><strong>Solution:</strong></p>
+                <ol>
+                  <li>Increase cache duration: Set to 900 seconds (15 minutes) or higher</li>
+                  <li>Reduce items per page: Lower to 25 or 50</li>
+                  <li>Enable AJAX for smoother pagination</li>
+                  <li>Optimize View query: Remove unnecessary fields and relationships</li>
+                  <li>Add indexes to database tables for frequently filtered fields</li>
+                </ol>
+              </div>
+            </div>
+          </div>
+
+          <h4>💡 Best Practices</h4>
+          <div class="best-practices">
+            <div class="practice-card">
+              <h5>🎯 View Selection</h5>
+              <ul>
+                <li><strong>Use Existing Views:</strong> Leverage pre-built topic Views when possible</li>
+                <li><strong>Create Custom Views:</strong> Only when specific requirements aren\'t met</li>
+                <li><strong>Test Thoroughly:</strong> Preview Views before selecting them in configuration</li>
+                <li><strong>Document Changes:</strong> Keep notes on custom Views and their purposes</li>
+              </ul>
+            </div>
+
+            <div class="practice-card">
+              <h5>⚡ Performance Optimization</h5>
+              <ul>
+                <li><strong>Enable Caching:</strong> Always use some level of caching (minimum 5 minutes)</li>
+                <li><strong>AJAX Loading:</strong> Keep AJAX enabled unless specific issues arise</li>
+                <li><strong>Pagination:</strong> Keep items per page between 25-100 for best performance</li>
+                <li><strong>Field Selection:</strong> Only display necessary fields in Views</li>
+              </ul>
+            </div>
+
+            <div class="practice-card">
+              <h5>👥 User Experience</h5>
+              <ul>
+                <li><strong>Search Filters:</strong> Enable when dealing with 50+ topics</li>
+                <li><strong>Export Option:</strong> Always enable CSV export for Dean\'s reporting needs</li>
+                <li><strong>Clear Labels:</strong> Use descriptive column headers in Views</li>
+                <li><strong>Sorting:</strong> Configure default sort by Topic Code or Department</li>
+              </ul>
+            </div>
+
+            <div class="practice-card">
+              <h5>🔧 Maintenance</h5>
+              <ul>
+                <li><strong>Annual Review:</strong> Review dashboard configuration at start of each academic year</li>
+                <li><strong>View Updates:</strong> Keep underlying Views updated with new fields as needed</li>
+                <li><strong>Cache Management:</strong> Clear caches after major topic updates</li>
+                <li><strong>Backup Configuration:</strong> Export configuration before making major changes</li>
+              </ul>
+            </div>
+          </div>
+
+          <h4>📋 Common Use Cases</h4>
+          <div class="use-cases">
+            <div class="use-case">
+              <h5>Use Case 1: Department-Specific Topics View</h5>
+              <div class="use-case-solution">
+                <p><strong>Scenario:</strong> Dean wants to see only Aerospace Engineering topics</p>
+                <p><strong>Solution:</strong></p>
+                <ol>
+                  <li>Create new View: "AE Department Topics"</li>
+                  <li>Add filter: Department = Aerospace Engineering</li>
+                  <li>Save View</li>
+                  <li>Configure Dean Topics Settings to use this View</li>
+                </ol>
+              </div>
+            </div>
+
+            <div class="use-case">
+              <h5>Use Case 2: Current Year Topics Only</h5>
+              <div class="use-case-solution">
+                <p><strong>Scenario:</strong> Dean wants to see only topics for current academic year</p>
+                <p><strong>Solution:</strong></p>
+                <ol>
+                  <li>Edit existing View used in dashboard</li>
+                  <li>Add filter: Academic Year = 2025-26</li>
+                  <li>Save View (no need to change dashboard settings)</li>
+                  <li>Changes automatically reflect in dashboard</li>
+                </ol>
+              </div>
+            </div>
+
+            <div class="use-case">
+              <h5>Use Case 3: Topics Awaiting Approval</h5>
+              <div class="use-case-solution">
+                <p><strong>Scenario:</strong> Dean wants to review unpublished topics</p>
+                <p><strong>Solution:</strong></p>
+                <ol>
+                  <li>Create View: "Topics Awaiting Approval"</li>
+                  <li>Add filter: Published = No (Unpublished)</li>
+                  <li>Add filter: Status = Draft</li>
+                  <li>Configure Dean Topics Settings to use this View</li>
+                  <li>Dean can review and approve directly from dashboard</li>
+                </ol>
+              </div>
+            </div>
+          </div>
+
+          <h4>🔗 Related Resources</h4>
+          <div class="related-resources">
+            <ul>
+              <li><strong>Creating Views:</strong> <a href="#topic-filtering">Section 8: Topic Filtering with Views</a></li>
+              <li><strong>Faculty Dashboard:</strong> <a href="#dashboards">Section 11.2: Faculty Dashboard</a></li>
+              <li><strong>Content Types:</strong> <a href="#content-types">Section 5: Content Types Configuration</a></li>
+              <li><strong>Performance:</strong> <a href="#security-performance">Section 15: Security & Performance</a></li>
+            </ul>
+          </div>
+        </div>
+
+        <h3>11.6 Dashboard Customization</h3>
         <div class="customization-section">
           <h4>⚙️ Personalizing Dashboards:</h4>
           <ul>

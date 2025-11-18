@@ -138,6 +138,16 @@ avt_internship.dean_webforms:
     _role: 'dean_sa'
   methods: [GET]
 
+# Dean all topics - shows all topics in the system
+avt_internship.dean_all_topics:
+  path: '/dean/all-topics'
+  defaults:
+    _controller: '\Drupal\avt_internship\Controller\DeanDashboardController::deanAllTopics'
+    _title: 'Manage All Topics'
+  requirements:
+    _role: 'dean_sa'
+  methods: [GET]
+
 # Dean webform applications list - administrative view
 avt_internship.dean_webform_applications:
   path: '/dean/webform/{webform_id}/applications'
@@ -194,6 +204,15 @@ avt_internship.admin_settings:
   defaults:
     _title: 'AVT Internship Settings'
     _form: '\Drupal\avt_internship\Form\InternshipSettingsForm'
+  requirements:
+    _permission: 'manage internship settings'
+
+# Dean Topics Dashboard Settings
+avt_internship.dean_topics_settings:
+  path: '/admin/config/system/avt-internship/dean-topics'
+  defaults:
+    _title: 'Dean Topics Dashboard Settings'
+    _form: '\Drupal\avt_internship\Form\DeanTopicsSettingsForm'
   requirements:
     _permission: 'manage internship settings'
 

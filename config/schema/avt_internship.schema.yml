@@ -1,0 +1,28 @@
+avt_internship.dean_topics_settings:
+  type: config_object
+  label: 'Dean Topics Dashboard Settings'
+  mapping:
+    dean_topics_view_id:
+      type: string
+      label: 'View ID'
+    dean_topics_view_display:
+      type: string
+      label: 'View Display ID'
+    items_per_page:
+      type: integer
+      label: 'Items per page'
+    use_ajax:
+      type: boolean
+      label: 'Use AJAX'
+    show_search_filters:
+      type: boolean
+      label: 'Show custom search and filters'
+    enable_export:
+      type: boolean
+      label: 'Enable CSV Export'
+    custom_css_class:
+      type: string
+      label: 'Custom CSS Class'
+    cache_max_age:
+      type: integer
+      label: 'Cache max age in seconds'

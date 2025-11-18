@@ -1,0 +1,8 @@
+dean_topics_view_id: internship_topic
+dean_topics_view_display: default
+items_per_page: 50
+use_ajax: true
+show_search_filters: true
+enable_export: true
+custom_css_class: ''
+cache_max_age: 300

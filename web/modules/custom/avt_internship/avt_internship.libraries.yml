@@ -65,3 +65,11 @@ webform-tabs:
   dependencies:
     - core/drupal
     - core/once
+
+dean-topics:
+  version: 1.x
+  js:
+    js/dean-topics.js: {}
+  dependencies:
+    - core/drupal
+    - core/once
