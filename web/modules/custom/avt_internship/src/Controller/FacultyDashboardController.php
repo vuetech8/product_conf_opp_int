@@ -578,8 +578,8 @@ class FacultyDashboardController extends ControllerBase {
         }
       }
       
-      // Calculate reviewed applications (non-pending)
-      $stats['reviewed'] = $stats['recommended'] + $stats['not_recommended'] + $stats['under_review'];
+      // Calculate reviewed applications (anything that's not blank and not pending)
+      $stats['reviewed'] = $stats['total'] - $stats['pending'];
       
       return '
       <div class="applications-stats-grid">
