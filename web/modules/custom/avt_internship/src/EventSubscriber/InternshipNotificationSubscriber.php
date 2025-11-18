@@ -2,21 +2,23 @@
 
 namespace Drupal\avt_internship\EventSubscriber;
 
-use Drupal\Core\Entity\EntityTypeManagerInterface;
-use Drupal\Core\Logger\LoggerChannelFactoryInterface;
-use Drupal\Core\Config\ConfigFactoryInterface;
-use Drupal\webform\WebformSubmissionInterface;
-use Drupal\Core\Entity\EntityInterface;
-use Drupal\hook_event_dispatcher\HookEventDispatcherInterface;
-use Drupal\hook_event_dispatcher\Event\Entity\EntityInsertEvent;
-use Drupal\hook_event_dispatcher\Event\Entity\EntityUpdateEvent;
-use Symfony\Component\EventDispatcher\EventSubscriberInterface;
-
 /**
- * Event subscriber for internship application notifications.
+ * DISABLED Event subscriber for internship application notifications.
  * 
- * DISABLED: Notifications are now handled via Webform Email Handlers
- * This subscriber is kept for reference but not active.
+ * ============================================================================
+ * THIS FILE IS DISABLED AND NOT IN USE
+ * ============================================================================
+ * 
+ * All email notifications are now managed through Webform's native Email
+ * Handlers. This provides better control, flexibility, and performance.
+ * 
+ * To configure email notifications:
+ * 1. Go to Structure > Webforms > [Your Webform] > Settings > Emails/Handlers
+ * 2. Add Email Handler for each notification type
+ * 3. Configure conditions, recipients, and email content
+ * 
+ * This file is kept for reference only and will not be executed.
+ * ============================================================================
  * 
  * This subscriber handles email and SMS notifications for:
  * - New internship applications
