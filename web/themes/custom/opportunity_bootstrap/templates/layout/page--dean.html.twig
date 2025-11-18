@@ -1,0 +1,130 @@
+{#
+/**
+* @file
+* Faculty page template - without hero banner/slider.
+*
+* This template is used for faculty pages and removes the hero banner section.
+* Available variables are the same as page.html.twig
+*
+* @see page.html.twig
+*/
+#}
+<div id="page-wrapper">
+  <div id="page">
+    {% include '@opportunity_bootstrap/partials/header.html.twig' %}
+      
+    {# Hero banner removed for faculty pages #}
+    
+    {% if page.highlighted %}
+    <div class="highlighted">
+      <aside class="{{ container }} section clearfix" role="complementary">
+        {{ page.highlighted }}
+      </aside>
+    </div>
+    {% endif %}
+    {% if page.featured_top %}
+    {% block featured %}
+    <div class="featured-top">
+      <aside class="featured-top__inner section clearfix" role="complementary">
+        {{ page.featured_top }}
+      </aside>
+    </div>
+    {% endblock %}
+    {% endif %}
+    <div id="main-wrapper" class="layout-main-wrapper">
+      {% block content %}
+      <div id="main">
+        <div class="row-offcanvas row-offcanvas-left clearfix">
+        {% set container = "" %}
+        {% set pagebody = "" %}
+        {% if container_included %}
+          {% set container = "container-fluid" %}
+          {% set pagebody = "page-body" %}
+        {% endif %}
+        {% if page.breadcrumb %}
+          <div class="page-breadcum">
+            {{ page.breadcrumb }}
+          </div>
+        {% endif %}
+        
+        <main class="{{ pagebody }}">
+          {% if page.sidebar_first or (use_section_template and section_nav_items) %}
+            <div class="row">
+                <div class="col-lg-3 {{ current_section ? 'navigation-leftbar' : 'faculty-leftbar' }} section-leftbar">
+                    
+                    {# Show section navigation if available and has deep menu items #}
+                    {% if use_section_template and current_section and section_nav_items %}
+                      {% include '@opportunity_bootstrap/partials/section-sidebar.html.twig' with {
+                        'section_title': current_section,
+                        'nav_items': section_nav_items,
+                        'section_icon': section_icon|default('bi-list')
+                      } %}
+                    {% endif %}
+                    
+                    {# Standard sidebar first region #}
+                    {% if page.sidebar_first %}
+                        <aside class="section" role="complementary">
+                        {{ page.sidebar_first }}
+                        </aside>
+                    {% endif %}
+                    
+                </div>
+                <div class="col-lg-9 {{ current_section ? current_section|lower ~ '-right-body' : 'faculty-right-body' }} section-right-body">
+          {% endif %}
+                    <section class="section {{ container }}">
+                        <a id="main-content" tabindex="-1"></a>
+                        {{ page.content }}
+                    </section>
+          {% if page.sidebar_first or (use_section_template and section_nav_items) %}
+                </div>
+            </div>
+          {% endif %}
+        </main>
+        {% if page.sidebar_second %}
+        <div{{ sidebar_second_attributes }}>
+          <aside class="section" role="complementary">
+            {{ page.sidebar_second }}
+          </aside>
+      </div>
+      {% endif %}
+    </div>
+  </div>
+  {% endblock %}
+</div>
+{% if page.featured_bottom_first %}
+<div class="featured-bottom">
+  <aside>
+    <div class="featured-bottom-first featured-bottom-first-bg">
+      <div class="{{ container }} clearfix" role="complementary">
+        {{ page.featured_bottom_first }}
+      </div>
+    </div>
+  </aside>
+</div>
+{% endif %}
+{% if page.featured_bottom_second or page.featured_bottom_third %}
+<div class="featured-bottom-last {% if page.footer_first %}overlapped{% endif %} 
+      {% if page.featured_bottom_second and not page.featured_bottom_third %}featured-bottom-second-bg{% endif %}
+      {% if page.featured_bottom_third and not page.featured_bottom_second %}featured-bottom-third-bg{% endif %}
+      {% if page.featured_bottom_second and page.featured_bottom_third %}featured-bottom-third-bg{% endif %}">
+  <aside>
+    {% if page.featured_bottom_second %}
+    <div class="featured-bottom-second featured-bottom-second-bg">
+      <div class="{{ container }} clearfix" role="complementary">
+        {{ page.featured_bottom_second }}
+      </div>
+    </div>
+    {% endif %}
+    {% if page.featured_bottom_third %}
+    <div class="featured-bottom-third featured-bottom-third-bg">
+      <div class="{{ container }} clearfix" role="complementary">
+        {{ page.featured_bottom_third }}
+      </div>
+    </div>
+    {% endif %}
+  </aside>
+</div>
+{% endif %}
+{% include '@opportunity_bootstrap/partials/footer.html.twig' %}
+</div>
+</div>
