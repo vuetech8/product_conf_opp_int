@@ -1,12 +1,12 @@
-notifications_enabled: true
-sms_enabled: true
+notifications_enabled: false
+sms_enabled: false
 admin_emails: |
   internship@iist.ac.in
   admin@iist.ac.in
 notify_on_submission: true
 send_confirmation: true
-send_status_updates: true
-notify_faculty: true
+send_status_updates: false
+notify_faculty: false
 confirmation_subject: 'Application Submitted - [type] Program'
 confirmation_sms: 'Dear [name], your [type] application (#I[id]) has been submitted successfully. You will receive updates via email/SMS. - IIST'
 approval_subject: 'Faculty Approval - [type] Application'

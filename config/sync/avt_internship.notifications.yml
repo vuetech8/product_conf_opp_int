@@ -1,6 +1,6 @@
-notifications_enabled: true
+notifications_enabled: false
 send_confirmation: true
 notify_on_submission: true
-send_status_updates: true
-notify_faculty: true
+send_status_updates: false
+notify_faculty: false
 admin_emails: internship@iist.ac.in

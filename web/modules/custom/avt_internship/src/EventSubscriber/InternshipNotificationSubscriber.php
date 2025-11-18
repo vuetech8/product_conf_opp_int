@@ -15,6 +15,9 @@ use Symfony\Component\EventDispatcher\EventSubscriberInterface;
 /**
  * Event subscriber for internship application notifications.
  * 
+ * DISABLED: Notifications are now handled via Webform Email Handlers
+ * This subscriber is kept for reference but not active.
+ * 
  * This subscriber handles email and SMS notifications for:
  * - New internship applications
  * - Status changes in workflow
@@ -23,7 +26,7 @@ use Symfony\Component\EventDispatcher\EventSubscriberInterface;
  * 
  * Integrates with AVT Communication module for reliable delivery.
  */
-class InternshipNotificationSubscriber implements EventSubscriberInterface {
+class InternshipNotificationSubscriber_DISABLED implements EventSubscriberInterface {
 
   /**
    * The entity type manager.
@@ -140,6 +143,23 @@ class InternshipNotificationSubscriber implements EventSubscriberInterface {
       return;
     }
 
+    // Check if status actually changed to avoid duplicate notifications
+    $original_entity = $entity->original ?? NULL;
+    if ($original_entity) {
+      $current_data = $entity->getData();
+      $original_data = $original_entity->getData();
+      
+      // Only send notifications if status actually changed
+      $status_changed = (
+        ($current_data['faculty_review_status'] ?? '') !== ($original_data['faculty_review_status'] ?? '') ||
+        ($current_data['application_status'] ?? '') !== ($original_data['application_status'] ?? '')
+      );
+      
+      if (!$status_changed) {
+        return; // No status change, skip notifications
+      }
+    }
+
     $this->sendStatusChangeNotifications($entity);
   }
 
@@ -183,54 +203,47 @@ class InternshipNotificationSubscriber implements EventSubscriberInterface {
    *   The webform submission.
    */
   protected function sendStatusChangeNotifications(WebformSubmissionInterface $submission) {
-    // Wrap in try-catch to prevent blocking form submission
-    try {
-      $config = $this->configFactory->get('avt_internship.notifications');
-      
-      if (!$config->get('send_status_updates')) {
-        return;
-      }
+    $config = $this->configFactory->get('avt_internship.notifications');
+    
+    if (!$config->get('send_status_updates')) {
+      return;
+    }
 
-      $data = $submission->getData();
-      $internship_type = $data['internship_type'] ?? $this->getInternshipTypeFromFormId($submission->getWebform()->id());
-      
-      // Get current status
-      $application_status = $data['application_status'] ?? 'submitted';
-      $faculty_review_status = (isset($data['faculty_review_status']) && !empty($data['faculty_review_status'])) 
-        ? $data['faculty_review_status'] 
-        : 'pending';
-      
-      // Get applicant details
-      $applicant_name = $data['name'] ?? '';
-      $applicant_email = $data['email_id'] ?? '';
-      $applicant_phone = $data['mobile_no'] ?? '';
+    $data = $submission->getData();
+    $internship_type = $data['internship_type'] ?? $this->getInternshipTypeFromFormId($submission->getWebform()->id());
+    
+    // Get current status
+    $application_status = $data['application_status'] ?? 'submitted';
+    $faculty_review_status = (isset($data['faculty_review_status']) && !empty($data['faculty_review_status'])) 
+      ? $data['faculty_review_status'] 
+      : 'pending';
+    
+    // Get applicant details
+    $applicant_name = $data['name'] ?? '';
+    $applicant_email = $data['email_id'] ?? '';
+    $applicant_phone = $data['mobile_no'] ?? '';
 
-      // Send notifications based on status changes (with timeout protection)
-      if ($faculty_review_status == 'approved' || $faculty_review_status == 'recommended') {
-        $this->sendFacultyApprovalNotification($applicant_email, $applicant_phone, $applicant_name, $internship_type);
-      } 
-      elseif ($faculty_review_status == 'rejected' || $faculty_review_status == 'not_recommended') {
-        $this->sendRejectionNotification($applicant_email, $applicant_phone, $applicant_name, $internship_type);
-      }
+    // Send notifications based on status changes
+    if ($faculty_review_status == 'approved') {
+      $this->sendFacultyApprovalNotification($applicant_email, $applicant_phone, $applicant_name, $internship_type);
+    } 
+    elseif ($faculty_review_status == 'rejected') {
+      $this->sendRejectionNotification($applicant_email, $applicant_phone, $applicant_name, $internship_type);
+    }
 
-      if ($application_status == 'offer_sent') {
-        $this->sendOfferLetterNotification($applicant_email, $applicant_phone, $applicant_name, $internship_type, $submission);
-      }
-      elseif ($application_status == 'joined') {
-        $this->sendJoiningConfirmationNotification($applicant_email, $applicant_phone, $applicant_name, $internship_type);
-      }
-      elseif ($application_status == 'completed') {
-        $this->sendCompletionNotification($applicant_email, $applicant_phone, $applicant_name, $internship_type);
-      }
+    if ($application_status == 'offer_sent') {
+      $this->sendOfferLetterNotification($applicant_email, $applicant_phone, $applicant_name, $internship_type, $submission);
+    }
+    elseif ($application_status == 'joined') {
+      $this->sendJoiningConfirmationNotification($applicant_email, $applicant_phone, $applicant_name, $internship_type);
+    }
+    elseif ($application_status == 'completed') {
+      $this->sendCompletionNotification($applicant_email, $applicant_phone, $applicant_name, $internship_type);
+    }
 
-      // Notify assigned faculty when status changes
-      if (!empty($data['assigned_faculty']) && $config->get('notify_faculty')) {
-        $this->sendFacultyStatusUpdateNotification($data['assigned_faculty'], $submission, $application_status);
-      }
-      
-    } catch (\Exception $e) {
-      // Log error but don't block the submission
-      $this->logger->error('Error sending status change notifications: @message', ['@message' => $e->getMessage()]);
+    // Notify assigned faculty when status changes
+    if (!empty($data['assigned_faculty']) && $config->get('notify_faculty')) {
+      $this->sendFacultyStatusUpdateNotification($data['assigned_faculty'], $submission, $application_status);
     }
   }
 
@@ -296,60 +309,52 @@ class InternshipNotificationSubscriber implements EventSubscriberInterface {
    * Send faculty approval notification.
    */
   protected function sendFacultyApprovalNotification($email, $phone, $name, $type) {
-    try {
-      if (!function_exists('avt_send_both')) {
-        return;
-      }
-
-      $type_names = [
-        'summer_internship' => 'Summer Internship',
-        'year_round' => 'Year Round Internship', 
-        'phd_visiting' => 'Ph.D. Visiting Student Program'
-      ];
-      $type_name = $type_names[$type] ?? 'Internship';
-
-      avt_send_both([
-        'phone' => $this->cleanPhoneNumber($phone),
-        'email' => $email,
-        'name' => $name
-      ], [
-        'sms' => "Congratulations {$name}! Your {$type_name} application has been approved by faculty. Awaiting final admin processing. - IIST",
-        'email_subject' => "Faculty Approval - {$type_name} Application",
-        'email_body' => $this->buildApprovalEmail($name, $type_name, 'faculty')
-      ]);
-    } catch (\Exception $e) {
-      $this->logger->error('Error sending faculty approval notification: @message', ['@message' => $e->getMessage()]);
+    if (!function_exists('avt_send_both')) {
+      return;
     }
+
+    $type_names = [
+      'summer_internship' => 'Summer Internship',
+      'year_round' => 'Year Round Internship', 
+      'phd_visiting' => 'Ph.D. Visiting Student Program'
+    ];
+    $type_name = $type_names[$type] ?? 'Internship';
+
+    avt_send_both([
+      'phone' => $this->cleanPhoneNumber($phone),
+      'email' => $email,
+      'name' => $name
+    ], [
+      'sms' => "Congratulations {$name}! Your {$type_name} application has been approved by faculty. Awaiting final admin processing. - IIST",
+      'email_subject' => "Faculty Approval - {$type_name} Application",
+      'email_body' => $this->buildApprovalEmail($name, $type_name, 'faculty')
+    ]);
   }
 
   /**
    * Send rejection notification.
    */
   protected function sendRejectionNotification($email, $phone, $name, $type) {
-    try {
-      if (!function_exists('avt_send_both')) {
-        return;
-      }
-
-      $type_names = [
-        'summer_internship' => 'Summer Internship',
-        'year_round' => 'Year Round Internship', 
-        'phd_visiting' => 'Ph.D. Visiting Student Program'
-      ];
-      $type_name = $type_names[$type] ?? 'Internship';
-
-      avt_send_both([
-        'phone' => $this->cleanPhoneNumber($phone),
-        'email' => $email,
-        'name' => $name
-      ], [
-        'sms' => "Dear {$name}, we regret to inform you that your {$type_name} application was not selected. Thank you for your interest. - IIST",
-        'email_subject' => "Application Status - {$type_name} Program",
-        'email_body' => $this->buildRejectionEmail($name, $type_name)
-      ]);
-    } catch (\Exception $e) {
-      $this->logger->error('Error sending rejection notification: @message', ['@message' => $e->getMessage()]);
+    if (!function_exists('avt_send_both')) {
+      return;
     }
+
+    $type_names = [
+      'summer_internship' => 'Summer Internship',
+      'year_round' => 'Year Round Internship', 
+      'phd_visiting' => 'Ph.D. Visiting Student Program'
+    ];
+    $type_name = $type_names[$type] ?? 'Internship';
+
+    avt_send_both([
+      'phone' => $this->cleanPhoneNumber($phone),
+      'email' => $email,
+      'name' => $name
+    ], [
+      'sms' => "Dear {$name}, we regret to inform you that your {$type_name} application was not selected. Thank you for your interest. - IIST",
+      'email_subject' => "Application Status - {$type_name} Program",
+      'email_body' => $this->buildRejectionEmail($name, $type_name)
+    ]);
   }
 
   /**
