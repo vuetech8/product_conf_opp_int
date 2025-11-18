@@ -1,15 +1,4 @@
 services:
-  avt_internship.notification:
-    class: Drupal\avt_internship\Service\InternshipNotificationService
-    arguments:
-      - '@config.factory'
-      - '@logger.factory'
-      - '@entity_type.manager'
-      - '@messenger'
-      - '@plugin.manager.mail'
-    tags:
-      - { name: service }
-
   avt_internship.webform_topic_filter:
     class: Drupal\avt_internship\Service\WebformTopicFilterService
     arguments:

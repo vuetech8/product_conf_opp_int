@@ -332,15 +332,13 @@ class FacultyReviewForm extends FormBase {
         ? $current_data['faculty_review_status'] 
         : '';
       $status_messages = [
-        'approved' => '✅ Application has been approved successfully.',
-        'rejected' => '❌ Application has been rejected.',
-        'needs_revision' => '📝 Application marked as needing revision.',
-        'recommended' => '👍 Application has been recommended successfully.',
-        'not_recommended' => '👎 Application has been marked as not recommended.',
+        'approved' => 'Application has been approved successfully.',
+        'rejected' => 'Application has been rejected.',
+        'needs_revision' => 'Application marked as needing revision.',
       ];
 
-      $message = $status_messages[$status] ?? '✅ Faculty review has been saved successfully.';
-      $this->messenger->addStatus($message);
+      $message = $status_messages[$status] ?? 'Faculty review has been saved successfully.';
+      $this->messenger->addMessage($message);
 
       // Log the review action
       \Drupal::logger('avt_internship')->notice('Faculty review submitted by @user for submission @sid with status @status', [
@@ -351,8 +349,7 @@ class FacultyReviewForm extends FormBase {
 
     } catch (\Exception $e) {
       \Drupal::logger('avt_internship')->error('Error saving faculty review: @message', ['@message' => $e->getMessage()]);
-      $this->messenger->addError('❌ Error saving review. Please try again or contact administrator.');
-      \Drupal::logger('avt_internship')->error('Stack trace: @trace', ['@trace' => $e->getTraceAsString()]);
+      $this->messenger->addError('Error saving review. Please try again.');
       return;
     }
 

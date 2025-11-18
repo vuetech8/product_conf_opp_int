@@ -1,15 +1,4 @@
+# All email notifications are disabled
+# Manage email notifications via Webform's native Email Handlers
 notifications_enabled: false
 sms_enabled: false
-admin_emails: |
-  internship@iist.ac.in
-  admin@iist.ac.in
-notify_on_submission: true
-send_confirmation: true
-send_status_updates: false
-notify_faculty: false
-confirmation_subject: 'Application Submitted - [type] Program'
-confirmation_sms: 'Dear [name], your [type] application (#I[id]) has been submitted successfully. You will receive updates via email/SMS. - IIST'
-approval_subject: 'Faculty Approval - [type] Application'
-approval_sms: 'Congratulations [name]! Your [type] application has been approved by faculty. Awaiting final admin processing. - IIST'
-rejection_subject: 'Application Status - [type] Program'
-rejection_sms: 'Dear [name], we regret to inform you that your [type] application was not selected. Thank you for your interest. - IIST'

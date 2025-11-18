@@ -13,11 +13,6 @@
  */
 
 use Drupal\Core\Routing\RouteMatchInterface;
-use Drupal\Core\Form\FormStateInterface;
-use Drupal\Core\Access\AccessResult;
-use Drupal\Core\Session\AccountInterface;
-use Drupal\node\NodeInterface;
-use Drupal\user\Entity\User;
 
 /**
  * Implements hook_help().
@@ -41,103 +36,6 @@ function avt_internship_help($route_name, RouteMatchInterface $route_match) {
 }
 
 /**
- * Implements hook_form_alter().
- */
-function avt_internship_form_alter(&$form, FormStateInterface $form_state, $form_id) {
-  
-  // Auto-populate Faculty Supervisor for Internship Topic creation/editing
-  if ($form_id == 'node_internship_topic_form' || $form_id == 'node_internship_topic_edit_form') {
-    avt_internship_alter_topic_form($form, $form_state);
-  }
-}
-
-/**
- * Alter the internship topic form to auto-populate faculty supervisor.
- */
-function avt_internship_alter_topic_form(&$form, FormStateInterface $form_state) {
-  $current_user = \Drupal::currentUser();
-  
-  // Check if current user is faculty
-  $user = User::load($current_user->id());
-  if (!$user || !$user->hasRole('faculty')) {
-    return;
-  }
-  
-  // Auto-populate Faculty Supervisor field with current user
-  if (isset($form['field_faculty_supervisor'])) {
-    // Set default value to current faculty user
-    $form['field_faculty_supervisor']['widget'][0]['target_id']['#default_value'] = $user;
-    
-    // Make the field disabled/read-only for faculty users
-    $form['field_faculty_supervisor']['widget'][0]['target_id']['#disabled'] = TRUE;
-    
-    // Update the description to explain why it's disabled
-    $form['field_faculty_supervisor']['widget'][0]['target_id']['#description'] = 
-      t('You are automatically assigned as the supervisor for topics you create. Faculty members cannot create topics for other faculty.');
-    
-    // Add validation to ensure only faculty members can be selected
-    $form['#validate'][] = 'avt_internship_validate_faculty_supervisor';
-  }
-  
-  // Also auto-populate the author information
-  if (isset($form['uid'])) {
-    $form['uid']['widget'][0]['target_id']['#default_value'] = $user;
-  }
-}
-
-/**
- * Validation handler to ensure Faculty Supervisor is a faculty member.
- */
-function avt_internship_validate_faculty_supervisor($form, FormStateInterface $form_state) {
-  $supervisor_value = $form_state->getValue('field_faculty_supervisor');
-  $current_user = \Drupal::currentUser();
-  
-  if (!empty($supervisor_value[0]['target_id'])) {
-    $supervisor_id = $supervisor_value[0]['target_id'];
-    $supervisor_user = User::load($supervisor_id);
-    
-    // Check if supervisor is a faculty member
-    if (!$supervisor_user || !$supervisor_user->hasRole('faculty')) {
-      $form_state->setErrorByName('field_faculty_supervisor', 
-        t('Faculty Supervisor must be a user with faculty role.'));
-      return;
-    }
-    
-    // If current user is faculty, they can only select themselves
-    $current_user_obj = User::load($current_user->id());
-    if ($current_user_obj && $current_user_obj->hasRole('faculty')) {
-      if ($supervisor_id != $current_user->id()) {
-        $form_state->setErrorByName('field_faculty_supervisor', 
-          t('As a faculty member, you can only assign yourself as the supervisor. You cannot create topics for other faculty members.'));
-      }
-    }
-  }
-}
-
-/**
- * Implements hook_node_access().
- */
-function avt_internship_node_access(NodeInterface $node, $op, AccountInterface $account) {
-  // Custom access control for internship topics
-  if ($node->getType() == 'internship_topic') {
-    
-    // Faculty can edit their own topics
-    if ($op == 'update' && $account->hasRole('faculty')) {
-      if ($node->getOwnerId() == $account->id()) {
-        return AccessResult::allowed();
-      }
-    }
-    
-    // Faculty can view all topics
-    if ($op == 'view' && $account->hasRole('faculty')) {
-      return AccessResult::allowed();
-    }
-  }
-  
-  return AccessResult::neutral();
-}
-
-/**
  * Implements hook_theme().
  */
 function avt_internship_theme() {
@@ -145,16 +43,6 @@ function avt_internship_theme() {
     'internship_dashboard' => [
       'variables' => ['content' => NULL],
       'template' => 'internship-dashboard',
-    ],
-    'dashboard_navigation' => [
-      'variables' => [
-        'role' => NULL,
-        'role_icon' => NULL,
-        'role_label' => NULL,
-        'description' => NULL,
-        'navigation_items' => [],
-      ],
-      'template' => 'dashboard-navigation',
     ],
     'internship_offer_letter' => [
       'variables' => [
@@ -180,719 +68,25 @@ function avt_internship_theme() {
 }
 
 /**
- * Implements hook_entity_insert().
- */
-function avt_internship_entity_insert(Drupal\Core\Entity\EntityInterface $entity) {
-  if ($entity instanceof \Drupal\webform\WebformSubmissionInterface) {
-    _avt_internship_handle_submission_insert($entity);
-  }
-}
-
-/**
- * Implements hook_entity_update().
- */
-function avt_internship_entity_update(Drupal\Core\Entity\EntityInterface $entity) {
-  if ($entity instanceof \Drupal\webform\WebformSubmissionInterface) {
-    _avt_internship_handle_submission_update($entity);
-  }
-}
-
-/**
- * Helper function to handle new webform submissions.
- */
-function _avt_internship_handle_submission_insert(\Drupal\webform\WebformSubmissionInterface $submission) {
-  $internship_forms = [
-    'application_for_iist_summer_inte',
-    'application_for_year_round',
-    'application_for_phd_visiting'
-  ];
-
-  // Only process internship application forms
-  if (!in_array($submission->getWebform()->id(), $internship_forms)) {
-    return;
-  }
-
-  // Check if notifications are enabled
-  $config = \Drupal::configFactory()->get('avt_internship.notifications');
-  if (!$config->get('notifications_enabled')) {
-    return;
-  }
-
-  _avt_internship_send_new_application_notifications($submission);
-}
-
-/**
- * Helper function to handle webform submission updates.
- */
-function _avt_internship_handle_submission_update(\Drupal\webform\WebformSubmissionInterface $submission) {
-  $internship_forms = [
-    'application_for_iist_summer_inte',
-    'application_for_year_round',
-    'application_for_phd_visiting'
-  ];
-
-  // Only process internship application forms
-  if (!in_array($submission->getWebform()->id(), $internship_forms)) {
-    return;
-  }
-
-  // Check if notifications are enabled
-  $config = \Drupal::configFactory()->get('avt_internship.notifications');
-  if (!$config->get('notifications_enabled')) {
-    return;
-  }
-
-  _avt_internship_send_status_change_notifications($submission);
-}
-
-/**
- * Send notifications for new internship application.
- */
-function _avt_internship_send_new_application_notifications(\Drupal\webform\WebformSubmissionInterface $submission) {
-  $config = \Drupal::configFactory()->get('avt_internship.notifications');
-  $data = $submission->getData();
-  $webform_id = $submission->getWebform()->id();
-  $internship_type = $data['internship_type'] ?? _avt_internship_get_type_from_form_id($webform_id);
-  
-  // Get applicant details
-  $applicant_name = $data['name'] ?? '';
-  $applicant_email = $data['email_id'] ?? '';
-  $applicant_phone = $data['mobile_no'] ?? '';
-
-  // Send confirmation to applicant
-  if ($config->get('send_confirmation')) {
-    _avt_internship_send_applicant_confirmation($applicant_email, $applicant_phone, $applicant_name, $internship_type, $submission->id());
-  }
-
-  // Send notification to admin
-  if ($config->get('notify_on_submission')) {
-    _avt_internship_send_admin_notification($submission, $applicant_name, $internship_type);
-  }
-
-  \Drupal::logger('avt_internship')->info('New application notifications sent for submission @id (@type)', [
-    '@id' => $submission->id(),
-    '@type' => $internship_type,
-  ]);
-}
-
-/**
- * Send notifications for status changes.
- */
-function _avt_internship_send_status_change_notifications(\Drupal\webform\WebformSubmissionInterface $submission) {
-  $config = \Drupal::configFactory()->get('avt_internship.notifications');
-  
-  if (!$config->get('send_status_updates')) {
-    return;
-  }
-
-  $data = $submission->getData();
-  $internship_type = $data['internship_type'] ?? _avt_internship_get_type_from_form_id($submission->getWebform()->id());
-  
-  // Get current status
-  $application_status = $data['application_status'] ?? 'submitted';
-  $faculty_review_status = $data['faculty_review_status'] ?? 'pending';
-  
-  // Get applicant details
-  $applicant_name = $data['name'] ?? '';
-  $applicant_email = $data['email_id'] ?? '';
-  $applicant_phone = $data['mobile_no'] ?? '';
-
-  // Send notifications based on status changes
-  if ($faculty_review_status == 'approved') {
-    _avt_internship_send_approval_notification($applicant_email, $applicant_phone, $applicant_name, $internship_type);
-  } 
-  elseif ($faculty_review_status == 'rejected') {
-    _avt_internship_send_rejection_notification($applicant_email, $applicant_phone, $applicant_name, $internship_type);
-  }
-
-  if ($application_status == 'offer_sent') {
-    _avt_internship_send_offer_notification($applicant_email, $applicant_phone, $applicant_name, $internship_type);
-  }
-  elseif ($application_status == 'joined') {
-    _avt_internship_send_joining_notification($applicant_email, $applicant_phone, $applicant_name, $internship_type);
-  }
-  elseif ($application_status == 'completed') {
-    _avt_internship_send_completion_notification($applicant_email, $applicant_phone, $applicant_name, $internship_type);
-  }
-
-  // Notify assigned faculty when status changes
-  if (!empty($data['assigned_faculty']) && $config->get('notify_faculty')) {
-    _avt_internship_send_faculty_notification($data['assigned_faculty'], $submission, $application_status);
-  }
-}
-
-/**
- * Get internship type from webform ID.
- */
-function _avt_internship_get_type_from_form_id($webform_id) {
-  $mapping = [
-    'application_for_iist_summer_inte' => 'summer_internship',
-    'application_for_year_round' => 'year_round',
-    'application_for_phd_visiting' => 'phd_visiting'
-  ];
-  
-  return $mapping[$webform_id] ?? 'unknown';
-}
-
-/**
- * Get type display names.
- */
-function _avt_internship_get_type_names() {
-  return [
-    'summer_internship' => 'Summer Internship',
-    'year_round' => 'Year Round Internship', 
-    'phd_visiting' => 'Ph.D. Visiting Student Program'
-  ];
-}
-
-/**
- * Send confirmation to applicant.
- */
-function _avt_internship_send_applicant_confirmation($email, $phone, $name, $type, $submission_id) {
-  if (!function_exists('avt_send_both')) {
-    \Drupal::logger('avt_internship')->warning('AVT Communication module functions not available');
-    return;
-  }
-
-  $type_names = _avt_internship_get_type_names();
-  $type_name = $type_names[$type] ?? 'Internship';
-
-  $result = avt_send_both([
-    'phone' => _avt_internship_clean_phone($phone),
-    'email' => $email,
-    'name' => $name
-  ], [
-    'sms' => "Dear {$name}, your {$type_name} application (#I{$submission_id}) has been submitted successfully. You will receive updates via email/SMS. - IIST",
-    'email_subject' => "Application Submitted - {$type_name} Program",
-    'email_body' => _avt_internship_build_confirmation_email($name, $type_name, $submission_id)
-  ]);
-
-  if (!$result['success']) {
-    \Drupal::logger('avt_internship')->error('Failed to send applicant confirmation: @message', ['@message' => $result['message']]);
-  }
-}
-
-/**
- * Send admin notification.
- */
-function _avt_internship_send_admin_notification($submission, $applicant_name, $type) {
-  if (!function_exists('avt_send_email')) {
-    return;
-  }
-
-  $config = \Drupal::configFactory()->get('avt_internship.notifications');
-  $admin_emails = $config->get('admin_emails');
-  
-  if ($admin_emails) {
-    $emails = array_filter(array_map('trim', explode("\n", $admin_emails)));
-  } else {
-    $emails = ['internship@iist.ac.in', 'admin@iist.ac.in'];
-  }
-
-  $type_names = _avt_internship_get_type_names();
-  $type_name = $type_names[$type] ?? 'Internship';
-  
-  foreach ($emails as $admin_email) {
-    $result = avt_send_email($admin_email, 
-      "New Internship Application - {$applicant_name}",
-      _avt_internship_build_admin_email($applicant_name, $type_name, $submission->id())
-    );
-
-    if (!$result['success']) {
-      \Drupal::logger('avt_internship')->error('Failed to send admin notification to @email: @message', [
-        '@email' => $admin_email,
-        '@message' => $result['message']
-      ]);
-    }
-  }
-}
-
-/**
- * Send approval notification.
- */
-function _avt_internship_send_approval_notification($email, $phone, $name, $type) {
-  if (!function_exists('avt_send_both')) {
-    return;
-  }
-
-  $type_names = _avt_internship_get_type_names();
-  $type_name = $type_names[$type] ?? 'Internship';
-
-  avt_send_both([
-    'phone' => _avt_internship_clean_phone($phone),
-    'email' => $email,
-    'name' => $name
-  ], [
-    'sms' => "Congratulations {$name}! Your {$type_name} application has been approved by faculty. Awaiting final admin processing. - IIST",
-    'email_subject' => "Faculty Approval - {$type_name} Application",
-    'email_body' => _avt_internship_build_approval_email($name, $type_name)
-  ]);
-}
-
-/**
- * Send rejection notification.
- */
-function _avt_internship_send_rejection_notification($email, $phone, $name, $type) {
-  if (!function_exists('avt_send_both')) {
-    return;
-  }
-
-  $type_names = _avt_internship_get_type_names();
-  $type_name = $type_names[$type] ?? 'Internship';
-
-  avt_send_both([
-    'phone' => _avt_internship_clean_phone($phone),
-    'email' => $email,
-    'name' => $name
-  ], [
-    'sms' => "Dear {$name}, we regret to inform you that your {$type_name} application was not selected. Thank you for your interest. - IIST",
-    'email_subject' => "Application Status - {$type_name} Program",
-    'email_body' => _avt_internship_build_rejection_email($name, $type_name)
-  ]);
-}
-
-/**
- * Send offer notification.
- */
-function _avt_internship_send_offer_notification($email, $phone, $name, $type) {
-  if (!function_exists('avt_send_both')) {
-    return;
-  }
-
-  $type_names = _avt_internship_get_type_names();
-  $type_name = $type_names[$type] ?? 'Internship';
-
-  avt_send_both([
-    'phone' => _avt_internship_clean_phone($phone),
-    'email' => $email,
-    'name' => $name
-  ], [
-    'sms' => "Congratulations {$name}! Your {$type_name} offer letter has been sent. Please check your email for details. - IIST",
-    'email_subject' => "Offer Letter - {$type_name} Program",
-    'email_body' => _avt_internship_build_offer_email($name, $type_name)
-  ]);
-}
-
-/**
- * Send joining notification.
- */
-function _avt_internship_send_joining_notification($email, $phone, $name, $type) {
-  if (!function_exists('avt_send_both')) {
-    return;
-  }
-
-  $type_names = _avt_internship_get_type_names();
-  $type_name = $type_names[$type] ?? 'Internship';
-
-  avt_send_both([
-    'phone' => _avt_internship_clean_phone($phone),
-    'email' => $email,
-    'name' => $name
-  ], [
-    'sms' => "Welcome {$name}! Your {$type_name} joining has been confirmed. Wishing you a successful program. - IIST",
-    'email_subject' => "Welcome to IIST - {$type_name} Program",
-    'email_body' => _avt_internship_build_welcome_email($name, $type_name)
-  ]);
-}
-
-/**
- * Send completion notification.
- */
-function _avt_internship_send_completion_notification($email, $phone, $name, $type) {
-  if (!function_exists('avt_send_both')) {
-    return;
-  }
-
-  $type_names = _avt_internship_get_type_names();
-  $type_name = $type_names[$type] ?? 'Internship';
-
-  avt_send_both([
-    'phone' => _avt_internship_clean_phone($phone),
-    'email' => $email,
-    'name' => $name
-  ], [
-    'sms' => "Congratulations {$name}! You have successfully completed your {$type_name} program. Certificate will be issued soon. - IIST",
-    'email_subject' => "Program Completion - {$type_name}",
-    'email_body' => _avt_internship_build_completion_email($name, $type_name)
-  ]);
-}
-
-/**
- * Send faculty notification.
- */
-function _avt_internship_send_faculty_notification($faculty_id, $submission, $status) {
-  if (!function_exists('avt_send_email')) {
-    return;
-  }
-
-  try {
-    $faculty = \Drupal::entityTypeManager()->getStorage('user')->load($faculty_id);
-    if ($faculty && $faculty->getEmail()) {
-      $data = $submission->getData();
-      $applicant_name = $data['name'] ?? '';
-      
-      avt_send_email($faculty->getEmail(),
-        "Application Status Update - {$applicant_name}",
-        _avt_internship_build_faculty_email($faculty->getDisplayName(), $applicant_name, $status, $submission->id())
-      );
-    }
-  } catch (\Exception $e) {
-    \Drupal::logger('avt_internship')->error('Failed to send faculty notification: @message', ['@message' => $e->getMessage()]);
-  }
-}
-
-/**
- * Clean phone number for SMS.
- */
-function _avt_internship_clean_phone($phone) {
-  // Remove non-digits and country code if present
-  $cleaned = preg_replace('/\D/', '', $phone);
-  
-  // Remove country code +91 if present
-  if (strlen($cleaned) == 12 && substr($cleaned, 0, 2) == '91') {
-    $cleaned = substr($cleaned, 2);
-  }
-  
-  return $cleaned;
-}
-
-/**
- * Build confirmation email content.
- */
-function _avt_internship_build_confirmation_email($name, $type_name, $submission_id) {
-  return "
-  <h2>Application Submitted Successfully</h2>
-  <p>Dear {$name},</p>
-  <p>Thank you for applying to the <strong>{$type_name}</strong> program at IIST.</p>
-  
-  <div style='background: #f0f8ff; padding: 15px; border-radius: 5px; margin: 20px 0;'>
-    <h3>Application Details:</h3>
-    <ul>
-      <li><strong>Program:</strong> {$type_name}</li>
-      <li><strong>Application ID:</strong> #I{$submission_id}</li>
-      <li><strong>Status:</strong> Submitted</li>
-      <li><strong>Next Step:</strong> Faculty Review</li>
-    </ul>
-  </div>
-  
-  <p><strong>What happens next?</strong></p>
-  <ol>
-    <li>Your application will be reviewed by faculty members</li>
-    <li>You will receive an email/SMS notification about the review outcome</li>
-    <li>If approved, admin team will process your application</li>
-    <li>Final offer letters will be sent to selected candidates</li>
-  </ol>
-  
-  <p>You will receive updates at each stage via email and SMS.</p>
-  
-  <p>For any queries, please contact the internship office at internship@iist.ac.in</p>
-  
-  <p>Best regards,<br>
-  Internship Office<br>
-  Indian Institute of Space Science and Technology</p>
-  ";
-}
-
-/**
- * Build admin notification email content.
- */
-function _avt_internship_build_admin_email($applicant_name, $type_name, $submission_id) {
-  return "
-  <h2>New Internship Application Received</h2>
-  
-  <div style='background: #fff3cd; padding: 15px; border-radius: 5px; margin: 20px 0;'>
-    <h3>Application Summary:</h3>
-    <ul>
-      <li><strong>Applicant:</strong> {$applicant_name}</li>
-      <li><strong>Program:</strong> {$type_name}</li>
-      <li><strong>Application ID:</strong> #I{$submission_id}</li>
-      <li><strong>Status:</strong> Awaiting Faculty Review</li>
-    </ul>
-  </div>
-  
-  <p><strong>Required Actions:</strong></p>
-  <ol>
-    <li>Assign to appropriate faculty for review</li>
-    <li>Monitor review progress</li>
-    <li>Process application after faculty approval</li>
-  </ol>
-  
-  <p>This is an automated notification from the IIST Internship Management System.</p>
-  ";
-}
-
-/**
- * Build approval email content.
- */
-function _avt_internship_build_approval_email($name, $type_name) {
-  return "
-  <h2>Application Approved!</h2>
-  <p>Dear {$name},</p>
-  
-  <div style='background: #d4edda; padding: 15px; border-radius: 5px; margin: 20px 0;'>
-    <p>🎉 <strong>Congratulations!</strong> Your <strong>{$type_name}</strong> application has been approved by the faculty review committee.</p>
-  </div>
-  
-  <p><strong>Next Steps:</strong></p>
-  <ul>
-    <li>Your application is now being processed by the administrative team</li>
-    <li>Final approval and offer letter will be sent soon</li>
-    <li>You will receive notification once processing is complete</li>
-  </ul>
-  
-  <p>Thank you for your patience during the review process.</p>
-  
-  <p>Best regards,<br>
-  Internship Office<br>
-  Indian Institute of Space Science and Technology</p>
-  ";
-}
-
-/**
- * Build rejection email content.
- */
-function _avt_internship_build_rejection_email($name, $type_name) {
-  return "
-  <h2>Application Status Update</h2>
-  <p>Dear {$name},</p>
-  
-  <p>Thank you for your interest in the <strong>{$type_name}</strong> program at IIST.</p>
-  
-  <div style='background: #f8d7da; padding: 15px; border-radius: 5px; margin: 20px 0;'>
-    <p>After careful consideration, we regret to inform you that we are unable to offer you a position in this program at this time.</p>
-  </div>
-  
-  <p><strong>Please note:</strong></p>
-  <ul>
-    <li>This decision was based on competitive selection criteria</li>
-    <li>You are welcome to apply for future opportunities</li>
-    <li>We encourage you to continue developing your skills and experience</li>
-  </ul>
-  
-  <p>We appreciate your interest in IIST and wish you success in your academic endeavors.</p>
-  
-  <p>Best regards,<br>
-  Internship Office<br>
-  Indian Institute of Space Science and Technology</p>
-  ";
-}
-
-/**
- * Build offer email content.
- */
-function _avt_internship_build_offer_email($name, $type_name) {
-  return "
-  <h2>Offer Letter - {$type_name}</h2>
-  <p>Dear {$name},</p>
-  
-  <div style='background: #d1ecf1; padding: 15px; border-radius: 5px; margin: 20px 0;'>
-    <p>🎉 <strong>Congratulations!</strong> We are pleased to offer you a position in the <strong>{$type_name}</strong> program at IIST.</p>
-  </div>
-  
-  <p><strong>Important:</strong></p>
-  <ul>
-    <li>Please review the attached offer letter carefully</li>
-    <li>Confirm your acceptance by the deadline mentioned</li>
-    <li>Complete any required documentation</li>
-    <li>Contact us if you have any questions</li>
-  </ul>
-  
-  <p>We look forward to welcoming you to IIST!</p>
-  
-  <p>Best regards,<br>
-  Internship Office<br>
-  Indian Institute of Space Science and Technology</p>
-  ";
-}
-
-/**
- * Build welcome email content.
- */
-function _avt_internship_build_welcome_email($name, $type_name) {
-  return "
-  <h2>Welcome to IIST!</h2>
-  <p>Dear {$name},</p>
-  
-  <div style='background: #d4edda; padding: 15px; border-radius: 5px; margin: 20px 0;'>
-    <p>🎉 <strong>Welcome!</strong> Your joining for the <strong>{$type_name}</strong> program has been confirmed.</p>
-  </div>
-  
-  <p><strong>Your Program Details:</strong></p>
-  <ul>
-    <li>Program: {$type_name}</li>
-    <li>Status: Active</li>
-    <li>Duration: As per program guidelines</li>
-  </ul>
-  
-  <p><strong>Getting Started:</strong></p>
-  <ul>
-    <li>Report to your assigned supervisor/faculty</li>
-    <li>Complete orientation if required</li>
-    <li>Familiarize yourself with IIST policies</li>
-    <li>Begin your research/project work</li>
-  </ul>
-  
-  <p>We wish you a successful and enriching experience at IIST!</p>
-  
-  <p>Best regards,<br>
-  Internship Office<br>
-  Indian Institute of Space Science and Technology</p>
-  ";
-}
-
-/**
- * Build completion email content.
- */
-function _avt_internship_build_completion_email($name, $type_name) {
-  return "
-  <h2>Program Completion Certificate</h2>
-  <p>Dear {$name},</p>
-  
-  <div style='background: #fff3cd; padding: 15px; border-radius: 5px; margin: 20px 0;'>
-    <p>🎓 <strong>Congratulations!</strong> You have successfully completed the <strong>{$type_name}</strong> program at IIST.</p>
-  </div>
-  
-  <p><strong>Completion Details:</strong></p>
-  <ul>
-    <li>Program: {$type_name}</li>
-    <li>Status: Completed Successfully</li>
-    <li>Certificate: Will be issued shortly</li>
-  </ul>
-  
-  <p>Your certificate and completion documentation will be processed and made available soon.</p>
-  
-  <p>Thank you for your dedication and we hope this experience has been valuable for your academic and professional growth.</p>
-  
-  <p>Best regards,<br>
-  Internship Office<br>
-  Indian Institute of Space Science and Technology</p>
-  ";
-}
-
-/**
- * Build faculty update email content.
- */
-function _avt_internship_build_faculty_email($faculty_name, $applicant_name, $status, $submission_id) {
-  return "
-  <h2>Application Status Update</h2>
-  <p>Dear {$faculty_name},</p>
-  
-  <p>The status of the internship application has been updated:</p>
-  
-  <div style='background: #f0f8ff; padding: 15px; border-radius: 5px; margin: 20px 0;'>
-    <ul>
-      <li><strong>Applicant:</strong> {$applicant_name}</li>
-      <li><strong>Application ID:</strong> #I{$submission_id}</li>
-      <li><strong>New Status:</strong> {$status}</li>
-    </ul>
-  </div>
-  
-  <p>This is an automated notification from the IIST Internship Management System.</p>
-  
-  <p>Best regards,<br>
-  Internship Office<br>
-  Indian Institute of Space Science and Technology</p>
-  ";
-}
-
-/**
  * Implements hook_webform_submission_insert().
  * 
- * Automatically send notifications when internship applications are submitted.
+ * Hook for custom processing when internship applications are submitted.
+ * NOTE: Email notifications (confirmations, status updates, etc.) are now handled 
+ * via Webform Email Handlers configured in the Webform UI.
+ * 
+ * This hook is kept for special cases like PhD supervisor recommendation emails.
  */
 function avt_internship_webform_submission_insert(\Drupal\webform\WebformSubmissionInterface $webform_submission) {
   $webform = $webform_submission->getWebform();
   $webform_id = $webform->id();
+  $data = $webform_submission->getData();
   
-  // Check if this is an internship application form
-  $internship_forms = [
-    'summer_internship_application',
-    'year_round_internship_application',
-    'phd_visiting_student_application',
-  ];
-  
-  if (in_array($webform_id, $internship_forms)) {
-    // Get submission data
-    $data = $webform_submission->getData();
-    
-    // Determine internship type from webform ID
-    $internship_type = str_replace('_application', '', $webform_id);
-    
-    // Prepare application data
-    $application_data = [
-      'first_name' => $data['first_name'] ?? '',
-      'last_name' => $data['last_name'] ?? '',
-      'email' => $data['email'] ?? '',
-      'phone' => $data['phone'] ?? '',
-      'institution' => $data['institution'] ?? '',
-      'course' => $data['course'] ?? '',
-      'application_id' => $webform_submission->id(),
-    ];
-    
-    // Send application confirmation
-    $notification_service = \Drupal::service('avt_internship.notification');
-    $notification_service->sendApplicationConfirmation($application_data, $internship_type);
-    
-    // Send faculty notification (if applicable)
-    if (isset($data['topic_preference_1']) || isset($data['faculty_preference'])) {
-      // Get faculty data based on topic or direct preference
-      $faculty_data = avt_internship_get_faculty_data($data, $internship_type);
-      
-      if ($faculty_data) {
-        $notification_service->sendFacultyNotification($faculty_data, $application_data, $internship_type);
-      }
-    }
-    
-    // For PhD visiting students, also notify thesis supervisor for recommendation
-    if ($internship_type == 'phd_visiting_student' && !empty($data['supervisor_email'])) {
-      avt_internship_send_supervisor_notification($data, $webform_submission->id());
-    }
-  }
-}
-
-/**
- * Helper function to get faculty data from submission.
- */
-function avt_internship_get_faculty_data($submission_data, $internship_type) {
-  $faculty_data = [];
-  
-  try {
-    if ($internship_type == 'summer_internship' && isset($submission_data['topic_preference_1'])) {
-      // Get faculty from topic
-      $topic_id = $submission_data['topic_preference_1'];
-      if ($topic_id) {
-        $topic_node = \Drupal::entityTypeManager()->getStorage('node')->load($topic_id);
-        if ($topic_node && $topic_node->hasField('field_faculty')) {
-          $faculty_user = $topic_node->get('field_faculty')->entity;
-          if ($faculty_user) {
-            $faculty_data = [
-              'name' => $faculty_user->getDisplayName(),
-              'email' => $faculty_user->getEmail(),
-              'phone' => $faculty_user->hasField('field_phone') ? $faculty_user->get('field_phone')->value : '',
-            ];
-          }
-        }
-      }
-    }
-    elseif (isset($submission_data['faculty_preference'])) {
-      // Direct faculty preference for year round and PhD
-      $faculty_id = $submission_data['faculty_preference'];
-      if ($faculty_id) {
-        $faculty_user = \Drupal::entityTypeManager()->getStorage('user')->load($faculty_id);
-        if ($faculty_user) {
-          $faculty_data = [
-            'name' => $faculty_user->getDisplayName(),
-            'email' => $faculty_user->getEmail(),
-            'phone' => $faculty_user->hasField('field_phone') ? $faculty_user->get('field_phone')->value : '',
-          ];
-        }
-      }
-    }
-  } catch (Exception $e) {
-    \Drupal::logger('avt_internship')->error('Error getting faculty data: @message', ['@message' => $e->getMessage()]);
+  // For PhD visiting students, send recommendation request to thesis supervisor
+  if ($webform_id == 'phd_visiting_student_application' && !empty($data['supervisor_email'])) {
+    avt_internship_send_supervisor_notification($data, $webform_submission->id());
   }
   
-  return $faculty_data;
+  // Add any other custom logic here as needed
 }
 
 /**
@@ -962,58 +156,383 @@ function avt_internship_generate_recommendation_token($application_id, $supervis
   return \Drupal::csrfToken()->get($data);
 }
 
+
+
 /**
- * Helper function to send internship selection notifications.
- * 
- * Usage: avt_internship_send_selection_notification($candidate_data, $internship_data, 'selected');
+ * Add academic year filtering to webforms with internship topic fields.
  */
-function avt_internship_send_selection_notification($candidate_data, $internship_data, $status) {
-  $notification_service = \Drupal::service('avt_internship.notification');
-  return $notification_service->sendSelectionNotification($candidate_data, $internship_data, $status);
+function _avt_internship_add_topic_filtering(&$form, FormStateInterface $form_state) {
+  // Find all webform entity select fields that reference internship topics
+  $topic_fields = _avt_internship_find_topic_fields($form);
+  
+  if (!empty($topic_fields)) {
+    // Add academic year filter field (optional)
+    $academic_year_field = [
+      '#type' => 'select',
+      '#title' => '🔍 Filter by Academic Year',
+      '#description' => 'Optional: Select an academic year to filter topics, or leave blank to show all topics',
+      '#options' => _avt_internship_get_academic_years(),
+      '#empty_option' => 'All Academic Years (Show All Topics)',
+      '#required' => FALSE, // Make it optional
+      '#ajax' => [
+        'callback' => 'avt_internship_topic_ajax_callback',
+        'wrapper' => 'topic-fields-wrapper',
+        'event' => 'change',
+      ],
+      '#weight' => -100,
+      '#attributes' => [
+        'class' => ['academic-year-filter'],
+      ],
+    ];
+
+    // Find the parent container for topic fields
+    $parent_container = _avt_internship_find_parent_container($form, $topic_fields);
+    
+    if ($parent_container) {
+      // Add academic year field to the parent container
+      _avt_internship_add_field_to_container($form, $parent_container, 'academic_year_filter', $academic_year_field);
+      
+      // Add informational content about available years and filtering
+      $years_info = _avt_internship_get_years_info();
+      $total_topics = array_sum($years_info);
+      
+      $info_html = '<div class="alert alert-info academic-year-info">';
+      $info_html .= '<h5><i class="fas fa-filter"></i> Topic Filtering Options</h5>';
+      $info_html .= '<p><strong>Total Topics Available:</strong> ' . $total_topics . ' topics across all years</p>';
+      
+      $info_html .= '<div class="year-breakdown">';
+      $info_html .= '<h6>Topics by Academic Year:</h6>';
+      $info_html .= '<ul>';
+      foreach ($years_info as $year => $count) {
+        $display_year = str_replace('_', '-', $year);
+        $info_html .= '<li><strong>' . $display_year . ':</strong> ' . $count . ' topics</li>';
+      }
+      $info_html .= '</ul>';
+      $info_html .= '</div>';
+      
+      $info_html .= '<p><em><i class="fas fa-info-circle"></i> Use the filter above to show topics from a specific academic year, or leave it as "All Academic Years" to see all available topics.</em></p>';
+      $info_html .= '</div>';
+      
+      $info_field = [
+        '#type' => 'markup',
+        '#markup' => $info_html,
+        '#weight' => -99,
+      ];
+      
+      _avt_internship_add_field_to_container($form, $parent_container, 'academic_year_info', $info_field);
+      
+      // Wrap topic fields for AJAX updates
+      _avt_internship_wrap_topic_fields($form, $topic_fields, $parent_container);
+      
+      // Add CSS for styling
+      $form['#attached']['html_head'][] = [
+        [
+          '#tag' => 'style',
+          '#value' => '
+            .academic-year-info {
+              background: #e7f3ff;
+              border: 1px solid #bee5eb;
+              border-radius: 4px;
+              padding: 15px;
+              margin: 15px 0;
+            }
+            .academic-year-info h5 {
+              color: #0c5460;
+              margin-top: 0;
+            }
+            .academic-year-info .year-breakdown {
+              background: rgba(255, 255, 255, 0.6);
+              padding: 10px;
+              border-radius: 3px;
+              margin: 10px 0;
+            }
+            .academic-year-info .year-breakdown ul {
+              margin: 5px 0;
+              padding-left: 20px;
+            }
+            .academic-year-filter {
+              background: #f8f9fa;
+              border: 2px solid #dee2e6;
+              border-radius: 5px;
+              padding: 8px 12px;
+              font-weight: 500;
+            }
+            .academic-year-filter:focus {
+              border-color: #007bff;
+              box-shadow: 0 0 0 0.2rem rgba(0, 123, 255, 0.25);
+            }
+            #topic-fields-wrapper .form-item {
+              margin-bottom: 1rem;
+            }
+            #topic-fields-wrapper .form-item .description {
+              font-style: italic;
+              color: #6c757d;
+              font-size: 0.9em;
+            }
+            .loading-topics {
+              color: #007bff;
+              font-style: italic;
+            }
+          ',
+        ],
+        'avt-internship-topic-filter-styles'
+      ];
+    }
+  }
 }
 
 /**
- * Helper function to send OTP for internship verification.
- * 
- * Usage: avt_internship_send_otp('9497265942', 'user@example.com', '123456', 'joining');
+ * Find all webform entity select fields that reference internship topics.
  */
-function avt_internship_send_otp($phone, $email, $otp, $purpose = 'verification') {
-  $notification_service = \Drupal::service('avt_internship.notification');
-  return $notification_service->sendOtpNotification($phone, $email, $otp, $purpose);
-}
-
-/**
- * Helper function to generate OTP.
- */
-function avt_internship_generate_otp($length = 6) {
-  return str_pad(random_int(0, pow(10, $length) - 1), $length, '0', STR_PAD_LEFT);
-}
-
-/**
- * Check if AVT Communication services are available.
- */
-function avt_internship_communication_status() {
-  if (function_exists('avt_communication_status')) {
-    return avt_communication_status();
+function _avt_internship_find_topic_fields($form, $path = []) {
+  $topic_fields = [];
+  
+  foreach ($form as $key => $element) {
+    if (strpos($key, '#') === 0) {
+      continue; // Skip form properties
+    }
+    
+    $current_path = array_merge($path, [$key]);
+    
+    if (is_array($element)) {
+      // Check if this is a webform entity select field for internship topics
+      if (isset($element['#type']) && $element['#type'] === 'webform_entity_select' &&
+          isset($element['#target_type']) && $element['#target_type'] === 'node' &&
+          isset($element['#selection_settings']['target_bundles']['internship_topic'])) {
+        $topic_fields[] = $current_path;
+      }
+      
+      // Recursively search for more fields
+      $nested_fields = _avt_internship_find_topic_fields($element, $current_path);
+      $topic_fields = array_merge($topic_fields, $nested_fields);
+    }
   }
   
-  return [
-    'sms' => FALSE,
-    'email' => FALSE,
-    'both' => FALSE,
-    'any' => FALSE,
-  ];
+  return $topic_fields;
 }
 
 /**
- * Implements hook_mail().
+ * Find the common parent container for topic fields.
  */
-function avt_internship_mail($key, &$message, $params) {
-  switch ($key) {
-    case 'notification':
-      $message['subject'] = $params['subject'];
-      $message['body'][] = $params['body'];
-      $message['headers']['Content-Type'] = 'text/html; charset=UTF-8;';
-      break;
+function _avt_internship_find_parent_container($form, $topic_fields) {
+  if (empty($topic_fields)) {
+    return NULL;
   }
+  
+  // Get the shortest common path
+  $common_path = $topic_fields[0];
+  foreach ($topic_fields as $field_path) {
+    $common_path = array_intersect_assoc($common_path, $field_path);
+  }
+  
+  // Remove the last element to get the parent container
+  array_pop($common_path);
+  
+  return $common_path;
+}
+
+/**
+ * Add a field to a nested container in the form.
+ */
+function _avt_internship_add_field_to_container(&$form, $container_path, $field_name, $field_definition) {
+  $container = &$form;
+  foreach ($container_path as $path_element) {
+    if (!isset($container[$path_element])) {
+      return FALSE;
+    }
+    $container = &$container[$path_element];
+  }
+  
+  $container[$field_name] = $field_definition;
+  return TRUE;
+}
+
+/**
+ * Wrap topic fields in a container for AJAX updates.
+ */
+function _avt_internship_wrap_topic_fields(&$form, $topic_fields, $parent_path) {
+  $parent_container = &$form;
+  foreach ($parent_path as $path_element) {
+    $parent_container = &$parent_container[$path_element];
+  }
+  
+  // Create wrapper container
+  $parent_container['topic_fields_wrapper'] = [
+    '#type' => 'container',
+    '#attributes' => ['id' => 'topic-fields-wrapper'],
+    '#weight' => 0,
+  ];
+  
+  // Move topic fields into wrapper and set default options
+  foreach ($topic_fields as $field_path) {
+    $field_name = end($field_path);
+    if (isset($parent_container[$field_name])) {
+      // Move field to wrapper
+      $parent_container['topic_fields_wrapper'][$field_name] = $parent_container[$field_name];
+      
+      // Set default options to show all topics with academic year in labels
+      $parent_container['topic_fields_wrapper'][$field_name]['#options'] = _avt_internship_get_all_topics();
+      $parent_container['topic_fields_wrapper'][$field_name]['#description'] = 
+        (isset($parent_container['topic_fields_wrapper'][$field_name]['#description']) ? 
+         $parent_container['topic_fields_wrapper'][$field_name]['#description'] . ' ' : '') . 
+        '<br><em>Showing all available topics from all academic years</em>';
+      
+      unset($parent_container[$field_name]);
+    }
+  }
+}
+
+/**
+ * AJAX callback for academic year selection.
+ */
+function avt_internship_topic_ajax_callback($form, FormStateInterface $form_state) {
+  // Find the triggered element path
+  $triggering_element = $form_state->getTriggeringElement();
+  $parents = $triggering_element['#parents'];
+  
+  // Remove 'academic_year_filter' from parents to get container path
+  array_pop($parents);
+  
+  // Navigate to the topic fields wrapper
+  $wrapper = $form;
+  foreach ($parents as $parent) {
+    $wrapper = $wrapper[$parent];
+  }
+  
+  $academic_year = $form_state->getValue(array_merge($parents, ['academic_year_filter']));
+  
+  if (isset($wrapper['topic_fields_wrapper'])) {
+    // Update topic options for all topic fields in the wrapper
+    foreach ($wrapper['topic_fields_wrapper'] as $field_name => &$field) {
+      if (strpos($field_name, '#') === 0) {
+        continue;
+      }
+      
+      if (isset($field['#type']) && $field['#type'] === 'webform_entity_select') {
+        // If academic year is selected, filter by year; otherwise show all topics
+        if (!empty($academic_year)) {
+          $topics = _avt_internship_get_topics_for_year($academic_year);
+        } else {
+          $topics = _avt_internship_get_all_topics();
+        }
+        
+        $field['#options'] = $topics;
+        $field['#validated'] = FALSE;
+        $field['#value'] = NULL; // Reset selection
+        
+        // Add a helpful description
+        if (!empty($academic_year)) {
+          $display_year = str_replace('_', '-', $academic_year);
+          $field['#description'] = (isset($field['#description']) ? $field['#description'] . ' ' : '') . 
+                                   "<br><em>Showing topics for academic year: <strong>$display_year</strong></em>";
+        } else {
+          $field['#description'] = (isset($field['#description']) ? $field['#description'] . ' ' : '') . 
+                                   "<br><em>Showing all available topics from all academic years</em>";
+        }
+      }
+    }
+  }
+  
+  return isset($wrapper['topic_fields_wrapper']) ? $wrapper['topic_fields_wrapper'] : $wrapper;
+}
+
+/**
+ * Get available academic years from internship topics.
+ */
+function _avt_internship_get_academic_years() {
+  $database = \Drupal::database();
+  $query = $database->select('node__field_academic_year', 'ay');
+  $query->fields('ay', ['field_academic_year_value']);
+  $query->condition('ay.bundle', 'internship_topic');
+  $query->distinct();
+  $query->orderBy('ay.field_academic_year_value', 'DESC');
+  
+  $results = $query->execute()->fetchAll();
+  
+  $options = [];
+  foreach ($results as $row) {
+    $value = $row->field_academic_year_value;
+    // Format for display (convert 2024_25 to 2024-25)
+    $display = str_replace('_', '-', $value);
+    $options[$value] = $display;
+  }
+  
+  return $options;
+}
+
+/**
+ * Get academic years and their topic counts for information display.
+ */
+function _avt_internship_get_years_info() {
+  $database = \Drupal::database();
+  $query = $database->select('node__field_academic_year', 'ay');
+  $query->addField('ay', 'field_academic_year_value', 'year');
+  $query->addExpression('COUNT(*)', 'count');
+  $query->condition('ay.bundle', 'internship_topic');
+  $query->groupBy('ay.field_academic_year_value');
+  $query->orderBy('ay.field_academic_year_value', 'DESC');
+  
+  $results = $query->execute()->fetchAllKeyed();
+  
+  return $results;
+}
+
+/**
+ * Get all internship topics (for showing all topics when no filter is applied).
+ */
+function _avt_internship_get_all_topics() {
+  $query = \Drupal::entityQuery('node')
+    ->condition('type', 'internship_topic')
+    ->condition('status', 1)
+    ->sort('title', 'ASC')
+    ->accessCheck(TRUE);
+  
+  $nids = $query->execute();
+  
+  $options = [];
+  if ($nids) {
+    $nodes = \Drupal::entityTypeManager()->getStorage('node')->loadMultiple($nids);
+    foreach ($nodes as $node) {
+      // Get the academic year for display from database
+      $academic_year = '';
+      $nid = $node->id();
+      $year_result = \Drupal::database()->select('node__field_academic_year', 'ay')
+        ->fields('ay', ['field_academic_year_value'])
+        ->condition('ay.entity_id', $nid)
+        ->execute()
+        ->fetchField();
+      
+      if ($year_result) {
+        $academic_year = ' (' . str_replace('_', '-', $year_result) . ')';
+      }
+      
+      $options[$node->id()] = $node->label() . $academic_year;
+    }
+  }
+  
+  return $options;
+}
+
+/**
+ * Get topics for specific academic year.
+ */
+function _avt_internship_get_topics_for_year($academic_year) {
+  $query = \Drupal::entityQuery('node')
+    ->condition('type', 'internship_topic')
+    ->condition('status', 1)
+    ->condition('field_academic_year', $academic_year)
+    ->sort('title', 'ASC')
+    ->accessCheck(TRUE);
+  
+  $nids = $query->execute();
+  
+  $options = [];
+  if ($nids) {
+    $nodes = \Drupal::entityTypeManager()->getStorage('node')->loadMultiple($nids);
+    foreach ($nodes as $node) {
+      $options[$node->id()] = $node->label();
+    }
+  }
+  
+  return $options;
 }

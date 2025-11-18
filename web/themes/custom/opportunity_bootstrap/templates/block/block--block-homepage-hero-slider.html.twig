@@ -47,7 +47,7 @@
   {{ title_suffix }}
   {% block content %}
   {% if content.field_slider and content.field_slider['#items'] %}
-    <div id="carouselExampleCaptions" class="carousel slide carousel-fade" data-bs-ride="carousel">
+    <div id="carouselExampleCaptions" class="a carousel slide carousel-fade" data-bs-ride="carousel">
       <div class="carousel-indicators">
         {% for slide in content.field_slider['#items'] %}
           <button type="button" data-bs-target="#carouselExampleCaptions" data-bs-slide-to="{{ loop.index0 }}"

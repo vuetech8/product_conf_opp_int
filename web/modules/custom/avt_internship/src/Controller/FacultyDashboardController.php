@@ -562,7 +562,7 @@ class FacultyDashboardController extends ControllerBase {
         $status = (isset($data['faculty_review_status']) && !empty($data['faculty_review_status'])) 
           ? $data['faculty_review_status'] 
           : 'pending';
-        //echo $status.'<br />';
+       //echo $status.'<br />';
         switch ($status) {
           case 'recommended':
             $stats['recommended']++;
@@ -570,14 +570,17 @@ class FacultyDashboardController extends ControllerBase {
           case 'not_recommended':
             $stats['not_recommended']++;
             break;
+          case 'pending':
+            $stats['pending']++;
+            break;
           case 'under_review':
             $stats['under_review']++;
             break;
           default:
-            $stats['pending']++;
+            '';//$stats['pending']++;
         }
       }
-      
+      echo '<pre>';print_r($stats);echo '</pre>';
       // Calculate reviewed applications (anything that's not blank and not pending)
       $stats['reviewed'] = $stats['total'] - $stats['pending'];
       

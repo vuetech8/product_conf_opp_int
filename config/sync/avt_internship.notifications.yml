@@ -1,6 +1,4 @@
+# All email notifications are disabled
+# Manage email notifications via Webform's native Email Handlers
 notifications_enabled: false
-send_confirmation: true
-notify_on_submission: true
-send_status_updates: false
-notify_faculty: false
-admin_emails: internship@iist.ac.in
+sms_enabled: false
