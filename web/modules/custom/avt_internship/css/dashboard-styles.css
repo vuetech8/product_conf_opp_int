@@ -1570,7 +1570,7 @@
 /* Applications Statistics and Table Styles */
 .applications-stats-grid {
   display: grid;
-  grid-template-columns: repeat(5, 1fr);
+  grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
   gap: 15px;
   margin-bottom: 30px;
 }
@@ -1882,7 +1882,7 @@
 
 @media (max-width: 768px) {
   .applications-stats-grid {
-    grid-template-columns: repeat(5, 1fr);
+    grid-template-columns: repeat(auto-fit, minmax(120px, 1fr));
     gap: 8px;
   }
 
@@ -2262,7 +2262,7 @@
 /* Dean Applications Overview */
 .system-summary-grid {
   display: grid;
-  grid-template-columns: repeat(5, 1fr);
+  grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
   gap: 15px;
   margin-top: 20px;
 }
@@ -2533,7 +2533,7 @@
   }
 
   .system-summary-grid {
-    grid-template-columns: repeat(2, 1fr);
+    grid-template-columns: repeat(auto-fit, minmax(140px, 1fr));
   }
 
   .dean-webforms-grid {

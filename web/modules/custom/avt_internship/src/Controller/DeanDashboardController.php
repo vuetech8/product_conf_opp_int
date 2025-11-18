@@ -157,7 +157,9 @@ class DeanDashboardController extends ControllerBase {
           $data = $submission->getData();
           
           // Check faculty review status
-          $faculty_status = $data['faculty_review_status'] ?? 'pending';
+          $faculty_status = (isset($data['faculty_review_status']) && !empty($data['faculty_review_status'])) 
+            ? $data['faculty_review_status'] 
+            : 'pending';
           
           // Check admin processing status
           $admin_status = $data['application_status'] ?? 'pending';
@@ -278,7 +280,9 @@ class DeanDashboardController extends ControllerBase {
         $submissions = \Drupal::entityTypeManager()->getStorage('webform_submission')->loadMultiple($submission_ids);
         foreach ($submissions as $submission) {
           $data = $submission->getData();
-          $faculty_status = $data['faculty_review_status'] ?? 'pending';
+          $faculty_status = (isset($data['faculty_review_status']) && !empty($data['faculty_review_status'])) 
+            ? $data['faculty_review_status'] 
+            : 'pending';
           $admin_status = $data['application_status'] ?? 'pending';
           $dean_status = $data['dean_review_status'] ?? 'pending';
           
@@ -428,7 +432,9 @@ class DeanDashboardController extends ControllerBase {
         $submissions = \Drupal::entityTypeManager()->getStorage('webform_submission')->loadMultiple($submission_ids);
         foreach ($submissions as $submission) {
           $data = $submission->getData();
-          $status = $data['faculty_review_status'] ?? 'pending';
+          $status = (isset($data['faculty_review_status']) && !empty($data['faculty_review_status'])) 
+            ? $data['faculty_review_status'] 
+            : 'pending';
           if ($status === 'pending') {
             $pending_count++;
           }
@@ -569,7 +575,9 @@ class DeanDashboardController extends ControllerBase {
       
       foreach ($submissions as $submission) {
         $data = $submission->getData();
-        $faculty_status = $data['faculty_review_status'] ?? 'pending';
+        $faculty_status = (isset($data['faculty_review_status']) && !empty($data['faculty_review_status'])) 
+          ? $data['faculty_review_status'] 
+          : 'pending';
         $admin_status = $data['application_status'] ?? 'pending';
         $dean_status = $data['dean_review_status'] ?? 'pending';
         $created = $submission->getCreatedTime();
@@ -716,7 +724,9 @@ class DeanDashboardController extends ControllerBase {
         }
         
         // Get review status and details
-        $faculty_review_status = $data['faculty_review_status'] ?? 'pending';
+        $faculty_review_status = (isset($data['faculty_review_status']) && !empty($data['faculty_review_status'])) 
+          ? $data['faculty_review_status'] 
+          : 'pending';
         $admin_review_status = $data['application_status'] ?? 'pending';
         $dean_review_status = $data['dean_review_status'] ?? 'pending';
         $faculty_comments = $data['faculty_comments'] ?? '';
@@ -734,10 +744,6 @@ class DeanDashboardController extends ControllerBase {
           case 'not_recommended':
             $faculty_status_badge = '<span class="status-badge not-recommended">❌ Not Recommended</span>';
             $faculty_row_class = 'faculty-not-recommended';
-            break;
-          case 'under_review':
-            $faculty_status_badge = '<span class="status-badge under-review">👀 Under Review</span>';
-            $faculty_row_class = 'faculty-under-review';
             break;
           default:
             $faculty_status_badge = '<span class="status-badge pending text-white">⏳ Pending Review</span>';
@@ -767,10 +773,6 @@ class DeanDashboardController extends ControllerBase {
           case 'on_hold':
             $admin_status_badge = '<span class="status-badge on-hold">⏸️ On Hold</span>';
             $admin_row_class = 'admin-on-hold';
-            break;
-          case 'under_review':
-            $admin_status_badge = '<span class="status-badge under-review">👀 Under Review</span>';
-            $admin_row_class = 'admin-under-review';
             break;
           case 'pending':
           case 'submitted':
@@ -933,7 +935,9 @@ class DeanDashboardController extends ControllerBase {
     
     $data = $submission->getData();
     $applicant_name = $data['name'] ?? $data['full_name'] ?? 'Unknown Applicant';
-    $faculty_review_status = $data['faculty_review_status'] ?? 'pending';
+    $faculty_review_status = (isset($data['faculty_review_status']) && !empty($data['faculty_review_status'])) 
+      ? $data['faculty_review_status'] 
+      : 'pending';
     
     $build['header'] = [
       '#markup' => '<div class="dashboard-header dean-header">
@@ -1039,7 +1043,9 @@ class DeanDashboardController extends ControllerBase {
    * Display current review status for dean view.
    */
   protected function displayCurrentReviewStatus($data) {
-    $faculty_review_status = $data['faculty_review_status'] ?? 'pending';
+    $faculty_review_status = (isset($data['faculty_review_status']) && !empty($data['faculty_review_status'])) 
+      ? $data['faculty_review_status'] 
+      : 'pending';
     $faculty_comments = $data['faculty_comments'] ?? '';
     $faculty_reviewer = $data['faculty_reviewer'] ?? 'Not assigned';
     $faculty_review_date = $data['faculty_review_date'] ?? '';
@@ -1243,7 +1249,9 @@ class DeanDashboardController extends ControllerBase {
         $submissions = \Drupal::entityTypeManager()->getStorage('webform_submission')->loadMultiple($submission_ids);
         foreach ($submissions as $submission) {
           $data = $submission->getData();
-          $status = $data['faculty_review_status'] ?? 'pending';
+          $status = (isset($data['faculty_review_status']) && !empty($data['faculty_review_status'])) 
+            ? $data['faculty_review_status'] 
+            : 'pending';
           
           $total_applications++;
           switch ($status) {
@@ -1330,7 +1338,9 @@ class DeanDashboardController extends ControllerBase {
         $submissions = \Drupal::entityTypeManager()->getStorage('webform_submission')->loadMultiple($submission_ids);
         foreach ($submissions as $submission) {
           $data = $submission->getData();
-          $status = $data['faculty_review_status'] ?? 'pending';
+          $status = (isset($data['faculty_review_status']) && !empty($data['faculty_review_status'])) 
+            ? $data['faculty_review_status'] 
+            : 'pending';
           
           $stats['total']++;
           switch ($status) {

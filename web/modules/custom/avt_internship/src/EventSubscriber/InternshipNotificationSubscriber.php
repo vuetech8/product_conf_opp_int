@@ -194,7 +194,9 @@ class InternshipNotificationSubscriber implements EventSubscriberInterface {
     
     // Get current status
     $application_status = $data['application_status'] ?? 'submitted';
-    $faculty_review_status = $data['faculty_review_status'] ?? 'pending';
+    $faculty_review_status = (isset($data['faculty_review_status']) && !empty($data['faculty_review_status'])) 
+      ? $data['faculty_review_status'] 
+      : 'pending';
     
     // Get applicant details
     $applicant_name = $data['name'] ?? '';

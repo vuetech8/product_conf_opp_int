@@ -611,13 +611,6 @@ class FacultyDashboardController extends ControllerBase {
             <div class="stat-label">Not Recommended</div>
           </div>
         </div>
-        <div class="stat-card under-review">
-          <div class="stat-icon">👀</div>
-          <div class="stat-content">
-            <div class="stat-number">' . $stats['under_review'] . '</div>
-            <div class="stat-label">Under Review</div>
-          </div>
-        </div>
       </div>';
       
     } catch (\Exception $e) {
@@ -687,7 +680,7 @@ class FacultyDashboardController extends ControllerBase {
         }elseif (isset($data['email_address'])) {
           $applicant_email = $data['email_address'];
         }
-        
+        //echo '<pre>';print_r($data);echo '</pre>';
         // Get faculty review status - check if key exists and is not blank
         $faculty_review_status = (isset($data['faculty_review_status']) && !empty($data['faculty_review_status'])) 
           ? $data['faculty_review_status'] 
@@ -705,10 +698,6 @@ class FacultyDashboardController extends ControllerBase {
           case 'not_recommended':
             $status_badge = '<span class="status-badge not-recommended">❌ Not Recommended</span>';
             $row_class = 'row-not-recommended';
-            break;
-          case 'under_review':
-            $status_badge = '<span class="status-badge under-review">👀 Under Review</span>';
-            $row_class = 'row-under-review';
             break;
           default:
             $status_badge = '<span class="status-badge pending text-white">⏳ Pending</span>';

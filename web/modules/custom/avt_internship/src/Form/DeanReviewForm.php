@@ -148,7 +148,9 @@ class DeanReviewForm extends FormBase {
    * Add faculty review status display section.
    */
   protected function addFacultyStatusDisplay(&$form, $data) {
-    $faculty_status = $data['faculty_review_status'] ?? 'pending';
+    $faculty_status = (isset($data['faculty_review_status']) && !empty($data['faculty_review_status'])) 
+      ? $data['faculty_review_status'] 
+      : 'pending';
     $faculty_comments = $data['faculty_comments'] ?? '';
     $faculty_reviewer = $data['faculty_reviewer'] ?? '';
     $faculty_review_date = $data['faculty_review_date'] ?? '';
@@ -241,7 +243,9 @@ class DeanReviewForm extends FormBase {
    * Build default administrative review fields.
    */
   protected function buildDefaultAdminFields(&$form, $data) {
-    $faculty_status = $data['faculty_review_status'] ?? 'pending';
+    $faculty_status = (isset($data['faculty_review_status']) && !empty($data['faculty_review_status'])) 
+      ? $data['faculty_review_status'] 
+      : 'pending';
     $current_admin_status = $data['application_status'] ?? 'pending';
     
     // Show different fields based on workflow stage

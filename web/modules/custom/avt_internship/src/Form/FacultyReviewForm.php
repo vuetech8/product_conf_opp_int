@@ -328,7 +328,9 @@ class FacultyReviewForm extends FormBase {
       $submission->save();
 
       // Add success message based on review status
-      $status = $current_data['faculty_review_status'] ?? '';
+      $status = (isset($current_data['faculty_review_status']) && !empty($current_data['faculty_review_status'])) 
+        ? $current_data['faculty_review_status'] 
+        : '';
       $status_messages = [
         'approved' => 'Application has been approved successfully.',
         'rejected' => 'Application has been rejected.',
