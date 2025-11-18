@@ -721,7 +721,7 @@ class FacultyDashboardController extends ControllerBase {
         if ($faculty_review_status === 'pending') {
           $action_button = '<a href="/faculty/review/' . $submission_id . '" class="btn btn-sm btn-primary">📝 Review</a>';
         } else {
-          $action_button = '<a href="/faculty/review/' . $submission_id . '" class="btn btn-sm btn-info">👁️ View</a>';
+          $action_button = '<a href="/faculty/review/' . $submission_id . '" class="btn btn-sm btn-info">👁️ View '.$faculty_review_status.'</a>';
         }
         
         $output .= '
