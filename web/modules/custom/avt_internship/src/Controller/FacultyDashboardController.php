@@ -562,7 +562,7 @@ class FacultyDashboardController extends ControllerBase {
         $status = (isset($data['faculty_review_status']) && !empty($data['faculty_review_status'])) 
           ? $data['faculty_review_status'] 
           : 'pending';
-        
+        //echo $status.'<br />';
         switch ($status) {
           case 'recommended':
             $stats['recommended']++;
