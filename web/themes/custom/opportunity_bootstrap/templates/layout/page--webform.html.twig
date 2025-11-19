@@ -70,6 +70,9 @@
 <div id="page-wrapper has-webform">
   <div id="page">
     {% include '@opportunity_bootstrap/partials/header.html.twig' %}
+      
+    {# Hero banner removed for webform pages #}
+    
     {% if page.highlighted %}
     <div class="highlighted">
       <aside class="{{ container }} section clearfix" role="complementary">
@@ -90,7 +93,6 @@
       {% block content %}
       <div id="main">
         <div class="row row-offcanvas row-offcanvas-left clearfix">
-          {% include '@opportunity_bootstrap/partials/hero-banner.html.twig' %}
           {% if page.sidebar_first %}
           <div{{ sidebar_first_attributes }}>
             <aside class="section" role="complementary">
