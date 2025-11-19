@@ -79,7 +79,7 @@
              role="tabpanel" 
              aria-labelledby="{{ dept_id }}-tab">
           <div class="department-topics">
-            <h3 class="department-title mb-4">{{ dept_name }} Department</h3>
+            <h3 class="department-title mb-4">{{ dept_name }}</h3>
             <div class="topics-list">
               {% for topic in dept_data.topics %}
                 <div class="topic-card-full mb-3">
@@ -97,7 +97,7 @@
                       <div class="col-md-8">
                         {% if topic.body.value %}
                           <div class="topic-description mb-3">
-                            <strong>Description:</strong>
+                            <strong>Project Description:</strong>
                             <div>{{ topic.body.value|raw }}</div>
                           </div>
                         {% endif %}
@@ -120,36 +120,16 @@
                       <div class="col-md-4">
                         {% if topic.field_faculty_supervisor.entity %}
                           <div class="topic-faculty mb-3">
-                            <strong>Faculty Supervisor:</strong><br>
-                            {{ topic.field_faculty_supervisor.entity.label }}
+                            <strong>Faculty Supervisor:</strong>
+                            {{ topic.field_faculty_supervisor.entity.field_full_name.value }}<br>
+                            {{ topic.field_faculty_supervisor.entity.mail.value|replace({'@': ' [at] '}) }}
                           </div>
                         {% endif %}
                         
-                        {% if topic.field_duration.value %}
-                          <div class="topic-duration mb-3">
-                            <strong>Duration:</strong><br>
-                            {{ topic.field_duration.value }}
-                          </div>
-                        {% endif %}
-                        
-                        {% if topic.field_stipend.value %}
-                          <div class="topic-stipend mb-3">
-                            <strong>Stipend:</strong><br>
-                            {{ topic.field_stipend.value }}
-                          </div>
-                        {% endif %}
-                        
-                        {% if topic.field_number_of_positions.value %}
-                          <div class="topic-positions mb-3">
-                            <strong>Positions Available:</strong><br>
-                            {{ topic.field_number_of_positions.value }}
-                          </div>
-                        {% endif %}
-                        
-                        {% if topic.field_application_deadline.value %}
-                          <div class="topic-deadline mb-3">
-                            <strong>Deadline:</strong><br>
-                            {{ topic.field_application_deadline.value|date('d M Y') }}
+                        {% if topic.field_internship_period.value %}
+                          <div class="topic-period mb-3">
+                            <strong>Internship Period:</strong>
+                            {{ topic.field_internship_period.value|date('d M Y') }} to {{ topic.field_internship_period.end_value|date('d M Y') }}
                           </div>
                         {% endif %}
                       </div>

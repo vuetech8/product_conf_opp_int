@@ -81,4 +81,17 @@ topics-tabs:
     - core/drupal
     - opportunity_bootstrap/bootstrap-components
 
+# Enhanced homepage styling
+homepage-enhanced:
+  version: VERSION
+  css:
+    component:
+      css/homepage-enhanced.css: {}
+      css/homepage-content-layout.css: {}
+  dependencies:
+    - core/drupal
+    - opportunity_bootstrap/bootstrap-components
+
+
+
 

@@ -1,0 +1,404 @@
+/**
+ * @file
+ * Homepage Content Layout Styles - Internship Programs Section
+ */
+
+/* ========================================
+   First Section - Text & Image Layout
+   ======================================== */
+.node--type-page .node__content {
+  
+  /* First Container - Internship Programs Header */
+  .container-fluid:first-of-type {
+    padding: 4rem 0;
+    background: linear-gradient(135deg, #f8f9fa 0%, #ffffff 100%);
+
+    @media (min-width: 1024px) {
+      padding: 6rem 0;
+    }
+
+    > div {
+      max-width: 1400px;
+      margin: 0 auto;
+      padding: 0 2rem;
+
+      @media (min-width: 1024px) {
+        padding: 0 4rem;
+      }
+    }
+
+    .layout.row {
+      margin: 0;
+
+      /* Text Column */
+      .col-lg-6:first-child {
+        order: 1;
+        padding-right: 3rem;
+
+        @media (max-width: 991px) {
+          margin-bottom: 2rem;
+          padding-right: 15px;
+        }
+
+        h2 {
+          color: #0d6efd;
+          font-size: 2.5rem;
+          font-family: 'Lato-Bold', sans-serif;
+          margin-bottom: 1.5rem;
+          line-height: 1.2;
+          position: relative;
+          padding-bottom: 1rem;
+
+          &::after {
+            content: '';
+            position: absolute;
+            bottom: 0;
+            left: 0;
+            width: 80px;
+            height: 4px;
+            background: linear-gradient(90deg, #fd9226 0%, #ff7300 100%);
+            border-radius: 2px;
+          }
+
+          @media (min-width: 768px) {
+            font-size: 3rem;
+          }
+
+          @media (min-width: 1200px) {
+            font-size: 3.5rem;
+          }
+        }
+
+        .clearfix.text-formatted {
+          font-size: 1.05rem;
+          line-height: 1.8;
+          color: #495057;
+
+          p {
+            margin-bottom: 1.5rem;
+            text-align: justify;
+
+            &:last-child {
+              margin-bottom: 0;
+            }
+          }
+
+          .cf0 {
+            display: block;
+          }
+        }
+      }
+
+      /* Image Column */
+      .col-lg-6:last-child {
+        order: 2;
+
+        img {
+          width: 100%;
+          height: auto;
+          border-radius: 16px;
+          box-shadow: 0 8px 24px rgba(0, 0, 0, 0.12);
+          transition: all 0.4s ease;
+          object-fit: cover;
+          max-height: 500px;
+
+          &:hover {
+            transform: scale(1.02);
+            box-shadow: 0 12px 32px rgba(0, 0, 0, 0.18);
+          }
+        }
+      }
+    }
+  }
+
+  /* ========================================
+     Second Section - Icon Cards Grid (One Line)
+     ======================================== */
+  .container-fluid:nth-of-type(2) {
+    padding: 4rem 0;
+    background: #ffffff;
+
+    @media (min-width: 1024px) {
+      padding: 6rem 0;
+    }
+
+    > div {
+      max-width: 1600px;
+      margin: 0 auto;
+      padding: 0 2rem;
+
+      @media (min-width: 1024px) {
+        padding: 0 4rem;
+      }
+    }
+
+    .layout.row {
+      gap: 2rem;
+      justify-content: center;
+      margin: 0 -1rem;
+
+      /* Individual Card Columns */
+      .col-lg-3 {
+        flex: 0 0 calc(25% - 2rem);
+        max-width: calc(25% - 2rem);
+        padding: 0 1rem;
+        margin-bottom: 0;
+
+        @media (max-width: 1199px) {
+          flex: 0 0 calc(50% - 2rem);
+          max-width: calc(50% - 2rem);
+          margin-bottom: 2rem;
+        }
+
+        @media (max-width: 767px) {
+          flex: 0 0 100%;
+          max-width: 100%;
+          margin-bottom: 2rem;
+        }
+
+        /* Card Block - Proper Bootstrap Card Style */
+        .block-inline-blocktitle-description-and-icon-card {
+          height: 100%;
+          
+          .card {
+            height: 100%;
+            background: #ffffff;
+            border-radius: 12px;
+            overflow: hidden;
+            border: 2px solid #e9ecef;
+            box-shadow: 0 4px 16px rgba(0, 0, 0, 0.1);
+            transition: all 0.3s ease;
+            display: flex;
+            flex-direction: column;
+
+            &:hover {
+              transform: translateY(-8px);
+              box-shadow: 0 8px 24px rgba(13, 110, 253, 0.2);
+              border-color: #0d6efd;
+
+              .card-img-top-wrapper img {
+                transform: scale(1.08);
+              }
+
+              .card-title a {
+                color: #0d6efd;
+                
+                &::after {
+                  width: 100%;
+                }
+              }
+            }
+          }
+
+          /* Card Image Wrapper */
+          .card-img-top-wrapper {
+            position: relative;
+            overflow: hidden;
+            background: #f8f9fa;
+            height: 200px;
+
+            @media (min-width: 1400px) {
+              height: 220px;
+            }
+
+            .field--name-field-icon {
+              height: 100%;
+            }
+
+            img {
+              width: 100%;
+              height: 100%;
+              object-fit: cover;
+              transition: transform 0.4s ease;
+              display: block;
+            }
+
+            &::after {
+              content: '';
+              position: absolute;
+              bottom: 0;
+              left: 0;
+              right: 0;
+              height: 50%;
+              background: linear-gradient(180deg, transparent 0%, rgba(0, 0, 0, 0.15) 100%);
+              pointer-events: none;
+            }
+          }
+
+          /* Card Body */
+          .card-body {
+            padding: 1.5rem 1rem;
+            flex: 1;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            background: #ffffff;
+            border-top: 1px solid #e9ecef;
+          }
+
+          /* Card Title */
+          .card-title {
+            margin: 0;
+            width: 100%;
+
+            .field--name-field-icon-link {
+              margin: 0;
+            }
+
+            a {
+              color: #2c3e50;
+              font-size: 1.1rem;
+              font-family: 'Lato-Bold', sans-serif;
+              text-decoration: none;
+              text-align: center;
+              line-height: 1.3;
+              transition: all 0.3s ease;
+              position: relative;
+              display: inline-block;
+              padding-bottom: 0.5rem;
+
+              &::after {
+                content: '';
+                position: absolute;
+                bottom: 0;
+                left: 50%;
+                transform: translateX(-50%);
+                width: 0;
+                height: 2px;
+                background: linear-gradient(90deg, #0d6efd 0%, #0056b3 100%);
+                transition: width 0.3s ease;
+              }
+
+              &:hover {
+                color: #0d6efd;
+
+                &::after {
+                  width: 100%;
+                }
+              }
+
+              @media (min-width: 1200px) {
+                font-size: 1.15rem;
+              }
+
+              @media (min-width: 1400px) {
+                font-size: 1.2rem;
+              }
+            }
+          }
+
+          /* Card Text/Description */
+          .card-text {
+            margin-top: 0.75rem;
+            color: #6c757d;
+            font-size: 0.95rem;
+            line-height: 1.5;
+            text-align: center;
+          }
+        }
+      }
+    }
+  }
+}
+
+/* ========================================
+   Responsive Enhancements
+   ======================================== */
+@media (max-width: 767px) {
+  .node--type-page .node__content {
+    .container-fluid:first-of-type {
+      padding: 3rem 1.5rem;
+
+      .layout.row {
+        gap: 2rem;
+
+        .col-lg-6:first-child h2 {
+          font-size: 2rem;
+        }
+
+        .col-lg-6:first-child .clearfix.text-formatted {
+          font-size: 1rem;
+        }
+      }
+    }
+
+    .container-fluid:nth-of-type(2) {
+      padding: 3rem 1.5rem;
+
+      .layout.row {
+        gap: 1.5rem;
+
+        .col-lg-3 {
+          margin-bottom: 1.5rem;
+
+          .block-inline-blocktitle-description-and-icon-card {
+            .field--name-field-icon-link a {
+              font-size: 1.1rem;
+            }
+          }
+        }
+      }
+    }
+  }
+}
+
+/* ========================================
+   Print Styles
+   ======================================== */
+@media print {
+  .node--type-page .node__content {
+    .container-fluid {
+      padding: 1rem !important;
+    }
+
+    .block-inline-blocktitle-description-and-icon-card {
+      page-break-inside: avoid;
+      box-shadow: none !important;
+      border: 1px solid #000 !important;
+    }
+  }
+}
+
+/* ========================================
+   Accessibility Improvements
+   ======================================== */
+.node--type-page .node__content {
+  .block-inline-blocktitle-description-and-icon-card {
+    &:focus-within {
+      outline: 3px solid #0d6efd;
+      outline-offset: 2px;
+    }
+
+    a:focus {
+      outline: 2px solid #0d6efd;
+      outline-offset: 2px;
+      border-radius: 4px;
+    }
+  }
+}
+
+/* ========================================
+   Animation on Scroll
+   ======================================== */
+@keyframes fadeInUp {
+  from {
+    opacity: 0;
+    transform: translateY(30px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+.node--type-page .node__content {
+  .col-lg-3 {
+    animation: fadeInUp 0.6s ease-out forwards;
+    
+    &:nth-child(1) { animation-delay: 0.1s; }
+    &:nth-child(2) { animation-delay: 0.2s; }
+    &:nth-child(3) { animation-delay: 0.3s; }
+    &:nth-child(4) { animation-delay: 0.4s; }
+  }
+}
