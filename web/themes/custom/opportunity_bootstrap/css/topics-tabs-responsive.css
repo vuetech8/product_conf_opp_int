@@ -1,0 +1,333 @@
+/**
+ * @file
+ * Responsive Topics Layout - Desktop: Left sidebar tabs, Mobile: Accordion
+ */
+
+/* Container */
+.internship-topics-container {
+  margin: 2rem 0;
+}
+
+/* Desktop Layout - Left sidebar navigation */
+@media (min-width: 992px) {
+  .sidebar-nav {
+    position: sticky;
+    top: 20px;
+    max-height: calc(100vh - 100px);
+    overflow-y: auto;
+    padding-right: 1rem;
+  }
+
+  .sidebar-nav .nav-pills {
+    background-color: #f8f9fa;
+    padding: 1rem;
+    border-radius: 8px;
+    border: 1px solid #e9ecef;
+  }
+
+  .sidebar-nav .nav-pills .nav-link {
+    color: #495057;
+    border-radius: 8px;
+    padding: 1rem 1.5rem;
+    margin-bottom: 0.5rem;
+    font-weight: 500;
+    text-align: left;
+    transition: all 0.3s ease;
+    border: 1px solid transparent;
+    background-color: white;
+    width: 100%;
+    display: block;
+  }
+
+  .sidebar-nav .nav-pills .nav-link:hover {
+    background-color: #e9ecef;
+    border-color: #0d6efd;
+    color: #0d6efd;
+    transform: translateX(5px);
+  }
+
+  .sidebar-nav .nav-pills .nav-link.active {
+    background-color: #0d6efd;
+    color: white;
+    border-color: #0d6efd;
+    box-shadow: 0 4px 8px rgba(13, 110, 253, 0.3);
+  }
+
+  .sidebar-nav .nav-pills .nav-link .badge {
+    float: right;
+  }
+
+  /* Hide accordion headers on desktop */
+  .accordion-header {
+    display: none;
+  }
+
+  .accordion-item {
+    border: none;
+    background-color: transparent;
+  }
+
+  .accordion-collapse {
+    border: none !important;
+  }
+
+  .accordion-body {
+    padding: 0;
+  }
+
+  /* Tab pane behavior on desktop */
+  .tab-pane {
+    display: none;
+  }
+
+  .tab-pane.active {
+    display: block;
+    animation: fadeInContent 0.3s ease-in;
+  }
+
+  /* Show department title on desktop */
+  .desktop-only {
+    display: block !important;
+  }
+
+  /* Content area styling */
+  .col-lg-9 {
+    padding-left: 2rem;
+  }
+}
+
+/* Mobile Layout - Accordion view */
+@media (max-width: 991.98px) {
+  /* Hide sidebar navigation on mobile */
+  .sidebar-nav {
+    display: none;
+  }
+
+  /* Show accordion on mobile */
+  .accordion {
+    border-radius: 8px;
+  }
+
+  .accordion-item {
+    border: 1px solid #dee2e6;
+    margin-bottom: 0.75rem;
+    border-radius: 8px !important;
+    overflow: hidden;
+    box-shadow: 0 2px 4px rgba(0, 0, 0, 0.05);
+  }
+
+  .accordion-button {
+    padding: 1rem 1.5rem;
+    font-weight: 600;
+    color: #495057;
+    background-color: #f8f9fa;
+    font-size: 1.1rem;
+  }
+
+  .accordion-button:not(.collapsed) {
+    background-color: #0d6efd;
+    color: white;
+    box-shadow: none;
+  }
+
+  .accordion-button:focus {
+    box-shadow: none;
+    border-color: transparent;
+  }
+
+  .accordion-button .badge {
+    margin-left: auto;
+    background-color: #6c757d;
+  }
+
+  .accordion-button:not(.collapsed) .badge {
+    background-color: rgba(255, 255, 255, 0.3);
+  }
+
+  .accordion-button::after {
+    filter: brightness(0) invert(0);
+  }
+
+  .accordion-button:not(.collapsed)::after {
+    filter: brightness(0) invert(1);
+  }
+
+  .accordion-body {
+    padding: 1.5rem;
+    background-color: white;
+  }
+
+  /* Hide desktop title on mobile */
+  .desktop-only {
+    display: none !important;
+  }
+
+  /* Remove tab-pane classes behavior on mobile */
+  .tab-pane {
+    display: block !important;
+    opacity: 1 !important;
+  }
+
+  /* Ensure accordion collapse works properly */
+  .accordion-collapse:not(.show) {
+    display: none;
+  }
+
+  .accordion-collapse.show {
+    display: block;
+  }
+}
+
+/* Department Title */
+.department-title {
+  color: #2c3e50;
+  font-size: 1.75rem;
+  font-weight: 600;
+  padding-bottom: 1rem;
+  border-bottom: 3px solid #0d6efd;
+  margin-bottom: 1.5rem !important;
+}
+
+/* Topics List */
+.topics-list {
+  display: grid;
+  gap: 1.5rem;
+}
+
+/* Topic Card - Full Width */
+.topic-card-full {
+  background: linear-gradient(135deg, #f8f9fa 0%, #ffffff 100%);
+  border: 1px solid #e9ecef;
+  border-left: 4px solid #0d6efd;
+  border-radius: 0.5rem;
+  padding: 2rem;
+  transition: all 0.3s ease;
+  box-shadow: 0 2px 4px rgba(0, 0, 0, 0.05);
+}
+
+.topic-card-full:hover {
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.1);
+  border-left-color: #0056b3;
+}
+
+.topic-card-full .topic-card-header {
+  margin-bottom: 1.5rem;
+  padding-bottom: 1rem;
+  border-bottom: 2px solid #e9ecef;
+}
+
+.topic-card-full .topic-title {
+  color: #2c3e50;
+  font-size: 1.5rem;
+  font-weight: 600;
+  margin: 0;
+}
+
+.topic-card-full .topic-code {
+  font-size: 0.875rem;
+  font-weight: 600;
+}
+
+.topic-card-full .topic-card-body {
+  line-height: 1.8;
+}
+
+.topic-card-full .topic-description,
+.topic-card-full .topic-eligibility,
+.topic-card-full .topic-prerequisites {
+  color: #495057;
+}
+
+.topic-card-full .topic-description strong,
+.topic-card-full .topic-eligibility strong,
+.topic-card-full .topic-prerequisites strong,
+.topic-card-full .topic-faculty strong,
+.topic-card-full .topic-period strong {
+  color: #212529;
+  display: block;
+  margin-bottom: 0.5rem;
+  font-weight: 600;
+}
+
+.topic-card-full .col-md-4 {
+  background-color: #f8f9fa;
+  padding: 1.5rem;
+  border-radius: 0.375rem;
+  border-left: 3px solid #0d6efd;
+}
+
+/* Animation */
+@keyframes fadeInContent {
+  from {
+    opacity: 0;
+    transform: translateY(10px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+/* Scrollbar styling for sidebar */
+@media (min-width: 992px) {
+  .sidebar-nav::-webkit-scrollbar {
+    width: 6px;
+  }
+
+  .sidebar-nav::-webkit-scrollbar-track {
+    background: #f1f1f1;
+    border-radius: 10px;
+  }
+
+  .sidebar-nav::-webkit-scrollbar-thumb {
+    background: #888;
+    border-radius: 10px;
+  }
+
+  .sidebar-nav::-webkit-scrollbar-thumb:hover {
+    background: #555;
+  }
+}
+
+/* Tablet adjustments */
+@media (min-width: 768px) and (max-width: 991.98px) {
+  .topic-card-full {
+    padding: 1.5rem;
+  }
+
+  .department-title {
+    font-size: 1.5rem;
+  }
+}
+
+/* Small mobile adjustments */
+@media (max-width: 576px) {
+  .topic-card-full {
+    padding: 1rem;
+  }
+
+  .topic-card-full .row {
+    margin: 0;
+  }
+
+  .topic-card-full .col-md-8,
+  .topic-card-full .col-md-4 {
+    padding: 0;
+    margin-bottom: 1rem;
+  }
+
+  .topic-card-full .col-md-4 {
+    border-left: none;
+    border-top: 3px solid #0d6efd;
+    padding-top: 1rem;
+  }
+
+  .accordion-button {
+    font-size: 1rem;
+    padding: 0.75rem 1rem;
+  }
+
+  .accordion-body {
+    padding: 1rem;
+  }
+}

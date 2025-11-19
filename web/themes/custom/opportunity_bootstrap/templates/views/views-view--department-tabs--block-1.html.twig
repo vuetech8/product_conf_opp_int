@@ -46,40 +46,63 @@
   {% endif %}
 {% endfor %}
 
-{# Create Bootstrap tabs - ONLY ONCE #}
+{# Responsive tabs/accordion layout #}
 {% if topics_by_dept %}
-  <div class="internship-topics-tabs">
-    <ul class="nav nav-tabs mb-4" id="departmentTabs" role="tablist">
-      {% set first = true %}
-      {% for dept_name, dept_data in topics_by_dept %}
-        {% set dept_id = dept_name|clean_class %}
-        <li class="nav-item" role="presentation">
-          <button class="nav-link{% if first %} active{% endif %}" 
-                  id="{{ dept_id }}-tab" 
-                  data-bs-toggle="tab" 
-                  data-bs-target="#{{ dept_id }}" 
-                  type="button" 
-                  role="tab" 
-                  aria-controls="{{ dept_id }}" 
-                  aria-selected="{% if first %}true{% else %}false{% endif %}">
-            {{ dept_name }}
-            <span class="badge bg-secondary ms-2">{{ dept_data.topics|length }}</span>
-          </button>
-        </li>
-        {% set first = false %}
-      {% endfor %}
-    </ul>
+  <div class="internship-topics-container">
+    <div class="row">
+      {# Left sidebar navigation - Desktop #}
+      <div class="col-lg-3 sidebar-nav">
+        <ul class="nav nav-pills flex-column" id="departmentTabs" role="tablist">
+          {% set first = true %}
+          {% for dept_name, dept_data in topics_by_dept %}
+            {% set dept_id = dept_name|clean_class %}
+            <li class="nav-item" role="presentation">
+              <button class="nav-link{% if first %} active{% endif %}" 
+                      id="{{ dept_id }}-tab" 
+                      data-bs-toggle="pill" 
+                      data-bs-target="#{{ dept_id }}" 
+                      type="button" 
+                      role="tab" 
+                      aria-controls="{{ dept_id }}" 
+                      aria-selected="{% if first %}true{% else %}false{% endif %}">
+                {{ dept_name }}
+                <span class="badge bg-secondary ms-2">{{ dept_data.topics|length }}</span>
+              </button>
+            </li>
+            {% set first = false %}
+          {% endfor %}
+        </ul>
+      </div>
 
-    <div class="tab-content" id="departmentTabsContent">
-      {% set first = true %}
-      {% for dept_name, dept_data in topics_by_dept %}
-        {% set dept_id = dept_name|clean_class %}
-        <div class="tab-pane fade{% if first %} show active{% endif %}" 
-             id="{{ dept_id }}" 
-             role="tabpanel" 
-             aria-labelledby="{{ dept_id }}-tab">
-          <div class="department-topics">
-            <h3 class="department-title mb-4">{{ dept_name }}</h3>
+      {# Content area - Desktop / Accordion - Mobile #}
+      <div class="col-lg-9">
+        <div class="tab-content accordion" id="departmentTabsContent">
+          {% set first = true %}
+          {% set loop_index = 0 %}
+          {% for dept_name, dept_data in topics_by_dept %}
+            {% set dept_id = dept_name|clean_class %}
+            {# Accordion header - visible only on mobile #}
+            <div class="accordion-item">
+              <h2 class="accordion-header" id="heading-{{ dept_id }}">
+                <button class="accordion-button{% if not first %} collapsed{% endif %}" 
+                        type="button" 
+                        data-bs-toggle="collapse" 
+                        data-bs-target="#collapse-{{ dept_id }}" 
+                        aria-expanded="{% if first %}true{% else %}false{% endif %}" 
+                        aria-controls="collapse-{{ dept_id }}">
+                  {{ dept_name }}
+                  <span class="badge bg-secondary ms-2">{{ dept_data.topics|length }}</span>
+                </button>
+              </h2>
+              
+              {# Content for both tab and accordion #}
+              <div id="{{ dept_id }}" 
+                   class="accordion-collapse collapse{% if first %} show{% endif %} tab-pane fade{% if first %} show active{% endif %}" 
+                   role="tabpanel" 
+                   aria-labelledby="{{ dept_id }}-tab"
+                   data-bs-parent="#departmentTabsContent">
+                <div class="accordion-body department-topics">
+                  <h3 class="department-title mb-4 desktop-only">{{ dept_name }}</h3>
             <div class="topics-list">
               {% for topic in dept_data.topics %}
                 <div class="topic-card-full mb-3">
@@ -137,11 +160,14 @@
                   </div>
                 </div>
               {% endfor %}
+                </div>
+              </div>
             </div>
-          </div>
+            {% set first = false %}
+            {% set loop_index = loop_index + 1 %}
+          {% endfor %}
         </div>
-        {% set first = false %}
-      {% endfor %}
+      </div>
     </div>
   </div>
 {% else %}

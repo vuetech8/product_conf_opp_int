@@ -71,12 +71,12 @@ section-styles:
     - core/drupal
     - opportunity_bootstrap/bootstrap-components
 
-# Topics tabs styling
+# Topics tabs styling - Responsive layout
 topics-tabs:
   version: VERSION
   css:
     component:
-      css/topics-tabs.css: {}
+      css/topics-tabs-responsive.css: {}
   dependencies:
     - core/drupal
     - opportunity_bootstrap/bootstrap-components
