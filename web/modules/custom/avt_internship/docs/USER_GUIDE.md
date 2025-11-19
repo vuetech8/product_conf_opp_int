@@ -1849,6 +1849,110 @@ id_proof:
   '#required': true
 ```
 
+##### Faculty Review Section (Admin Only)
+```yaml
+faculty_review_section:
+  '#type': webform_section
+  '#title': 'Faculty Review'
+  '#access_create_roles':
+    - administrator
+    - dean_sa
+    - faculty
+  '#access_update_roles':
+    - administrator
+    - dean_sa
+    - faculty
+  '#access_view_roles':
+    - administrator
+    - dean_sa
+    - faculty
+
+faculty_review_status:
+  '#type': select
+  '#title': 'Faculty Review Status'
+  '#options':
+    pending: 'Pending Review'
+    accept: 'Accept'
+    reject: 'Reject'
+  '#default_value': 'pending'
+  '#required': false
+  '#access_create_roles':
+    - administrator
+    - dean_sa
+    - faculty
+  '#access_update_roles':
+    - administrator
+    - dean_sa
+    - faculty
+
+faculty_comments:
+  '#type': textarea
+  '#title': 'Faculty Comments'
+  '#required': false
+  '#access_create_roles':
+    - administrator
+    - dean_sa
+    - faculty
+  '#access_update_roles':
+    - administrator
+    - dean_sa
+    - faculty
+
+faculty_reviewer:
+  '#type': textfield
+  '#title': 'Faculty Reviewer'
+  '#default_value': '[current-user:display-name]'
+  '#disabled': true
+
+faculty_review_date:
+  '#type': date
+  '#title': 'Review Date'
+  '#default_value': '[current-date:html_date]'
+  '#disabled': true
+```
+
+**Important Configuration Notes:**
+
+📌 **Faculty Review Status Options:**
+The status options in the `faculty_review_status` field should match the values used in the faculty dashboard system. The system is designed to dynamically read these options and display them throughout the interface.
+
+**Default Status Values:**
+- `pending` → "Pending Review" 
+- `accept` → "Accept"
+- `reject` → "Reject"
+
+**Adding Custom Status Options:**
+You can add more status options to suit your workflow:
+```yaml
+'#options':
+  pending: 'Pending Review'
+  accept: 'Accept'
+  reject: 'Reject'
+  under_review: 'Under Review'
+  on_hold: 'On Hold'
+```
+
+**How the System Uses These Values:**
+1. **Statistics Dashboard:** Automatically generates statistics cards for each status option
+2. **Status Badges:** Displays status with appropriate icons and colors
+3. **Filter Options:** Creates filter dropdowns based on available statuses
+4. **Reports:** Status-wise reporting uses these exact values
+
+**Customization Best Practices:**
+- Use lowercase with underscores for keys (e.g., `accept`, `under_review`)
+- Keep labels user-friendly and clear (e.g., "Accept", "Under Review")
+- Avoid changing existing status keys to prevent data inconsistency
+- Add new statuses at the end to maintain backward compatibility
+- Update all webforms consistently when adding new status options
+
+**System Integration:**
+The faculty dashboard controller automatically:
+- Reads status options from webform configuration
+- Generates statistics for each status
+- Applies appropriate icons and styling
+- Creates dynamic status badges in tables
+- Enables filtering by any configured status
+
 ##### Declaration Section
 ```yaml
 declaration:
@@ -2318,6 +2422,422 @@ Set permissions for each role to manage state transitions:
 3. Export reports in various formats
 4. Generate PDF summaries
 5. Create statistical analyses
+
+---
+
+## Faculty Submission Access System
+
+### Overview
+
+The AVT Internship Management System includes a sophisticated **Faculty Submission Access Service** that determines which webform submissions faculty members can view and review based on multiple conditions. This ensures that faculty members only see relevant applications while maintaining secure access control.
+
+### Three Access Conditions
+
+Faculty members can access student submissions through **any of the following three conditions**:
+
+#### 1. Direct Webform Access (Admin Configuration)
+
+**How it works:**
+- Administrators configure access in the webform's "Access" tab
+- Faculty with direct access can view ALL submissions for that webform
+- Most flexible option for broad access
+
+**Configuration:**
+1. Navigate to: Structure → Webforms → [Select Webform] → Access
+2. Under "View any submission", add "Faculty" role
+3. Save configuration
+4. All faculty members with the role can now access all submissions
+
+**Use cases:**
+- Department-wide access to all applications
+- When all faculty should review applications
+- General oversight and monitoring
+
+**Dashboard display:** Shows "📌 Direct Access" badge
+
+#### 2. Topic Selection Access
+
+**How it works:**
+- When students select research topics in their application, the faculty who created those topics automatically get access
+- Supports multiple topic selections (students can choose 2-3 topics from different faculty)
+- Each faculty sees the same submission independently
+
+**Matched field names:**
+The service automatically checks these field names in submissions:
+- `topic_choice_1`, `topic_choice_2`, `topic_choice_3`
+- `preferred_topic_1`, `preferred_topic_2`, `preferred_topic_3`
+- `research_topic_1`, `research_topic_2`, `research_topic_3`
+- `selected_topics`, `topic_preferences`
+
+**Example scenario:**
+```
+Student Application:
+  - Topic Choice 1: "Machine Learning for Climate" (Dr. Smith)
+  - Topic Choice 2: "Neural Networks in Healthcare" (Dr. Jones)
+  - Topic Choice 3: "AI Ethics and Governance" (Dr. Brown)
+
+Result: Dr. Smith, Dr. Jones, and Dr. Brown ALL see this submission
+```
+
+**Dashboard display:** Shows "🔗 Topic/Supervisor Access" badge
+
+#### 3. Supervisor Assignment Access
+
+**How it works:**
+- Students or administrators can assign a specific faculty member as supervisor
+- That faculty member automatically gets access to the submission
+- Works with the `faculty_supervisor` field in webforms
+
+**Matched field names:**
+The service checks these field names:
+- `faculty_supervisor` (primary field - machine name)
+- `supervisor`, `faculty_supervisor_email`, `supervisor_email`
+- `assigned_supervisor`, `preferred_supervisor`
+
+**Webform field setup:**
+```
+Field Name: Faculty Supervisor
+Machine Name: faculty_supervisor
+Field Type: Entity Reference (User)
+Filter by Role: Faculty
+```
+
+**Dashboard display:** Shows "🔗 Topic/Supervisor Access" badge
+
+### Multiple Faculty Review Scenario
+
+#### The Challenge
+When a student selects topics from 2-3 different faculty members, how do multiple faculty provide independent feedback without conflicts?
+
+#### The Solution
+
+**Access Model:**
+- Each faculty sees the submission independently in their dashboard
+- All faculty can review and provide feedback simultaneously
+- Each review is stored separately with faculty identification
+- No conflicts - reviews are tracked individually
+
+**Workflow Example:**
+1. **Student submits** application selecting 3 topics (Faculty A, B, C)
+2. **All three faculty** see submission in their dashboards
+3. **Faculty A reviews** and recommends → status saved with Faculty A's name
+4. **Faculty B reviews** and recommends → status saved with Faculty B's name
+5. **Faculty C reviews** and rejects → status saved with Faculty C's name
+6. **Admin views** all three reviews in the application
+7. **Admin makes** final decision based on all reviews
+
+**Benefits:**
+- ✅ Parallel review process (faster)
+- ✅ Independent faculty opinions
+- ✅ No review conflicts or overwrites
+- ✅ Transparent decision-making
+
+### Service Architecture
+
+The core service (`FacultySubmissionAccessService`) provides:
+
+**Service ID:** `avt_internship.faculty_submission_access`
+
+**Key Methods:**
+
+1. **Get Accessible Webforms:** `getFacultyAccessibleWebforms($faculty_uid)`
+   - Returns all webforms with submission counts
+   - Shows total, pending, and reviewed submissions
+   - Indicates access type (direct or topic/supervisor)
+
+2. **Get Accessible Submissions:** `getFacultyAccessibleSubmissions($faculty_uid, $webform_id)`
+   - Returns only submissions faculty can access
+   - Filtered based on all 3 conditions automatically
+
+3. **Check Access:** `canFacultyAccessSubmission($faculty_uid, $submission)`
+   - Verifies if faculty can access specific submission
+   - Used for access control
+
+4. **Get Access Details:** `getSubmissionAccessDetails($faculty_uid, $submission)`
+   - Shows why faculty has access (reasons and matched topics)
+   - Useful for debugging and transparency
+
+5. **Get Statistics:** `getFacultyStatistics($faculty_uid)`
+   - Comprehensive dashboard statistics
+   - Submissions by webform, pending/reviewed counts
+
+### Faculty Dashboard Features
+
+Faculty members see:
+
+**1. Accessible Webforms Section:**
+- All webforms they have access to
+- Submission counts (total, pending, reviewed)
+- Access type badges (Direct vs Topic/Supervisor)
+
+**2. Application Tables:**
+- Shows ONLY submissions faculty can access
+- Filtered automatically based on access conditions
+
+**3. Access Badges:**
+- 📌 "Direct Access" - via admin configuration
+- 🔗 "Topic/Supervisor Access" - via topics or supervisor field
+
+### Configuration for Administrators
+
+**Setting Up Topic-Based Access:**
+1. Ensure faculty create research topics
+2. Add topic selection fields to webform with machine names: `topic_choice_1`, `topic_choice_2`, `topic_choice_3`
+3. Field Type: Entity Reference (Node) → Target: internship_topic
+
+**Setting Up Supervisor Assignment:**
+1. Add supervisor field to webform
+2. Machine Name: `faculty_supervisor`
+3. Field Type: Entity Reference (User) → Filter by Role: Faculty
+
+**Setting Up Direct Access:**
+1. Structure → Webforms → [Webform] → Access
+2. Add "Faculty" role under "View any submission"
+
+### Testing the System
+
+Run test script:
+```bash
+lando drush scr test_faculty_access.php
+```
+
+For complete documentation, see:
+- `docs/FACULTY_ACCESS_SYSTEM.md` - Full system documentation
+- `docs/IMPLEMENTATION_SUMMARY.md` - Implementation details
+- `FACULTY_ACCESS_README.md` - Quick start guide
+
+---
+
+## Faculty Submission Access System
+
+### Overview
+
+The Faculty Submission Access System is a comprehensive solution that determines which webform submissions faculty members can view and review. The system evaluates three independent access conditions, allowing multiple faculty members to review the same submission when appropriate.
+
+### Access Conditions
+
+Faculty members gain access to student submissions through any of these three conditions:
+
+#### Condition 1: Direct Webform Access (Admin-Provided)
+
+Administrators can directly grant faculty access to specific webforms through Drupal's native webform access control system.
+
+**How it works:**
+- Navigate to: Structure → Webforms → [Webform] → Access
+- Add faculty role under "View any submission" or "View own submission"
+- Grant specific users access through webform settings
+
+**Example Use Case:**
+- The Internship Coordinator grants all "Faculty" role users access to "Summer Internship 2025" webform
+- Result: All faculty can view all submissions for this webform
+
+**Identifying Direct Access:**
+- Faculty dashboard shows "📌 Direct" badge next to webform names
+- These webforms appear in the faculty's accessible webforms list
+
+#### Condition 2: Student Topic Selection
+
+Students can select faculty topics as their research preferences, automatically granting those faculty members access to their submissions.
+
+**How it works:**
+- Students select topics from dropdown fields: `topic_choice_1`, `topic_choice_2`, `topic_choice_3`
+- Alternative field names: `preferred_topic_1/2/3`, `first_preference`, `second_preference`, `third_preference`
+- System matches selected topics against faculty's created topics
+- Faculty who created the selected topics gain access to the submission
+
+**Example Scenario:**
+- Student Rahul applies and selects topics: "AE01: Satellite Analysis", "AE05: Propulsion Study", "ME12: Heat Transfer"
+- Dr. Kumar created topics AE01 and AE05
+- Dr. Sharma created topic ME12
+- Result: Both Dr. Kumar and Dr. Sharma can access Rahul's submission
+
+**Multiple Faculty Review:**
+- 2-3 faculty members may review the same submission based on topic overlap
+- Each faculty's review is stored independently using `faculty_reviewer` field
+- No conflicts occur - each faculty has their own review workflow
+
+**Identifying Topic-Based Access:**
+- Dashboard shows "🔗 Topic/Supervisor" badge
+- Submission detail page shows which topics matched
+
+#### Condition 3: Faculty Supervisor Assignment
+
+Students or administrators can directly assign a faculty supervisor through specific form fields.
+
+**How it works:**
+- Check submission fields: `faculty_supervisor`, `supervisor`, `assigned_faculty`, `faculty_guide`
+- System matches field value against faculty user ID, name, or email
+- Assigned faculty gains access to the submission
+
+**Example Use Case:**
+- PhD student submits application with Dr. Patel selected as supervisor
+- Result: Dr. Patel can immediately access and review the submission
+
+**Administrative Assignment:**
+- Coordinators can assign faculty supervisors post-submission
+- Changes take immediate effect without requiring cache clear
+
+### Multiple Faculty Review Workflow
+
+The system elegantly handles scenarios where multiple faculty need to review the same submission:
+
+**How It Works:**
+1. **Independent Access**: Each faculty sees the submission based on their access conditions
+2. **Separate Reviews**: Each faculty's review is stored with their user ID in `faculty_reviewer` field
+3. **No Conflicts**: Faculty A reviewing doesn't affect Faculty B's ability to review
+4. **Parallel Processing**: Multiple reviews can happen simultaneously
+
+**Example Workflow:**
+```
+Student: Priya applies for Summer Internship 2025
+Topics Selected: 
+  - Topic 1: "AE01: Satellite Analysis" (created by Dr. Kumar)
+  - Topic 2: "ME05: Thermal Systems" (created by Dr. Sharma)
+  - Topic 3: "CS10: Machine Learning" (created by Dr. Reddy)
+
+Access Granted To:
+  ✅ Dr. Kumar (via Topic Selection)
+  ✅ Dr. Sharma (via Topic Selection)
+  ✅ Dr. Reddy (via Topic Selection)
+
+Review Process:
+  1. Dr. Kumar reviews first → Status: "Under Review by Dr. Kumar"
+     - His review stored with faculty_reviewer = 5 (Kumar's UID)
+  
+  2. Dr. Sharma reviews next → Status: "Under Review by Dr. Sharma"
+     - Her review stored with faculty_reviewer = 7 (Sharma's UID)
+  
+  3. Dr. Reddy reviews last → Status: "Under Review by Dr. Reddy"
+     - His review stored with faculty_reviewer = 9 (Reddy's UID)
+
+Final Decision:
+  - Coordinator sees all three reviews
+  - Makes final selection decision
+  - Each faculty's feedback preserved independently
+```
+
+### Service Architecture
+
+The system is built using a dedicated service class that handles all access logic:
+
+**Service Class**: `Drupal\avt_internship\Service\FacultySubmissionAccessService`
+
+**Key Methods:**
+
+1. **getFacultyAccessibleWebforms($faculty_uid)**
+   - Returns array of webforms the faculty can access
+   - Includes submission counts (total, pending, reviewed)
+   - Flags direct vs. indirect access
+
+2. **getFacultyAccessibleSubmissions($faculty_uid, $webform_id)**
+   - Returns filtered array of submissions based on 3 conditions
+   - Used by faculty dashboard to display only relevant submissions
+
+3. **canFacultyAccessSubmission($faculty_uid, $submission)**
+   - Boolean check: Can this faculty access this specific submission?
+   - Used for access control in review forms
+
+4. **getSubmissionAccessDetails($faculty_uid, $submission)**
+   - Returns detailed array explaining WHY faculty has access
+   - Used for debugging and admin oversight
+
+5. **getFacultyStatistics($faculty_uid)**
+   - Dashboard statistics: total submissions, pending reviews, completed reviews
+
+### Faculty Dashboard Features
+
+**Dashboard URL**: `/faculty/internship-dashboard`
+
+**What Faculty See:**
+
+1. **Overview Section**
+   - Total accessible webforms with submission counts
+   - Pending reviews requiring attention
+   - Completed reviews this academic year
+
+2. **Webform List**
+   - All accessible webforms with badges:
+     - 📌 Direct: Admin-granted access
+     - 🔗 Topic/Supervisor: Topic or supervisor-based access
+   - Click webform → View filtered submissions
+
+3. **Submission Tables**
+   - Only shows submissions faculty can access (based on 3 conditions)
+   - Each submission shows access reason on hover
+   - Quick action buttons: Review, View Details
+
+4. **Review Interface**
+   - Access-controlled review forms
+   - Faculty can only review accessible submissions
+   - Reviews stored with faculty identifier
+
+### Configuration Guidelines
+
+**For Administrators:**
+
+1. **Grant Direct Webform Access:**
+   ```
+   Structure → Webforms → [Webform] → Access
+   - Add "Faculty" role to "View any submission"
+   - Or add specific users by email/username
+   ```
+
+2. **Configure Topic Fields in Webforms:**
+   - Add Entity Reference fields: `topic_choice_1`, `topic_choice_2`, `topic_choice_3`
+   - Target: Content type "Internship Topic"
+   - Allow faculty to create topics via: Content → Add content → Internship Topic
+
+3. **Configure Supervisor Fields:**
+   - Add Entity Reference field: `faculty_supervisor`
+   - Target: User entity, filter by "Faculty" role
+   - Display as dropdown or autocomplete
+
+**For Faculty:**
+
+1. **Create Research Topics:**
+   - Navigate to: Content → Add content → Internship Topic
+   - Fill in topic details: code, title, description, department
+   - Save and publish
+
+2. **Access Dashboard:**
+   - Visit: `/faculty/internship-dashboard`
+   - View accessible webforms and submissions
+   - Click to review student applications
+
+### Testing the System
+
+**Verify Service Registration:**
+```bash
+lando drush eval "print_r(\Drupal::service('avt_internship.faculty_submission_access'));"
+```
+
+**Run Comprehensive Test Script:**
+```bash
+lando drush scr test_faculty_access.php
+```
+
+**Expected Output:**
+- Faculty user details
+- List of accessible webforms with counts
+- Submission access details with reasons
+- Statistics summary
+
+**Manual Testing Checklist:**
+1. ✅ Create faculty user with Faculty role
+2. ✅ Create internship topics as faculty
+3. ✅ Create test webform with topic and supervisor fields
+4. ✅ Submit test application selecting faculty topics
+5. ✅ Login as faculty → check dashboard shows submission
+6. ✅ Verify access badges display correctly
+7. ✅ Test review submission functionality
+8. ✅ Create second faculty user and verify independent review
+
+### Documentation References
+
+For detailed technical documentation, see:
+- **Complete System Design**: `docs/FACULTY_ACCESS_SYSTEM.md`
+- **Implementation Guide**: `docs/IMPLEMENTATION_SUMMARY.md`
+- **Quick Start**: `FACULTY_ACCESS_README.md`
 
 ---
 

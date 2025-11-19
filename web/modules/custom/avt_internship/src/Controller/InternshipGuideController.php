@@ -2289,6 +2289,87 @@ internship_type:
                 <strong>Default:</strong> Current date<br>
                 <strong>Required:</strong> Yes (auto-populated)
               </div>
+
+              <div class="faculty-status-config-note">
+                <h5>🎯 Faculty Review Status Configuration</h5>
+                <div class="config-important">
+                  <strong>📌 Important:</strong> The <code>faculty_review_status</code> field options are dynamically used throughout the system.
+                </div>
+                
+                <div class="default-status-values">
+                  <h6>Default Status Values:</h6>
+                  <ul>
+                    <li><code>pending</code> → "Pending Review"</li>
+                    <li><code>accept</code> → "Accept"</li>
+                    <li><code>reject</code> → "Reject"</li>
+                  </ul>
+                </div>
+
+                <div class="custom-status-options">
+                  <h6>Adding Custom Status Options:</h6>
+                  <p>You can customize the review status options in your webform. The system will automatically:</p>
+                  <ul>
+                    <li>✅ Generate statistics cards for each status</li>
+                    <li>✅ Display appropriate icons and colors</li>
+                    <li>✅ Create filter options based on statuses</li>
+                    <li>✅ Enable status-wise reporting</li>
+                  </ul>
+                  
+                  <div class="code-example">
+                    <strong>Example Custom Options:</strong>
+                    <pre><code>
+faculty_review_status:
+  &quot;#type&quot;: select
+  &quot;#title&quot;: Faculty Review Status
+  &quot;#options&quot;:
+    pending: Pending Review
+    accept: Accept
+    reject: Reject
+    under_review: Under Review
+    on_hold: On Hold
+                    </code></pre>
+                  </div>
+                </div>
+
+                <div class="best-practices">
+                  <h6>Customization Best Practices:</h6>
+                  <ul>
+                    <li><strong>Keys:</strong> Use lowercase with underscores (e.g., <code>accept</code>, <code>under_review</code>)</li>
+                    <li><strong>Labels:</strong> Use clear, user-friendly text (e.g., "Accept", "Under Review")</li>
+                    <li><strong>Consistency:</strong> Keep the same keys across all webforms</li>
+                    <li><strong>Backward Compatibility:</strong> Add new options at the end to preserve existing data</li>
+                  </ul>
+                </div>
+
+                <div class="system-integration">
+                  <h6>How the System Uses These Values:</h6>
+                  <div class="integration-points">
+                    <div class="integration-item">
+                      <strong>📊 Statistics Dashboard:</strong> Auto-generates stat cards for each status
+                    </div>
+                    <div class="integration-item">
+                      <strong>🏷️ Status Badges:</strong> Displays with appropriate icons (✅ Accept, ❌ Reject, ⏳ Pending)
+                    </div>
+                    <div class="integration-item">
+                      <strong>🔍 Filtering:</strong> Creates dynamic filters based on available statuses
+                    </div>
+                    <div class="integration-item">
+                      <strong>📈 Reports:</strong> Status-wise reporting uses these exact values
+                    </div>
+                  </div>
+                </div>
+
+                <div class="status-icons-mapping">
+                  <h6>Default Status Icons & Colors:</h6>
+                  <table class="status-mapping-table">
+                    <tr><td><code>pending</code></td><td>⏳ Yellow (#ffc107)</td></tr>
+                    <tr><td><code>accept</code></td><td>✅ Green (#28a745)</td></tr>
+                    <tr><td><code>reject</code></td><td>❌ Red (#dc3545)</td></tr>
+                    <tr><td><code>under_review</code></td><td>🔍 Blue (#17a2b8)</td></tr>
+                    <tr><td><code>on_hold</code></td><td>⏸️ Gray (#6c757d)</td></tr>
+                  </table>
+                </div>
+              </div>
             </div>
           </div>
 

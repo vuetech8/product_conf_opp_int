@@ -44,6 +44,27 @@
   opacity: 0.95;
 }
 
+/* Access Badges */
+.access-badge {
+  display: inline-block;
+  padding: 4px 10px;
+  border-radius: 12px;
+  font-size: 0.85em;
+  font-weight: 600;
+  margin-left: 10px;
+  vertical-align: middle;
+}
+
+.access-badge.direct {
+  background: #10b981;
+  color: white;
+}
+
+.access-badge.indirect {
+  background: #3b82f6;
+  color: white;
+}
+
 /* Role Badge */
 .dashboard-role-badge {
 
