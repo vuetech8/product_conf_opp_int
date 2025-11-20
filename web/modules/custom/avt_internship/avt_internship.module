@@ -220,9 +220,9 @@ function avt_internship_send_supervisor_notification($submission_data, $applicat
   $student_name = ($submission_data['first_name'] ?? '') . ' ' . ($submission_data['last_name'] ?? '');
   
   // Generate secure recommendation link
-  $recommendation_url = \Drupal::url('avt_internship.supervisor_recommendation', [
+  $recommendation_url = \Drupal\Core\Url::fromRoute('avt_internship.supervisor_recommendation', [
     'token' => avt_internship_generate_recommendation_token($application_id, $supervisor_email)
-  ], ['absolute' => TRUE]);
+  ], ['absolute' => TRUE])->toString();
   
   $subject = t('Recommendation Request for PhD Visiting Student - @student', ['@student' => $student_name]);
   $body = t('
@@ -750,7 +750,7 @@ function avt_internship_send_faculty_notifications($faculty_info, $data, $webfor
   $student_institution = $data['institution'] ?? $data['current_institution'] ?? 'Not specified';
   
   // Generate faculty dashboard URL (login page)
-  $dashboard_url = \Drupal::url('avt_internship.faculty_dashboard', [], ['absolute' => TRUE]);
+  $dashboard_url = \Drupal\Core\Url::fromRoute('avt_internship.faculty_dashboard', [], ['absolute' => TRUE])->toString();
   
   foreach ($faculty_info as $faculty_data) {
     $faculty_email = $faculty_data['email'];
@@ -1001,9 +1001,9 @@ function avt_internship_send_reference_approval_emails($references, $data, $webf
     avt_internship_create_approval_record($submission_id, $reference, $token);
     
     // Generate approval URL
-    $approval_url = \Drupal::url('avt_internship.reference_approval', [
+    $approval_url = \Drupal\Core\Url::fromRoute('avt_internship.reference_approval', [
       'token' => $token,
-    ], ['absolute' => TRUE]);
+    ], ['absolute' => TRUE])->toString();
     
     // Customize email based on approval type
     if ($approver_type === 'faculty_reference') {
