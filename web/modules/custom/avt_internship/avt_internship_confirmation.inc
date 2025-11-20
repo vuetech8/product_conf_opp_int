@@ -29,20 +29,46 @@ function avt_internship_webform_confirmation_alter(array &$confirmation, \Drupal
     $tempstore = \Drupal::service('tempstore.private')->get('avt_internship');
     $email_log = $tempstore->get('email_log_' . $submission_id);
     
+    // Log for debugging
+    \Drupal::logger('avt_internship')->notice('Debug hook called for submission @id. Email log: @log', [
+      '@id' => $submission_id,
+      '@log' => print_r($email_log, TRUE),
+    ]);
+    
+    // Always show debug panel when enabled, even if no emails
+    $debug_output = '';
+    
     if (!empty($email_log)) {
       $debug_output = avt_internship_render_email_debug($email_log);
       
-      // Add debug information after the confirmation message
-      if (is_array($confirmation)) {
-        $confirmation['email_debug'] = [
-          '#type' => 'markup',
-          '#markup' => $debug_output,
-          '#weight' => 100,
-        ];
-      }
-      
       // Clean up tempstore
       $tempstore->delete('email_log_' . $submission_id);
+    } else {
+      // Show message that no emails were tracked
+      $debug_output = '<div class="email-debug-panel" style="background: #ffffff; border: 3px solid #ffc107; border-radius: 10px; padding: 25px; margin: 20px 0; font-family: Arial, sans-serif; box-shadow: 0 4px 6px rgba(0,0,0,0.1);">';
+      $debug_output .= '<h3 style="color: #856404; margin-top: 0; border-bottom: 3px solid #ffc107; padding-bottom: 15px; font-size: 24px;">⚠️ Email Debug: No Emails Tracked</h3>';
+      $debug_output .= '<p style="font-size: 16px; line-height: 1.6;">The debug system is enabled but no emails were logged for this submission.</p>';
+      $debug_output .= '<p style="font-size: 16px;"><strong>Submission ID:</strong> ' . $submission_id . '</p>';
+      $debug_output .= '<p style="font-size: 16px; margin-top: 15px;"><strong>Possible reasons:</strong></p>';
+      $debug_output .= '<ul style="font-size: 15px; line-height: 1.8;">';
+      $debug_output .= '<li>No reference approval fields are configured in the form</li>';
+      $debug_output .= '<li>No faculty were selected in Additional Details</li>';
+      $debug_output .= '<li>Email tracking code is not executing properly</li>';
+      $debug_output .= '</ul>';
+      $debug_output .= '</div>';
+    }
+    
+    // Add debug information after the confirmation message
+    if (is_array($confirmation)) {
+      $confirmation['email_debug'] = [
+        '#type' => 'markup',
+        '#markup' => Markup::create($debug_output),
+        '#weight' => 100,
+        '#allowed_tags' => ['div', 'h3', 'h4', 'p', 'ul', 'li', 'strong', 'span', 'a', 'ol', 'table', 'tr', 'td', 'th', 'br', 'hr'],
+      ];
+    } else {
+      // If confirmation is not an array, append to it
+      $confirmation .= Markup::create($debug_output);
     }
   }
 }
@@ -56,10 +82,10 @@ function avt_internship_render_email_debug($email_log) {
   $skipped_count = 0;
   $failed_count = 0;
   
-  $output = '<div class="email-debug-panel" style="background: #f8f9fa; border: 2px solid #007bff; border-radius: 8px; padding: 20px; margin: 30px 0; font-family: Arial, sans-serif;">';
-  $output .= '<h3 style="color: #007bff; margin-top: 0; border-bottom: 2px solid #007bff; padding-bottom: 10px;">';
+  $output = '<div class="email-debug-panel" style="background: #ffffff; border: 3px solid #007bff; border-radius: 10px; padding: 25px; margin: 20px 0; font-family: Arial, sans-serif; box-shadow: 0 4px 6px rgba(0,0,0,0.1);">';
+  $output .= '<h3 style="color: #007bff; margin-top: 0; border-bottom: 3px solid #007bff; padding-bottom: 15px; font-size: 24px;">';
   $output .= '📧 Email Notification Debug Log';
-  $output .= ' <span style="background: #ffc107; color: #000; padding: 3px 8px; border-radius: 3px; font-size: 12px; font-weight: normal;">DEBUG ENABLED</span>';
+  $output .= ' <span style="background: #ffc107; color: #000; padding: 5px 12px; border-radius: 4px; font-size: 14px; font-weight: normal; margin-left: 10px;">DEBUG ENABLED</span>';
   $output .= '</h3>';
   
   // Faculty Notifications
