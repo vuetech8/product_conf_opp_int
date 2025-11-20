@@ -1288,7 +1288,7 @@ function avt_internship_send_reference_approval_emails($references, $data, $webf
     
     // Customize email based on approval type
     if ($approver_type === 'faculty_reference') {
-      $subject = "Reference Request: Application For IIST Year Round Internship 2025";
+      $subject = "Reference Request: " . $webform_title;
       $requirements = '
         <ul style="margin: 10px 0; padding-left: 20px;">
           <li>Provide your comments about the student\'s academic performance and co-curricular activities</li>
@@ -1297,7 +1297,7 @@ function avt_internship_send_reference_approval_emails($references, $data, $webf
       ';
       $button_text = 'Provide Reference';
     } else {
-      $subject = "Authentication Request: Application For IIST Year Round Internship 2025";
+      $subject = "Authentication Request: " . $webform_title;
       $requirements = '
         <ul style="margin: 10px 0; padding-left: 20px;">
           <li>Verify the student\'s academic performance details</li>
@@ -1316,7 +1316,7 @@ function avt_internship_send_reference_approval_emails($references, $data, $webf
         <div style="padding: 30px 20px; background: #f8f9fa;">
           <p style="font-size: 16px; margin-bottom: 20px;">Dear <strong>' . htmlspecialchars($approver_name) . '</strong>,</p>
           
-          <p style="font-size: 14px; line-height: 1.6;"><strong>' . htmlspecialchars($student_name) . '</strong> has applied for <strong>IIST Year Round Internship 2025</strong> and has listed you as a reference.</p>
+          <p style="font-size: 14px; line-height: 1.6;"><strong>' . htmlspecialchars($student_name) . '</strong> has applied for <strong>' . htmlspecialchars($webform_title) . '</strong> and has listed you as a reference.</p>
           
           <div style="background: white; padding: 20px; border-left: 4px solid #667eea; margin: 20px 0; border-radius: 4px;">
             <h3 style="margin-top: 0; color: #667eea;">Student Details</h3>
