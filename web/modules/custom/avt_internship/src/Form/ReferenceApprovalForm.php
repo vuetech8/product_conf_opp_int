@@ -166,15 +166,11 @@ class ReferenceApprovalForm extends FormBase {
 
     // File upload for faculty reference
     if ($approval['approver_type'] === 'faculty_reference') {
-      // Ensure upload directory exists
-      $directory = 'private://reference_approvals';
-      \Drupal::service('file_system')->prepareDirectory($directory, \Drupal\Core\File\FileSystemInterface::CREATE_DIRECTORY | \Drupal\Core\File\FileSystemInterface::MODIFY_PERMISSIONS);
-      
       $form['reference_file'] = [
         '#type' => 'managed_file',
         '#title' => $this->t('Upload Recommendation Letter'),
         '#description' => $this->t('Please upload your recommendation letter or supporting document (PDF format, max 4 MB).'),
-        '#upload_location' => $directory,
+        '#upload_location' => 'public://webform/reference_approvals',
         '#upload_validators' => [
           'file_validate_extensions' => ['pdf'],
           'file_validate_size' => [4 * 1024 * 1024], // 4 MB
