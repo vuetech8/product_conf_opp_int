@@ -225,6 +225,16 @@ avt_internship.role_management:
   requirements:
     _permission: 'manage internship users'
 
+# Reference approval form (secure token-based access)
+avt_internship.reference_approval:
+  path: '/internship/reference-approval/{token}'
+  defaults:
+    _form: '\Drupal\avt_internship\Form\ReferenceApprovalForm'
+    _title: 'Reference Approval'
+  requirements:
+    _custom_access: '\Drupal\avt_internship\Controller\ReferenceApprovalController::access'
+  methods: [GET, POST]
+
 # Notification settings - DEPRECATED: Use AVT Communication module instead
 # Access notification settings via /admin/config/system/avt-communication
 # avt_internship.notification_settings:

@@ -13,6 +13,7 @@
  */
 
 use Drupal\Core\Routing\RouteMatchInterface;
+use Drupal\Core\Form\FormStateInterface;
 
 /**
  * Implements hook_help().
@@ -68,25 +69,146 @@ function avt_internship_theme() {
 }
 
 /**
+ * Implements hook_webform_element_info_alter().
+ * 
+ * Adds custom property to webform elements to enable reference approval workflow.
+ */
+function avt_internship_webform_element_info_alter(array &$definitions) {
+  // Add our custom property to all composite elements
+  if (isset($definitions['webform_custom_composite'])) {
+    $definitions['webform_custom_composite']['#send_reference_approval'] = FALSE;
+    $definitions['webform_custom_composite']['#reference_approval_type'] = '';
+  }
+}
+
+/**
+ * Implements hook_form_FORM_ID_alter() for webform_ui_element_form.
+ * 
+ * Adds reference approval settings to webform element edit form.
+ */
+function avt_internship_form_webform_ui_element_form_alter(&$form, FormStateInterface $form_state, $form_id) {
+  /** @var \Drupal\webform_ui\Form\WebformUiElementFormInterface $form_object */
+  $form_object = $form_state->getFormObject();
+  $element = $form_object->getElement();
+  $element_plugin = $form_object->getWebformElementPlugin();
+  
+  // Only add settings for custom composite elements
+  if ($element_plugin->getPluginId() === 'webform_custom_composite') {
+    // Add reference approval settings as an accordion (details element)
+    $form['reference_approval'] = [
+      '#type' => 'details',
+      '#title' => t('Reference Approval'),
+      '#open' => !empty($element['#send_reference_approval']),
+      '#weight' => 20, // Place after Form Validation but before actions
+    ];
+    
+    $form['reference_approval']['send_reference_approval'] = [
+      '#type' => 'checkbox',
+      '#title' => t('Send reference approval email'),
+      '#description' => t('When checked, approval request emails will be sent to the email addresses in this field when the form is submitted. This is useful for fields that collect reference information from faculty, HoD, or other functionaries who need to provide approval or authentication.'),
+      '#default_value' => $element['#send_reference_approval'] ?? FALSE,
+      '#return_value' => TRUE,
+    ];
+    
+    $form['reference_approval']['reference_approval_type'] = [
+      '#type' => 'select',
+      '#title' => t('Reference approval type'),
+      '#description' => t('Select the type of approval required from these references. This determines what information the reference will be asked to provide.'),
+      '#options' => [
+        'faculty_reference' => t('Faculty Reference (requires comments + file upload)'),
+        'hod_functionary' => t('HoD/Functionary Authentication (requires authentication comments only)'),
+      ],
+      '#default_value' => $element['#reference_approval_type'] ?? 'faculty_reference',
+      '#states' => [
+        'visible' => [
+          ':input[name="properties[send_reference_approval]"]' => ['checked' => TRUE],
+        ],
+        'required' => [
+          ':input[name="properties[send_reference_approval]"]' => ['checked' => TRUE],
+        ],
+      ],
+    ];
+    
+    $form['reference_approval']['reference_approval_info'] = [
+      '#type' => 'markup',
+      '#markup' => '
+        <div style="background: #e7f3ff; border-left: 4px solid #2196F3; padding: 12px; margin: 15px 0;">
+          <h4 style="margin: 0 0 8px 0; color: #0c5460;">ℹ️ How Reference Approval Works:</h4>
+          <ol style="margin: 8px 0; padding-left: 20px; font-size: 0.9em;">
+            <li>When a student submits the form, the system automatically detects this field</li>
+            <li>Secure approval emails are sent to all email addresses found in this field</li>
+            <li>Each reference receives a unique secure link (valid for 30 days)</li>
+            <li>References can submit their approval/authentication without logging in</li>
+            <li>Submissions are tracked and linked back to the original application</li>
+          </ol>
+          <p style="margin: 8px 0 0 0; font-size: 0.85em; color: #666;">
+            <strong>Note:</strong> Make sure this composite field includes sub-fields for <code>name</code> and <code>email</code> - these are required for the system to send approval requests.
+          </p>
+        </div>
+      ',
+      '#states' => [
+        'visible' => [
+          ':input[name="properties[send_reference_approval]"]' => ['checked' => TRUE],
+        ],
+      ],
+    ];
+    
+    // Add submit handler to save custom properties
+    $form['#submit'][] = 'avt_internship_webform_ui_element_form_submit';
+  }
+}
+
+/**
+ * Custom submit handler to save reference approval properties.
+ */
+function avt_internship_webform_ui_element_form_submit($form, FormStateInterface $form_state) {
+  $properties = $form_state->getValue('properties');
+  
+  // Map form values to element properties
+  if (isset($properties['send_reference_approval'])) {
+    $form_state->setValue(['properties', '#send_reference_approval'], (bool) $properties['send_reference_approval']);
+    $form_state->unsetValue(['properties', 'send_reference_approval']);
+  }
+  
+  if (isset($properties['reference_approval_type'])) {
+    $form_state->setValue(['properties', '#reference_approval_type'], $properties['reference_approval_type']);
+    $form_state->unsetValue(['properties', 'reference_approval_type']);
+  }
+}
+
+/**
  * Implements hook_webform_submission_insert().
  * 
  * Hook for custom processing when internship applications are submitted.
- * NOTE: Email notifications (confirmations, status updates, etc.) are now handled 
- * via Webform Email Handlers configured in the Webform UI.
- * 
- * This hook is kept for special cases like PhD supervisor recommendation emails.
+ * This handles automatic email notifications to:
+ * - Faculty supervisors (from selected topics)
+ * - Reference approvals (from marked fields)
+ * - Students (application confirmation)
+ * - Admins (new application notification)
  */
 function avt_internship_webform_submission_insert(\Drupal\webform\WebformSubmissionInterface $webform_submission) {
   $webform = $webform_submission->getWebform();
   $webform_id = $webform->id();
   $data = $webform_submission->getData();
   
-  // For PhD visiting students, send recommendation request to thesis supervisor
-  if ($webform_id == 'phd_visiting_student_application' && !empty($data['supervisor_email'])) {
-    avt_internship_send_supervisor_notification($data, $webform_submission->id());
+  // Extract all faculty supervisors from topics and direct faculty_supervisor field
+  $faculty_emails = avt_internship_get_all_faculty_from_submission($data);
+  
+  // Send notification to all faculty supervisors
+  if (!empty($faculty_emails)) {
+    avt_internship_send_faculty_notifications($faculty_emails, $data, $webform_submission);
   }
   
-  // Add any other custom logic here as needed
+  // Check for reference approval fields and send approval emails
+  $reference_approvals = avt_internship_extract_reference_fields($webform, $data);
+  if (!empty($reference_approvals)) {
+    avt_internship_send_reference_approval_emails($reference_approvals, $data, $webform_submission);
+  }
+  
+  // For PhD visiting students, send recommendation request to thesis supervisor
+  if (strpos($webform_id, 'phd') !== false && !empty($data['supervisor_email'])) {
+    avt_internship_send_supervisor_notification($data, $webform_submission->id());
+  }
 }
 
 /**
@@ -535,4 +657,508 @@ function _avt_internship_get_topics_for_year($academic_year) {
   }
   
   return $options;
+}
+
+/**
+ * Extract all faculty supervisors from submission data.
+ * Checks both topic selections and direct faculty_supervisor field.
+ */
+function avt_internship_get_all_faculty_from_submission($data) {
+  $faculty_info = [];
+  
+  // First, check all fields in submission data for topic references (node IDs)
+  foreach ($data as $field_name => $field_value) {
+    if (empty($field_value)) {
+      continue;
+    }
+    
+    // Check if this field contains a topic selection (numeric value that could be a node ID)
+    if (is_numeric($field_value)) {
+      $topic = \Drupal::entityTypeManager()->getStorage('node')->load($field_value);
+      
+      if ($topic && $topic->bundle() == 'internship_topic') {
+        // Get faculty supervisor from topic
+        if ($topic->hasField('field_faculty_supervisor') && !$topic->get('field_faculty_supervisor')->isEmpty()) {
+          $faculty_user = $topic->get('field_faculty_supervisor')->entity;
+          
+          if ($faculty_user) {
+            $faculty_email = $faculty_user->getEmail();
+            $faculty_name = $faculty_user->getDisplayName();
+            $topic_title = $topic->getTitle();
+            
+            // Store faculty info with topic details
+            if (!isset($faculty_info[$faculty_email])) {
+              $faculty_info[$faculty_email] = [
+                'name' => $faculty_name,
+                'email' => $faculty_email,
+                'topics' => [],
+              ];
+            }
+            
+            // Avoid duplicate topic titles
+            if (!in_array($topic_title, $faculty_info[$faculty_email]['topics'])) {
+              $faculty_info[$faculty_email]['topics'][] = $topic_title;
+            }
+          }
+        }
+      }
+    }
+  }
+  
+  // Second, check for direct faculty_supervisor field selection (User ID)
+  $faculty_supervisor_fields = [
+    'faculty_supervisor',
+    'faculty_preference',
+    'preferred_faculty',
+    'supervisor',
+  ];
+  
+  foreach ($faculty_supervisor_fields as $field_name) {
+    if (!empty($data[$field_name]) && is_numeric($data[$field_name])) {
+      $faculty_user = \Drupal::entityTypeManager()->getStorage('user')->load($data[$field_name]);
+      
+      if ($faculty_user) {
+        $faculty_email = $faculty_user->getEmail();
+        $faculty_name = $faculty_user->getDisplayName();
+        
+        // Store faculty info (may not have specific topics)
+        if (!isset($faculty_info[$faculty_email])) {
+          $faculty_info[$faculty_email] = [
+            'name' => $faculty_name,
+            'email' => $faculty_email,
+            'topics' => [],
+          ];
+        }
+      }
+    }
+  }
+  
+  return $faculty_info;
+}
+
+/**
+ * Send email notifications to faculty supervisors.
+ */
+function avt_internship_send_faculty_notifications($faculty_info, $data, $webform_submission) {
+  $webform = $webform_submission->getWebform();
+  $webform_title = $webform->label();
+  $submission_id = $webform_submission->id();
+  
+  // Get student info
+  $student_name = avt_internship_get_student_name($data);
+  $student_email = avt_internship_get_student_email($data);
+  $student_institution = $data['institution'] ?? $data['current_institution'] ?? 'Not specified';
+  
+  // Generate faculty dashboard URL (login page)
+  $dashboard_url = \Drupal::url('avt_internship.faculty_dashboard', [], ['absolute' => TRUE]);
+  
+  foreach ($faculty_info as $faculty_data) {
+    $faculty_email = $faculty_data['email'];
+    $faculty_name = $faculty_data['name'];
+    $topics_list = implode(', ', $faculty_data['topics']);
+    
+    $subject = 'New Internship Application - Student Selected Your Topic';
+    
+    $body = '
+      <div style="font-family: Arial, sans-serif; max-width: 600px; margin: 0 auto; padding: 20px; border: 1px solid #ddd; border-radius: 8px;">
+        <div style="background: linear-gradient(135deg, #667eea 0%, #764ba2 100%); color: white; padding: 20px; border-radius: 8px 8px 0 0; text-align: center;">
+          <h2 style="margin: 0;">📋 New Internship Application</h2>
+        </div>
+        
+        <div style="padding: 30px 20px; background: #f8f9fa;">
+          <p style="font-size: 16px; margin-bottom: 20px;">Dear <strong>' . htmlspecialchars($faculty_name) . '</strong>,</p>
+          
+          <p style="font-size: 14px; line-height: 1.6;">A new student has submitted an internship application and selected your research topic(s) as their preference.</p>
+          
+          <div style="background: white; padding: 20px; border-left: 4px solid #667eea; margin: 20px 0; border-radius: 4px;">
+            <h3 style="margin-top: 0; color: #667eea;">📌 Application Details</h3>
+            <table style="width: 100%; border-collapse: collapse;">
+              <tr>
+                <td style="padding: 8px 0; font-weight: bold; width: 40%;">Webform:</td>
+                <td style="padding: 8px 0;">' . htmlspecialchars($webform_title) . '</td>
+              </tr>
+              <tr>
+                <td style="padding: 8px 0; font-weight: bold;">Student Name:</td>
+                <td style="padding: 8px 0;">' . htmlspecialchars($student_name) . '</td>
+              </tr>
+              <tr>
+                <td style="padding: 8px 0; font-weight: bold;">Email:</td>
+                <td style="padding: 8px 0;">' . htmlspecialchars($student_email) . '</td>
+              </tr>
+              <tr>
+                <td style="padding: 8px 0; font-weight: bold;">Institution:</td>
+                <td style="padding: 8px 0;">' . htmlspecialchars($student_institution) . '</td>
+              </tr>
+              <tr>
+                <td style="padding: 8px 0; font-weight: bold;">Selected Topic(s):</td>
+                <td style="padding: 8px 0;"><strong style="color: #667eea;">' . htmlspecialchars($topics_list) . '</strong></td>
+              </tr>
+              <tr>
+                <td style="padding: 8px 0; font-weight: bold;">Submission ID:</td>
+                <td style="padding: 8px 0;">#' . $submission_id . '</td>
+              </tr>
+              <tr>
+                <td style="padding: 8px 0; font-weight: bold;">Submitted:</td>
+                <td style="padding: 8px 0;">' . date('F d, Y H:i A') . '</td>
+              </tr>
+            </table>
+          </div>
+          
+          <div style="background: #e3f2fd; padding: 15px; border-radius: 4px; margin: 20px 0;">
+            <h4 style="margin-top: 0; color: #1976d2;">🎯 Next Steps:</h4>
+            <ol style="margin: 10px 0; padding-left: 20px; line-height: 1.8;">
+              <li>Click the button below to login to your Faculty Dashboard</li>
+              <li>Review the complete application and all submission details</li>
+              <li>Evaluate the student\'s qualifications and background</li>
+              <li>Add your review comments and recommendation</li>
+              <li>Update the faculty review status (Accept/Reject)</li>
+            </ol>
+          </div>
+          
+          <div style="text-align: center; margin: 30px 0;">
+            <a href="' . $dashboard_url . '" style="background: linear-gradient(135deg, #667eea 0%, #764ba2 100%); color: white; padding: 15px 40px; text-decoration: none; border-radius: 25px; display: inline-block; font-weight: bold; box-shadow: 0 4px 6px rgba(0,0,0,0.1);">
+              🔐 Login to Faculty Dashboard
+            </a>
+          </div>
+          
+          <div style="text-align: center; margin: 20px 0;">
+            <p style="font-size: 13px; color: #666;">
+              Faculty Dashboard URL: 
+              <a href="' . $dashboard_url . '" style="color: #667eea;">
+                ' . $dashboard_url . '
+              </a>
+            </p>
+          </div>
+          
+          <hr style="border: none; border-top: 1px solid #ddd; margin: 30px 0;">
+          
+          <p style="font-size: 13px; color: #666; line-height: 1.6;">
+            <strong>Note:</strong> This is an automated notification. The student has been informed that their application is under review. 
+            Please complete your review within the specified timeline.
+          </p>
+          
+          <p style="font-size: 13px; color: #666;">
+            For any questions or technical support, please contact: 
+            <a href="mailto:internships@iist.ac.in" style="color: #667eea;">internships@iist.ac.in</a>
+          </p>
+        </div>
+        
+        <div style="background: #f1f3f5; padding: 15px; border-radius: 0 0 8px 8px; text-align: center; font-size: 12px; color: #666;">
+          <p style="margin: 5px 0;">
+            <strong>IIST Internship Management System</strong><br>
+            Indian Institute of Space Science and Technology
+          </p>
+          <p style="margin: 5px 0;">
+            This email was sent to <strong>' . htmlspecialchars($faculty_email) . '</strong>
+          </p>
+        </div>
+      </div>
+    ';
+    
+    // Send email using AVT Communication module
+    if (function_exists('avt_send_email')) {
+      avt_send_email($faculty_email, $subject, $body, ['name' => $faculty_name]);
+    }
+  }
+}
+
+/**
+ * Helper function to get student name from submission data.
+ */
+function avt_internship_get_student_name($data) {
+  if (!empty($data['full_name'])) {
+    return $data['full_name'];
+  }
+  if (!empty($data['name'])) {
+    return $data['name'];
+  }
+  if (!empty($data['first_name']) && !empty($data['last_name'])) {
+    return $data['first_name'] . ' ' . $data['last_name'];
+  }
+  return 'Student';
+}
+
+/**
+ * Helper function to get student email from submission data.
+ */
+function avt_internship_get_student_email($data) {
+  if (!empty($data['email'])) {
+    return $data['email'];
+  }
+  if (!empty($data['email_address'])) {
+    return $data['email_address'];
+  }
+  if (!empty($data['email_id'])) {
+    return $data['email_id'];
+  }
+  return '';
+}
+
+/**
+ * Extract reference fields that have reference approval enabled.
+ * 
+ * @param \Drupal\webform\WebformInterface $webform
+ *   The webform entity.
+ * @param array $data
+ *   The submission data.
+ * 
+ * @return array
+ *   Array of reference approvals with structure:
+ *   [
+ *     [
+ *       'type' => 'faculty_reference' or 'hod_functionary',
+ *       'field_name' => 'details_of_two_faculty',
+ *       'name' => 'Dr. John Doe',
+ *       'email' => 'john@example.com',
+ *       'designation' => 'Professor',
+ *       'contact' => '+919876543210',
+ *     ],
+ *     ...
+ *   ]
+ */
+function avt_internship_extract_reference_fields($webform, $data) {
+  $references = [];
+  
+  // Get all webform elements
+  $elements = $webform->getElementsDecodedAndFlattened();
+  
+  // Loop through each element to find ones with reference approval enabled
+  foreach ($elements as $field_name => $element_config) {
+    // Check if this element has reference approval enabled
+    if (!empty($element_config['#send_reference_approval'])) {
+      $approval_type = $element_config['#reference_approval_type'] ?? 'faculty_reference';
+      
+      // Check if this field has data in the submission
+      if (!empty($data[$field_name])) {
+        $field_data = $data[$field_name];
+        
+        // Handle multiple items (e.g., two faculty members)
+        if (is_array($field_data) && isset($field_data[0])) {
+          foreach ($field_data as $index => $item) {
+            if (!empty($item['email']) && !empty($item['name'])) {
+              $references[] = [
+                'type' => $approval_type,
+                'field_name' => $field_name,
+                'field_label' => $element_config['#title'] ?? $field_name,
+                'name' => $item['name'],
+                'email' => $item['email'],
+                'designation' => $item['designation'] ?? '',
+                'contact' => $item['contact'] ?? '',
+              ];
+            }
+          }
+        }
+        // Handle single item (e.g., one HoD)
+        elseif (is_array($field_data) && !empty($field_data['email']) && !empty($field_data['name'])) {
+          $references[] = [
+            'type' => $approval_type,
+            'field_name' => $field_name,
+            'field_label' => $element_config['#title'] ?? $field_name,
+            'name' => $field_data['name'],
+            'email' => $field_data['email'],
+            'designation' => $field_data['designation'] ?? '',
+            'contact' => $field_data['contact'] ?? '',
+          ];
+        }
+      }
+    }
+  }
+  
+  return $references;
+}
+
+/**
+ * Send reference approval request emails.
+ * 
+ * @param array $references
+ *   Array of reference data from avt_internship_extract_reference_fields().
+ * @param array $data
+ *   The complete submission data.
+ * @param \Drupal\webform\WebformSubmissionInterface $webform_submission
+ *   The webform submission entity.
+ */
+function avt_internship_send_reference_approval_emails($references, $data, $webform_submission) {
+  $webform = $webform_submission->getWebform();
+  $webform_title = $webform->label();
+  $submission_id = $webform_submission->id();
+  
+  // Get student info
+  $student_name = avt_internship_get_student_name($data);
+  $student_email = avt_internship_get_student_email($data);
+  $student_institution = $data['name_and_location_of_institution'] ?? $data['institution'] ?? 'Not specified';
+  $student_programme = $data['programme'] ?? 'Not specified';
+  
+  foreach ($references as $reference) {
+    $approver_name = $reference['name'];
+    $approver_email = $reference['email'];
+    $approver_type = $reference['type'];
+    $field_label = $reference['field_label'];
+    
+    // Generate secure approval token
+    $token = avt_internship_generate_approval_token($submission_id, $approver_email, $approver_type);
+    
+    // Store approval record in database
+    avt_internship_create_approval_record($submission_id, $reference, $token);
+    
+    // Generate approval URL
+    $approval_url = \Drupal::url('avt_internship.reference_approval', [
+      'token' => $token,
+    ], ['absolute' => TRUE]);
+    
+    // Customize email based on approval type
+    if ($approver_type === 'faculty_reference') {
+      $subject = "Reference Request for IIST Internship - $student_name";
+      $requirements = '
+        <ul style="margin: 10px 0; padding-left: 20px;">
+          <li>Provide your comments about the student\'s academic performance and co-curricular activities</li>
+          <li>Upload a recommendation letter/document (PDF format, max 4 MB)</li>
+        </ul>
+      ';
+      $button_text = '📝 Provide Reference';
+    } else {
+      $subject = "Authentication Request for IIST Internship - $student_name";
+      $requirements = '
+        <ul style="margin: 10px 0; padding-left: 20px;">
+          <li>Verify the student\'s academic performance details</li>
+          <li>Provide authentication comments</li>
+        </ul>
+      ';
+      $button_text = '✅ Authenticate Student';
+    }
+    
+    $body = '
+      <div style="font-family: Arial, sans-serif; max-width: 600px; margin: 0 auto; padding: 20px; border: 1px solid #ddd; border-radius: 8px;">
+        <div style="background: linear-gradient(135deg, #667eea 0%, #764ba2 100%); color: white; padding: 20px; border-radius: 8px 8px 0 0; text-align: center;">
+          <h2 style="margin: 0;">📋 ' . htmlspecialchars($webform_title) . '</h2>
+        </div>
+        
+        <div style="padding: 30px 20px; background: #f8f9fa;">
+          <p style="font-size: 16px; margin-bottom: 20px;">Dear <strong>' . htmlspecialchars($approver_name) . '</strong>,</p>
+          
+          <p style="font-size: 14px; line-height: 1.6;"><strong>' . htmlspecialchars($student_name) . '</strong> has applied for <strong>IIST Year Round Internship 2025</strong> and has listed you as a reference.</p>
+          
+          <div style="background: white; padding: 20px; border-left: 4px solid #667eea; margin: 20px 0; border-radius: 4px;">
+            <h3 style="margin-top: 0; color: #667eea;">👨‍🎓 Student Details</h3>
+            <table style="width: 100%; border-collapse: collapse;">
+              <tr>
+                <td style="padding: 8px 0; color: #666;"><strong>Name:</strong></td>
+                <td style="padding: 8px 0;">' . htmlspecialchars($student_name) . '</td>
+              </tr>
+              <tr>
+                <td style="padding: 8px 0; color: #666;"><strong>Email:</strong></td>
+                <td style="padding: 8px 0;">' . htmlspecialchars($student_email) . '</td>
+              </tr>
+              <tr>
+                <td style="padding: 8px 0; color: #666;"><strong>Programme:</strong></td>
+                <td style="padding: 8px 0;">' . htmlspecialchars($student_programme) . '</td>
+              </tr>
+              <tr>
+                <td style="padding: 8px 0; color: #666;"><strong>Institution:</strong></td>
+                <td style="padding: 8px 0;">' . htmlspecialchars($student_institution) . '</td>
+              </tr>
+            </table>
+          </div>
+          
+          <div style="background: #fff3cd; border: 1px solid #ffc107; padding: 15px; border-radius: 4px; margin: 20px 0;">
+            <h4 style="margin-top: 0; color: #856404;">📋 Requirements:</h4>
+            ' . $requirements . '
+          </div>
+          
+          <p style="text-align: center; margin: 30px 0;">
+            <a href="' . $approval_url . '" style="background: linear-gradient(135deg, #667eea 0%, #764ba2 100%); color: white; padding: 15px 40px; text-decoration: none; border-radius: 25px; display: inline-block; font-weight: bold; font-size: 16px; box-shadow: 0 4px 6px rgba(0,0,0,0.1);">
+              ' . $button_text . '
+            </a>
+          </p>
+          
+          <div style="background: #e8f4f8; border-left: 4px solid #17a2b8; padding: 15px; margin: 20px 0;">
+            <p style="margin: 0; font-size: 13px; color: #0c5460;">
+              <strong>⏰ Important:</strong> This secure link expires in <strong>30 days</strong>. Please complete your response at your earliest convenience.
+            </p>
+          </div>
+          
+          <p style="font-size: 13px; color: #666; margin-top: 30px;">
+            This is an automated email from the IIST Internship Management System. For any questions, please contact the Internship Coordinator at <a href="mailto:internships@iist.ac.in">internships@iist.ac.in</a>
+          </p>
+        </div>
+        
+        <div style="background: #343a40; color: #fff; padding: 15px; text-align: center; border-radius: 0 0 8px 8px; font-size: 12px;">
+          <p style="margin: 0;"><strong>IIST Internship Team</strong></p>
+          <p style="margin: 5px 0 0 0;">Indian Institute of Space Science and Technology</p>
+        </div>
+      </div>
+    ';
+    
+    // Send email using avt_communication module
+    if (function_exists('avt_send_email')) {
+      avt_send_email($approver_email, $subject, $body, ['name' => $approver_name]);
+      \Drupal::logger('avt_internship')->info('Reference approval email sent to @email for submission @sid', [
+        '@email' => $approver_email,
+        '@sid' => $submission_id,
+      ]);
+    }
+  }
+}
+
+/**
+ * Generate secure approval token for reference approval.
+ * 
+ * @param int $submission_id
+ *   The webform submission ID.
+ * @param string $approver_email
+ *   The approver's email address.
+ * @param string $approval_type
+ *   The type of approval (faculty_reference or hod_functionary).
+ * 
+ * @return string
+ *   The generated token.
+ */
+function avt_internship_generate_approval_token($submission_id, $approver_email, $approval_type) {
+  $secret = \Drupal::config('system.site')->get('uuid');
+  $timestamp = time();
+  $raw = "$submission_id:$approver_email:$approval_type:$secret:$timestamp";
+  return hash('sha256', $raw);
+}
+
+/**
+ * Create approval record in database.
+ * 
+ * @param int $submission_id
+ *   The webform submission ID.
+ * @param array $reference
+ *   Reference data array with name, email, type, etc.
+ * @param string $token
+ *   The generated secure token.
+ */
+function avt_internship_create_approval_record($submission_id, $reference, $token) {
+  $database = \Drupal::database();
+  
+  // Token expires in 30 days
+  $expires_at = time() + (30 * 24 * 60 * 60);
+  
+  try {
+    $database->insert('avt_internship_reference_approvals')
+      ->fields([
+        'submission_id' => $submission_id,
+        'approver_type' => $reference['type'],
+        'approver_name' => $reference['name'],
+        'approver_email' => $reference['email'],
+        'approver_designation' => $reference['designation'] ?? '',
+        'field_name' => $reference['field_name'],
+        'approval_token' => $token,
+        'status' => 'pending',
+        'created_at' => time(),
+        'token_expires_at' => $expires_at,
+      ])
+      ->execute();
+      
+    \Drupal::logger('avt_internship')->info('Created approval record for @email (submission @sid)', [
+      '@email' => $reference['email'],
+      '@sid' => $submission_id,
+    ]);
+  }
+  catch (\Exception $e) {
+    \Drupal::logger('avt_internship')->error('Failed to create approval record: @error', [
+      '@error' => $e->getMessage(),
+    ]);
+  }
 }

@@ -2374,6 +2374,217 @@ faculty_review_status:
           </div>
 
           <div class="step-section">
+            <h4>Step 3.5: Configure Reference Approval (Year Round Internship)</h4>
+            <div class="step-content">
+              <div class="feature-banner">
+                <strong>🎯 New Feature:</strong> Automatic Reference Approval Workflow for Custom Composite Fields
+              </div>
+
+              <div class="reference-approval-overview">
+                <h5>📋 What is Reference Approval?</h5>
+                <p>The Reference Approval system allows you to automatically send approval request emails to references (faculty, HoD, etc.) listed in custom composite fields. Each reference receives a secure link to submit their approval, comments, and upload supporting documents without needing to log in.</p>
+              </div>
+
+              <div class="how-it-works">
+                <h5>🔄 How It Works</h5>
+                <ol>
+                  <li><strong>Student Submits Form:</strong> Application includes reference details in composite fields</li>
+                  <li><strong>System Detects:</strong> Fields marked with "Send reference approval email" flag</li>
+                  <li><strong>Emails Sent:</strong> Secure approval links sent to each reference email</li>
+                  <li><strong>References Respond:</strong> Submit approval via secure token-based form (no login required)</li>
+                  <li><strong>Data Tracked:</strong> All approvals stored and linked to original submission</li>
+                </ol>
+              </div>
+
+              <div class="configuration-steps">
+                <h5>⚙️ Configuration Steps</h5>
+                
+                <div class="config-step">
+                  <h6>Step 1: Create Custom Composite Field</h6>
+                  <p>Example: <strong>Details of two faculty</strong> field</p>
+                  <div class="code-example">
+                    <pre><code>
+details_of_two_faculty:
+  &quot;#type&quot;: webform_custom_composite
+  &quot;#title&quot;: Details of two faculty of your current Institute
+  &quot;#multiple&quot;: 2
+  &quot;#required&quot;: true
+  &quot;#element&quot;:
+    name:
+      &quot;#type&quot;: textfield
+      &quot;#title&quot;: Name
+      &quot;#required&quot;: true
+    designation:
+      &quot;#type&quot;: textfield
+      &quot;#title&quot;: Designation
+      &quot;#required&quot;: true
+    email:
+      &quot;#type&quot;: email
+      &quot;#title&quot;: Email ID
+      &quot;#required&quot;: true
+    contact:
+      &quot;#type&quot;: tel
+      &quot;#title&quot;: Contact No
+      &quot;#required&quot;: true
+                    </code></pre>
+                  </div>
+                </div>
+
+                <div class="config-step">
+                  <h6>Step 2: Enable Reference Approval</h6>
+                  <ol>
+                    <li>Edit your custom composite field in webform builder</li>
+                    <li>Look for the <strong>"Reference Approval"</strong> accordion section</li>
+                    <li>Check ✅ <strong>"Send reference approval email"</strong></li>
+                    <li>Select approval type:
+                      <ul>
+                        <li><strong>Faculty Reference:</strong> Requires comments + file upload</li>
+                        <li><strong>HoD/Functionary:</strong> Requires authentication comments only</li>
+                      </ul>
+                    </li>
+                    <li>Save the field configuration</li>
+                  </ol>
+                </div>
+
+                <div class="config-step">
+                  <h6>Step 3: Test the Workflow</h6>
+                  <ol>
+                    <li>Submit a test application with reference details</li>
+                    <li>Check that approval emails are sent to reference email addresses</li>
+                    <li>Click the secure link in the email</li>
+                    <li>Verify the approval form displays student information correctly</li>
+                    <li>Submit the approval form</li>
+                    <li>Check database table <code>avt_internship_reference_approvals</code> for stored record</li>
+                  </ol>
+                </div>
+              </div>
+
+              <div class="approval-types">
+                <h5>📝 Reference Approval Types</h5>
+                
+                <div class="approval-type-card">
+                  <h6>👨‍🏫 Faculty Reference</h6>
+                  <p><strong>Use Case:</strong> Faculty members who can provide academic references</p>
+                  <p><strong>Required Fields:</strong></p>
+                  <ul>
+                    <li>Comments about student\'s academic performance</li>
+                    <li>File upload (recommendation letter PDF, max 4 MB)</li>
+                  </ul>
+                  <p><strong>Typical For:</strong> Year Round Internship, PhD applications</p>
+                </div>
+
+                <div class="approval-type-card">
+                  <h6>🏢 HoD/Functionary Authentication</h6>
+                  <p><strong>Use Case:</strong> Department heads or officials who authenticate student records</p>
+                  <p><strong>Required Fields:</strong></p>
+                  <ul>
+                    <li>Authentication comments</li>
+                    <li>Verification of academic performance</li>
+                  </ul>
+                  <p><strong>Typical For:</strong> Official authentication of student statements</p>
+                </div>
+              </div>
+
+              <div class="technical-details">
+                <h5>🔧 Technical Implementation</h5>
+                
+                <div class="tech-detail">
+                  <h6>Database Storage</h6>
+                  <p>Table: <code>avt_internship_reference_approvals</code></p>
+                  <p>Stores: submission_id, approver info, token, status, comments, file_id, timestamps</p>
+                </div>
+
+                <div class="tech-detail">
+                  <h6>Security Features</h6>
+                  <ul>
+                    <li>✅ SHA-256 token hashing with secret key</li>
+                    <li>✅ Token expiration (30 days)</li>
+                    <li>✅ One submission per token (prevents duplicates)</li>
+                    <li>✅ File upload validation (PDF only, 4 MB max)</li>
+                    <li>✅ No authentication required (token-based access)</li>
+                  </ul>
+                </div>
+
+                <div class="tech-detail">
+                  <h6>Email Templates</h6>
+                  <p>Professional HTML emails sent via <code>avt_communication</code> module with:</p>
+                  <ul>
+                    <li>Student information display</li>
+                    <li>Secure approval link button</li>
+                    <li>Expiration notice (30 days)</li>
+                    <li>Confirmation email after submission</li>
+                  </ul>
+                </div>
+
+                <div class="tech-detail">
+                  <h6>Routes & Controllers</h6>
+                  <p><strong>Approval Form:</strong> <code>/internship/reference-approval/{token}</code></p>
+                  <p><strong>Controller:</strong> <code>ReferenceApprovalController.php</code></p>
+                  <p><strong>Form Class:</strong> <code>ReferenceApprovalForm.php</code></p>
+                </div>
+              </div>
+
+              <div class="best-practices-reference">
+                <h5>✅ Best Practices</h5>
+                <ul>
+                  <li><strong>Field Names:</strong> Ensure composite field includes <code>name</code> and <code>email</code> sub-fields</li>
+                  <li><strong>Multiple References:</strong> Set <code>#multiple</code> for fields requiring multiple references</li>
+                  <li><strong>Clear Instructions:</strong> Add help text explaining what references need to provide</li>
+                  <li><strong>Email Validation:</strong> Use email field type to ensure valid email addresses</li>
+                  <li><strong>File Requirements:</strong> Clearly state file format and size limits in field description</li>
+                  <li><strong>Token Expiry:</strong> Inform students that reference links expire in 30 days</li>
+                </ul>
+              </div>
+
+              <div class="troubleshooting-reference">
+                <h5>🔍 Troubleshooting</h5>
+                
+                <div class="issue-solution">
+                  <strong>Issue:</strong> Reference emails not being sent
+                  <p><strong>Solution:</strong></p>
+                  <ul>
+                    <li>Verify <code>avt_communication</code> module is enabled</li>
+                    <li>Check that composite field has <code>name</code> and <code>email</code> sub-fields</li>
+                    <li>Ensure "Send reference approval email" checkbox is enabled</li>
+                    <li>Check Drupal logs: Reports → Recent log messages</li>
+                  </ul>
+                </div>
+
+                <div class="issue-solution">
+                  <strong>Issue:</strong> Token expired or invalid
+                  <p><strong>Solution:</strong></p>
+                  <ul>
+                    <li>Tokens expire after 30 days - request new submission</li>
+                    <li>Check database for token record existence</li>
+                    <li>Verify token hasn\'t been already used</li>
+                  </ul>
+                </div>
+
+                <div class="issue-solution">
+                  <strong>Issue:</strong> File upload not working
+                  <p><strong>Solution:</strong></p>
+                  <ul>
+                    <li>Check file size (max 4 MB for PDFs)</li>
+                    <li>Verify <code>private://reference_approvals/</code> directory exists and is writable</li>
+                    <li>Ensure only PDF format is being uploaded</li>
+                  </ul>
+                </div>
+              </div>
+
+              <div class="future-enhancements">
+                <h5>🚀 Future Enhancements</h5>
+                <ul>
+                  <li>Add approval status display in Faculty Dashboard</li>
+                  <li>Send reminder emails for pending approvals</li>
+                  <li>Allow references to update their submission</li>
+                  <li>Notify student when all references are complete</li>
+                  <li>Generate reports on reference approval completion rates</li>
+                </ul>
+              </div>
+            </div>
+          </div>
+
+          <div class="step-section">
             <h4>Step 4: Add Admin Processing Section</h4>
             <div class="step-content">
               <div class="access-note">
