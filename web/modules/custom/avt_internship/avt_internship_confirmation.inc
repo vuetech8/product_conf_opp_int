@@ -7,29 +7,30 @@
 
 use Drupal\Core\Render\Markup;
 
+// ============================================
+// DEVELOPMENT MODE TOGGLE
+// Set to TRUE to show email debug information
+// Set to FALSE in production to hide debug panel
+// ============================================
+define('AVT_INTERNSHIP_IS_DEVELOPMENT', TRUE);
+
 /**
  * Implements hook_webform_confirmation_alter().
  * 
  * Display email sending debug information on confirmation page.
- * Only shows in development mode (local environment).
+ * Shows when AVT_INTERNSHIP_IS_DEVELOPMENT is TRUE.
  */
 function avt_internship_webform_confirmation_alter(array &$confirmation, \Drupal\webform\WebformSubmissionInterface $webform_submission) {
   $submission_id = $webform_submission->id();
   
-  // Check if we're in development mode (local environment)
-  $is_dev = (strpos(\Drupal::request()->getHost(), 'lndo.site') !== FALSE || 
-             strpos(\Drupal::request()->getHost(), 'localhost') !== FALSE);
-  
-  // Or check URL parameter for admin override
-  $show_debug = \Drupal::request()->query->get('show_email_debug') === '1';
-  
-  if ($is_dev || $show_debug) {
+  // Check if debug mode is enabled
+  if (AVT_INTERNSHIP_IS_DEVELOPMENT) {
     // Retrieve email log from tempstore
     $tempstore = \Drupal::service('tempstore.private')->get('avt_internship');
     $email_log = $tempstore->get('email_log_' . $submission_id);
     
     if (!empty($email_log)) {
-      $debug_output = avt_internship_render_email_debug($email_log, $is_dev);
+      $debug_output = avt_internship_render_email_debug($email_log);
       
       // Add debug information after the confirmation message
       if (is_array($confirmation)) {
@@ -49,7 +50,7 @@ function avt_internship_webform_confirmation_alter(array &$confirmation, \Drupal
 /**
  * Render email debug information as HTML.
  */
-function avt_internship_render_email_debug($email_log, $is_dev) {
+function avt_internship_render_email_debug($email_log) {
   $total_emails = 0;
   $sent_count = 0;
   $skipped_count = 0;
@@ -58,9 +59,7 @@ function avt_internship_render_email_debug($email_log, $is_dev) {
   $output = '<div class="email-debug-panel" style="background: #f8f9fa; border: 2px solid #007bff; border-radius: 8px; padding: 20px; margin: 30px 0; font-family: Arial, sans-serif;">';
   $output .= '<h3 style="color: #007bff; margin-top: 0; border-bottom: 2px solid #007bff; padding-bottom: 10px;">';
   $output .= '📧 Email Notification Debug Log';
-  if ($is_dev) {
-    $output .= ' <span style="background: #ffc107; color: #000; padding: 3px 8px; border-radius: 3px; font-size: 12px; font-weight: normal;">DEV MODE</span>';
-  }
+  $output .= ' <span style="background: #ffc107; color: #000; padding: 3px 8px; border-radius: 3px; font-size: 12px; font-weight: normal;">DEBUG ENABLED</span>';
   $output .= '</h3>';
   
   // Faculty Notifications
