@@ -168,53 +168,222 @@ function avt_internship_webform_ui_element_form_submit($form, FormStateInterface
 
 
 
+/*******************************************************************************
+ * 
+ *                    EMAIL NOTIFICATION SYSTEM
+ *                    Year Round Internship Application
+ * 
+ *******************************************************************************
+ * 
+ * QUICK REFERENCE - EMAILS SENT PER SUBMISSION
+ * ============================================
+ * 
+ * | # | Email Type              | Count | Recipient Field                    |
+ * |---|-------------------------|-------|------------------------------------|
+ * | 1 | Faculty Notifications   | 2+    | "Details of two faculty"           |
+ * | 2 | Faculty Reference 1     | 1     | "Details of two faculty" [Item 1]  |
+ * | 3 | Faculty Reference 2     | 1     | "Details of two faculty" [Item 2]  |
+ * | 4 | HoD/Functionary Auth    | 1     | "Details of a functionary"         |
+ * |---|-------------------------|-------|------------------------------------|
+ * |   | TOTAL EMAILS            | 5+    | (minimum 5 per submission)         |
+ * 
+ * 
+ * ENTRY POINT: avt_internship_webform_submission_insert() [Line ~171]
+ * 
+ * EMAIL FUNCTIONS:
+ * ----------------
+ * 1. avt_internship_send_faculty_notifications()           [Line ~859]
+ *    → Sends notifications to faculty members
+ *    → Recipients: 2+ faculty (from "Additional Details" section)
+ * 
+ * 2. avt_internship_send_reference_approval_emails()       [Line ~1156]
+ *    → Sends secure approval requests
+ *    → Recipients: 3 emails
+ *      - 2 Faculty References (comments + file upload required)
+ *      - 1 HoD/Functionary (authentication comments only)
+ *    → Each gets unique secure token valid for 30 days
+ *    → No login required - token-based access
+ * 
+ * 3. avt_internship_send_supervisor_notification()         [Line ~295]
+ *    → PhD forms only (NOT used in Year Round Internship)
+ * 
+ * 
+ * DEBUG SYSTEM:
+ * -------------
+ * - All emails logged in $email_log array
+ * - Stored in tempstore: 'email_log_{submission_id}'
+ * - Displayed on confirmation page (when AVT_INTERNSHIP_IS_DEVELOPMENT = TRUE)
+ * - Shows: recipient, status, approval links, topics
+ * - Local development: emails skipped to prevent timeouts
+ * 
+ * 
+ * FILES INVOLVED:
+ * ---------------
+ * 1. avt_internship.module (this file)
+ *    - Email orchestration and sending functions
+ * 
+ * 2. avt_internship_confirmation.inc
+ *    - Debug display on confirmation page
+ *    - Set AVT_INTERNSHIP_IS_DEVELOPMENT = FALSE in production
+ * 
+ * 3. src/Controller/ReferenceApprovalController.php
+ *    - Handles approval form access via token
+ *    - Validates token, checks expiration
+ * 
+ * 4. src/Form/ReferenceApprovalForm.php
+ *    - Approval form for references
+ *    - Different forms for faculty_reference vs hod_functionary
+ * 
+ * 5. avt_internship.install
+ *    - Database schema: avt_internship_reference_approvals
+ *    - Stores tokens, tracks approval status
+ * 
+ ******************************************************************************/
+
 /**
+ * ============================================================================
+ * EMAIL NOTIFICATION SYSTEM - MAIN ORCHESTRATOR
+ * ============================================================================
+ * 
  * Implements hook_webform_submission_insert().
  * 
- * Hook for custom processing when internship applications are submitted.
- * This handles automatic email notifications to:
- * - Faculty supervisors (from selected topics)
- * - Reference approvals (from marked fields)
- * - Students (application confirmation)
- * - Admins (new application notification)
+ * This is the MAIN entry point for all email notifications when a student 
+ * submits the Year Round Internship application form.
+ * 
+ * TOTAL EMAILS SENT PER SUBMISSION:
+ * ----------------------------------
+ * 1. FACULTY NOTIFICATIONS (Variable count - depends on "Additional Details")
+ *    - Sent to: All faculty members selected in "Details of two faculty" field
+ *    - Purpose: Inform faculty about student's application
+ *    - Function: avt_internship_send_faculty_notifications() [Line ~763]
+ *    - Example: If student selects 2 faculty = 2 emails sent
+ * 
+ * 2. REFERENCE APPROVAL EMAILS (2 emails - Faculty References)
+ *    - Sent to: Faculty Reference 1 (from "Details of two faculty" field)
+ *    - Sent to: Faculty Reference 2 (from "Details of two faculty" field)
+ *    - Purpose: Request faculty to provide reference comments + upload recommendation
+ *    - Function: avt_internship_send_reference_approval_emails() [Line ~1025]
+ *    - Each email contains: Unique secure token, approval form link (30-day validity)
+ *    - Total: 2 emails (one for each faculty reference)
+ * 
+ * 3. HOD/FUNCTIONARY AUTHENTICATION EMAIL (1 email)
+ *    - Sent to: HoD or Academic Office Head (from "Details of a functionary" field)
+ *    - Purpose: Request authentication of student's academic performance
+ *    - Function: avt_internship_send_reference_approval_emails() [Line ~1025]
+ *    - Email contains: Unique secure token, authentication form link (30-day validity)
+ *    - Total: 1 email
+ * 
+ * TOTAL EMAILS = Faculty Notifications (2+) + Faculty References (2) + HoD Auth (1)
+ *              = Minimum 5 emails per submission
+ * 
+ * EMAIL TRACKING:
+ * ---------------
+ * - All email results are logged in $email_log array
+ * - Stored in tempstore (session) with key 'email_log_{submission_id}'
+ * - Retrieved on confirmation page to display debug information
+ * - Each email tracks: recipient, name, type, status (sent/skipped/failed)
+ * 
+ * LOCAL DEVELOPMENT:
+ * ------------------
+ * - Emails are NOT actually sent on *.lndo.site or localhost domains
+ * - Status marked as "skipped_local" to prevent timeout issues
+ * - Debug panel shows all would-be emails for testing purposes
+ * 
+ * PRODUCTION:
+ * -----------
+ * - Emails are actually sent via avt_send_email() function
+ * - Status marked as "sent" or "failed"
+ * - Debug panel can be enabled with AVT_INTERNSHIP_IS_DEVELOPMENT constant
  */
 function avt_internship_webform_submission_insert(\Drupal\webform\WebformSubmissionInterface $webform_submission) {
   $webform = $webform_submission->getWebform();
   $webform_id = $webform->id();
   $data = $webform_submission->getData();
   
-  // Initialize email tracking array in session
+  // Initialize email tracking array for debug display
   $tempstore = \Drupal::service('tempstore.private')->get('avt_internship');
   $email_log = [];
   
-  // Extract all faculty supervisors from topics and direct faculty_supervisor field
+  // ============================================================================
+  // EMAIL GROUP 1: FACULTY NOTIFICATIONS
+  // ============================================================================
+  // Purpose: Inform faculty members that student has applied and selected them
+  // Count: Variable (typically 2 faculty members from Additional Details)
+  // Function: avt_internship_send_faculty_notifications()
+  
   $faculty_emails = avt_internship_get_all_faculty_from_submission($data);
   
-  // Send notification to all faculty supervisors
   if (!empty($faculty_emails)) {
     $faculty_results = avt_internship_send_faculty_notifications($faculty_emails, $data, $webform_submission);
     $email_log['faculty'] = $faculty_results;
   }
   
-  // Check for reference approval fields and send approval emails
+  // ============================================================================
+  // EMAIL GROUP 2 & 3: REFERENCE APPROVAL REQUESTS
+  // ============================================================================
+  // Purpose: Request secure approval/authentication from references
+  // Count: 3 emails total
+  //   - 2 Faculty References (from "Details of two faculty" field)
+  //   - 1 HoD/Functionary Authentication (from "Details of a functionary" field)
+  // Function: avt_internship_send_reference_approval_emails()
+  // Each email includes:
+  //   - Unique secure token (SHA-256 hash)
+  //   - Approval form URL: /internship/reference-approval/{token}
+  //   - 30-day validity period
+  //   - No login required (token-based access)
+  
   $reference_approvals = avt_internship_extract_reference_fields($webform, $data);
+  
   if (!empty($reference_approvals)) {
     $reference_results = avt_internship_send_reference_approval_emails($reference_approvals, $data, $webform_submission);
     $email_log['references'] = $reference_results;
   }
   
-  // For PhD visiting students, send recommendation request to thesis supervisor
+  // ============================================================================
+  // EMAIL GROUP 4: PhD SUPERVISOR RECOMMENDATION (PhD forms only)
+  // ============================================================================
+  // Purpose: Request recommendation letter from thesis supervisor
+  // Count: 1 email (only for PhD visiting student applications)
+  // Function: avt_internship_send_supervisor_notification()
+  
   if (strpos($webform_id, 'phd') !== false && !empty($data['supervisor_email'])) {
     $supervisor_result = avt_internship_send_supervisor_notification($data, $webform_submission->id());
     $email_log['supervisor'] = $supervisor_result;
   }
   
-  // Store email log in tempstore for display on confirmation page
+  // ============================================================================
+  // STORE EMAIL LOG FOR DEBUG DISPLAY
+  // ============================================================================
+  // Stored in tempstore (session) to display on confirmation page
+  // Debug panel shows: recipient, status, approval links, etc.
+  // Automatically cleaned up after display
+  
   $tempstore->set('email_log_' . $webform_submission->id(), $email_log);
 }
 
 /**
- * Send supervisor notification for PhD visiting student applications.
+ * ============================================================================
+ * EMAIL FUNCTION 3: SEND PhD SUPERVISOR RECOMMENDATION REQUEST
+ * ============================================================================
+ * 
+ * PURPOSE: Request recommendation letter from thesis supervisor (PhD forms only)
+ * 
+ * RECIPIENTS: 1 email
+ *   - Thesis Supervisor (from "supervisor_email" field in PhD application)
+ * 
+ * EMAIL CONTENT:
+ *   - Student name and information
+ *   - Request for recommendation letter
+ *   - Secure recommendation form link
+ *   - 7-day deadline
+ * 
+ * NOTE: This function is only called for PhD Visiting Student applications
+ *       Regular Year Round Internship forms do NOT trigger this email
+ * 
+ * RETURN VALUE: Single email result array
+ *   ['email' => 'supervisor@example.com', 'name' => 'Prof. Name',
+ *    'type' => 'Thesis Supervisor Recommendation',
+ *    'status' => 'sent'|'skipped_local'|'failed']
  */
 function avt_internship_send_supervisor_notification($submission_data, $application_id) {
   $supervisor_email = $submission_data['supervisor_email'];
@@ -758,7 +927,29 @@ function avt_internship_get_all_faculty_from_submission($data) {
 }
 
 /**
- * Send email notifications to faculty supervisors.
+ * ============================================================================
+ * EMAIL FUNCTION 1: SEND FACULTY NOTIFICATIONS
+ * ============================================================================
+ * 
+ * PURPOSE: Inform faculty members that a student has applied and selected them
+ * 
+ * RECIPIENTS: All faculty selected in "Additional Details" section
+ *   - Field: "Details of two faculty of your current Institute"
+ *   - Typically: 2 faculty members
+ *   - Can be more if student selects additional faculty
+ * 
+ * EMAIL CONTENT:
+ *   - Student name, email, institution
+ *   - Selected topics (if any)
+ *   - Link to Faculty Dashboard (requires login)
+ *   - Application submission ID
+ * 
+ * RETURN VALUE: Array of email results
+ *   [
+ *     ['email' => 'faculty@example.com', 'name' => 'Dr. Name', 
+ *      'type' => 'Faculty Notification', 'topics' => 'Topic1, Topic2',
+ *      'status' => 'sent'|'skipped_local'|'failed']
+ *   ]
  */
 function avt_internship_send_faculty_notifications($faculty_info, $data, $webform_submission) {
   $webform = $webform_submission->getWebform();
@@ -785,7 +976,7 @@ function avt_internship_send_faculty_notifications($faculty_info, $data, $webfor
     $body = '
       <div style="font-family: Arial, sans-serif; max-width: 600px; margin: 0 auto; padding: 20px; border: 1px solid #ddd; border-radius: 8px;">
         <div style="background: linear-gradient(135deg, #667eea 0%, #764ba2 100%); color: white; padding: 20px; border-radius: 8px 8px 0 0; text-align: center;">
-          <h2 style="margin: 0;">📋 New Internship Application</h2>
+          <h2 style="margin: 0;">New Internship Application</h2>
         </div>
         
         <div style="padding: 30px 20px; background: #f8f9fa;">
@@ -794,7 +985,7 @@ function avt_internship_send_faculty_notifications($faculty_info, $data, $webfor
           <p style="font-size: 14px; line-height: 1.6;">A new student has submitted an internship application and selected your research topic(s) as their preference.</p>
           
           <div style="background: white; padding: 20px; border-left: 4px solid #667eea; margin: 20px 0; border-radius: 4px;">
-            <h3 style="margin-top: 0; color: #667eea;">📌 Application Details</h3>
+            <h3 style="margin-top: 0; color: #667eea;">Application Details</h3>
             <table style="width: 100%; border-collapse: collapse;">
               <tr>
                 <td style="padding: 8px 0; font-weight: bold; width: 40%;">Webform:</td>
@@ -1013,7 +1204,50 @@ function avt_internship_extract_reference_fields($webform, $data) {
 }
 
 /**
- * Send reference approval request emails.
+ * ============================================================================
+ * EMAIL FUNCTION 2: SEND REFERENCE APPROVAL REQUESTS
+ * ============================================================================
+ * 
+ * PURPOSE: Request secure approval/authentication from faculty references and HoD
+ * 
+ * TOTAL EMAILS: 3 emails per submission
+ * 
+ * RECIPIENTS BREAKDOWN:
+ * ---------------------
+ * 1. Faculty Reference 1 (1 email)
+ *    - Field: "Details of two faculty" [Item 1]
+ *    - Type: faculty_reference
+ *    - Purpose: Provide comments + upload recommendation letter
+ * 
+ * 2. Faculty Reference 2 (1 email)
+ *    - Field: "Details of two faculty" [Item 2]
+ *    - Type: faculty_reference
+ *    - Purpose: Provide comments + upload recommendation letter
+ * 
+ * 3. HoD/Functionary Authentication (1 email)
+ *    - Field: "Details of a functionary (like HoD or Head of Academic Office)"
+ *    - Type: hod_functionary
+ *    - Purpose: Authenticate student's academic performance statement
+ * 
+ * EMAIL CONTENT FOR EACH:
+ *   - Student information (name, email, institution)
+ *   - Unique secure approval link: /internship/reference-approval/{token}
+ *   - Token validity: 30 days
+ *   - No login required (token-based access)
+ *   - Token stored in database: avt_internship_reference_approvals table
+ * 
+ * SECURITY:
+ *   - Token: SHA-256 hash of (submission_id:email:timestamp:random_bytes)
+ *   - One-time use: Token invalidated after submission
+ *   - Expiration: 30 days from email send date
+ *   - Access control: Token validation in ReferenceApprovalController
+ * 
+ * RETURN VALUE: Array of email results
+ *   [
+ *     ['email' => 'ref@example.com', 'name' => 'Dr. Name', 
+ *      'type' => 'Faculty Reference 1', 'field' => 'Details of two faculty',
+ *      'status' => 'sent'|'skipped_local'|'failed']
+ *   ]
  * 
  * @param array $references
  *   Array of reference data from avt_internship_extract_reference_fields().
@@ -1054,29 +1288,29 @@ function avt_internship_send_reference_approval_emails($references, $data, $webf
     
     // Customize email based on approval type
     if ($approver_type === 'faculty_reference') {
-      $subject = "Reference Request for IIST Internship - $student_name";
+      $subject = "Reference Request: Application For IIST Year Round Internship 2025";
       $requirements = '
         <ul style="margin: 10px 0; padding-left: 20px;">
           <li>Provide your comments about the student\'s academic performance and co-curricular activities</li>
           <li>Upload a recommendation letter/document (PDF format, max 4 MB)</li>
         </ul>
       ';
-      $button_text = '📝 Provide Reference';
+      $button_text = 'Provide Reference';
     } else {
-      $subject = "Authentication Request for IIST Internship - $student_name";
+      $subject = "Authentication Request: Application For IIST Year Round Internship 2025";
       $requirements = '
         <ul style="margin: 10px 0; padding-left: 20px;">
           <li>Verify the student\'s academic performance details</li>
           <li>Provide authentication comments</li>
         </ul>
       ';
-      $button_text = '✅ Authenticate Student';
+      $button_text = 'Authenticate Student';
     }
     
     $body = '
       <div style="font-family: Arial, sans-serif; max-width: 600px; margin: 0 auto; padding: 20px; border: 1px solid #ddd; border-radius: 8px;">
         <div style="background: linear-gradient(135deg, #667eea 0%, #764ba2 100%); color: white; padding: 20px; border-radius: 8px 8px 0 0; text-align: center;">
-          <h2 style="margin: 0;">📋 ' . htmlspecialchars($webform_title) . '</h2>
+          <h2 style="margin: 0;">' . htmlspecialchars($webform_title) . '</h2>
         </div>
         
         <div style="padding: 30px 20px; background: #f8f9fa;">
@@ -1085,7 +1319,7 @@ function avt_internship_send_reference_approval_emails($references, $data, $webf
           <p style="font-size: 14px; line-height: 1.6;"><strong>' . htmlspecialchars($student_name) . '</strong> has applied for <strong>IIST Year Round Internship 2025</strong> and has listed you as a reference.</p>
           
           <div style="background: white; padding: 20px; border-left: 4px solid #667eea; margin: 20px 0; border-radius: 4px;">
-            <h3 style="margin-top: 0; color: #667eea;">👨‍🎓 Student Details</h3>
+            <h3 style="margin-top: 0; color: #667eea;">Student Details</h3>
             <table style="width: 100%; border-collapse: collapse;">
               <tr>
                 <td style="padding: 8px 0; color: #666;"><strong>Name:</strong></td>
