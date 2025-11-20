@@ -172,8 +172,7 @@ class ReferenceApprovalForm extends FormBase {
         '#description' => $this->t('Please upload your recommendation letter or supporting document (PDF format, max 4 MB).'),
         '#upload_location' => 'public://webform/reference_approvals',
         '#upload_validators' => [
-          'file_validate_extensions' => ['pdf'],
-          'file_validate_size' => [4 * 1024 * 1024], // 4 MB
+          'FileExtension' => ['extensions' => 'pdf'],
         ],
         '#required' => TRUE,
       ];
