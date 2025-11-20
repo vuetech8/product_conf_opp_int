@@ -15,6 +15,9 @@
 use Drupal\Core\Routing\RouteMatchInterface;
 use Drupal\Core\Form\FormStateInterface;
 
+// Include confirmation page email debug functionality.
+require_once __DIR__ . '/avt_internship_confirmation.inc';
+
 /**
  * Implements hook_help().
  */
@@ -191,24 +194,34 @@ function avt_internship_webform_submission_insert(\Drupal\webform\WebformSubmiss
   $webform_id = $webform->id();
   $data = $webform_submission->getData();
   
+  // Initialize email tracking array in session
+  $tempstore = \Drupal::service('tempstore.private')->get('avt_internship');
+  $email_log = [];
+  
   // Extract all faculty supervisors from topics and direct faculty_supervisor field
   $faculty_emails = avt_internship_get_all_faculty_from_submission($data);
   
   // Send notification to all faculty supervisors
   if (!empty($faculty_emails)) {
-    avt_internship_send_faculty_notifications($faculty_emails, $data, $webform_submission);
+    $faculty_results = avt_internship_send_faculty_notifications($faculty_emails, $data, $webform_submission);
+    $email_log['faculty'] = $faculty_results;
   }
   
   // Check for reference approval fields and send approval emails
   $reference_approvals = avt_internship_extract_reference_fields($webform, $data);
   if (!empty($reference_approvals)) {
-    avt_internship_send_reference_approval_emails($reference_approvals, $data, $webform_submission);
+    $reference_results = avt_internship_send_reference_approval_emails($reference_approvals, $data, $webform_submission);
+    $email_log['references'] = $reference_results;
   }
   
   // For PhD visiting students, send recommendation request to thesis supervisor
   if (strpos($webform_id, 'phd') !== false && !empty($data['supervisor_email'])) {
-    avt_internship_send_supervisor_notification($data, $webform_submission->id());
+    $supervisor_result = avt_internship_send_supervisor_notification($data, $webform_submission->id());
+    $email_log['supervisor'] = $supervisor_result;
   }
+  
+  // Store email log in tempstore for display on confirmation page
+  $tempstore->set('email_log_' . $webform_submission->id(), $email_log);
 }
 
 /**
@@ -265,9 +278,28 @@ function avt_internship_send_supervisor_notification($submission_data, $applicat
   ]);
   
   // Send email using AVT Communication
+  $result = [
+    'email' => $supervisor_email,
+    'name' => $supervisor_name,
+    'type' => 'Thesis Supervisor Recommendation',
+    'status' => 'failed',
+  ];
+  
   if (function_exists('avt_send_email')) {
-    avt_send_email($supervisor_email, $subject, $body, $supervisor_name);
+    // Skip email sending in local development to avoid timeouts
+    $is_local = (strpos(\Drupal::request()->getHost(), 'lndo.site') !== FALSE || 
+                 strpos(\Drupal::request()->getHost(), 'localhost') !== FALSE);
+    
+    if ($is_local) {
+      \Drupal::logger('avt_internship')->notice('LOCAL: Email skipped for @email (supervisor notification)', ['@email' => $supervisor_email]);
+      $result['status'] = 'skipped_local';
+    } else {
+      avt_send_email($supervisor_email, $subject, $body, $supervisor_name);
+      $result['status'] = 'sent';
+    }
   }
+  
+  return $result;
 }
 
 /**
@@ -752,6 +784,8 @@ function avt_internship_send_faculty_notifications($faculty_info, $data, $webfor
   // Generate faculty dashboard URL (login page)
   $dashboard_url = \Drupal\Core\Url::fromRoute('avt_internship.faculty_dashboard', [], ['absolute' => TRUE])->toString();
   
+  $results = [];
+  
   foreach ($faculty_info as $faculty_data) {
     $faculty_email = $faculty_data['email'];
     $faculty_name = $faculty_data['name'];
@@ -856,10 +890,32 @@ function avt_internship_send_faculty_notifications($faculty_info, $data, $webfor
     ';
     
     // Send email using AVT Communication module
+    $result = [
+      'email' => $faculty_email,
+      'name' => $faculty_name,
+      'type' => 'Faculty Notification',
+      'topics' => $topics_list,
+      'status' => 'failed',
+    ];
+    
     if (function_exists('avt_send_email')) {
-      avt_send_email($faculty_email, $subject, $body, ['name' => $faculty_name]);
+      // Skip email sending in local development to avoid timeouts
+      $is_local = (strpos(\Drupal::request()->getHost(), 'lndo.site') !== FALSE || 
+                   strpos(\Drupal::request()->getHost(), 'localhost') !== FALSE);
+      
+      if ($is_local) {
+        \Drupal::logger('avt_internship')->notice('LOCAL: Email skipped for @email (faculty notification)', ['@email' => $faculty_email]);
+        $result['status'] = 'skipped_local';
+      } else {
+        avt_send_email($faculty_email, $subject, $body, ['name' => $faculty_name]);
+        $result['status'] = 'sent';
+      }
     }
+    
+    $results[] = $result;
   }
+  
+  return $results;
 }
 
 /**
@@ -988,6 +1044,8 @@ function avt_internship_send_reference_approval_emails($references, $data, $webf
   $student_institution = $data['name_and_location_of_institution'] ?? $data['institution'] ?? 'Not specified';
   $student_programme = $data['programme'] ?? 'Not specified';
   
+  $results = [];
+  
   foreach ($references as $reference) {
     $approver_name = $reference['name'];
     $approver_email = $reference['email'];
@@ -1089,14 +1147,39 @@ function avt_internship_send_reference_approval_emails($references, $data, $webf
     ';
     
     // Send email using avt_communication module
+    $result = [
+      'email' => $approver_email,
+      'name' => $approver_name,
+      'type' => $approver_type === 'faculty_reference' ? 'Faculty Reference' : 'HoD/Functionary Authentication',
+      'field' => $field_label,
+      'status' => 'failed',
+    ];
+    
     if (function_exists('avt_send_email')) {
-      avt_send_email($approver_email, $subject, $body, ['name' => $approver_name]);
-      \Drupal::logger('avt_internship')->info('Reference approval email sent to @email for submission @sid', [
-        '@email' => $approver_email,
-        '@sid' => $submission_id,
-      ]);
+      // Skip email sending in local development to avoid timeouts
+      $is_local = (strpos(\Drupal::request()->getHost(), 'lndo.site') !== FALSE || 
+                   strpos(\Drupal::request()->getHost(), 'localhost') !== FALSE);
+      
+      if ($is_local) {
+        \Drupal::logger('avt_internship')->notice('LOCAL: Reference approval email skipped for @email (submission @sid)', [
+          '@email' => $approver_email,
+          '@sid' => $submission_id,
+        ]);
+        $result['status'] = 'skipped_local';
+      } else {
+        avt_send_email($approver_email, $subject, $body, ['name' => $approver_name]);
+        \Drupal::logger('avt_internship')->info('Reference approval email sent to @email for submission @sid', [
+          '@email' => $approver_email,
+          '@sid' => $submission_id,
+        ]);
+        $result['status'] = 'sent';
+      }
     }
+    
+    $results[] = $result;
   }
+  
+  return $results;
 }
 
 /**
