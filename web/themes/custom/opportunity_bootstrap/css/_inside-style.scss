@@ -583,8 +583,11 @@
 .internship-contact-box {
     .col-12 {
         display: grid;
-        grid-template-columns: repeat(2, 1fr);
+
         grid-gap: 40px;
+        @include mymedia(768px) {
+            grid-template-columns: repeat(2, 1fr);
+        }
         .block-inline-blockbasic {
             background-color: #f1f1f1;
             padding: 40px;

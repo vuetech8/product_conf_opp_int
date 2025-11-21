@@ -2739,8 +2739,12 @@ textarea {
 
 .internship-contact-box .col-12 {
   display: grid;
-  grid-template-columns: repeat(2, 1fr);
   grid-gap: 40px;
+}
+@media (min-width: 768px) {
+  .internship-contact-box .col-12 {
+    grid-template-columns: repeat(2, 1fr);
+  }
 }
 .internship-contact-box .col-12 .block-inline-blockbasic {
   background-color: #f1f1f1;
