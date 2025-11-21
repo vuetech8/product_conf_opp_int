@@ -376,11 +376,8 @@ class ReferenceApprovalForm extends FormBase {
     // Send confirmation email to approver
     $this->sendConfirmationEmail($approval, $decision, $comments);
 
-    // Show success message
-    $this->messenger()->addStatus($this->t('Thank you! Your approval has been submitted successfully.'));
-
-    // Redirect to a thank you page
-    $form_state->setRedirect('<front>');
+    // Redirect to thank you page
+    $form_state->setRedirect('avt_internship.reference_approval_thank_you');
   }
 
   /**

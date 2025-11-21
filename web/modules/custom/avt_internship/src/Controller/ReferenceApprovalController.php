@@ -67,4 +67,19 @@ class ReferenceApprovalController extends ControllerBase {
     return AccessResult::allowed();
   }
 
+  /**
+   * Thank you page after successful reference approval submission.
+   *
+   * @return array
+   *   Render array for the thank you page.
+   */
+  public function thankYou() {
+    return [
+      '#theme' => 'reference_approval_thank_you',
+      '#cache' => [
+        'max-age' => 0,
+      ],
+    ];
+  }
+
 }

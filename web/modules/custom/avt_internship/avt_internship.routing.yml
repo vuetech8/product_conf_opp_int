@@ -235,6 +235,16 @@ avt_internship.reference_approval:
     _custom_access: '\Drupal\avt_internship\Controller\ReferenceApprovalController::access'
   methods: [GET, POST]
 
+# Reference approval thank you page
+avt_internship.reference_approval_thank_you:
+  path: '/internship/reference-approval/thank-you'
+  defaults:
+    _controller: '\Drupal\avt_internship\Controller\ReferenceApprovalController::thankYou'
+    _title: 'Thank You'
+  requirements:
+    _access: 'TRUE'
+  methods: [GET]
+
 # Notification settings - DEPRECATED: Use AVT Communication module instead
 # Access notification settings via /admin/config/system/avt-communication
 # avt_internship.notification_settings:
