@@ -491,6 +491,7 @@
 }
 
 .internship-accordion {
+    margin-top: 50px;
     .field__item {
         margin-bottom: 8px;
 
@@ -528,6 +529,52 @@
 
             ul {
                 padding-left: 0px;
+            }
+        }
+    }
+}
+
+.sidebar-nav {
+    background-color: c.$iist-secondary-color;
+    .nav-pills {
+        padding: 0px;
+        background-color: transparent !important;
+        padding: 0px;
+        border: 0px !important;
+        .nav-item {
+            border-bottom: 1px solid #fff;
+
+            .nav-link {
+                padding: 9px 0px;
+                background-color: transparent !important;
+                margin-bottom: 0px;
+                color: #fff;
+                border: 0px;
+                .badge {
+                    background-color: c.$iist-primary-color !important;
+                    color: #fff;
+                }
+                &.active,
+                &:hover {
+                    border: 0px;
+                    color: c.$iist-primary-color;
+                }
+            }
+        }
+    }
+}
+
+.aerospace-block {
+    .tab-content {
+        .department-topics {
+            .department-title {
+                color: c.$iist-secondary-color;
+                border-bottom: 2px solid #31849b;
+            }
+            .topics-list {
+                .topic-card-full {
+                    border-left: 4px solid #fd9226;
+                }
             }
         }
     }
