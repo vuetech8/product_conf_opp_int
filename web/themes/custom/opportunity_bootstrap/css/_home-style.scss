@@ -17,7 +17,72 @@
 .welcome-section {
     @include margin-left-right();
     @include all-section-padding-top-bttom();
-    align-items: center;
+    h2 {
+        color: c.$iist-secondary-color;
+        font-size: 3rem;
+        font-family: f.$lato-bold;
+        margin-bottom: 40px;
+        position: relative;
+        &:after {
+            content: "";
+            height: 4px;
+            background-color: #fd9226;
+            width: 150px;
+            position: absolute;
+            left: 0;
+            bottom: -13px;
+        }
+    }
+    .block-inline-blockimage {
+        margin-bottom: 0px;
+        .field--name-field-block-image {
+            border-radius: 15px;
+            overflow: hidden;
+            border-radius: 15px;
+            overflow: hidden;
+            box-shadow: 2px 5px 12px #ccc;
+        }
+    }
+}
+
+.computing-grid-block {
+    @include margin-left-right();
+    @include all-section-padding-top-bttom();
+    background-color: #ececec;
+
+    .internship-card {
+        margin-bottom: 0px !important;
+        height: 100%;
+        .card {
+            overflow: hidden;
+            .card-img-top-wrapper {
+                margin-bottom: 0px;
+                .field--name-field-icon {
+                    height: 250px;
+                    margin-bottom: 0px;
+                    overflow: hidden;
+                    img {
+                        width: 100%;
+                        height: 100%;
+                        object-fit: cover;
+                        transition: all 0.5s;
+                    }
+                }
+            }
+            .card-title {
+                font-size: 1.5rem;
+            }
+            &:hover {
+                .card-img-top-wrapper {
+                    .field--name-field-icon {
+                        img {
+                            transform: scale(1.2);
+                        }
+                    }
+                }
+            }
+        }
+    }
 }
 
 .why-work-head-section {
