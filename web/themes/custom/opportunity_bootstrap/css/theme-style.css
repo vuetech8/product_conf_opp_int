@@ -1833,6 +1833,7 @@ textarea {
 .computing-grid-block .internship-card {
   margin-bottom: 0px !important;
   height: 100%;
+  outline: none;
 }
 .computing-grid-block .internship-card .card {
   overflow: hidden;
@@ -1854,7 +1855,10 @@ textarea {
   transition: all 0.5s;
 }
 .computing-grid-block .internship-card .card .card-title {
-  font-size: 1.5rem;
+  font-size: 1.2rem;
+}
+.computing-grid-block .internship-card .card .card-title a {
+  outline: none;
 }
 .computing-grid-block .internship-card .card:hover .card-img-top-wrapper .field--name-field-icon img {
   -webkit-transform: scale(1.2);
