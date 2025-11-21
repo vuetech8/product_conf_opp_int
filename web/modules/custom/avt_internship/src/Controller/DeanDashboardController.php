@@ -12,6 +12,8 @@ use Drupal\webform\Entity\Webform;
 use Symfony\Component\HttpKernel\Exception\NotFoundHttpException;
 use Symfony\Component\HttpKernel\Exception\AccessDeniedHttpException;
 use Symfony\Component\HttpFoundation\RedirectResponse;
+use Symfony\Component\DependencyInjection\ContainerInterface;
+use Drupal\avt_internship\Service\ReferenceApprovalService;
 
 /**
  * Enhanced controller for dean/system administrator dashboard functionality.
@@ -24,6 +26,32 @@ use Symfony\Component\HttpFoundation\RedirectResponse;
  * - Administrative oversight capabilities
  */
 class DeanDashboardController extends ControllerBase {
+
+  /**
+   * The reference approval service.
+   *
+   * @var \Drupal\avt_internship\Service\ReferenceApprovalService
+   */
+  protected $referenceApprovalService;
+
+  /**
+   * Constructs a DeanDashboardController object.
+   *
+   * @param \Drupal\avt_internship\Service\ReferenceApprovalService $reference_approval_service
+   *   The reference approval service.
+   */
+  public function __construct(ReferenceApprovalService $reference_approval_service) {
+    $this->referenceApprovalService = $reference_approval_service;
+  }
+
+  /**
+   * {@inheritdoc}
+   */
+  public static function create(ContainerInterface $container) {
+    return new static(
+      $container->get('avt_internship.reference_approval')
+    );
+  }
 
   /**
    * Dean dashboard showing system overview and administrative functions.
@@ -1257,8 +1285,15 @@ class DeanDashboardController extends ControllerBase {
               <th class="fw-semibold">Applicant Name</th>
               <th class="fw-semibold">Email</th>
               <th class="fw-semibold">Submitted</th>
-              <th class="fw-semibold">Faculty Review</th>
-              <th class="fw-semibold">Dean/SA Review</th>
+              <th class="fw-semibold">Faculty Review</th>';
+      
+      // Check if this webform has reference approval enabled
+      $has_reference_approval = $this->referenceApprovalService->webformHasReferenceApproval($webform_id);
+      if ($has_reference_approval) {
+        $output .= '<th class="fw-semibold">References</th>';
+      }
+      
+      $output .= '<th class="fw-semibold">Dean/SA Review</th>
               <th class="fw-semibold">Last Updated</th>
               <th class="fw-semibold">Actions</th>
             </tr>
@@ -1423,6 +1458,14 @@ class DeanDashboardController extends ControllerBase {
           $filter_status = 'pending';
         }
         
+        // Get reference approval info if enabled
+        $reference_cell = '';
+        if ($has_reference_approval) {
+          $reference_cell = '<td class="reference-cell">' . $this->referenceApprovalService->getApprovalSummaryBadge($submission_id) . '</td>';
+        }
+        
+        $colspan = $has_reference_approval ? 9 : 8;
+        
         $output .= '
         <tr class="' . $row_class . '" data-faculty-filter="' . $filter_status . '" data-faculty-status="' . htmlspecialchars($faculty_review_status) . '" data-dean-sa-status="' . htmlspecialchars($dean_sa_review_status) . '">
           <td class="id-cell">#' . $submission_id . '</td>
@@ -1436,7 +1479,8 @@ class DeanDashboardController extends ControllerBase {
               ' . $faculty_status_badge . '
               ' . $faculty_info . '
             </div>
-          </td>
+          </td>' . 
+          $reference_cell . '
           <td class="dean-sa-review-cell">
             <div class="status-container">
               ' . $dean_sa_status_badge . '
@@ -1451,7 +1495,7 @@ class DeanDashboardController extends ControllerBase {
         if (!empty($faculty_comments)) {
           $output .= '
           <tr class="comments-row ' . $row_class . '" data-faculty-filter="' . $filter_status . '" data-faculty-status="' . htmlspecialchars($faculty_review_status) . '" data-dean-sa-status="' . htmlspecialchars($dean_sa_review_status) . '">
-            <td colspan="8" class="comments-cell">
+            <td colspan="' . $colspan . '" class="comments-cell">
               <div class="comments-content">
                 <strong>Faculty Comments:</strong> ' . htmlspecialchars($faculty_comments) . '
               </div>
@@ -1561,6 +1605,19 @@ class DeanDashboardController extends ControllerBase {
       'title' => ['#markup' => '<h2>� Application Details</h2>'],
       'content' => $this->getNativeWebformView($submission),
     ];
+    
+    // Reference Approvals section (if applicable)
+    if ($this->referenceApprovalService->webformHasReferenceApproval($webform_id)) {
+      $approval_stats = $this->referenceApprovalService->getSubmissionApprovalStats($submission_id);
+      if ($approval_stats['total'] > 0) {
+        $build['reference_approvals'] = [
+          '#type' => 'container',
+          '#attributes' => ['class' => ['dashboard-section', 'reference-approvals']],
+          'title' => ['#markup' => '<h2>📝 Reference Approvals</h2>'],
+          'content' => ['#markup' => $this->referenceApprovalService->getApprovalDetailsHtml($submission_id)],
+        ];
+      }
+    }
     
     // Faculty review status section - similar to faculty but from dean perspective
     $build['faculty_review'] = [

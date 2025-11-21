@@ -142,9 +142,13 @@ elements: |-
           '#required': true
           '#title': Specialization
         year:
-          '#type': date
+          '#type': number
           '#required': true
           '#title': 'Year of Passing'
+          '#min': 1950
+          '#max': 2040
+          '#step': 1
+          '#placeholder': YYYY
         board:
           '#type': textfield
           '#required': true

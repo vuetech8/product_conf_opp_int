@@ -30,3 +30,9 @@ services:
     arguments: ['@entity_type.manager']
     tags:
       - { name: service }
+
+  avt_internship.reference_approval:
+    class: Drupal\avt_internship\Service\ReferenceApprovalService
+    arguments: ['@database']
+    tags:
+      - { name: service }

@@ -82,4 +82,78 @@ class ReferenceApprovalController extends ControllerBase {
     ];
   }
 
+  /**
+   * Resend reference approval email with new token.
+   *
+   * @param int $approval_id
+   *   The approval record ID.
+   *
+   * @return \Symfony\Component\HttpFoundation\RedirectResponse
+   *   Redirect back to the referring page.
+   */
+  public function resendEmail($approval_id) {
+    // Load approval record
+    $query = $this->database->select('avt_internship_reference_approvals', 'ara');
+    $query->fields('ara');
+    $query->condition('ara.id', $approval_id);
+    $approval = $query->execute()->fetchAssoc();
+
+    if (!$approval) {
+      $this->messenger()->addError($this->t('Invalid approval record.'));
+      return $this->redirect('<front>');
+    }
+
+    if ($approval['status'] !== 'pending') {
+      $this->messenger()->addWarning($this->t('This reference has already been submitted and cannot be resent.'));
+      return $this->redirect('<front>');
+    }
+
+    // Generate new token and extend expiration
+    $new_token = bin2hex(random_bytes(32));
+    $new_expiration = time() + (30 * 24 * 60 * 60); // 30 days from now
+
+    // Update database
+    $this->database->update('avt_internship_reference_approvals')
+      ->fields([
+        'approval_token' => $new_token,
+        'token_expires_at' => $new_expiration,
+      ])
+      ->condition('id', $approval_id)
+      ->execute();
+
+    // Send email
+    $mailManager = \Drupal::service('plugin.manager.mail');
+    $module = 'avt_internship';
+    $key = 'reference_approval_resend';
+    $to = $approval['approver_email'];
+    $params = [
+      'approver_name' => $approval['approver_name'],
+      'approver_email' => $approval['approver_email'],
+      'submission_id' => $approval['submission_id'],
+      'approver_type' => $approval['approver_type'],
+      'approval_token' => $new_token,
+      'token_expires_at' => $new_expiration,
+    ];
+    $langcode = \Drupal::currentUser()->getPreferredLangcode();
+    $send = true;
+
+    $result = $mailManager->mail($module, $key, $to, $langcode, $params, NULL, $send);
+
+    if ($result['result'] === TRUE) {
+      $this->messenger()->addStatus($this->t('Reference approval email has been resent to @email with a new token valid for 30 days.', [
+        '@email' => $approval['approver_email'],
+      ]));
+    } else {
+      $this->messenger()->addError($this->t('Failed to send email. Please try again or contact the administrator.'));
+    }
+
+    // Redirect back to referring page or dashboard
+    $referer = \Drupal::request()->headers->get('referer');
+    if ($referer) {
+      return $this->redirect('<current>');
+    }
+
+    return $this->redirect('avt_internship.faculty_dashboard');
+  }
+
 }
