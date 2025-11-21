@@ -2658,6 +2658,9 @@ textarea {
   width: 100%;
 }
 
+.internship-accordion {
+  margin-top: 50px;
+}
 .internship-accordion .field__item {
   margin-bottom: 8px;
   overflow: hidden;
@@ -2696,6 +2699,42 @@ textarea {
 }
 .internship-accordion .field__item .field--name-field-accordion-body ul {
   padding-left: 0px;
+}
+
+.sidebar-nav {
+  background-color: #31849b;
+}
+.sidebar-nav .nav-pills {
+  padding: 0px;
+  background-color: transparent !important;
+  padding: 0px;
+  border: 0px !important;
+}
+.sidebar-nav .nav-pills .nav-item {
+  border-bottom: 1px solid #fff;
+}
+.sidebar-nav .nav-pills .nav-item .nav-link {
+  padding: 9px 0px;
+  background-color: transparent !important;
+  margin-bottom: 0px;
+  color: #fff;
+  border: 0px;
+}
+.sidebar-nav .nav-pills .nav-item .nav-link .badge {
+  background-color: #FD9226 !important;
+  color: #fff;
+}
+.sidebar-nav .nav-pills .nav-item .nav-link.active, .sidebar-nav .nav-pills .nav-item .nav-link:hover {
+  border: 0px;
+  color: #FD9226;
+}
+
+.aerospace-block .tab-content .department-topics .department-title {
+  color: #31849b;
+  border-bottom: 2px solid #31849b;
+}
+.aerospace-block .tab-content .department-topics .topics-list .topic-card-full {
+  border-left: 4px solid #fd9226;
 }
 
 .card-grid .view-content {
