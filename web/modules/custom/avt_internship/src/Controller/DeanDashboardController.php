@@ -4,6 +4,7 @@ namespace Drupal\avt_internship\Controller;
 
 use Drupal\Core\Controller\ControllerBase;
 use Drupal\Core\Link;
+use Drupal\Core\Render\Markup;
 use Drupal\Core\Url;
 use Drupal\node\Entity\Node;
 use Drupal\user\Entity\User;
@@ -885,6 +886,7 @@ class DeanDashboardController extends ControllerBase {
     
     $build = [];
     $build['#attached']['library'][] = 'avt_internship/dashboard-styles';
+    $build['#attached']['drupalSettings']['avt_internship']['filterEnabled'] = TRUE;
     
     $build['header'] = [
       '#markup' => '<div class="dashboard-header dean-header">
@@ -1069,28 +1071,191 @@ class DeanDashboardController extends ControllerBase {
       
       $submissions = \Drupal::entityTypeManager()->getStorage('webform_submission')->loadMultiple($submission_ids);
       
+      // Get faculty review status options directly from webform configuration
+      $webform = \Drupal::entityTypeManager()->getStorage('webform')->load('application_for_phd_visiting');
+      $webform_status_options = [];
+      $dean_sa_status_options = [];
+      
+      if ($webform) {
+        $elements = $webform->getElementsDecoded();
+        if (isset($elements['faculty_review_section']['faculty_review_status']['#options'])) {
+          $webform_status_options = $elements['faculty_review_section']['faculty_review_status']['#options'];
+        }
+        // Get Dean/SA status options from application_status field
+        if (isset($elements['admin_processing_section']['application_status']['#options'])) {
+          $dean_sa_status_options = $elements['admin_processing_section']['application_status']['#options'];
+        }
+      }
+      
+      // Count actual submissions by status
+      $faculty_statuses = [];
+      $dean_sa_statuses = [];
+      
+      foreach ($submissions as $submission) {
+        $data = $submission->getData();
+        
+        // Count faculty statuses
+        $faculty_status = (isset($data['faculty_review_status']) && !empty($data['faculty_review_status'])) 
+          ? $data['faculty_review_status'] 
+          : 'pending';
+        
+        if (!isset($faculty_statuses[$faculty_status])) {
+          $faculty_statuses[$faculty_status] = 0;
+        }
+        $faculty_statuses[$faculty_status]++;
+        
+        // Count Dean/SA statuses
+        $dean_sa_status = (isset($data['application_status']) && !empty($data['application_status'])) 
+          ? $data['application_status'] 
+          : 'pending';
+        
+        if (!isset($dean_sa_statuses[$dean_sa_status])) {
+          $dean_sa_statuses[$dean_sa_status] = 0;
+        }
+        $dean_sa_statuses[$dean_sa_status]++;
+      }
+      
+      // Build dynamic filter options using webform configuration - Show ALL options
+      $filter_options = '<option value="all">All Applications (' . count($submissions) . ')</option>';
+      $filter_options .= '<option value="accepted" selected>✅ Accepted by Faculty (Default)</option>';
+      
+      // Add ALL options from webform configuration (show even if count is 0)
+      if (!empty($webform_status_options)) {
+        foreach ($webform_status_options as $option_value => $option_label) {
+          $count = $faculty_statuses[$option_value] ?? 0;
+          
+          // Determine icon based on status value
+          $status_icon = '🔵';
+          $option_value_lower = strtolower($option_value);
+          
+          if (in_array($option_value_lower, ['recommended', 'accept', 'approved'])) {
+            $status_icon = '✅';
+          } elseif (in_array($option_value_lower, ['not_recommended', 'reject', 'rejected'])) {
+            $status_icon = '❌';
+          } elseif (in_array($option_value_lower, ['pending', 'pending review'])) {
+            $status_icon = '⏳';
+          } elseif (strpos($option_value_lower, 'review') !== false) {
+            $status_icon = '🔍';
+          } elseif (strpos($option_value_lower, 'hold') !== false) {
+            $status_icon = '⏸️';
+          }
+          
+          // Show all options with count (even if 0)
+          $filter_options .= '<option value="' . htmlspecialchars($option_value) . '">' . 
+                            $status_icon . ' ' . htmlspecialchars($option_label) . ' (' . $count . ')</option>';
+        }
+      }
+      
+      // Add any statuses found in submissions but not in webform options
+      foreach ($faculty_statuses as $status => $count) {
+        if ($status !== 'pending' && $status !== '' && !isset($webform_status_options[$status])) {
+          $status_label = ucwords(str_replace('_', ' ', $status));
+          $filter_options .= '<option value="' . htmlspecialchars($status) . '">🔵 ' . htmlspecialchars($status_label) . ' (' . $count . ')</option>';
+        }
+      }
+      
+      // Build Dean/SA status filter options - Show ALL available options
+      $dean_sa_filter_options = '<option value="all" selected>All Statuses (' . count($submissions) . ')</option>';
+      
+      // Add ALL options from webform configuration (show even if count is 0)
+      if (!empty($dean_sa_status_options)) {
+        foreach ($dean_sa_status_options as $option_value => $option_label) {
+          $count = $dean_sa_statuses[$option_value] ?? 0;
+          
+          // Determine icon based on status value
+          $status_icon = '🔵';
+          $option_value_lower = strtolower($option_value);
+          
+          if (in_array($option_value_lower, ['approved', 'accepted'])) {
+            $status_icon = '✅';
+          } elseif (in_array($option_value_lower, ['rejected', 'denied'])) {
+            $status_icon = '❌';
+          } elseif (in_array($option_value_lower, ['pending', 'submitted'])) {
+            $status_icon = '⏳';
+          } elseif (in_array($option_value_lower, ['on_hold', 'hold'])) {
+            $status_icon = '⏸️';
+          } elseif (strpos($option_value_lower, 'review') !== false) {
+            $status_icon = '🔍';
+          } elseif (in_array($option_value_lower, ['joined', 'enrolled'])) {
+            $status_icon = '🎓';
+          } elseif (in_array($option_value_lower, ['completed', 'finished'])) {
+            $status_icon = '✔️';
+          } elseif (in_array($option_value_lower, ['discontinued', 'terminated', 'withdrawn'])) {
+            $status_icon = '🚫';
+          }
+          
+          // Show all options with count (even if 0)
+          $dean_sa_filter_options .= '<option value="' . htmlspecialchars($option_value) . '">' . 
+                            $status_icon . ' ' . htmlspecialchars($option_label) . ' (' . $count . ')</option>';
+        }
+      }
+      
+      // Add any Dean/SA statuses found in submissions but not in webform options
+      foreach ($dean_sa_statuses as $status => $count) {
+        if ($status !== 'pending' && $status !== '' && !isset($dean_sa_status_options[$status])) {
+          $status_label = ucwords(str_replace('_', ' ', $status));
+          $dean_sa_filter_options .= '<option value="' . htmlspecialchars($status) . '">🔵 ' . htmlspecialchars($status_label) . ' (' . $count . ')</option>';
+        }
+      }
+      
       $output = '
-      <div class="applications-filter-bar">
-        <label for="facultyStatusFilter">Filter by Faculty Review:</label>
-        <select id="facultyStatusFilter" class="form-control" onchange="filterApplicationsByFacultyStatus(this.value)">
-          <option value="accepted">✅ Accepted by Faculty (Default)</option>
-          <option value="all">All Applications</option>
-          <option value="rejected">❌ Rejected by Faculty</option>
-          <option value="pending">⏳ Pending Faculty Review</option>
-        </select>
+      <div class="card shadow-sm mb-4 applications-filter-card">
+        <div class="card-header bg-primary text-white d-flex align-items-center py-2">
+          <span class="me-2">🔍</span>
+          <h6 class="mb-0 fw-bold">Advanced Filters</h6>
+        </div>
+        <div class="card-body bg-light">
+          <div class="row g-3 align-items-end">
+            <div class="col-lg-5 col-md-6">
+              <label for="facultyStatusFilter" class="form-label fw-semibold text-secondary mb-1" style="font-size: 0.9rem;">
+                👨‍🏫 Faculty Review Status
+              </label>
+              <select id="facultyStatusFilter" class="form-select shadow-sm" onchange="filterApplications()">
+                ' . $filter_options . '
+              </select>
+              <small class="text-muted d-block mt-1">Filter by faculty acceptance/rejection</small>
+            </div>
+            <div class="col-lg-5 col-md-6">
+              <label for="deanSaStatusFilter" class="form-label fw-semibold text-secondary mb-1" style="font-size: 0.9rem;">
+                👨‍💼 Dean/SA Processing Status
+              </label>
+              <select id="deanSaStatusFilter" class="form-select shadow-sm" onchange="filterApplications()">
+                ' . $dean_sa_filter_options . '
+              </select>
+              <small class="text-muted d-block mt-1">Filter by administrative status</small>
+            </div>
+            <div class="col-lg-2 col-md-12">
+              <button class="btn btn-outline-secondary w-100 shadow-sm" onclick="resetAllFilters()" title="Reset all filters to default">
+                <span class="me-1">🔄</span> Reset Filters
+              </button>
+            </div>
+          </div>
+          <div class="row mt-3">
+            <div class="col-12">
+              <div class="alert alert-info mb-0 py-2 d-flex align-items-start border-0" role="alert" style="background-color: #e7f3ff;">
+                <span class="me-2" style="font-size: 1.1rem;">💡</span>
+                <small class="mb-0">
+                  <strong>Tip:</strong> Use both filters together to find specific applications. Default view shows faculty-accepted applications.
+                </small>
+              </div>
+            </div>
+          </div>
+        </div>
       </div>
-      <div class="applications-table-wrapper">
-        <table class="applications-table table table-striped">
-          <thead>
+      <div class="card shadow-sm applications-table-wrapper">
+        <div class="card-body p-0">
+        <div class="table-responsive">
+        <table class="applications-table table table-striped table-hover mb-0">
+          <thead class="table-light">
             <tr>
-              <th>ID</th>
-              <th>Applicant Name</th>
-              <th>Email</th>
-              <th>Submitted</th>
-              <th>Faculty Review</th>
-              <th>Dean/SA Review</th>
-              <th>Last Updated</th>
-              <th>Actions</th>
+              <th class="fw-semibold">ID</th>
+              <th class="fw-semibold">Applicant Name</th>
+              <th class="fw-semibold">Email</th>
+              <th class="fw-semibold">Submitted</th>
+              <th class="fw-semibold">Faculty Review</th>
+              <th class="fw-semibold">Dean/SA Review</th>
+              <th class="fw-semibold">Last Updated</th>
+              <th class="fw-semibold">Actions</th>
             </tr>
           </thead>
           <tbody>';
@@ -1131,6 +1296,11 @@ class DeanDashboardController extends ControllerBase {
         $faculty_comments = $data['faculty_comments'] ?? '';
         $faculty_reviewer = $data['faculty_reviewer'] ?? 'Not assigned';
         $last_review = $data['faculty_review_date'] ?? 'Never';
+        
+        // Determine if faculty accepted or rejected
+        $is_faculty_accepted = in_array($faculty_review_status, ['recommended', 'accept', 'approved']);
+        $is_faculty_rejected = in_array($faculty_review_status, ['not_recommended', 'reject', 'rejected']);
+        $is_faculty_pending = ($faculty_review_status === 'pending' || $faculty_review_status === '');
         
         // Create faculty status badge
         $faculty_status_badge = '';
@@ -1227,18 +1397,29 @@ class DeanDashboardController extends ControllerBase {
           }
         }
         
-        // Dean/SA action buttons - based on review status
+        // Dean/SA action buttons - based on review status and faculty decision
         $dean_sa_actions = '';
-        if (empty($dean_sa_review_status) || $dean_sa_review_status === 'pending' || $dean_sa_review_status === 'submitted') {
-          // Not yet reviewed by dean/SA - show Review button
+        if ($is_faculty_rejected) {
+          // Faculty rejected - Dean/SA cannot review
+          $dean_sa_actions = '<span class="text-muted" title="Cannot review applications rejected by faculty">🚫 No Action</span>';
+        } elseif (empty($dean_sa_review_status) || $dean_sa_review_status === 'pending' || $dean_sa_review_status === 'submitted') {
+          // Not yet reviewed by dean/SA - show Review button (only for accepted or pending faculty reviews)
           $dean_sa_actions = '<a href="/dean/review/' . $submission_id . '" class="btn btn-sm btn-primary">📝 Review</a>';
         } else {
           // Already reviewed by dean/SA - show View button
           $dean_sa_actions = '<a href="/dean/review/' . $submission_id . '" class="btn btn-sm btn-info">👁️ View</a>';
         }
         
+        // Add data attributes for filtering (both category and specific status)
+        $filter_status = 'accepted';
+        if ($is_faculty_rejected) {
+          $filter_status = 'rejected';
+        } elseif ($is_faculty_pending) {
+          $filter_status = 'pending';
+        }
+        
         $output .= '
-        <tr class="' . $row_class . '">
+        <tr class="' . $row_class . '" data-faculty-filter="' . $filter_status . '" data-faculty-status="' . htmlspecialchars($faculty_review_status) . '" data-dean-sa-status="' . htmlspecialchars($dean_sa_review_status) . '">
           <td class="id-cell">#' . $submission_id . '</td>
           <td class="name-cell">
             <div class="applicant-name">' . htmlspecialchars($applicant_name) . '</div>
@@ -1264,7 +1445,7 @@ class DeanDashboardController extends ControllerBase {
         // Add comments row if there are comments
         if (!empty($faculty_comments)) {
           $output .= '
-          <tr class="comments-row ' . $row_class . '">
+          <tr class="comments-row ' . $row_class . '" data-faculty-filter="' . $filter_status . '" data-faculty-status="' . htmlspecialchars($faculty_review_status) . '" data-dean-sa-status="' . htmlspecialchars($dean_sa_review_status) . '">
             <td colspan="8" class="comments-cell">
               <div class="comments-content">
                 <strong>Faculty Comments:</strong> ' . htmlspecialchars($faculty_comments) . '
@@ -1277,12 +1458,14 @@ class DeanDashboardController extends ControllerBase {
       $output .= '
           </tbody>
         </table>
+        </div>
+        </div>
       </div>';
       
-      return $output;
+      return Markup::create($output);
       
     } catch (\Exception $e) {
-      return '<div class="error">Unable to load applications table for administrative review.</div>';
+      return Markup::create('<div class="error">Unable to load applications table for administrative review.</div>');
     }
   }
 
