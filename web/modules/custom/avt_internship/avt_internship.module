@@ -76,6 +76,37 @@ function avt_internship_theme() {
 }
 
 /**
+ * Implements hook_form_alter().
+ */
+function avt_internship_form_alter(&$form, FormStateInterface $form_state, $form_id) {
+  // Handle internship_topic node form
+  if ($form_id == 'node_internship_topic_form' || $form_id == 'node_internship_topic_edit_form') {
+    $current_user = \Drupal::currentUser();
+    
+    // Check if user has faculty role
+    $roles = $current_user->getRoles();
+    $is_faculty = in_array('faculty', $roles) || in_array('summer_faculty', $roles);
+    
+    // Only preset for new topics (not edit form) or if field is empty
+    $is_new = $form_id == 'node_internship_topic_form';
+    
+    if ($is_faculty && isset($form['field_faculty_supervisor'])) {
+      // Set default value to current user
+      if ($is_new || empty($form['field_faculty_supervisor']['widget'][0]['target_id']['#default_value'])) {
+        $form['field_faculty_supervisor']['widget'][0]['target_id']['#default_value'] = \Drupal\user\Entity\User::load($current_user->id());
+      }
+      
+      // Make field readonly/disabled so faculty can't change it
+      $form['field_faculty_supervisor']['widget'][0]['target_id']['#disabled'] = TRUE;
+      $form['field_faculty_supervisor']['widget'][0]['target_id']['#attributes']['class'][] = 'faculty-supervisor-preset';
+      
+      // Add description to explain why it's disabled
+      $form['field_faculty_supervisor']['widget'][0]['target_id']['#description'] = t('Your account is automatically set as the Faculty Supervisor for topics you create.');
+    }
+  }
+}
+
+/**
  * Implements hook_webform_element_info_alter().
  * 
  * Adds custom property to webform elements to enable reference approval workflow.

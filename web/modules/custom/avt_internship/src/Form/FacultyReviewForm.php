@@ -118,7 +118,7 @@ class FacultyReviewForm extends FormBase {
       '#type' => 'submit',
       '#value' => $this->t('Save Review'),
       '#button_type' => 'primary',
-      '#attributes' => ['class' => ['btn', 'btn-primary']],
+      '#attributes' => ['class' => ['btn', 'btn-primary', 'mb-2']],
     ];
 
     $form['actions']['cancel'] = [

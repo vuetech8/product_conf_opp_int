@@ -112,39 +112,136 @@ class FacultyDashboardController extends ControllerBase {
   }
 
   /**
-   * Get faculty topics.
+   * Get faculty topics summary.
    */
   protected function getFacultyTopics($uid) {
+    // Get total count of topics
     $query = \Drupal::entityQuery('node')
       ->condition('type', 'internship_topic')
       ->condition('uid', $uid)
-      ->sort('created', 'DESC')
-      ->range(0, 10)
       ->accessCheck(FALSE);
     
-    $nids = $query->execute();
+    $total_topics = $query->count()->execute();
     
-    if (empty($nids)) {
-      return '<p>You haven\'t created any topics yet. <a href="/node/add/internship_topic">Create your first topic</a></p>';
+    if ($total_topics == 0) {
+      return '
+      <div class="research-topics-card no-topics">
+        <div class="no-topics-icon">🎯</div>
+        <h3>No Research Topics Yet</h3>
+        <p class="lead">Create your first research topic to start receiving applications.</p>
+        
+        <div class="topics-help-card">
+          <h4>💡 Why Create Research Topics?</h4>
+          <div class="help-benefits">
+            <div class="benefit-item">
+              <span class="benefit-icon">👥</span>
+              <span class="benefit-text">Students can discover and apply for your research</span>
+            </div>
+            <div class="benefit-item">
+              <span class="benefit-icon">🎓</span>
+              <span class="benefit-text">Build your research team with qualified candidates</span>
+            </div>
+            <div class="benefit-item">
+              <span class="benefit-icon">📊</span>
+              <span class="benefit-text">Track applications and manage student interest</span>
+            </div>
+          </div>
+        </div>
+        
+        <div class="topics-action">
+          <a href="/node/add/internship_topic" class="btn btn-success btn-lg">
+            <i class="fas fa-plus-circle"></i> Create Your First Topic
+          </a>
+        </div>
+      </div>';
     }
     
-    $topics = Node::loadMultiple($nids);
-    $output = '<div class="faculty-topics">';
+    // Get recent topics for preview
+    $recent_query = \Drupal::entityQuery('node')
+      ->condition('type', 'internship_topic')
+      ->condition('uid', $uid)
+      ->sort('created', 'DESC')
+      ->range(0, 3)
+      ->accessCheck(FALSE);
     
-    foreach ($topics as $topic) {
+    $recent_nids = $recent_query->execute();
+    $recent_topics = Node::loadMultiple($recent_nids);
+    
+    // Count published vs unpublished
+    $published_query = \Drupal::entityQuery('node')
+      ->condition('type', 'internship_topic')
+      ->condition('uid', $uid)
+      ->condition('status', 1)
+      ->accessCheck(FALSE);
+    $published_count = $published_query->count()->execute();
+    $unpublished_count = $total_topics - $published_count;
+    
+    $output = '
+    <div class="research-topics-card">
+      <div class="topics-summary">
+        <div class="summary-stat">
+          <div class="stat-icon">🎯</div>
+          <div class="stat-content">
+            <div class="stat-number">' . $total_topics . '</div>
+            <div class="stat-label">Total Topics</div>
+          </div>
+        </div>
+        <div class="summary-stat published">
+          <div class="stat-icon">✅</div>
+          <div class="stat-content">
+            <div class="stat-number">' . $published_count . '</div>
+            <div class="stat-label">Published</div>
+          </div>
+        </div>
+        <div class="summary-stat unpublished">
+          <div class="stat-icon">⏸️</div>
+          <div class="stat-content">
+            <div class="stat-number">' . $unpublished_count . '</div>
+            <div class="stat-label">Unpublished</div>
+          </div>
+        </div>
+      </div>
+      
+      <div class="topics-preview">
+        <h4>📝 Recent Topics</h4>
+        <div class="recent-topics-list">';
+    
+    foreach ($recent_topics as $topic) {
+      $status_badge = $topic->isPublished() 
+        ? '<span class="badge badge-success">Published</span>' 
+        : '<span class="badge badge-secondary">Draft</span>';
+      
       $department = $topic->hasField('field_department') && !$topic->get('field_department')->isEmpty()
         ? $topic->get('field_department')->entity->label()
         : 'Not specified';
       
       $output .= '
-      <div class="topic-item">
-        <h4><a href="' . $topic->toUrl()->toString() . '">' . $topic->getTitle() . '</a></h4>
-        <p><strong>Department:</strong> ' . $department . '</p>
-        <p><strong>Created:</strong> ' . date('M d, Y', $topic->getCreatedTime()) . '</p>
+      <div class="recent-topic-item">
+        <div class="topic-header">
+          <h5><a href="' . $topic->toUrl()->toString() . '">' . htmlspecialchars($topic->getTitle()) . '</a></h5>
+          ' . $status_badge . '
+        </div>
+        <div class="topic-meta">
+          <span class="meta-item"><i class="fas fa-building"></i> ' . htmlspecialchars($department) . '</span>
+          <span class="meta-item"><i class="fas fa-calendar"></i> ' . date('M d, Y', $topic->getCreatedTime()) . '</span>
+        </div>
       </div>';
     }
     
-    $output .= '</div>';
+    $output .= '
+        </div>
+      </div>
+      
+      <div class="topics-actions">
+        <a href="/faculty/my-topics" class="btn btn-primary btn-block">
+          View All Topics <i class="fas fa-arrow-right"></i>
+        </a>
+        <a href="/node/add/internship_topic" class="btn btn-success btn-block">
+          <i class="fas fa-plus"></i> Create New Topic
+        </a>
+      </div>
+    </div>';
+    
     return $output;
   }
 
@@ -165,26 +262,99 @@ class FacultyDashboardController extends ControllerBase {
         $pending_review += $info['pending_review'];
       }
       
-      return '<p><strong>' . $accessible_forms . '</strong> webform(s) available for you to access with <strong>' . $total_submissions . '</strong> total submissions (<strong>' . $pending_review . '</strong> pending review). <a href="/faculty/webforms">View accessible webforms →</a></p>
-      <div class="access-info">
-        <ul>
-          <li>📋 View and review student applications</li>
-          <li>📊 Access submission statistics and analytics</li>
-          <li>💬 Add faculty comments and recommendations</li>
-          <li>📈 Track application progress over time</li>
-        </ul>
+      return '
+      <div class="application-access-card">
+        <div class="access-summary">
+          <div class="summary-stat">
+            <div class="stat-icon">📋</div>
+            <div class="stat-content">
+              <div class="stat-number">' . $accessible_forms . '</div>
+              <div class="stat-label">Available Webforms</div>
+            </div>
+          </div>
+          <div class="summary-stat">
+            <div class="stat-icon">📊</div>
+            <div class="stat-content">
+              <div class="stat-number">' . $total_submissions . '</div>
+              <div class="stat-label">Total Submissions</div>
+            </div>
+          </div>
+          <div class="summary-stat highlight">
+            <div class="stat-icon">⏳</div>
+            <div class="stat-content">
+              <div class="stat-number">' . $pending_review . '</div>
+              <div class="stat-label">Pending Review</div>
+            </div>
+          </div>
+        </div>
+        
+        <div class="access-features">
+          <h4>✨ What You Can Do</h4>
+          <div class="features-grid">
+            <div class="feature-item">
+              <span class="feature-icon">📋</span>
+              <span class="feature-text">View and review student applications</span>
+            </div>
+            <div class="feature-item">
+              <span class="feature-icon">📊</span>
+              <span class="feature-text">Access submission statistics and analytics</span>
+            </div>
+            <div class="feature-item">
+              <span class="feature-icon">💬</span>
+              <span class="feature-text">Add faculty comments and recommendations</span>
+            </div>
+            <div class="feature-item">
+              <span class="feature-icon">📈</span>
+              <span class="feature-text">Track application progress over time</span>
+            </div>
+          </div>
+        </div>
+        
+        <div class="access-action">
+          <a href="/faculty/webforms" class="btn btn-primary btn-lg btn-block">
+            View Accessible Webforms <i class="fas fa-arrow-right"></i>
+          </a>
+        </div>
       </div>';
     } else {
-      return '<p>No webforms configured for faculty access yet.</p>
-      <div class="access-help">
-        <p><strong>To get access to applications:</strong></p>
-        <ul>
-          <li>Contact the administrator to configure webform permissions</li>
-          <li>Ensure you have the proper faculty role assigned</li>
-          <li>Check webform access settings for each form</li>
-          <li>Have students select your research topics in their applications</li>
-          <li>Be assigned as a supervisor in student applications</li>
-        </ul>
+      return '
+      <div class="application-access-card no-access">
+        <div class="no-access-icon">🔒</div>
+        <h3>No Webforms Available</h3>
+        <p class="lead">You don\'t have access to any webforms yet.</p>
+        
+        <div class="access-help-card">
+          <h4>🚀 How to Get Access</h4>
+          <div class="help-steps">
+            <div class="help-step">
+              <div class="step-number">1</div>
+              <div class="step-content">
+                <strong>Create Research Topics</strong>
+                <p>Students selecting your topics will appear in your dashboard</p>
+              </div>
+            </div>
+            <div class="help-step">
+              <div class="step-number">2</div>
+              <div class="step-content">
+                <strong>Get Assigned as Supervisor</strong>
+                <p>Applications where you\'re selected as supervisor will be accessible</p>
+              </div>
+            </div>
+            <div class="help-step">
+              <div class="step-number">3</div>
+              <div class="step-content">
+                <strong>Contact Administrator</strong>
+                <p>For additional permissions or webform access configuration</p>
+              </div>
+            </div>
+          </div>
+        </div>
+        
+        <div class="help-action">
+          <a href="/node/add/internship_topic" class="btn btn-success btn-lg">
+            <i class="fas fa-plus-circle"></i> Create Your First Topic
+          </a>
+        </div>
       </div>';
     }
   }
@@ -229,21 +399,59 @@ class FacultyDashboardController extends ControllerBase {
           <span class="role-icon">👩‍🏫</span>
           <span class="role-text">Faculty Portal</span>
         </div>
-        
+      </div>',
+    ];
+    
+    // Get statistics
+    $accessible_webforms = $this->facultyAccessService->getFacultyAccessibleWebforms($current_user->id());
+    $total_webforms = count($accessible_webforms);
+    $total_submissions = 0;
+    $total_pending = 0;
+    $total_reviewed = 0;
+    
+    foreach ($accessible_webforms as $info) {
+      $total_submissions += $info['total_submissions'];
+      $total_pending += $info['pending_review'];
+      $total_reviewed += $info['reviewed'];
+    }
+    
+    $build['statistics'] = [
+      '#markup' => '<div class="dashboard-section">
+        <h2>📊 Overview Statistics</h2>
+        <div class="stats-grid">
+          <div class="stat-card primary">
+            <div class="stat-number">' . $total_webforms . '</div>
+            <div class="stat-label">Available Webforms</div>
+          </div>
+          <div class="stat-card info">
+            <div class="stat-number">' . $total_submissions . '</div>
+            <div class="stat-label">Total Submissions</div>
+          </div>
+          <div class="stat-card warning">
+            <div class="stat-number">' . $total_pending . '</div>
+            <div class="stat-label">Pending Review</div>
+          </div>
+          <div class="stat-card success">
+            <div class="stat-number">' . $total_reviewed . '</div>
+            <div class="stat-label">Reviewed</div>
+          </div>
+        </div>
       </div>',
     ];
     
     $build['webforms_list'] = [
       '#type' => 'container',
       '#attributes' => ['class' => ['dashboard-section', 'faculty-webforms-list']],
-      'title' => ['#markup' => '<h2>� Available Webforms</h2>'],
+      'title' => ['#markup' => '<h2>📝 Available Webforms</h2>'],
       'content' => ['#markup' => $this->getFacultyAccessibleWebforms()],
     ];
     
     $build['links'] = [
       '#markup' => '
-      <div class="faculty-links">
-        <a href="/faculty/internship-dashboard" class="btn btn-secondary">← Back to Dashboard</a>
+      <div class="dashboard-section text-center" style="margin-top: 40px; padding: 30px;">
+        <a href="/faculty/internship-dashboard" class="btn btn-lg btn-outline-primary" style="min-width: 200px;">
+          <i class="fas fa-arrow-left"></i> Back to Dashboard
+        </a>
       </div>',
     ];
 
@@ -399,19 +607,30 @@ class FacultyDashboardController extends ControllerBase {
       $output .= '
       <div class="faculty-webform-card">
         <div class="webform-header">
-          <h3>' . $icon . ' ' . htmlspecialchars($webform_title) . '</h3>
-          ' . $access_badge . '
+          <div class="header-content">
+            <h3>' . $icon . ' ' . htmlspecialchars($webform_title) . '</h3>
+            ' . $access_badge . '
+          </div>
         </div>
-        <div class="webform-stats">
-          <p><strong>' . $submission_count . '</strong> total submissions</p>
-          <p><strong>' . $pending_count . '</strong> pending review</p>
+        <div class="webform-stats-grid">
+          <div class="stat-item">
+            <div class="stat-icon">📊</div>
+            <div class="stat-value">' . $submission_count . '</div>
+            <div class="stat-label">Total</div>
+          </div>
+          <div class="stat-item pending">
+            <div class="stat-icon">⏳</div>
+            <div class="stat-value">' . $pending_count . '</div>
+            <div class="stat-label">Pending</div>
+          </div>
+          <div class="stat-item reviewed">
+            <div class="stat-icon">✅</div>
+            <div class="stat-value">' . ($submission_count - $pending_count) . '</div>
+            <div class="stat-label">Reviewed</div>
+          </div>
         </div>
         <div class="webform-actions">
-          <a href="/faculty/webform/' . $webform_id . '/applications" class="btn btn-primary">📋 Review Applications</a>
-        </div>
-        <div class="webform-description">
-          <p>Access and review submitted applications for this webform. You can view submissions, 
-          add faculty comments, and manage the review process.</p>
+          <a href="/faculty/webform/' . $webform_id . '/applications" class="btn btn-primary btn-block">📋 Review Applications</a>
         </div>
       </div>';
     }

@@ -224,20 +224,621 @@
   padding: 8px 0px;
 }
 
-.faculty-webforms-grid .faculty-webform-card {
-  margin-bottom: 20px;
-
-  border-bottom: 1px solid #ccc;
+/* Faculty Webforms Grid */
+.faculty-webforms-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(350px, 1fr));
+  gap: 25px;
+  margin-top: 20px;
 }
 
-.faculty-webforms-grid .faculty-webform-card:last-child {
-  border-bottom: 0px;
-  margin: 0px;
+.faculty-webform-card {
+  background: white;
+  border-radius: 12px;
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.1);
+  transition: all 0.3s ease;
+  overflow: hidden;
+  border: 1px solid #e9ecef;
 }
 
-.faculty-webforms-grid .faculty-webform-card .webform-actions {
+.faculty-webform-card:hover {
+  transform: translateY(-5px);
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.15);
+}
+
+.faculty-webform-card .webform-header {
+  background: linear-gradient(135deg, #28a745 0%, #20c997 100%);
+  padding: 20px;
+  color: white;
+}
+
+.faculty-webform-card .webform-header .header-content {
   display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.faculty-webform-card .webform-header h3 {
+  margin: 0;
+  font-size: 1.2em;
+  font-weight: 600;
+  color: white;
+}
+
+.faculty-webform-card .access-badge {
+  display: inline-block;
+  padding: 4px 12px;
+  border-radius: 20px;
+  font-size: 0.8em;
+  font-weight: 500;
+  background: rgba(255, 255, 255, 0.2);
+  color: white;
+  backdrop-filter: blur(10px);
+  width: fit-content;
+}
+
+.faculty-webform-card .webform-stats-grid {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 1px;
+  background: #e9ecef;
+  margin: 0;
+}
+
+.faculty-webform-card .stat-item {
+  background: white;
+  padding: 20px 15px;
+  text-align: center;
+  transition: background 0.2s ease;
+}
+
+.faculty-webform-card .stat-item:hover {
+  background: #f8f9fa;
+}
+
+.faculty-webform-card .stat-item .stat-icon {
+  font-size: 1.8em;
+  margin-bottom: 8px;
+}
+
+.faculty-webform-card .stat-item .stat-value {
+  font-size: 2em;
+  font-weight: bold;
+  color: #333;
+  margin-bottom: 5px;
+  line-height: 1;
+}
+
+.faculty-webform-card .stat-item .stat-label {
+  font-size: 0.85em;
+  color: #666;
+  font-weight: 500;
+}
+
+.faculty-webform-card .stat-item.pending .stat-value {
+  color: #ffc107;
+}
+
+.faculty-webform-card .stat-item.reviewed .stat-value {
+  color: #28a745;
+}
+
+.faculty-webform-card .webform-actions {
+  padding: 20px;
+}
+
+.faculty-webform-card .webform-actions .btn-block {
+  display: block;
+  width: 100%;
+  text-align: center;
+  padding: 12px 20px;
+  font-weight: 600;
+  border-radius: 8px;
+  text-decoration: none;
+  transition: all 0.3s ease;
+}
+
+.faculty-webform-card .webform-actions .btn-primary {
+  background: linear-gradient(135deg, #007bff, #0056b3);
+  color: white;
+  border: none;
+}
+
+.faculty-webform-card .webform-actions .btn-primary:hover {
+  background: linear-gradient(135deg, #0056b3, #004085);
+  transform: translateY(-2px);
+  box-shadow: 0 4px 12px rgba(0, 123, 255, 0.3);
+  text-decoration: none;
+  color: white;
+}
+
+/* Applications & Access Card Styling */
+.application-access-card {
+  background: white;
+  border-radius: 12px;
+  padding: 30px;
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.1);
+}
+
+.application-access-card .access-summary {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+  gap: 20px;
+  margin-bottom: 30px;
+  padding-bottom: 30px;
+  border-bottom: 2px solid #e9ecef;
+}
+
+.application-access-card .summary-stat {
+  display: flex;
+  align-items: center;
+  gap: 15px;
+  padding: 20px;
+  background: #f8f9fa;
+  border-radius: 10px;
+  transition: all 0.3s ease;
+}
+
+.application-access-card .summary-stat:hover {
+  transform: translateY(-3px);
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.1);
+}
+
+.application-access-card .summary-stat.highlight {
+  background: linear-gradient(135deg, #fff3cd 0%, #ffeaa7 100%);
+  border: 2px solid #ffc107;
+}
+
+.application-access-card .stat-icon {
+  font-size: 2.5em;
+  line-height: 1;
+}
+
+.application-access-card .stat-content {
+  flex: 1;
+}
+
+.application-access-card .stat-number {
+  font-size: 2em;
+  font-weight: bold;
+  color: #333;
+  line-height: 1;
+  margin-bottom: 5px;
+}
+
+.application-access-card .stat-label {
+  font-size: 0.9em;
+  color: #666;
+  font-weight: 500;
+}
+
+.application-access-card .access-features {
+  margin-bottom: 25px;
+}
+
+.application-access-card .access-features h4 {
+  font-size: 1.2em;
+  margin-bottom: 20px;
+  color: #333;
+}
+
+.application-access-card .features-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(250px, 1fr));
+  gap: 15px;
+}
+
+.application-access-card .feature-item {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 15px;
+  background: #f8f9fa;
+  border-radius: 8px;
+  border-left: 4px solid #28a745;
+  transition: all 0.2s ease;
+}
+
+.application-access-card .feature-item:hover {
+  background: #e9ecef;
+  transform: translateX(5px);
+}
+
+.application-access-card .feature-icon {
+  font-size: 1.5em;
+}
+
+.application-access-card .feature-text {
+  font-size: 0.95em;
+  color: #555;
+  line-height: 1.4;
+}
+
+.application-access-card .access-action {
+  margin-top: 25px;
+}
+
+.application-access-card .access-action .btn {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  font-size: 1.1em;
+  padding: 15px 30px;
+  border-radius: 8px;
+  font-weight: 600;
+  transition: all 0.3s ease;
+}
+
+.application-access-card .access-action .btn:hover {
+  transform: translateY(-2px);
+  box-shadow: 0 6px 20px rgba(0, 123, 255, 0.3);
+}
+
+/* No Access State */
+.application-access-card.no-access {
+  text-align: center;
+  padding: 50px 30px;
+}
+
+.application-access-card.no-access .no-access-icon {
+  font-size: 4em;
+  margin-bottom: 20px;
+  opacity: 0.7;
+}
+
+.application-access-card.no-access h3 {
+  font-size: 1.8em;
   margin-bottom: 10px;
+  color: #333;
+}
+
+.application-access-card.no-access .lead {
+  font-size: 1.1em;
+  color: #666;
+  margin-bottom: 30px;
+}
+
+.application-access-card .access-help-card {
+  background: #f8f9fa;
+  border-radius: 10px;
+  padding: 30px;
+  margin: 30px 0;
+  text-align: left;
+}
+
+.application-access-card .access-help-card h4 {
+  font-size: 1.3em;
+  margin-bottom: 25px;
+  text-align: center;
+  color: #333;
+}
+
+.application-access-card .help-steps {
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
+}
+
+.application-access-card .help-step {
+  display: flex;
+  align-items: start;
+  gap: 20px;
+  padding: 20px;
+  background: white;
+  border-radius: 8px;
+  box-shadow: 0 2px 4px rgba(0, 0, 0, 0.05);
+}
+
+.application-access-card .step-number {
+  flex-shrink: 0;
+  width: 40px;
+  height: 40px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: linear-gradient(135deg, #28a745, #20c997);
+  color: white;
+  font-size: 1.3em;
+  font-weight: bold;
+  border-radius: 50%;
+}
+
+.application-access-card .step-content {
+  flex: 1;
+}
+
+.application-access-card .step-content strong {
+  display: block;
+  font-size: 1.1em;
+  margin-bottom: 5px;
+  color: #333;
+}
+
+.application-access-card .step-content p {
+  margin: 0;
+  color: #666;
+  line-height: 1.5;
+}
+
+.application-access-card .help-action {
+  margin-top: 30px;
+}
+
+.application-access-card .help-action .btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  font-size: 1.1em;
+  padding: 15px 30px;
+  border-radius: 8px;
+  font-weight: 600;
+  transition: all 0.3s ease;
+}
+
+.application-access-card .help-action .btn:hover {
+  transform: translateY(-2px);
+  box-shadow: 0 6px 20px rgba(40, 167, 69, 0.3);
+}
+
+/* Research Topics Card Styling */
+.research-topics-card {
+  background: white;
+  border-radius: 12px;
+  padding: 30px;
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.1);
+}
+
+.research-topics-card .topics-summary {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+  gap: 20px;
+  margin-bottom: 30px;
+  padding-bottom: 30px;
+  border-bottom: 2px solid #e9ecef;
+}
+
+.research-topics-card .summary-stat.published {
+  background: linear-gradient(135deg, #d4edda 0%, #c3e6cb 100%);
+  border: 2px solid #28a745;
+}
+
+.research-topics-card .summary-stat.unpublished {
+  background: linear-gradient(135deg, #e2e3e5 0%, #d6d8db 100%);
+  border: 2px solid #6c757d;
+}
+
+.research-topics-card .topics-preview {
+  margin-bottom: 25px;
+}
+
+.research-topics-card .topics-preview h4 {
+  font-size: 1.2em;
+  margin-bottom: 20px;
+  color: #333;
+}
+
+.research-topics-card .recent-topics-list {
+  display: flex;
+  flex-direction: column;
+  gap: 15px;
+}
+
+.research-topics-card .recent-topic-item {
+  padding: 20px;
+  background: #f8f9fa;
+  border-radius: 8px;
+  border-left: 4px solid #007bff;
+  transition: all 0.2s ease;
+}
+
+.research-topics-card .recent-topic-item:hover {
+  background: #e9ecef;
+  transform: translateX(5px);
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.1);
+}
+
+.research-topics-card .topic-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 10px;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+
+.research-topics-card .topic-header h5 {
+  margin: 0;
+  font-size: 1.1em;
+  flex: 1;
+  min-width: 200px;
+}
+
+.research-topics-card .topic-header h5 a {
+  color: #007bff;
+  text-decoration: none;
+  font-weight: 600;
+}
+
+.research-topics-card .topic-header h5 a:hover {
+  color: #0056b3;
+  text-decoration: underline;
+}
+
+.research-topics-card .badge {
+  padding: 5px 12px;
+  font-size: 0.85em;
+  border-radius: 20px;
+  font-weight: 500;
+}
+
+.research-topics-card .badge-success {
+  background: #28a745;
+  color: white;
+}
+
+.research-topics-card .badge-secondary {
+  background: #6c757d;
+  color: white;
+}
+
+.research-topics-card .topic-meta {
+  display: flex;
+  gap: 20px;
+  flex-wrap: wrap;
+}
+
+.research-topics-card .meta-item {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 0.9em;
+  color: #666;
+}
+
+.research-topics-card .meta-item i {
+  color: #999;
+}
+
+.research-topics-card .topics-actions {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 15px;
+  margin-top: 25px;
+}
+
+.research-topics-card .topics-actions .btn {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  padding: 12px 20px;
+  border-radius: 8px;
+  font-weight: 600;
+  transition: all 0.3s ease;
+  text-decoration: none;
+}
+
+.research-topics-card .topics-actions .btn:hover {
+  transform: translateY(-2px);
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.15);
+  text-decoration: none;
+}
+
+/* No Topics State */
+.research-topics-card.no-topics {
+  text-align: center;
+  padding: 50px 30px;
+}
+
+.research-topics-card.no-topics .no-topics-icon {
+  font-size: 4em;
+  margin-bottom: 20px;
+  opacity: 0.7;
+}
+
+.research-topics-card.no-topics h3 {
+  font-size: 1.8em;
+  margin-bottom: 10px;
+  color: #333;
+}
+
+.research-topics-card.no-topics .lead {
+  font-size: 1.1em;
+  color: #666;
+  margin-bottom: 30px;
+}
+
+.research-topics-card .topics-help-card {
+  background: #f8f9fa;
+  border-radius: 10px;
+  padding: 30px;
+  margin: 30px 0;
+  text-align: left;
+}
+
+.research-topics-card .topics-help-card h4 {
+  font-size: 1.3em;
+  margin-bottom: 25px;
+  text-align: center;
+  color: #333;
+}
+
+.research-topics-card .help-benefits {
+  display: flex;
+  flex-direction: column;
+  gap: 15px;
+}
+
+.research-topics-card .benefit-item {
+  display: flex;
+  align-items: center;
+  gap: 15px;
+  padding: 15px;
+  background: white;
+  border-radius: 8px;
+  box-shadow: 0 2px 4px rgba(0, 0, 0, 0.05);
+}
+
+.research-topics-card .benefit-icon {
+  font-size: 2em;
+  flex-shrink: 0;
+}
+
+.research-topics-card .benefit-text {
+  font-size: 1em;
+  color: #555;
+  line-height: 1.5;
+}
+
+.research-topics-card .topics-action {
+  margin-top: 30px;
+}
+
+.research-topics-card .topics-action .btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  font-size: 1.1em;
+  padding: 15px 30px;
+  border-radius: 8px;
+  font-weight: 600;
+  transition: all 0.3s ease;
+  text-decoration: none;
+}
+
+.research-topics-card .topics-action .btn:hover {
+  transform: translateY(-2px);
+  box-shadow: 0 6px 20px rgba(40, 167, 69, 0.3);
+  text-decoration: none;
+}
+
+/* Responsive adjustments */
+@media (max-width: 768px) {
+  .faculty-webforms-grid {
+    grid-template-columns: 1fr;
+    gap: 20px;
+  }
+  
+  .faculty-webform-card .webform-stats-grid {
+    grid-template-columns: 1fr;
+  }
+  
+  .application-access-card .access-summary {
+    grid-template-columns: 1fr;
+  }
+  
+  .application-access-card .features-grid {
+    grid-template-columns: 1fr;
+  }
+  
+  .research-topics-card .topics-summary {
+    grid-template-columns: 1fr;
+  }
+  
+  .research-topics-card .topics-actions {
+    grid-template-columns: 1fr;
+  }
 }
 
 /* Responsive adjustments for role sidebar */
