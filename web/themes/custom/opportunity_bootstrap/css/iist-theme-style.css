@@ -2744,9 +2744,14 @@ textarea {
 }
 .internship-contact-box .col-12 .block-inline-blockbasic {
   background-color: #f1f1f1;
+  padding: 40px;
+  margin-bottom: 0px;
+  border-radius: 15px;
 }
 .internship-contact-box .col-12 .block-inline-blockbasic:nth-child(1) {
   grid-column: 1/-1;
+  padding: 0px;
+  border-radius: 0px;
 }
 
 .card-grid .view-content {
