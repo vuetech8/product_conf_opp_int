@@ -80,7 +80,7 @@ class ReferenceApprovalForm extends FormBase {
       
       $form['already_submitted'] = [
         '#markup' => '
-          <div class="container mt-5">
+          <div class="container my-5 pb-5">
             <div class="card shadow-lg border-0">
               <div class="card-header bg-success text-white py-3">
                 <h3 class="mb-0"><i class="bi bi-check-circle-fill"></i> Already Submitted</h3>

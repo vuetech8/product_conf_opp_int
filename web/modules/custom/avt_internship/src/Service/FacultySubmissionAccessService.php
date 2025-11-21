@@ -76,7 +76,7 @@ class FacultySubmissionAccessService {
       $submissions = $this->getFacultyAccessibleSubmissions($faculty_uid, $webform_id);
 
       // Only include webforms where faculty has access OR has accessible submissions
-      if ($has_webform_access) {
+      if ($has_webform_access || !empty($submissions)) {
         $pending_count = 0;
         $reviewed_count = 0;
 
