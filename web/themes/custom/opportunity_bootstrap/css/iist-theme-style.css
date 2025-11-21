@@ -2659,17 +2659,16 @@ textarea {
 }
 
 .internship-accordion .field__item {
-  background-color: #31849b;
   margin-bottom: 8px;
-  border-radius: 5px;
   overflow: hidden;
 }
-.internship-accordion .field__item:hover {
+.internship-accordion .field__item:hover .field--name-field-accordion-heading {
   background-color: #FD9226;
 }
 .internship-accordion .field__item .field--name-field-accordion-heading {
   padding: 10px 15px;
   color: #fff;
+  background-color: #31849b;
   font-size: 1.2rem;
   margin-bottom: 0px;
   font-family: "Lato-Bold";
@@ -2683,6 +2682,7 @@ textarea {
       -ms-flex-align: center;
           align-items: center;
   cursor: pointer;
+  border-radius: 5px;
 }
 .internship-accordion .field__item .field--name-field-accordion-heading::after {
   content: "\f282";
@@ -2691,8 +2691,8 @@ textarea {
 }
 .internship-accordion .field__item .field--name-field-accordion-body {
   padding: 15px;
-  color: #fff;
   display: none;
+  margin: 0px;
 }
 .internship-accordion .field__item .field--name-field-accordion-body ul {
   padding-left: 0px;
