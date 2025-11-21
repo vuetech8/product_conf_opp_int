@@ -1070,6 +1070,15 @@ class DeanDashboardController extends ControllerBase {
       $submissions = \Drupal::entityTypeManager()->getStorage('webform_submission')->loadMultiple($submission_ids);
       
       $output = '
+      <div class="applications-filter-bar">
+        <label for="facultyStatusFilter">Filter by Faculty Review:</label>
+        <select id="facultyStatusFilter" class="form-control" onchange="filterApplicationsByFacultyStatus(this.value)">
+          <option value="accepted">✅ Accepted by Faculty (Default)</option>
+          <option value="all">All Applications</option>
+          <option value="rejected">❌ Rejected by Faculty</option>
+          <option value="pending">⏳ Pending Faculty Review</option>
+        </select>
+      </div>
       <div class="applications-table-wrapper">
         <table class="applications-table table table-striped">
           <thead>
@@ -1116,7 +1125,9 @@ class DeanDashboardController extends ControllerBase {
         $faculty_review_status = (isset($data['faculty_review_status']) && !empty($data['faculty_review_status'])) 
           ? $data['faculty_review_status'] 
           : 'pending';
-        $dean_sa_review_status = $data['application_status'] ?? 'pending';
+        $dean_sa_review_status = (isset($data['application_status']) && !empty($data['application_status'])) 
+          ? $data['application_status'] 
+          : 'pending';
         $faculty_comments = $data['faculty_comments'] ?? '';
         $faculty_reviewer = $data['faculty_reviewer'] ?? 'Not assigned';
         $last_review = $data['faculty_review_date'] ?? 'Never';
