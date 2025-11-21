@@ -1336,7 +1336,14 @@
   background: #fff3cd;
   color: #856404;
 }
-
+.status-badge.reject {
+  background: #f8d7da;
+  color: #721c24;
+}
+.status-badge.accept {
+  background: #25d412;
+  color: #FFFFFF;
+}
 /* Recent Applications & Topics */
 .recent-applications,
 .faculty-topics,
@@ -2751,9 +2758,6 @@
   color: #333;
 }
 
-.status-badge.pending {
-  background: #6c757d;
-}
 
 .faculty-comments {
   margin-top: 10px;
