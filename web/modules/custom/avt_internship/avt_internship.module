@@ -68,6 +68,10 @@ function avt_internship_theme() {
       ],
       'template' => 'internship-certificate',
     ],
+    'reference_approval_thank_you' => [
+      'variables' => [],
+      'template' => 'reference-approval-thank-you',
+    ],
   ];
 }
 
