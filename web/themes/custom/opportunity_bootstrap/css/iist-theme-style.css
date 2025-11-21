@@ -2752,7 +2752,7 @@ textarea {
   grid-column: 1/-1;
   padding: 0px;
   border-radius: 0px;
-  background-color: transparent;
+  background-color: transparent !important;
 }
 
 .card-grid .view-content {
