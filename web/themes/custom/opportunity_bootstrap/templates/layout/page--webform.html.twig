@@ -72,6 +72,7 @@
     {% include '@opportunity_bootstrap/partials/header.html.twig' %}
       
     {# Hero banner removed for webform pages #}
+    {% include '@opportunity_bootstrap/partials/hero-banner.html.twig' with {'page_title': page['#title']} %}
     
     {% if page.highlighted %}
     <div class="highlighted">
