@@ -1150,7 +1150,7 @@ class DeanDashboardController extends ControllerBase {
             $faculty_row_class = 'faculty-not-recommended';
             break;
           default:
-            $faculty_status_badge = '<span class="status-badge pending text-white">⏳ Pending Review</span>';
+            $faculty_status_badge = '<span class="status-badge pending">⏳ Pending Review</span>';
             $faculty_row_class = 'faculty-pending';
         }
         
@@ -1182,7 +1182,7 @@ class DeanDashboardController extends ControllerBase {
           case 'submitted':
           default:
             $status_display = ucwords(str_replace('_', ' ', $admin_review_status));
-            $admin_status_badge = '<span class="status-badge pending text-white">⏳ ' . $status_display . '</span>';
+            $admin_status_badge = '<span class="status-badge pending">⏳ ' . $status_display . '</span>';
             $admin_row_class = 'admin-pending';
         }
         
@@ -1205,16 +1205,20 @@ class DeanDashboardController extends ControllerBase {
         
         // Format admin review info
         $admin_info = '';
-        if ($faculty_review_status === 'recommended') {
+        if ($admin_review_status === 'pending' || $admin_review_status === 'submitted') {
+          $admin_info = '<div class="no-review">Not yet reviewed</div>';
+        } else {
           $admin_reviewer = $data['admin_reviewer'] ?? '';
           $admin_review_date = $data['admin_review_date'] ?? '';
           
-          if ($admin_review_status !== 'pending' && !empty($admin_reviewer)) {
+          if (!empty($admin_reviewer)) {
             $admin_info .= '<div class="reviewer-name">' . htmlspecialchars($admin_reviewer) . '</div>';
             if (!empty($admin_review_date)) {
               $formatted_admin_date = date('M d, Y', strtotime($admin_review_date));
               $admin_info .= '<div class="review-date">' . $formatted_admin_date . '</div>';
             }
+          } else {
+            $admin_info = '<div class="no-review">Not yet reviewed</div>';
           }
         }
         
