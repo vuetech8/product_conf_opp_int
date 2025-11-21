@@ -579,3 +579,17 @@
         }
     }
 }
+
+.internship-contact-box {
+    .col-12 {
+        display: grid;
+        grid-template-columns: repeat(2, 1fr);
+        grid-gap: 40px;
+        .block-inline-blockbasic {
+            background-color: #f1f1f1;
+            &:nth-child(1) {
+                grid-column: 1/-1;
+            }
+        }
+    }
+}

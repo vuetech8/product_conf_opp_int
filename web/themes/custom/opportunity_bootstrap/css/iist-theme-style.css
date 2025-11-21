@@ -2737,6 +2737,18 @@ textarea {
   border-left: 4px solid #fd9226;
 }
 
+.internship-contact-box .col-12 {
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  grid-gap: 40px;
+}
+.internship-contact-box .col-12 .block-inline-blockbasic {
+  background-color: #f1f1f1;
+}
+.internship-contact-box .col-12 .block-inline-blockbasic:nth-child(1) {
+  grid-column: 1/-1;
+}
+
 .card-grid .view-content {
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(370px, 1fr));
