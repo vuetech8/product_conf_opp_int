@@ -55,20 +55,53 @@ class ReferenceApprovalForm extends FormBase {
 
     if (!$approval) {
       $form['error'] = [
-        '#markup' => '<div class="alert alert-danger"><h3>Invalid Token</h3><p>This approval link is invalid or has expired.</p></div>',
+        '#markup' => '
+          <div class="container mt-5">
+            <div class="alert alert-danger shadow-sm" role="alert">
+              <div class="d-flex align-items-center">
+                <i class="bi bi-exclamation-triangle-fill fs-2 me-3"></i>
+                <div>
+                  <h3 class="alert-heading mb-2">Invalid Token</h3>
+                  <p class="mb-0">This approval link is invalid or has expired. Please contact the student or IIST administration for assistance.</p>
+                </div>
+              </div>
+            </div>
+          </div>
+        ',
       ];
       return $form;
     }
 
     // Check if already submitted
     if ($approval['status'] !== 'pending') {
+      $status_badge = $approval['status'] === 'approved' 
+        ? '<span class="badge bg-success fs-6"><i class="bi bi-check-circle"></i> Approved</span>' 
+        : '<span class="badge bg-danger fs-6"><i class="bi bi-x-circle"></i> Rejected</span>';
+      
       $form['already_submitted'] = [
         '#markup' => '
-          <div class="alert alert-info">
-            <h3>✓ Already Submitted</h3>
-            <p>You have already submitted your approval for this application.</p>
-            <p><strong>Status:</strong> ' . ucfirst($approval['status']) . '</p>
-            <p><strong>Submitted on:</strong> ' . date('F d, Y H:i A', $approval['submitted_at']) . '</p>
+          <div class="container mt-5">
+            <div class="card shadow-lg border-0">
+              <div class="card-header bg-success text-white py-3">
+                <h3 class="mb-0"><i class="bi bi-check-circle-fill"></i> Already Submitted</h3>
+              </div>
+              <div class="card-body p-4">
+                <div class="alert alert-success mb-4" role="alert">
+                  <i class="bi bi-check2-all fs-4 me-2"></i>
+                  You have already submitted your approval for this application.
+                </div>
+                <div class="row">
+                  <div class="col-md-6 mb-3">
+                    <strong class="text-muted d-block mb-2">Status:</strong>
+                    ' . $status_badge . '
+                  </div>
+                  <div class="col-md-6 mb-3">
+                    <strong class="text-muted d-block mb-2">Submitted on:</strong>
+                    <span class="text-dark">' . date('F d, Y \a\t h:i A', $approval['submitted_at']) . '</span>
+                  </div>
+                </div>
+              </div>
+            </div>
           </div>
         ',
       ];
@@ -93,30 +126,59 @@ class ReferenceApprovalForm extends FormBase {
       $form['student_info'] = [
         '#type' => 'markup',
         '#markup' => '
-          <div style="background: #f8f9fa; border-left: 4px solid #667eea; padding: 20px; margin-bottom: 30px; border-radius: 4px;">
-            <h3 style="margin-top: 0; color: #667eea;">👨‍🎓 Student Information</h3>
-            <table style="width: 100%; border-collapse: collapse;">
-              <tr>
-                <td style="padding: 8px 0; font-weight: bold; width: 30%; color: #666;">Application:</td>
-                <td style="padding: 8px 0;">' . htmlspecialchars($webform->label()) . '</td>
-              </tr>
-              <tr>
-                <td style="padding: 8px 0; font-weight: bold; color: #666;">Student Name:</td>
-                <td style="padding: 8px 0;"><strong>' . htmlspecialchars($student_name) . '</strong></td>
-              </tr>
-              <tr>
-                <td style="padding: 8px 0; font-weight: bold; color: #666;">Email:</td>
-                <td style="padding: 8px 0;">' . htmlspecialchars($student_email) . '</td>
-              </tr>
-              <tr>
-                <td style="padding: 8px 0; font-weight: bold; color: #666;">Programme:</td>
-                <td style="padding: 8px 0;">' . htmlspecialchars($student_programme) . '</td>
-              </tr>
-              <tr>
-                <td style="padding: 8px 0; font-weight: bold; color: #666;">Institution:</td>
-                <td style="padding: 8px 0;">' . htmlspecialchars($student_institution) . '</td>
-              </tr>
-            </table>
+          <div class="card shadow-sm border-0 mb-4">
+            <div class="card-header bg-primary bg-gradient text-white py-3">
+              <h4 class="mb-0"><i class="bi bi-person-badge-fill"></i> Student Information</h4>
+            </div>
+            <div class="card-body p-4">
+              <div class="row g-3">
+                <div class="col-12">
+                  <div class="d-flex align-items-start border-bottom pb-3">
+                    <i class="bi bi-file-text text-primary fs-5 me-3 mt-1"></i>
+                    <div class="flex-grow-1">
+                      <small class="text-muted d-block mb-1">Application</small>
+                      <strong class="text-dark">' . htmlspecialchars($webform->label()) . '</strong>
+                    </div>
+                  </div>
+                </div>
+                <div class="col-md-6">
+                  <div class="d-flex align-items-start">
+                    <i class="bi bi-person-fill text-success fs-5 me-3 mt-1"></i>
+                    <div class="flex-grow-1">
+                      <small class="text-muted d-block mb-1">Student Name</small>
+                      <strong class="text-dark fs-5">' . htmlspecialchars($student_name) . '</strong>
+                    </div>
+                  </div>
+                </div>
+                <div class="col-md-6">
+                  <div class="d-flex align-items-start">
+                    <i class="bi bi-envelope-fill text-info fs-5 me-3 mt-1"></i>
+                    <div class="flex-grow-1">
+                      <small class="text-muted d-block mb-1">Email</small>
+                      <strong class="text-dark">' . htmlspecialchars($student_email) . '</strong>
+                    </div>
+                  </div>
+                </div>
+                <div class="col-md-6">
+                  <div class="d-flex align-items-start">
+                    <i class="bi bi-book-fill text-warning fs-5 me-3 mt-1"></i>
+                    <div class="flex-grow-1">
+                      <small class="text-muted d-block mb-1">Programme</small>
+                      <strong class="text-dark">' . htmlspecialchars($student_programme) . '</strong>
+                    </div>
+                  </div>
+                </div>
+                <div class="col-md-6">
+                  <div class="d-flex align-items-start">
+                    <i class="bi bi-building text-danger fs-5 me-3 mt-1"></i>
+                    <div class="flex-grow-1">
+                      <small class="text-muted d-block mb-1">Institution</small>
+                      <strong class="text-dark">' . htmlspecialchars($student_institution) . '</strong>
+                    </div>
+                  </div>
+                </div>
+              </div>
+            </div>
           </div>
         ',
       ];
@@ -126,11 +188,43 @@ class ReferenceApprovalForm extends FormBase {
     $form['approver_info'] = [
       '#type' => 'markup',
       '#markup' => '
-        <div style="background: #e3f2fd; border-left: 4px solid #2196F3; padding: 15px; margin-bottom: 30px; border-radius: 4px;">
-          <h4 style="margin-top: 0; color: #0c5460;">Your Details</h4>
-          <p style="margin: 5px 0;"><strong>Name:</strong> ' . htmlspecialchars($approval['approver_name']) . '</p>
-          <p style="margin: 5px 0;"><strong>Email:</strong> ' . htmlspecialchars($approval['approver_email']) . '</p>
-          ' . (!empty($approval['approver_designation']) ? '<p style="margin: 5px 0;"><strong>Designation:</strong> ' . htmlspecialchars($approval['approver_designation']) . '</p>' : '') . '
+        <div class="card shadow-sm border-0 mb-4">
+          <div class="card-header bg-info bg-gradient text-white py-3">
+            <h4 class="mb-0"><i class="bi bi-person-check-fill"></i> Your Details</h4>
+          </div>
+          <div class="card-body p-4">
+            <div class="row g-3">
+              <div class="col-md-6">
+                <div class="d-flex align-items-start">
+                  <i class="bi bi-person-circle text-info fs-5 me-3 mt-1"></i>
+                  <div class="flex-grow-1">
+                    <small class="text-muted d-block mb-1">Name</small>
+                    <strong class="text-dark">' . htmlspecialchars($approval['approver_name']) . '</strong>
+                  </div>
+                </div>
+              </div>
+              <div class="col-md-6">
+                <div class="d-flex align-items-start">
+                  <i class="bi bi-envelope-at text-info fs-5 me-3 mt-1"></i>
+                  <div class="flex-grow-1">
+                    <small class="text-muted d-block mb-1">Email</small>
+                    <strong class="text-dark">' . htmlspecialchars($approval['approver_email']) . '</strong>
+                  </div>
+                </div>
+              </div>
+              ' . (!empty($approval['approver_designation']) ? '
+              <div class="col-12">
+                <div class="d-flex align-items-start">
+                  <i class="bi bi-briefcase-fill text-info fs-5 me-3 mt-1"></i>
+                  <div class="flex-grow-1">
+                    <small class="text-muted d-block mb-1">Designation</small>
+                    <strong class="text-dark">' . htmlspecialchars($approval['approver_designation']) . '</strong>
+                  </div>
+                </div>
+              </div>
+              ' : '') . '
+            </div>
+          </div>
         </div>
       ',
     ];
@@ -139,16 +233,28 @@ class ReferenceApprovalForm extends FormBase {
     $form_state->set('approval_token', $token);
     $form_state->set('approval_record', $approval);
 
+    // Add form wrapper
+    $form['#prefix'] = '<div class="container my-5"><div class="row justify-content-center"><div class="col-lg-10">';
+    $form['#suffix'] = '</div></div></div>';
+
+    // Add decision card wrapper
+    $form['decision_wrapper'] = [
+      '#type' => 'markup',
+      '#markup' => '<div class="card shadow-sm border-0 mb-4"><div class="card-header bg-secondary text-white py-3"><h4 class="mb-0"><i class="bi bi-card-checklist"></i> Approval Decision</h4></div><div class="card-body p-4">',
+    ];
+
     // Approval decision
     $form['approval_decision'] = [
       '#type' => 'radios',
-      '#title' => $this->t('Approval Decision'),
+      '#title' => $this->t('Your Decision'),
       '#options' => [
         'approved' => $this->t('✓ Approve - I recommend this student'),
         'rejected' => $this->t('✗ Reject - I do not recommend this student'),
       ],
       '#required' => TRUE,
       '#default_value' => 'approved',
+      '#prefix' => '<div class="form-group mb-4">',
+      '#suffix' => '</div>',
     ];
 
     // Comments field
@@ -162,6 +268,9 @@ class ReferenceApprovalForm extends FormBase {
       '#description' => $comments_description,
       '#required' => TRUE,
       '#rows' => 8,
+      '#prefix' => '<div class="form-group mb-4">',
+      '#suffix' => '</div>',
+      '#attributes' => ['class' => ['form-control']],
     ];
 
     // File upload for faculty reference
@@ -175,17 +284,30 @@ class ReferenceApprovalForm extends FormBase {
           'FileExtension' => ['extensions' => 'pdf'],
         ],
         '#required' => TRUE,
+        '#prefix' => '<div class="form-group mb-3"><div class="alert alert-info"><i class="bi bi-info-circle"></i> Please upload a PDF document containing your detailed recommendation.</div>',
+        '#suffix' => '</div>',
       ];
     }
 
+    // Close decision card wrapper
+    $form['decision_close'] = [
+      '#type' => 'markup',
+      '#markup' => '</div></div>',
+    ];
+
     $form['actions'] = [
       '#type' => 'actions',
+      '#prefix' => '<div class="d-grid gap-2 mt-4">',
+      '#suffix' => '</div>',
     ];
 
     $form['actions']['submit'] = [
       '#type' => 'submit',
       '#value' => $this->t('Submit Approval'),
       '#button_type' => 'primary',
+      '#attributes' => [
+        'class' => ['btn', 'btn-primary', 'btn-lg', 'w-100', 'shadow'],
+      ],
     ];
 
     return $form;
