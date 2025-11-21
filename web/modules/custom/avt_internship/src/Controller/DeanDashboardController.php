@@ -1231,13 +1231,18 @@ class DeanDashboardController extends ControllerBase {
             </div>
           </div>
           <div class="row mt-3">
-            <div class="col-12">
+            <div class="col-md-7">
               <div class="alert alert-info mb-0 py-2 d-flex align-items-start border-0" role="alert" style="background-color: #e7f3ff;">
                 <span class="me-2" style="font-size: 1.1rem;">💡</span>
                 <small class="mb-0">
                   <strong>Tip:</strong> Use both filters together to find specific applications. Default view shows faculty-accepted applications.
                 </small>
               </div>
+            </div>
+            <div class="col-md-5 d-flex align-items-center justify-content-end gap-2">
+              <a href="/dean/webform/' . $webform_id . '/export" class="btn btn-success btn-sm shadow-sm" title="Export all submissions to CSV file">
+                <i class="fas fa-download me-1"></i> Export to CSV
+              </a>
             </div>
           </div>
         </div>
@@ -2110,5 +2115,188 @@ class DeanDashboardController extends ControllerBase {
     $status_html .= '</div>';
     
     return $status_html;
+  }
+
+  /**
+   * Export webform submissions to Excel/CSV.
+   */
+  public function exportSubmissions($webform_id) {
+    $webform = Webform::load($webform_id);
+    
+    if (!$webform) {
+      throw new NotFoundHttpException();
+    }
+
+    // Get format from query parameter (default to csv)
+    $request = \Drupal::request();
+    $format = $request->query->get('format', 'csv');
+    
+    // Load all submissions for this webform
+    $query = \Drupal::entityQuery('webform_submission')
+      ->condition('webform_id', $webform_id)
+      ->sort('created', 'DESC')
+      ->accessCheck(FALSE);
+    
+    $submission_ids = $query->execute();
+    
+    if (empty($submission_ids)) {
+      \Drupal::messenger()->addWarning('No submissions found to export.');
+      return new RedirectResponse('/dean/webform/' . $webform_id . '/applications');
+    }
+
+    try {
+      $submissions = \Drupal::entityTypeManager()->getStorage('webform_submission')->loadMultiple($submission_ids);
+      
+      // Build filename
+      $filename = $webform_id . '_submissions_' . date('Y-m-d_His') . '.csv';
+      
+      // Create CSV content
+      $csv_data = [];
+      
+      // Get all possible fields from webform
+      $elements = $webform->getElementsDecoded();
+      $headers = ['Submission ID', 'Created', 'Updated'];
+      
+      // Flatten elements to get all field keys
+      $field_keys = [];
+      $this->extractFieldKeys($elements, $field_keys);
+      
+      // Add field labels to headers
+      foreach ($field_keys as $key => $label) {
+        $headers[] = $label;
+      }
+      
+      $csv_data[] = $headers;
+      
+      // Add submission data
+      foreach ($submissions as $submission) {
+        $data = $submission->getData();
+        $row = [
+          $submission->id(),
+          date('Y-m-d H:i:s', $submission->getCreatedTime()),
+          date('Y-m-d H:i:s', $submission->getChangedTime()),
+        ];
+        
+        // Add field values
+        foreach ($field_keys as $key => $label) {
+          $value = $data[$key] ?? '';
+          
+          // Handle different data types
+          if (is_array($value)) {
+            // For arrays, check if it's associative or indexed
+            if (empty($value)) {
+              $value = '';
+            } else {
+              // Handle nested arrays and objects
+              $formatted_values = [];
+              foreach ($value as $k => $v) {
+                if (is_array($v)) {
+                  // Nested array - flatten it
+                  $formatted_values[] = $this->flattenArrayValue($v);
+                } elseif (is_object($v)) {
+                  // Object - convert to string
+                  $formatted_values[] = (string) $v;
+                } else {
+                  // Simple value
+                  $formatted_values[] = $v;
+                }
+              }
+              $value = implode('; ', array_filter($formatted_values));
+            }
+          } elseif (is_object($value)) {
+            $value = (string) $value;
+          } elseif (is_bool($value)) {
+            $value = $value ? 'Yes' : 'No';
+          }
+          
+          $row[] = $value;
+        }
+        
+        $csv_data[] = $row;
+      }
+      
+      // Generate CSV
+      $output = fopen('php://temp', 'r+');
+      foreach ($csv_data as $row) {
+        fputcsv($output, $row);
+      }
+      rewind($output);
+      $csv_content = stream_get_contents($output);
+      fclose($output);
+      
+      // Create response
+      $response = new \Symfony\Component\HttpFoundation\Response($csv_content);
+      $response->headers->set('Content-Type', 'text/csv');
+      $response->headers->set('Content-Disposition', 'attachment; filename="' . $filename . '"');
+      
+      return $response;
+      
+    } catch (\Exception $e) {
+      \Drupal::logger('avt_internship')->error('Export failed: @message', ['@message' => $e->getMessage()]);
+      \Drupal::messenger()->addError('Export failed: ' . $e->getMessage());
+      return new RedirectResponse('/dean/webform/' . $webform_id . '/applications');
+    }
+  }
+  
+  /**
+   * Extract field keys and labels from webform elements recursively.
+   */
+  private function extractFieldKeys($elements, &$field_keys, $parent_label = '') {
+    foreach ($elements as $key => $element) {
+      // Skip if key starts with # (these are properties, not fields)
+      if (strpos($key, '#') === 0) {
+        continue;
+      }
+      
+      // Get label
+      $label = $element['#title'] ?? $key;
+      if ($parent_label) {
+        $label = $parent_label . ' - ' . $label;
+      }
+      
+      // Check if this is a container with children
+      $has_children = FALSE;
+      foreach ($element as $child_key => $child_value) {
+        if (strpos($child_key, '#') !== 0 && is_array($child_value)) {
+          $has_children = TRUE;
+          break;
+        }
+      }
+      
+      // If it has children, recurse
+      if ($has_children) {
+        $this->extractFieldKeys($element, $field_keys, $label);
+      } else {
+        // It's a field, add it
+        $field_keys[$key] = $label;
+      }
+    }
+  }
+  
+  /**
+   * Flatten nested array values for CSV export.
+   */
+  private function flattenArrayValue($array) {
+    if (!is_array($array)) {
+      return (string) $array;
+    }
+    
+    $flat = [];
+    foreach ($array as $key => $value) {
+      if (is_array($value)) {
+        $flat[] = $this->flattenArrayValue($value);
+      } elseif (is_object($value)) {
+        $flat[] = (string) $value;
+      } else {
+        // For associative arrays, include the key
+        if (!is_numeric($key)) {
+          $flat[] = $key . ': ' . $value;
+        } else {
+          $flat[] = $value;
+        }
+      }
+    }
+    
+    return implode(' | ', array_filter($flat));
   }
 }
