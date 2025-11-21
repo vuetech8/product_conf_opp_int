@@ -53,6 +53,7 @@
     .internship-card {
         margin-bottom: 0px !important;
         height: 100%;
+        outline: none !important;
         .card {
             overflow: hidden;
             .card-img-top-wrapper {
@@ -70,7 +71,10 @@
                 }
             }
             .card-title {
-                font-size: 1.5rem;
+                font-size: 1.2rem;
+                a {
+                    outline: none !important;
+                }
             }
             &:hover {
                 .card-img-top-wrapper {

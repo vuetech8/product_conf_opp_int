@@ -492,6 +492,43 @@
 
 .internship-accordion {
     .field__item {
-        background-color: c.$iist-secondary-color;
+        margin-bottom: 8px;
+
+        overflow: hidden;
+
+        &:hover {
+            .field--name-field-accordion-heading {
+                background-color: c.$iist-primary-color;
+            }
+        }
+
+        .field--name-field-accordion-heading {
+            padding: 10px 15px;
+            color: #fff;
+            background-color: c.$iist-secondary-color;
+            font-size: 1.2rem;
+            margin-bottom: 0px;
+            font-family: f.$lato-bold;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            cursor: pointer;
+            border-radius: 5px;
+            &::after {
+                content: "\f282";
+                font-family: bootstrap-icons !important;
+                font-size: 1.2rem;
+            }
+        }
+        .field--name-field-accordion-body {
+            padding: 15px;
+
+            display: none;
+            margin: 0px;
+
+            ul {
+                padding-left: 0px;
+            }
+        }
     }
 }
