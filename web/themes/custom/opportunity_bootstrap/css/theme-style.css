@@ -1734,9 +1734,6 @@ textarea {
   padding-right: 0px;
   padding-top: 20px;
   padding-bottom: 20px;
-  -webkit-box-align: center;
-      -ms-flex-align: center;
-          align-items: center;
 }
 @media (min-width: 1201px) {
   .welcome-section {
@@ -1767,6 +1764,101 @@ textarea {
     padding-top: 50px;
     padding-bottom: 50px;
   }
+}
+.welcome-section h2 {
+  color: #31849b;
+  font-size: 3rem;
+  font-family: "Lato-Bold";
+  margin-bottom: 40px;
+  position: relative;
+}
+.welcome-section h2:after {
+  content: "";
+  height: 4px;
+  background-color: #fd9226;
+  width: 150px;
+  position: absolute;
+  left: 0;
+  bottom: -13px;
+}
+.welcome-section .block-inline-blockimage {
+  margin-bottom: 0px;
+}
+.welcome-section .block-inline-blockimage .field--name-field-block-image {
+  border-radius: 15px;
+  overflow: hidden;
+  border-radius: 15px;
+  overflow: hidden;
+  -webkit-box-shadow: 2px 5px 12px #ccc;
+          box-shadow: 2px 5px 12px #ccc;
+}
+
+.computing-grid-block {
+  padding-left: 0px;
+  padding-right: 0px;
+  padding-top: 20px;
+  padding-bottom: 20px;
+  background-color: #ececec;
+}
+@media (min-width: 1201px) {
+  .computing-grid-block {
+    padding-left: 50px;
+    padding-right: 50px;
+  }
+}
+@media (min-width: 1400px) {
+  .computing-grid-block {
+    padding-left: 70px;
+    padding-right: 70px;
+  }
+}
+@media (min-width: 1600px) {
+  .computing-grid-block {
+    padding-left: 150px;
+    padding-right: 150px;
+  }
+}
+@media (min-width: 1360px) {
+  .computing-grid-block {
+    padding-top: 40px;
+    padding-bottom: 40px;
+  }
+}
+@media (min-width: 1600px) {
+  .computing-grid-block {
+    padding-top: 50px;
+    padding-bottom: 50px;
+  }
+}
+.computing-grid-block .internship-card {
+  margin-bottom: 0px !important;
+  height: 100%;
+}
+.computing-grid-block .internship-card .card {
+  overflow: hidden;
+}
+.computing-grid-block .internship-card .card .card-img-top-wrapper {
+  margin-bottom: 0px;
+}
+.computing-grid-block .internship-card .card .card-img-top-wrapper .field--name-field-icon {
+  height: 250px;
+  margin-bottom: 0px;
+  overflow: hidden;
+}
+.computing-grid-block .internship-card .card .card-img-top-wrapper .field--name-field-icon img {
+  width: 100%;
+  height: 100%;
+  -o-object-fit: cover;
+     object-fit: cover;
+  -webkit-transition: all 0.5s;
+  transition: all 0.5s;
+}
+.computing-grid-block .internship-card .card .card-title {
+  font-size: 1.5rem;
+}
+.computing-grid-block .internship-card .card:hover .card-img-top-wrapper .field--name-field-icon img {
+  -webkit-transform: scale(1.2);
+          transform: scale(1.2);
 }
 
 .why-work-head-section {
