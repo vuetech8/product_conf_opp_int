@@ -2601,35 +2601,19 @@ textarea {
 
 .summer-internship-about .desc h2 {
   color: #31849b;
-  text-align: left;
-  margin-bottom: 15px;
-  font-size: 2rem;
+  font-size: 3rem;
   font-family: "Lato-Bold";
+  margin-bottom: 40px;
+  position: relative;
 }
-@media (min-width: 768px) {
-  .summer-internship-about .desc h2 {
-    font-size: 2.3rem;
-  }
-}
-@media (min-width: 1024px) {
-  .summer-internship-about .desc h2 {
-    font-size: 2.5rem;
-  }
-}
-@media (min-width: 1360px) {
-  .summer-internship-about .desc h2 {
-    font-size: 2.8rem;
-  }
-}
-@media (min-width: 1600px) {
-  .summer-internship-about .desc h2 {
-    font-size: 3rem;
-  }
-}
-.summer-internship-about .desc h2 hr {
-  margin-left: auto;
-  margin-right: auto;
+.summer-internship-about .desc h2:after {
+  content: "";
   height: 4px;
+  background-color: #fd9226;
+  width: 150px;
+  position: absolute;
+  left: 0;
+  bottom: -13px;
 }
 .summer-internship-about .desc ul {
   padding-left: 0px;

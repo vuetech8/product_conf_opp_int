@@ -446,7 +446,20 @@
 .summer-internship-about {
     .desc {
         h2 {
-            @include section-heading(c.$iist-secondary-color, left, 15px);
+            color: c.$iist-secondary-color;
+            font-size: 3rem;
+            font-family: f.$lato-bold;
+            margin-bottom: 40px;
+            position: relative;
+            &:after {
+                content: "";
+                height: 4px;
+                background-color: #fd9226;
+                width: 150px;
+                position: absolute;
+                left: 0;
+                bottom: -13px;
+            }
         }
         ul {
             padding-left: 0px;
