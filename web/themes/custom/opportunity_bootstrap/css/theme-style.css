@@ -1788,6 +1788,23 @@ textarea {
   max-width: 30%;
 }
 
+.topics-section h2 {
+  color: #31849b;
+  font-size: 3rem;
+  font-family: "Lato-Bold";
+  margin-bottom: 40px;
+  position: relative;
+}
+.topics-section h2:after {
+  content: "";
+  height: 4px;
+  background-color: #fd9226;
+  width: 150px;
+  position: absolute;
+  left: 0;
+  bottom: -13px;
+}
+
 .computing-grid-block {
   padding-left: 0px;
   padding-right: 0px;
