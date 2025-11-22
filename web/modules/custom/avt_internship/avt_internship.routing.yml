@@ -188,6 +188,16 @@ avt_internship.dean_applications_overview:
     _role: 'dean_sa'
   methods: [GET]
 
+# Dean export webform submissions - Excel/CSV export
+avt_internship.dean_export_submissions:
+  path: '/dean/webform/{webform_id}/export'
+  defaults:
+    _controller: '\Drupal\avt_internship\Controller\DeanDashboardController::exportSubmissions'
+    _title: 'Export Submissions'
+  requirements:
+    _role: 'dean_sa'
+  methods: [GET]
+
 # Quick setup wizard
 avt_internship.quick_setup:
   path: '/admin/internship/quick-setup'
@@ -243,6 +253,16 @@ avt_internship.reference_approval_thank_you:
     _title: 'Thank You'
   requirements:
     _access: 'TRUE'
+  methods: [GET]
+
+# Resend reference approval email
+avt_internship.reference_approval_resend:
+  path: '/admin/internship/reference/resend/{approval_id}'
+  defaults:
+    _controller: '\Drupal\avt_internship\Controller\ReferenceApprovalController::resendEmail'
+    _title: 'Resend Reference Approval Email'
+  requirements:
+    _role: 'dean_sa+faculty'
   methods: [GET]
 
 # Notification settings - DEPRECATED: Use AVT Communication module instead

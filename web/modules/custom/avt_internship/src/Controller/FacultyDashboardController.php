@@ -13,6 +13,7 @@ use Symfony\Component\HttpKernel\Exception\AccessDeniedHttpException;
 use Symfony\Component\HttpFoundation\RedirectResponse;
 use Symfony\Component\DependencyInjection\ContainerInterface;
 use Drupal\avt_internship\Service\FacultySubmissionAccessService;
+use Drupal\avt_internship\Service\ReferenceApprovalService;
 
 /**
  * Enhanced controller for faculty dashboard functionality.
@@ -33,13 +34,23 @@ class FacultyDashboardController extends ControllerBase {
   protected $facultyAccessService;
 
   /**
+   * The reference approval service.
+   *
+   * @var \Drupal\avt_internship\Service\ReferenceApprovalService
+   */
+  protected $referenceApprovalService;
+
+  /**
    * Constructs a FacultyDashboardController object.
    *
    * @param \Drupal\avt_internship\Service\FacultySubmissionAccessService $faculty_access_service
    *   The faculty submission access service.
+   * @param \Drupal\avt_internship\Service\ReferenceApprovalService $reference_approval_service
+   *   The reference approval service.
    */
-  public function __construct(FacultySubmissionAccessService $faculty_access_service) {
+  public function __construct(FacultySubmissionAccessService $faculty_access_service, ReferenceApprovalService $reference_approval_service) {
     $this->facultyAccessService = $faculty_access_service;
+    $this->referenceApprovalService = $reference_approval_service;
   }
 
   /**
@@ -47,7 +58,8 @@ class FacultyDashboardController extends ControllerBase {
    */
   public static function create(ContainerInterface $container) {
     return new static(
-      $container->get('avt_internship.faculty_submission_access')
+      $container->get('avt_internship.faculty_submission_access'),
+      $container->get('avt_internship.reference_approval')
     );
   }
 
@@ -828,19 +840,16 @@ class FacultyDashboardController extends ControllerBase {
    */
   protected function getApplicationsStatistics($webform_id) {
     try {
-      // Get all submissions for this webform
-      $query = \Drupal::entityQuery('webform_submission')
-        ->condition('webform_id', $webform_id)
-        ->accessCheck(FALSE);
-      $submission_ids = $query->execute();
+      $current_user = $this->currentUser();
       
-      if (empty($submission_ids)) {
+      // Get only the submissions that this faculty member has access to
+      $submissions = $this->facultyAccessService->getFacultyAccessibleSubmissions($current_user->id(), $webform_id);
+      
+      if (empty($submissions)) {
         return '<div class="no-statistics">
-          <p>📊 No applications submitted yet.</p>
+          <p>📊 No accessible applications yet.</p>
         </div>';
       }
-      
-      $submissions = \Drupal::entityTypeManager()->getStorage('webform_submission')->loadMultiple($submission_ids);
       
       // Get dynamic status options from webform
       $status_options = $this->getFacultyReviewStatusOptions($webform_id);
@@ -955,6 +964,9 @@ class FacultyDashboardController extends ControllerBase {
         return $b->getCreatedTime() - $a->getCreatedTime();
       });
       
+      // Check if this webform has reference approval enabled
+      $has_reference_approval = $this->referenceApprovalService->webformHasReferenceApproval($webform_id);
+      
       $output = '
       <div class="applications-table-wrapper">
         <table class="applications-table table table-striped">
@@ -964,7 +976,8 @@ class FacultyDashboardController extends ControllerBase {
               <th>Applicant Name</th>
               <th>Email</th>
               <th>Submitted</th>
-              <th>Status</th>
+              <th>Status</th>' . 
+              ($has_reference_approval ? '<th>References</th>' : '') . '
               <th>Last Review</th>
               <th>Actions</th>
             </tr>
@@ -1026,6 +1039,12 @@ class FacultyDashboardController extends ControllerBase {
           $action_button = '<a href="/faculty/review/' . $submission_id . '" class="btn btn-sm btn-info">👁️ View</a>';
         }
         
+        // Get reference approval info if enabled
+        $reference_cell = '';
+        if ($has_reference_approval) {
+          $reference_cell = '<td class="reference-cell">' . $this->referenceApprovalService->getApprovalSummaryBadge($submission_id) . '</td>';
+        }
+        
         $output .= '
         <tr class="' . $row_class . '">
           <td class="id-cell">#' . $submission_id . '</td>
@@ -1034,16 +1053,18 @@ class FacultyDashboardController extends ControllerBase {
           </td>
           <td class="email-cell">' . htmlspecialchars($applicant_email) . '</td>
           <td class="date-cell">' . $created . '</td>
-          <td class="status-cell">' . $status_badge . '</td>
+          <td class="status-cell">' . $status_badge . '</td>' .
+          $reference_cell . '
           <td class="review-cell">' . htmlspecialchars($last_review) . '</td>
           <td class="actions-cell">' . $action_button . '</td>
         </tr>';
         
         // Add comments row if there are comments
+        $colspan = $has_reference_approval ? 8 : 7;
         if (!empty($faculty_comments)) {
           $output .= '
           <tr class="comments-row ' . $row_class . '">
-            <td colspan="7" class="comments-cell">
+            <td colspan="' . $colspan . '" class="comments-cell">
               <div class="comments-content">
                 <strong>Comments:</strong> ' . nl2br(htmlspecialchars($faculty_comments)) . '
               </div>
@@ -1114,6 +1135,19 @@ class FacultyDashboardController extends ControllerBase {
       'title' => ['#markup' => '<h2>📄 Application Details</h2>'],
       'content' => $this->getNativeWebformView($submission),
     ];
+    
+    // Reference Approvals section (if applicable)
+    if ($this->referenceApprovalService->webformHasReferenceApproval($webform_id)) {
+      $approval_stats = $this->referenceApprovalService->getSubmissionApprovalStats($submission_id);
+      if ($approval_stats['total'] > 0) {
+        $build['reference_approvals'] = [
+          '#type' => 'container',
+          '#attributes' => ['class' => ['dashboard-section', 'reference-approvals']],
+          'title' => ['#markup' => '<h2>📝 Reference Approvals</h2>'],
+          'content' => ['#markup' => $this->referenceApprovalService->getApprovalDetailsHtml($submission_id)],
+        ];
+      }
+    }
     
     // Faculty review section - conditional based on review status
     $review_section_content = '';

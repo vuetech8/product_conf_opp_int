@@ -1304,11 +1304,30 @@ function avt_internship_send_reference_approval_emails($references, $data, $webf
   
   $results = [];
   
+  // Track unique email+type combinations to prevent duplicates
+  $processed_references = [];
+  
   foreach ($references as $reference) {
     $approver_name = $reference['name'];
     $approver_email = $reference['email'];
     $approver_type = $reference['type'];
     $field_label = $reference['field_label'];
+    
+    // Create unique key for this reference (email + type combination)
+    $unique_key = strtolower($approver_email) . '|' . $approver_type;
+    
+    // Skip if we've already processed this email+type combination
+    if (isset($processed_references[$unique_key])) {
+      \Drupal::logger('avt_internship')->warning('Skipped duplicate reference approval for @email (type: @type) in submission @sid', [
+        '@email' => $approver_email,
+        '@type' => $approver_type,
+        '@sid' => $submission_id,
+      ]);
+      continue;
+    }
+    
+    // Mark this combination as processed
+    $processed_references[$unique_key] = TRUE;
     
     // Generate secure approval token
     $token = avt_internship_generate_approval_token($submission_id, $approver_email, $approver_type);
@@ -1501,5 +1520,58 @@ function avt_internship_create_approval_record($submission_id, $reference, $toke
     \Drupal::logger('avt_internship')->error('Failed to create approval record: @error', [
       '@error' => $e->getMessage(),
     ]);
+  }
+}
+
+/**
+ * Implements hook_mail().
+ */
+function avt_internship_mail($key, &$message, $params) {
+  if ($key === 'reference_approval_resend') {
+    $approval_url = \Drupal\Core\Url::fromRoute('avt_internship.reference_approval', [
+      'token' => $params['approval_token'],
+    ], ['absolute' => TRUE])->toString();
+    
+    $approver_type_label = $params['approver_type'] === 'faculty_reference' ? 'Faculty Reference' : 'HoD/Functionary Authentication';
+    
+    $message['subject'] = t('Reminder: Reference Approval Request for Internship Application');
+    $message['body'][] = t('
+      <div style="font-family: Arial, sans-serif; max-width: 600px; margin: 0 auto; padding: 20px;">
+        <h2 style="color: #667eea;">Reference Approval Reminder</h2>
+        
+        <p>Dear <strong>@name</strong>,</p>
+        
+        <p>This is a reminder about the pending reference approval request for an internship application.</p>
+        
+        <div style="background: #f8f9fa; padding: 20px; border-left: 4px solid #667eea; margin: 20px 0;">
+          <h3>Action Required</h3>
+          <p><strong>Type:</strong> @type</p>
+          <p><strong>Status:</strong> Pending</p>
+          <p>The approval link has been renewed and is valid for 30 more days.</p>
+        </div>
+        
+        <p style="text-align: center; margin: 30px 0;">
+          <a href="@url" style="background: #667eea; color: white; padding: 15px 30px; text-decoration: none; border-radius: 5px; display: inline-block;">
+            Complete Approval
+          </a>
+        </p>
+        
+        <p><strong>Important:</strong> This is a new secure link. Previous links are no longer valid.</p>
+        
+        <p>For questions, contact: <a href="mailto:internships@iist.ac.in">internships@iist.ac.in</a></p>
+        
+        <hr>
+        <p style="font-size: 12px; color: #666;">
+          IIST Internship Team<br>
+          Indian Institute of Space Science and Technology
+        </p>
+      </div>
+    ', [
+      '@name' => $params['approver_name'],
+      '@type' => $approver_type_label,
+      '@url' => $approval_url,
+    ]);
+    
+    $message['headers']['Content-Type'] = 'text/html; charset=UTF-8';
   }
 }

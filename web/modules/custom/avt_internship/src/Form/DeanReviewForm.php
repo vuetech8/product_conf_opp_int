@@ -102,8 +102,8 @@ class DeanReviewForm extends FormBase {
       '#type' => 'markup',
       '#markup' => '
       <div class="form-header dean-form-header">
-        <h3>👨‍💼 Dean Administrative Review</h3>
-        <p>Administrative review for <strong>' . htmlspecialchars($applicant_name) . '</strong></p>
+        <h3>👨‍💼 Dean/SA Review</h3>
+        <p>Dean/SA review for <strong>' . htmlspecialchars($applicant_name) . '</strong></p>
         <div class="submission-info">
           <span>Webform: ' . htmlspecialchars($webform->label()) . '</span>
           <span>Submission ID: #' . $submission_id . '</span>
@@ -117,7 +117,7 @@ class DeanReviewForm extends FormBase {
     // Check if admin processing section exists in webform
     if (isset($elements[$admin_section_key])) {
       $admin_section = $elements[$admin_section_key];
-      $this->buildAdminReviewFields($form, $admin_section, $data);
+      $this->buildDeanSAReviewFields($form, $admin_section, $data);
     } else {
       // Fallback to default admin fields
       $this->buildDefaultAdminFields($form, $data);
@@ -129,7 +129,7 @@ class DeanReviewForm extends FormBase {
 
     $form['actions']['submit'] = [
       '#type' => 'submit',
-      '#value' => $this->t('Save Administrative Review'),
+      '#value' => $this->t('Save Dean/SA Review'),
       '#button_type' => 'primary',
       '#attributes' => ['class' => ['btn', 'btn-primary']],
     ];
@@ -205,9 +205,9 @@ class DeanReviewForm extends FormBase {
   }
 
   /**
-   * Build admin review fields dynamically from webform configuration.
+   * Build dean/SA review fields dynamically from webform configuration.
    */
-  protected function buildAdminReviewFields(&$form, $admin_section, $data) {
+  protected function buildDeanSAReviewFields(&$form, $admin_section, $data) {
     $current_user = $this->currentUser;
     
     // Skip non-field elements
@@ -305,7 +305,7 @@ class DeanReviewForm extends FormBase {
           '#type' => 'item',
           '#title' => $this->t('Administrative Status'),
           '#markup' => '<strong>✅ Approved by Administration</strong>',
-          '#description' => $this->t('This application has been approved by administration and is ready for dean review.'),
+          '#description' => $this->t('This application has been approved and is ready for dean review.'),
         ];
       } else {
         // Already processed - show status
@@ -334,7 +334,7 @@ class DeanReviewForm extends FormBase {
       '#title' => $this->t('Reviewed By'),
       '#default_value' => $data['admin_reviewer'] ?? $this->currentUser->getDisplayName(),
       '#attributes' => ['readonly' => 'readonly'],
-      '#description' => $this->t('Administrator conducting this review.'),
+      '#description' => $this->t('Dean/SA conducting this review.'),
     ];
 
     $form['admin_review_date'] = [
@@ -342,7 +342,7 @@ class DeanReviewForm extends FormBase {
       '#title' => $this->t('Review Date'),
       '#default_value' => date('Y-m-d'),
       '#attributes' => ['readonly' => 'readonly'],
-      '#description' => $this->t('Date of this administrative review.'),
+      '#description' => $this->t('Date of this Dean/SA review.'),
     ];
   }
 
@@ -454,7 +454,7 @@ class DeanReviewForm extends FormBase {
     // Remove form API elements
     unset($form_values['form_build_id'], $form_values['form_token'], $form_values['form_id'], $form_values['op'], $form_values['submit']);
 
-    // Update submission data with admin review data
+    // Update submission data with dean/SA review data
     foreach ($form_values as $key => $value) {
       if ($key !== 'actions' && !empty($value)) {
         $current_data[$key] = $value;
