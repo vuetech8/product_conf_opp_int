@@ -1784,9 +1784,14 @@ textarea {
 .welcome-section img {
   float: right;
   margin-left: 20px;
-  width: 100%;
-  max-width: 30%;
   border-radius: 15px;
+  width: 100%;
+}
+@media (min-width: 768px) {
+  .welcome-section img {
+    width: 100%;
+    max-width: 30%;
+  }
 }
 
 .topics-section h2 {
