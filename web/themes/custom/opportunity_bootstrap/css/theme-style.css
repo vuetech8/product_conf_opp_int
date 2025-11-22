@@ -1786,6 +1786,7 @@ textarea {
   margin-left: 20px;
   width: 100%;
   max-width: 30%;
+  border-radius: 15px;
 }
 
 .topics-section h2 {
