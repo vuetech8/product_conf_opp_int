@@ -1781,16 +1781,11 @@ textarea {
   left: 0;
   bottom: -13px;
 }
-.welcome-section .block-inline-blockimage {
-  margin-bottom: 0px;
-}
-.welcome-section .block-inline-blockimage .field--name-field-block-image {
-  border-radius: 15px;
-  overflow: hidden;
-  border-radius: 15px;
-  overflow: hidden;
-  -webkit-box-shadow: 2px 5px 12px #ccc;
-          box-shadow: 2px 5px 12px #ccc;
+.welcome-section img {
+  float: right;
+  margin-left: 20px;
+  width: 100%;
+  max-width: 30%;
 }
 
 .computing-grid-block {

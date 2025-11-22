@@ -33,16 +33,23 @@
             bottom: -13px;
         }
     }
-    .block-inline-blockimage {
-        margin-bottom: 0px;
-        .field--name-field-block-image {
-            border-radius: 15px;
-            overflow: hidden;
-            border-radius: 15px;
-            overflow: hidden;
-            box-shadow: 2px 5px 12px #ccc;
-        }
+    img {
+        float: right;
+        margin-left: 20px;
+        width: 100%;
+        max-width: 30%;
     }
+
+    // .block-inline-blockimage {
+    //     margin-bottom: 0px;
+    //     .field--name-field-block-image {
+    //         border-radius: 15px;
+    //         overflow: hidden;
+    //         border-radius: 15px;
+    //         overflow: hidden;
+    //         box-shadow: 2px 5px 12px #ccc;
+    //     }
+    // }
 }
 
 .computing-grid-block {
