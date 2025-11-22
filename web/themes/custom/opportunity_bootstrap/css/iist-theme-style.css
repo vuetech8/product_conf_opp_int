@@ -2748,6 +2748,13 @@ textarea {
 .aerospace-block .tab-content .department-topics .topics-list .topic-card-full {
   border-left: 4px solid #fd9226;
 }
+.aerospace-block .tab-content .topic-card-full .col-md-4 {
+  background-color: #eef2f5;
+  border-left: 3px solid #fd9226;
+}
+.aerospace-block .tab-content .bg-info {
+  background-color: rgb(253, 146, 38) !important;
+}
 
 .internship-contact-box .col-12 {
   display: grid;
