@@ -1730,31 +1730,8 @@ textarea {
 }
 
 .welcome-section {
-  padding-left: 0px;
-  padding-right: 0px;
   padding-top: 20px;
   padding-bottom: 20px;
-  -webkit-box-align: center;
-      -ms-flex-align: center;
-          align-items: center;
-}
-@media (min-width: 1201px) {
-  .welcome-section {
-    padding-left: 50px;
-    padding-right: 50px;
-  }
-}
-@media (min-width: 1400px) {
-  .welcome-section {
-    padding-left: 70px;
-    padding-right: 70px;
-  }
-}
-@media (min-width: 1600px) {
-  .welcome-section {
-    padding-left: 150px;
-    padding-right: 150px;
-  }
 }
 @media (min-width: 1360px) {
   .welcome-section {
@@ -1767,6 +1744,106 @@ textarea {
     padding-top: 50px;
     padding-bottom: 50px;
   }
+}
+.welcome-section .col-12 {
+  display: -webkit-box;
+  display: -ms-flexbox;
+  display: flex;
+}
+.welcome-section .col-12 .block-layout-builder {
+  -webkit-box-flex: 1;
+      -ms-flex: 1;
+          flex: 1;
+  margin: 0px;
+}
+.welcome-section .col-12 .block-layout-builder .field--name-field-block-image {
+  margin: 0px;
+}
+.welcome-section .col-12 .block-layout-builder:first-child {
+  border-top-left-radius: 20px;
+  border-bottom-left-radius: 20px;
+  overflow: hidden;
+}
+.welcome-section .col-12 .block-layout-builder:last-child {
+  background-color: #ededed;
+  border-top-right-radius: 20px;
+  border-bottom-right-radius: 20px;
+  overflow: hidden;
+  display: -webkit-box;
+  display: -ms-flexbox;
+  display: flex;
+  -webkit-box-orient: vertical;
+  -webkit-box-direction: normal;
+      -ms-flex-direction: column;
+          flex-direction: column;
+  -webkit-box-pack: center;
+      -ms-flex-pack: center;
+          justify-content: center;
+  padding: 40px;
+}
+.welcome-section .col-12 .block-layout-builder:last-child h2 {
+  color: #31849b;
+  font-size: 2.5rem;
+  font-family: "Lato-Bold";
+}
+.welcome-section .col-12 .block-layout-builder:last-child .btn-primary {
+  background-color: #31849b;
+  border-color: #31849b;
+  border-radius: 50px;
+  padding: 8px 50px;
+}
+
+.upcoming-conference-section {
+  padding-top: 20px;
+  padding-bottom: 20px;
+}
+@media (min-width: 1360px) {
+  .upcoming-conference-section {
+    padding-top: 40px;
+    padding-bottom: 40px;
+  }
+}
+@media (min-width: 1600px) {
+  .upcoming-conference-section {
+    padding-top: 50px;
+    padding-bottom: 50px;
+  }
+}
+.upcoming-conference-section h2 {
+  color: #31849b;
+  font-size: 2.5rem;
+  font-family: "Lato-Bold";
+  text-align: center;
+  margin-bottom: 25px;
+}
+.upcoming-conference-section .view-content {
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  row-gap: 30px;
+}
+.upcoming-conference-section .view-content .conference-card {
+  background-color: #eeeeee !important;
+}
+.upcoming-conference-section .view-content .conference-card .conference-thumbnail {
+  border-bottom-left-radius: 1rem;
+  border-bottom-right-radius: 1rem;
+  overflow: hidden;
+  height: 310px;
+  -webkit-box-align: start;
+      -ms-flex-align: start;
+          align-items: flex-start;
+  display: -webkit-box;
+  display: -ms-flexbox;
+  display: flex;
+}
+.upcoming-conference-section .view-content .conference-card .conference-thumbnail img {
+  width: 100%;
+  height: auto;
+  -o-object-fit: cover;
+     object-fit: cover;
+}
+.upcoming-conference-section .view-content .conference-card .conference-info .conference-title a {
+  color: #31849b;
 }
 
 .why-work-head-section {
@@ -2168,6 +2245,29 @@ textarea {
 }
 .user-manuals-block .item .content .field--name-field-icon {
   width: 12%;
+}
+
+.home-main-content-body {
+  padding-left: 0px;
+  padding-right: 0px;
+}
+@media (min-width: 1201px) {
+  .home-main-content-body {
+    padding-left: 50px;
+    padding-right: 50px;
+  }
+}
+@media (min-width: 1400px) {
+  .home-main-content-body {
+    padding-left: 70px;
+    padding-right: 70px;
+  }
+}
+@media (min-width: 1600px) {
+  .home-main-content-body {
+    padding-left: 150px;
+    padding-right: 150px;
+  }
 }
 
 .opportunity-mou-block .col-12 {

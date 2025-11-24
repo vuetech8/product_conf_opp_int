@@ -86,6 +86,10 @@
     }
 }
 
+.home-main-content-body {
+    @include margin-left-right();
+}
+
 .opportunity-mou-block {
     .col-12 {
         display: grid;
