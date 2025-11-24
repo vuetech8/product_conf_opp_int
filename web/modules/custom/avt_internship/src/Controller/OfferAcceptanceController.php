@@ -125,7 +125,9 @@ class OfferAcceptanceController extends ControllerBase {
    * Accept offer (POST).
    */
   public function acceptOffer(Request $request) {
-    $token = $request->request->get('token');
+    // Handle JSON request body
+    $data = json_decode($request->getContent(), TRUE);
+    $token = $data['token'] ?? $request->request->get('token');
 
     if (empty($token)) {
       return new JsonResponse([
@@ -153,8 +155,10 @@ class OfferAcceptanceController extends ControllerBase {
    * Reject offer (POST).
    */
   public function rejectOffer(Request $request) {
-    $token = $request->request->get('token');
-    $reason = $request->request->get('reason');
+    // Handle JSON request body
+    $data = json_decode($request->getContent(), TRUE);
+    $token = $data['token'] ?? $request->request->get('token');
+    $reason = $data['reason'] ?? $request->request->get('reason');
 
     if (empty($token)) {
       return new JsonResponse([

@@ -219,22 +219,22 @@ class OfferManagementService {
           </div>
           
           <div style="background: #fff3cd; border: 1px solid #ffc107; padding: 15px; border-radius: 4px; margin: 20px 0;">
-            <h4 style="margin-top: 0; color: #856404;">📋 Action Required</h4>
+            <h4 style="margin-top: 0; color: #856404;">Action Required</h4>
             <p style="margin: 0;">Please review the attached offer letter and accept or decline the offer using the button below before <strong>' . htmlspecialchars($expiry_date) . '</strong>.</p>
           </div>
           
           <p style="text-align: center; margin: 30px 0;">
             <a href="' . $acceptance_url . '" style="background: linear-gradient(135deg, #28a745 0%, #20c997 100%); color: white; padding: 15px 40px; text-decoration: none; border-radius: 25px; display: inline-block; font-weight: bold; font-size: 16px; box-shadow: 0 4px 6px rgba(0,0,0,0.1); margin: 5px;">
-              ✅ Accept Offer
+              Accept Offer
             </a>
             <a href="' . $download_url . '" style="background: linear-gradient(135deg, #007bff 0%, #0056b3 100%); color: white; padding: 15px 40px; text-decoration: none; border-radius: 25px; display: inline-block; font-weight: bold; font-size: 16px; box-shadow: 0 4px 6px rgba(0,0,0,0.1); margin: 5px;">
-              📥 Download Letter
+              Download Letter
             </a>
           </p>
           
           <div style="background: #e8f4f8; border-left: 4px solid #17a2b8; padding: 15px; margin: 20px 0;">
             <p style="margin: 0; font-size: 13px; color: #0c5460;">
-              <strong>⏰ Important:</strong> This offer expires on <strong>' . htmlspecialchars($expiry_date) . '</strong>. Please respond before this date.
+              <strong>Important:</strong> This offer expires on <strong>' . htmlspecialchars($expiry_date) . '</strong>. Please respond before this date.
             </p>
           </div>
           
@@ -665,7 +665,7 @@ class OfferManagementService {
     $subject = "Internship Offer {$action} - {$student_name}";
     
     $action_color = $action === 'Accepted' ? '#28a745' : '#dc3545';
-    $action_icon = $action === 'Accepted' ? '✅' : '❌';
+    $action_label = $action === 'Accepted' ? '[ACCEPTED]' : '[REJECTED]';
     
     $reason_html = '';
     if (!empty($reason)) {
@@ -680,7 +680,7 @@ class OfferManagementService {
     $body = '
       <div style="font-family: Arial, sans-serif; max-width: 600px; margin: 0 auto; padding: 20px; border: 1px solid #ddd; border-radius: 8px;">
         <div style="background: linear-gradient(135deg, #667eea 0%, #764ba2 100%); color: white; padding: 20px; border-radius: 8px 8px 0 0; text-align: center;">
-          <h2 style="margin: 0;">' . $action_icon . ' Offer ' . htmlspecialchars($action) . '</h2>
+          <h2 style="margin: 0;">' . $action_label . ' Offer ' . htmlspecialchars($action) . '</h2>
         </div>
         
         <div style="padding: 30px 20px; background: #f8f9fa;">
@@ -822,7 +822,7 @@ class OfferManagementService {
     $body = '
       <div style="font-family: Arial, sans-serif; max-width: 600px; margin: 0 auto; padding: 20px; border: 1px solid #ddd; border-radius: 8px;">
         <div style="background: linear-gradient(135deg, #ff6b6b 0%, #ee5a6f 100%); color: white; padding: 20px; border-radius: 8px 8px 0 0; text-align: center;">
-          <h2 style="margin: 0;">⏰ Offer Expiring Soon</h2>
+          <h2 style="margin: 0;">Offer Expiring Soon</h2>
         </div>
         
         <div style="padding: 30px 20px; background: #f8f9fa;">
@@ -831,7 +831,7 @@ class OfferManagementService {
           <p style="font-size: 14px; line-height: 1.6;">This is a reminder that your internship offer from IIST will expire in <strong>' . $days_remaining . ' day(s)</strong>.</p>
           
           <div style="background: #fff3cd; border: 1px solid #ffc107; padding: 20px; border-radius: 4px; margin: 20px 0; text-align: center;">
-            <h3 style="margin-top: 0; color: #856404;">⚠️ Action Required</h3>
+            <h3 style="margin-top: 0; color: #856404;">Action Required</h3>
             <p style="font-size: 18px; margin: 10px 0;"><strong>Expires on: ' . htmlspecialchars($expiry_date) . '</strong></p>
             <p style="margin: 10px 0;">Days remaining: <strong>' . $days_remaining . '</strong></p>
           </div>
