@@ -33,14 +33,44 @@
             bottom: -13px;
         }
     }
-    .block-inline-blockimage {
-        margin-bottom: 0px;
-        .field--name-field-block-image {
-            border-radius: 15px;
-            overflow: hidden;
-            border-radius: 15px;
-            overflow: hidden;
-            box-shadow: 2px 5px 12px #ccc;
+    img {
+        float: right;
+        margin-left: 20px;
+
+        border-radius: 15px;
+        width: 100%;
+        @include mymedia(768px) {
+            width: 100%;
+            max-width: 30%;
+        }
+    }
+
+    // .block-inline-blockimage {
+    //     margin-bottom: 0px;
+    //     .field--name-field-block-image {
+    //         border-radius: 15px;
+    //         overflow: hidden;
+    //         border-radius: 15px;
+    //         overflow: hidden;
+    //         box-shadow: 2px 5px 12px #ccc;
+    //     }
+    // }
+}
+.topics-section {
+    h2 {
+        color: c.$iist-secondary-color;
+        font-size: 3rem;
+        font-family: f.$lato-bold;
+        margin-bottom: 40px;
+        position: relative;
+        &:after {
+            content: "";
+            height: 4px;
+            background-color: #fd9226;
+            width: 150px;
+            position: absolute;
+            left: 0;
+            bottom: -13px;
         }
     }
 }

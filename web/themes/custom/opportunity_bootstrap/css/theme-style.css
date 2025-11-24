@@ -1781,16 +1781,34 @@ textarea {
   left: 0;
   bottom: -13px;
 }
-.welcome-section .block-inline-blockimage {
-  margin-bottom: 0px;
+.welcome-section img {
+  float: right;
+  margin-left: 20px;
+  border-radius: 15px;
+  width: 100%;
 }
-.welcome-section .block-inline-blockimage .field--name-field-block-image {
-  border-radius: 15px;
-  overflow: hidden;
-  border-radius: 15px;
-  overflow: hidden;
-  -webkit-box-shadow: 2px 5px 12px #ccc;
-          box-shadow: 2px 5px 12px #ccc;
+@media (min-width: 768px) {
+  .welcome-section img {
+    width: 100%;
+    max-width: 30%;
+  }
+}
+
+.topics-section h2 {
+  color: #31849b;
+  font-size: 3rem;
+  font-family: "Lato-Bold";
+  margin-bottom: 40px;
+  position: relative;
+}
+.topics-section h2:after {
+  content: "";
+  height: 4px;
+  background-color: #fd9226;
+  width: 150px;
+  position: absolute;
+  left: 0;
+  bottom: -13px;
 }
 
 .computing-grid-block {
