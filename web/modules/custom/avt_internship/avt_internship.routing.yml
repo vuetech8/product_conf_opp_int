@@ -226,6 +226,17 @@ avt_internship.dean_topics_settings:
   requirements:
     _permission: 'manage internship settings'
 
+# Offer Letter System Settings
+avt_internship.offer_settings:
+  path: '/admin/internship/offer-settings'
+  defaults:
+    _form: '\Drupal\avt_internship\Form\OfferLetterSettingsForm'
+    _title: 'Offer Letter System Settings'
+  requirements:
+    _role: 'dean_sa'
+  options:
+    _admin_route: TRUE
+
 # Role management
 avt_internship.role_management:
   path: '/admin/config/system/avt-internship/roles'
@@ -274,3 +285,161 @@ avt_internship.reference_approval_resend:
 #     _form: '\Drupal\avt_internship\Form\NotificationSettingsForm'
 #   requirements:
 #     _permission: 'administer content'
+
+# ==================== OFFER LETTER SYSTEM ROUTES ====================
+
+# Admin: Generate offer letter PDF
+avt_internship.generate_offer_letter:
+  path: '/admin/internship/generate-offer/{submission_id}'
+  defaults:
+    _controller: '\Drupal\avt_internship\Controller\DocumentGenerationController::generateOfferLetter'
+    _title: 'Generate Offer Letter'
+  requirements:
+    _role: 'dean_sa+faculty'
+  methods: [GET]
+
+# Admin: Send offer letter email with token
+avt_internship.send_offer_letter:
+  path: '/admin/internship/send-offer/{submission_id}'
+  defaults:
+    _controller: '\Drupal\avt_internship\Controller\DocumentGenerationController::sendOfferLetter'
+    _title: 'Send Offer Letter'
+  requirements:
+    _role: 'dean_sa+faculty'
+  methods: [GET]
+
+# Admin: Resend offer letter with new token
+avt_internship.resend_offer_letter:
+  path: '/admin/internship/resend-offer/{submission_id}'
+  defaults:
+    _controller: '\Drupal\avt_internship\Controller\DocumentGenerationController::resendOfferLetter'
+    _title: 'Resend Offer Letter'
+  requirements:
+    _role: 'dean_sa+faculty'
+  methods: [POST]
+
+# Admin: Download offer letter PDF
+avt_internship.download_offer_letter:
+  path: '/admin/internship/download-offer/{submission_id}'
+  defaults:
+    _controller: '\Drupal\avt_internship\Controller\DocumentGenerationController::downloadOfferLetter'
+    _title: 'Download Offer Letter'
+  requirements:
+    _role: 'dean_sa+faculty'
+  methods: [GET]
+
+# Admin: Preview offer letter PDF
+avt_internship.preview_offer_letter:
+  path: '/admin/internship/preview-offer/{submission_id}'
+  defaults:
+    _controller: '\Drupal\avt_internship\Controller\DocumentGenerationController::previewOfferLetter'
+    _title: 'Preview Offer Letter'
+  requirements:
+    _role: 'dean_sa+faculty'
+  methods: [GET]
+
+# Admin: Generate completion certificate
+avt_internship.generate_certificate:
+  path: '/admin/internship/generate-certificate/{submission_id}'
+  defaults:
+    _controller: '\Drupal\avt_internship\Controller\DocumentGenerationController::generateCertificate'
+    _title: 'Generate Certificate'
+  requirements:
+    _role: 'dean_sa+faculty'
+  methods: [GET]
+
+# Admin: Download certificate PDF
+avt_internship.download_certificate:
+  path: '/admin/internship/download-certificate/{submission_id}'
+  defaults:
+    _controller: '\Drupal\avt_internship\Controller\DocumentGenerationController::downloadCertificate'
+    _title: 'Download Certificate'
+  requirements:
+    _role: 'dean_sa+faculty'
+  methods: [GET]
+
+# Admin: Offer management page (view status, resend, etc.)
+avt_internship.offer_manager:
+  path: '/admin/internship/offer-manager/{submission_id}'
+  defaults:
+    _controller: '\Drupal\avt_internship\Controller\DocumentGenerationController::offerManager'
+    _title: 'Manage Offer Letter'
+  requirements:
+    _role: 'dean_sa+faculty'
+  methods: [GET]
+
+# Admin: Get offer status (AJAX)
+avt_internship.get_offer_status:
+  path: '/admin/internship/offer-status/{submission_id}'
+  defaults:
+    _controller: '\Drupal\avt_internship\Controller\DocumentGenerationController::getOfferStatus'
+  requirements:
+    _role: 'dean_sa+faculty'
+  methods: [GET]
+
+# Admin: Resend modal form (AJAX)
+avt_internship.resend_modal:
+  path: '/admin/internship/resend-modal/{submission_id}'
+  defaults:
+    _controller: '\Drupal\avt_internship\Controller\DocumentGenerationController::resendModal'
+  requirements:
+    _role: 'dean_sa+faculty'
+  methods: [GET]
+
+# Student: Offer acceptance page (token-based access)
+avt_internship.offer_acceptance:
+  path: '/internship/offer/accept/{token}'
+  defaults:
+    _controller: '\Drupal\avt_internship\Controller\OfferAcceptanceController::offerAcceptancePage'
+    _title: 'Internship Offer - IIST'
+  requirements:
+    _access: 'TRUE'
+  methods: [GET]
+
+# Student: Accept offer (AJAX POST)
+avt_internship.accept_offer:
+  path: '/internship/offer/accept'
+  defaults:
+    _controller: '\Drupal\avt_internship\Controller\OfferAcceptanceController::acceptOffer'
+  requirements:
+    _access: 'TRUE'
+  methods: [POST]
+
+# Student: Reject offer (AJAX POST)
+avt_internship.reject_offer:
+  path: '/internship/offer/reject'
+  defaults:
+    _controller: '\Drupal\avt_internship\Controller\OfferAcceptanceController::rejectOffer'
+  requirements:
+    _access: 'TRUE'
+  methods: [POST]
+
+# Student: Thank you page after acceptance/rejection
+avt_internship.offer_thank_you:
+  path: '/internship/offer/thank-you'
+  defaults:
+    _controller: '\Drupal\avt_internship\Controller\OfferAcceptanceController::thankYouPage'
+    _title: 'Thank You'
+  requirements:
+    _access: 'TRUE'
+  methods: [GET]
+
+# Student: Download offer letter from token
+avt_internship.download_offer_token:
+  path: '/internship/offer/download/{token}'
+  defaults:
+    _controller: '\Drupal\avt_internship\Controller\OfferAcceptanceController::downloadOfferFromToken'
+    _title: 'Download Offer Letter'
+  requirements:
+    _access: 'TRUE'
+  methods: [GET]
+
+# Student: Preview offer letter from token
+avt_internship.preview_offer_token:
+  path: '/internship/offer/preview/{token}'
+  defaults:
+    _controller: '\Drupal\avt_internship\Controller\OfferAcceptanceController::previewOfferFromToken'
+    _title: 'Preview Offer Letter'
+  requirements:
+    _access: 'TRUE'
+  methods: [GET]

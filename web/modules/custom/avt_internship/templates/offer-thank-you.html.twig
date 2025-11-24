@@ -1,0 +1,221 @@
+{#
+/**
+ * @file
+ * Template for thank you page after acceptance/rejection.
+ *
+ * Available variables:
+ * - action: Action taken (accepted or rejected)
+ */
+#}
+
+<div class="thank-you-container">
+  <div class="thank-you-header">
+    <h1>Indian Institute of Space Science and Technology</h1>
+    <p class="subtitle">Thiruvananthapuram, Kerala</p>
+  </div>
+
+  <div class="thank-you-content">
+    {% if action == 'accepted' %}
+      <div class="success-icon">✅</div>
+      <h2>Offer Accepted Successfully!</h2>
+      
+      <div class="message-box success-box">
+        <p><strong>Congratulations!</strong> You have successfully accepted the internship offer from IIST.</p>
+        
+        <h3>What Happens Next?</h3>
+        <ol class="next-steps">
+          <li>
+            <strong>Confirmation Email:</strong> You will receive a confirmation email shortly with further instructions.
+          </li>
+          <li>
+            <strong>Document Submission:</strong> Please prepare the required documents as mentioned in your offer letter.
+          </li>
+          <li>
+            <strong>Pre-Joining Formalities:</strong> Our team will contact you regarding pre-joining requirements and procedures.
+          </li>
+          <li>
+            <strong>Joining Date:</strong> Please report to IIST on the start date mentioned in your offer letter.
+          </li>
+        </ol>
+
+        <div class="important-note">
+          <strong>📌 Important:</strong> Please keep the offer letter safe. You will need to present it during your joining process.
+        </div>
+      </div>
+
+      <div class="contact-info">
+        <h3>Need Help?</h3>
+        <p>If you have any questions, please feel free to contact:</p>
+        <ul>
+          <li>📧 Email: <a href="mailto:dean@iist.ac.in">dean@iist.ac.in</a></li>
+          <li>📞 Phone: +91-471-256-8500</li>
+        </ul>
+      </div>
+
+    {% else %}
+      <div class="info-icon">ℹ️</div>
+      <h2>Thank You for Your Response</h2>
+      
+      <div class="message-box info-box">
+        <p>We have received your decision to decline the internship offer.</p>
+        
+        <p>We appreciate you taking the time to inform us of your decision. Your feedback helps us improve our internship program.</p>
+        
+        <p>While we're disappointed you won't be joining us this time, we hope you'll consider applying for opportunities at IIST in the future.</p>
+
+        <div class="future-opportunities">
+          <h3>Future Opportunities</h3>
+          <p>Stay connected with IIST:</p>
+          <ul>
+            <li>🌐 Visit our website: <a href="https://www.iist.ac.in" target="_blank">www.iist.ac.in</a></li>
+            <li>📢 Follow us for updates on future internship programs</li>
+            <li>📧 Subscribe to our newsletter for announcements</li>
+          </ul>
+        </div>
+      </div>
+    {% endif %}
+
+    <div class="action-buttons">
+      <a href="https://www.iist.ac.in" class="btn btn-primary">Visit IIST Website</a>
+    </div>
+  </div>
+</div>
+
+<style>
+.thank-you-container {
+  max-width: 800px;
+  margin: 40px auto;
+  padding: 20px;
+  font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+}
+
+.thank-you-header {
+  text-align: center;
+  padding: 30px;
+  background: linear-gradient(135deg, #0066cc 0%, #004999 100%);
+  color: white;
+  border-radius: 10px 10px 0 0;
+}
+
+.thank-you-header h1 {
+  margin: 0;
+  font-size: 28px;
+}
+
+.subtitle {
+  margin: 10px 0 0 0;
+  font-size: 16px;
+  opacity: 0.9;
+}
+
+.thank-you-content {
+  background: white;
+  padding: 40px;
+  border-radius: 0 0 10px 10px;
+  box-shadow: 0 4px 6px rgba(0, 0, 0, 0.1);
+  text-align: center;
+}
+
+.success-icon,
+.info-icon {
+  font-size: 80px;
+  margin: 20px 0;
+}
+
+.thank-you-content h2 {
+  color: #0066cc;
+  margin: 20px 0;
+  font-size: 32px;
+}
+
+.message-box {
+  padding: 30px;
+  border-radius: 8px;
+  margin: 30px 0;
+  text-align: left;
+}
+
+.success-box {
+  background: #d4edda;
+  border: 2px solid #28a745;
+}
+
+.info-box {
+  background: #d1ecf1;
+  border: 2px solid #17a2b8;
+}
+
+.message-box p {
+  margin: 15px 0;
+  line-height: 1.6;
+  font-size: 16px;
+}
+
+.message-box h3 {
+  color: #0066cc;
+  margin: 25px 0 15px 0;
+}
+
+.next-steps {
+  padding-left: 20px;
+}
+
+.next-steps li {
+  margin: 15px 0;
+  line-height: 1.6;
+}
+
+.important-note {
+  background: #fff3cd;
+  padding: 15px;
+  border-left: 4px solid #ffc107;
+  margin-top: 25px;
+  border-radius: 5px;
+}
+
+.contact-info,
+.future-opportunities {
+  margin: 30px 0;
+  padding: 20px;
+  background: #f8f9fa;
+  border-radius: 5px;
+  text-align: left;
+}
+
+.contact-info h3,
+.future-opportunities h3 {
+  color: #0066cc;
+  margin-top: 0;
+}
+
+.contact-info ul,
+.future-opportunities ul {
+  list-style: none;
+  padding: 0;
+}
+
+.contact-info li,
+.future-opportunities li {
+  margin: 10px 0;
+}
+
+.action-buttons {
+  margin-top: 40px;
+}
+
+.btn {
+  display: inline-block;
+  padding: 15px 40px;
+  background: #0066cc;
+  color: white;
+  text-decoration: none;
+  border-radius: 5px;
+  font-weight: bold;
+  font-size: 16px;
+  transition: background 0.3s;
+}
+
+.btn:hover {
+  background: #0052a3;
+}
+</style>

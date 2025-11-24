@@ -1,0 +1,174 @@
+{#
+/**
+ * @file
+ * Template for offer error page.
+ *
+ * Available variables:
+ * - error: Error message
+ * - status: Offer status (accepted, rejected, expired, invalidated)
+ * - expired_at: Expiry date (if expired)
+ */
+#}
+
+<div class="offer-error-container">
+  <div class="error-header">
+    <h1>⚠️ Unable to Process Offer</h1>
+  </div>
+
+  <div class="error-content">
+    <div class="error-icon">❌</div>
+    
+    <h2>{{ error }}</h2>
+
+    {% if status == 'accepted' %}
+      <p class="status-message success">
+        <strong>✅ This offer has already been accepted.</strong><br>
+        If you need assistance, please contact the Dean's office.
+      </p>
+    {% elseif status == 'rejected' %}
+      <p class="status-message warning">
+        <strong>❌ This offer has already been declined.</strong><br>
+        If you changed your mind, please contact the Dean's office immediately.
+      </p>
+    {% elseif status == 'expired' %}
+      <p class="status-message error">
+        <strong>⏰ This offer expired on {{ expired_at }}.</strong><br>
+        The deadline to respond has passed. If you believe this is an error, please contact us.
+      </p>
+    {% elseif status == 'invalidated' %}
+      <p class="status-message info">
+        <strong>🔄 This link has been superseded by a newer offer.</strong><br>
+        Please check your email for the latest offer letter link.
+      </p>
+    {% else %}
+      <p class="status-message error">
+        The offer link you're trying to access is invalid or has been removed.
+      </p>
+    {% endif %}
+
+    <div class="help-section">
+      <h3>Need Help?</h3>
+      <p>Contact the Office of Dean (Student Affairs):</p>
+      <ul>
+        <li>📧 Email: <a href="mailto:dean@iist.ac.in">dean@iist.ac.in</a></li>
+        <li>📞 Phone: +91-471-256-8500</li>
+      </ul>
+    </div>
+
+    <div class="action-buttons">
+      <a href="https://www.iist.ac.in" class="btn btn-primary">Go to IIST Website</a>
+    </div>
+  </div>
+</div>
+
+<style>
+.offer-error-container {
+  max-width: 700px;
+  margin: 60px auto;
+  padding: 20px;
+  font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+}
+
+.error-header {
+  text-align: center;
+  padding: 20px;
+  background: #f8d7da;
+  border-radius: 10px 10px 0 0;
+  color: #721c24;
+}
+
+.error-header h1 {
+  margin: 0;
+  font-size: 28px;
+}
+
+.error-content {
+  background: white;
+  padding: 40px;
+  border-radius: 0 0 10px 10px;
+  box-shadow: 0 4px 6px rgba(0, 0, 0, 0.1);
+  text-align: center;
+}
+
+.error-icon {
+  font-size: 80px;
+  margin: 20px 0;
+}
+
+.error-content h2 {
+  color: #dc3545;
+  margin: 20px 0;
+}
+
+.status-message {
+  padding: 20px;
+  border-radius: 5px;
+  margin: 30px 0;
+  text-align: left;
+}
+
+.status-message.success {
+  background: #d4edda;
+  border-left: 4px solid #28a745;
+  color: #155724;
+}
+
+.status-message.warning {
+  background: #fff3cd;
+  border-left: 4px solid #ffc107;
+  color: #856404;
+}
+
+.status-message.error {
+  background: #f8d7da;
+  border-left: 4px solid #dc3545;
+  color: #721c24;
+}
+
+.status-message.info {
+  background: #d1ecf1;
+  border-left: 4px solid #17a2b8;
+  color: #0c5460;
+}
+
+.help-section {
+  margin: 40px 0;
+  padding: 20px;
+  background: #f8f9fa;
+  border-radius: 5px;
+  text-align: left;
+}
+
+.help-section h3 {
+  color: #0066cc;
+  margin-top: 0;
+}
+
+.help-section ul {
+  list-style: none;
+  padding: 0;
+}
+
+.help-section li {
+  margin: 10px 0;
+}
+
+.action-buttons {
+  margin-top: 30px;
+}
+
+.btn {
+  display: inline-block;
+  padding: 12px 30px;
+  background: #0066cc;
+  color: white;
+  text-decoration: none;
+  border-radius: 5px;
+  font-weight: bold;
+  transition: background 0.3s;
+}
+
+.btn:hover {
+  background: #0052a3;
+}
+</style>

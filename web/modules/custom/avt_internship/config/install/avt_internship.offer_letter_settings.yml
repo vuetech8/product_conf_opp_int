@@ -1,0 +1,40 @@
+# Default configuration for offer letter system
+offer_email_subject: 'Internship Offer Letter - IIST'
+resend_email_subject: '[RESENT] Internship Offer Letter - IIST (Action Required)'
+sender_name: 'IIST Dean Office'
+sender_email: 'dean@iist.ac.in'
+reply_to_email: 'dean@iist.ac.in'
+cc_emails: ''
+default_expiry_days: 15
+allow_custom_expiry: true
+expiry_options:
+  - 7
+  - 15
+  - 30
+grace_period_hours: 24
+auto_expire_enabled: true
+cron_frequency: 21600
+max_resend_limit: 3
+resend_cooldown: 60
+resend_reasons: "expired|Offer expired - No response from student\nnot_received|Student didn't receive email\nstudent_request|Student requested resend\ntechnical_issue|Technical issue with email delivery\nemail_bounce|Email bounced back\nother|Other reason (specify)"
+resend_default_expiry: 15
+invalidate_old_token: true
+send_reminders: true
+reminder_schedule:
+  - 3
+reminder_email_subject: 'Reminder: Respond to Your Internship Offer - IIST'
+signatory_name: 'Dr. [Dean Name]'
+signatory_title: 'Dean (Student Affairs)'
+required_documents_text: "- No Objection Certificate (NOC) from your institution\n- Copy of ID proof\n- Medical fitness certificate\n- Latest academic transcripts"
+date_format: 'F d, Y'
+datetime_format: 'F d, Y \a\t h:i A'
+token_length: 64
+track_ip: true
+log_access: false
+require_confirmation: true
+rate_limit_enabled: true
+rate_limit_attempts: 10
+notify_on_accept: true
+notify_on_reject: true
+notify_on_expire: false
+admin_notification_emails: ''

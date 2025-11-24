@@ -1,0 +1,513 @@
+{#
+/**
+ * @file
+ * Template for offer acceptance page.
+ *
+ * Available variables:
+ * - token: Security token
+ * - student_name: Student's name
+ * - student_email: Student's email
+ * - programme: Programme name
+ * - institution: Institution name
+ * - start_date: Internship start date
+ * - end_date: Internship end date
+ * - document_number: Offer letter document number
+ * - sent_at: Date offer was sent
+ * - expires_at: Expiry date
+ * - days_remaining: Days until expiry
+ * - is_in_grace: Whether in grace period
+ * - file_url: URL to download PDF
+ * - rejection_reasons: Array of rejection reason options
+ */
+#}
+
+<div class="offer-acceptance-container">
+  <div class="offer-header">
+    <div class="iist-logo">
+      <h1>🚀 Indian Institute of Space Science and Technology</h1>
+      <p class="subtitle">Thiruvananthapuram, Kerala - 695547</p>
+    </div>
+  </div>
+
+  <div class="offer-content">
+    <div class="welcome-section">
+      <h2>Congratulations, {{ student_name }}!</h2>
+      <p class="lead">You have been selected for an internship at IIST.</p>
+    </div>
+
+    {% if is_in_grace %}
+      <div class="alert alert-warning">
+        <strong>⚠️ Grace Period Notice:</strong> This offer has expired, but you're within the grace period. Please respond immediately.
+      </div>
+    {% elseif days_remaining <= 3 %}
+      <div class="alert alert-warning">
+        <strong>⏰ Expiring Soon:</strong> This offer expires in {{ days_remaining }} day(s). Please respond as soon as possible.
+      </div>
+    {% endif %}
+
+    <div class="internship-details">
+      <h3>Internship Details</h3>
+      <table class="details-table">
+        <tbody>
+          <tr>
+            <td class="label">Programme:</td>
+            <td class="value">{{ programme }}</td>
+          </tr>
+          <tr>
+            <td class="label">Your Institution:</td>
+            <td class="value">{{ institution }}</td>
+          </tr>
+          <tr>
+            <td class="label">Duration:</td>
+            <td class="value">{{ start_date }} to {{ end_date }}</td>
+          </tr>
+          <tr>
+            <td class="label">Document Number:</td>
+            <td class="value">{{ document_number }}</td>
+          </tr>
+          <tr>
+            <td class="label">Sent On:</td>
+            <td class="value">{{ sent_at }}</td>
+          </tr>
+          <tr>
+            <td class="label">Valid Until:</td>
+            <td class="value">{{ expires_at }}</td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+
+    <div class="document-download">
+      <h3>Offer Letter</h3>
+      <p>Download and review the complete offer letter:</p>
+      <div class="button-group">
+        <a href="{{ file_url }}" class="btn btn-secondary" download>
+          📥 Download PDF
+        </a>
+        <a href="/internship/offer/preview/{{ token }}" class="btn btn-secondary" target="_blank">
+          👁️ Preview Online
+        </a>
+      </div>
+    </div>
+
+    <div class="action-section">
+      <h3>Your Response</h3>
+      <p>Please review the offer letter and choose one of the following options:</p>
+
+      <div class="action-buttons">
+        <button type="button" class="btn btn-accept" id="accept-btn">
+          ✅ Accept Offer
+        </button>
+        <button type="button" class="btn btn-reject" id="reject-btn">
+          ❌ Decline Offer
+        </button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- Acceptance Confirmation Modal -->
+<div id="accept-modal" class="modal" style="display: none;">
+  <div class="modal-content">
+    <h3>Confirm Acceptance</h3>
+    <p>Are you sure you want to accept this internship offer?</p>
+    <p class="note">By accepting, you agree to the terms and conditions outlined in the offer letter.</p>
+    <div class="modal-actions">
+      <button type="button" class="btn btn-primary" id="confirm-accept">
+        Yes, Accept Offer
+      </button>
+      <button type="button" class="btn btn-secondary" id="cancel-accept">
+        Cancel
+      </button>
+    </div>
+    <div class="loading" style="display: none;">
+      <p>Processing your response...</p>
+    </div>
+  </div>
+</div>
+
+<!-- Rejection Modal -->
+<div id="reject-modal" class="modal" style="display: none;">
+  <div class="modal-content">
+    <h3>Decline Offer</h3>
+    <p>We're sorry to hear you cannot accept this offer. Please let us know your reason:</p>
+    <form id="reject-form">
+      <div class="form-group">
+        <label for="rejection-reason">Reason for declining:</label>
+        <select name="reason" id="rejection-reason" class="form-control" required>
+          <option value="">-- Select a reason --</option>
+          {% for reason in rejection_reasons %}
+            <option value="{{ reason }}">{{ reason }}</option>
+          {% endfor %}
+        </select>
+      </div>
+      <div class="modal-actions">
+        <button type="submit" class="btn btn-reject">
+          Submit Response
+        </button>
+        <button type="button" class="btn btn-secondary" id="cancel-reject">
+          Cancel
+        </button>
+      </div>
+      <div class="loading" style="display: none;">
+        <p>Processing your response...</p>
+      </div>
+    </form>
+  </div>
+</div>
+
+<script>
+(function() {
+  const token = '{{ token }}';
+  const acceptBtn = document.getElementById('accept-btn');
+  const rejectBtn = document.getElementById('reject-btn');
+  const acceptModal = document.getElementById('accept-modal');
+  const rejectModal = document.getElementById('reject-modal');
+  const confirmAcceptBtn = document.getElementById('confirm-accept');
+  const cancelAcceptBtn = document.getElementById('cancel-accept');
+  const cancelRejectBtn = document.getElementById('cancel-reject');
+  const rejectForm = document.getElementById('reject-form');
+
+  // Show accept modal
+  acceptBtn.addEventListener('click', function() {
+    acceptModal.style.display = 'flex';
+  });
+
+  // Show reject modal
+  rejectBtn.addEventListener('click', function() {
+    rejectModal.style.display = 'flex';
+  });
+
+  // Cancel accept
+  cancelAcceptBtn.addEventListener('click', function() {
+    acceptModal.style.display = 'none';
+  });
+
+  // Cancel reject
+  cancelRejectBtn.addEventListener('click', function() {
+    rejectModal.style.display = 'none';
+  });
+
+  // Confirm acceptance
+  confirmAcceptBtn.addEventListener('click', function() {
+    const loading = acceptModal.querySelector('.loading');
+    const actions = acceptModal.querySelector('.modal-actions');
+    actions.style.display = 'none';
+    loading.style.display = 'block';
+
+    fetch('/internship/offer/accept', {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+      },
+      body: JSON.stringify({ token: token })
+    })
+    .then(response => response.json())
+    .then(data => {
+      if (data.success) {
+        window.location.href = data.redirect_url;
+      } else {
+        alert('Error: ' + data.error);
+        actions.style.display = 'block';
+        loading.style.display = 'none';
+      }
+    })
+    .catch(error => {
+      alert('Network error. Please try again.');
+      actions.style.display = 'block';
+      loading.style.display = 'none';
+    });
+  });
+
+  // Handle rejection form
+  rejectForm.addEventListener('submit', function(e) {
+    e.preventDefault();
+    
+    const reason = document.getElementById('rejection-reason').value;
+    if (!reason) {
+      alert('Please select a reason.');
+      return;
+    }
+
+    const loading = rejectModal.querySelector('.loading');
+    const actions = rejectModal.querySelector('.modal-actions');
+    actions.style.display = 'none';
+    loading.style.display = 'block';
+
+    fetch('/internship/offer/reject', {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+      },
+      body: JSON.stringify({ token: token, reason: reason })
+    })
+    .then(response => response.json())
+    .then(data => {
+      if (data.success) {
+        window.location.href = data.redirect_url;
+      } else {
+        alert('Error: ' + data.error);
+        actions.style.display = 'block';
+        loading.style.display = 'none';
+      }
+    })
+    .catch(error => {
+      alert('Network error. Please try again.');
+      actions.style.display = 'block';
+      loading.style.display = 'none';
+    });
+  });
+})();
+</script>
+
+<style>
+.offer-acceptance-container {
+  max-width: 900px;
+  margin: 40px auto;
+  padding: 20px;
+  font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+}
+
+.offer-header {
+  text-align: center;
+  padding: 30px;
+  background: linear-gradient(135deg, #0066cc 0%, #004999 100%);
+  color: white;
+  border-radius: 10px 10px 0 0;
+  margin-bottom: 30px;
+}
+
+.iist-logo h1 {
+  margin: 0;
+  font-size: 28px;
+}
+
+.subtitle {
+  margin: 10px 0 0 0;
+  font-size: 16px;
+  opacity: 0.9;
+}
+
+.offer-content {
+  background: white;
+  padding: 40px;
+  border-radius: 0 0 10px 10px;
+  box-shadow: 0 4px 6px rgba(0, 0, 0, 0.1);
+}
+
+.welcome-section {
+  text-align: center;
+  margin-bottom: 30px;
+}
+
+.welcome-section h2 {
+  color: #0066cc;
+  font-size: 32px;
+  margin-bottom: 10px;
+}
+
+.lead {
+  font-size: 20px;
+  color: #666;
+}
+
+.alert {
+  padding: 15px 20px;
+  border-radius: 5px;
+  margin-bottom: 30px;
+}
+
+.alert-warning {
+  background: #fff3cd;
+  border-left: 4px solid #ff9800;
+  color: #856404;
+}
+
+.internship-details {
+  margin: 30px 0;
+}
+
+.internship-details h3 {
+  color: #0066cc;
+  border-bottom: 2px solid #0066cc;
+  padding-bottom: 10px;
+  margin-bottom: 20px;
+}
+
+.details-table {
+  width: 100%;
+  border-collapse: collapse;
+}
+
+.details-table td {
+  padding: 12px;
+  border-bottom: 1px solid #eee;
+}
+
+.details-table .label {
+  font-weight: bold;
+  width: 200px;
+  color: #555;
+}
+
+.details-table .value {
+  color: #333;
+}
+
+.document-download {
+  margin: 30px 0;
+  padding: 20px;
+  background: #f8f9fa;
+  border-radius: 5px;
+}
+
+.document-download h3 {
+  margin-top: 0;
+  color: #0066cc;
+}
+
+.button-group {
+  display: flex;
+  gap: 15px;
+  margin-top: 15px;
+}
+
+.action-section {
+  margin: 40px 0;
+  padding: 30px;
+  background: #e8f4f8;
+  border-radius: 5px;
+  text-align: center;
+}
+
+.action-section h3 {
+  color: #0066cc;
+  margin-top: 0;
+}
+
+.action-buttons {
+  display: flex;
+  gap: 20px;
+  justify-content: center;
+  margin-top: 30px;
+}
+
+.btn {
+  padding: 15px 40px;
+  border: none;
+  border-radius: 5px;
+  font-size: 18px;
+  font-weight: bold;
+  cursor: pointer;
+  transition: all 0.3s;
+  text-decoration: none;
+  display: inline-block;
+}
+
+.btn-accept {
+  background: #28a745;
+  color: white;
+}
+
+.btn-accept:hover {
+  background: #218838;
+  transform: scale(1.05);
+}
+
+.btn-reject {
+  background: #dc3545;
+  color: white;
+}
+
+.btn-reject:hover {
+  background: #c82333;
+  transform: scale(1.05);
+}
+
+.btn-primary {
+  background: #0066cc;
+  color: white;
+}
+
+.btn-primary:hover {
+  background: #0052a3;
+}
+
+.btn-secondary {
+  background: #6c757d;
+  color: white;
+}
+
+.btn-secondary:hover {
+  background: #5a6268;
+}
+
+.modal {
+  display: none;
+  position: fixed;
+  top: 0;
+  left: 0;
+  width: 100%;
+  height: 100%;
+  background: rgba(0, 0, 0, 0.7);
+  justify-content: center;
+  align-items: center;
+  z-index: 1000;
+}
+
+.modal-content {
+  background: white;
+  padding: 40px;
+  border-radius: 10px;
+  max-width: 500px;
+  width: 90%;
+}
+
+.modal-content h3 {
+  margin-top: 0;
+  color: #0066cc;
+}
+
+.form-group {
+  margin: 20px 0;
+}
+
+.form-group label {
+  display: block;
+  margin-bottom: 8px;
+  font-weight: bold;
+  color: #555;
+}
+
+.form-control {
+  width: 100%;
+  padding: 10px;
+  border: 1px solid #ddd;
+  border-radius: 5px;
+  font-size: 16px;
+}
+
+.modal-actions {
+  display: flex;
+  gap: 15px;
+  margin-top: 25px;
+}
+
+.modal-actions .btn {
+  flex: 1;
+  padding: 12px;
+  font-size: 16px;
+}
+
+.loading {
+  text-align: center;
+  padding: 20px;
+  color: #0066cc;
+}
+
+.note {
+  font-size: 14px;
+  color: #666;
+  font-style: italic;
+}
+</style>

@@ -72,6 +72,57 @@ function avt_internship_theme() {
       'variables' => [],
       'template' => 'reference-approval-thank-you',
     ],
+    'offer_acceptance_page' => [
+      'variables' => [
+        'token' => NULL,
+        'student_name' => NULL,
+        'student_email' => NULL,
+        'programme' => NULL,
+        'institution' => NULL,
+        'start_date' => NULL,
+        'end_date' => NULL,
+        'document_number' => NULL,
+        'sent_at' => NULL,
+        'expires_at' => NULL,
+        'days_remaining' => NULL,
+        'is_in_grace' => FALSE,
+        'file_url' => NULL,
+        'rejection_reasons' => [],
+      ],
+      'template' => 'offer-acceptance-page',
+    ],
+    'offer_error' => [
+      'variables' => [
+        'error' => NULL,
+        'status' => NULL,
+        'expired_at' => NULL,
+      ],
+      'template' => 'offer-error',
+    ],
+    'offer_thank_you' => [
+      'variables' => [
+        'action' => NULL,
+      ],
+      'template' => 'offer-thank-you',
+    ],
+    'offer_manager' => [
+      'variables' => [
+        'submission' => NULL,
+        'data' => NULL,
+        'document' => NULL,
+        'offer_status' => NULL,
+        'can_resend' => NULL,
+        'config' => NULL,
+      ],
+      'template' => 'offer-manager',
+    ],
+    'resend_modal' => [
+      'variables' => [
+        'submission_id' => NULL,
+        'reason_options' => [],
+      ],
+      'template' => 'resend-modal',
+    ],
   ];
 }
 
@@ -1527,51 +1578,238 @@ function avt_internship_create_approval_record($submission_id, $reference, $toke
  * Implements hook_mail().
  */
 function avt_internship_mail($key, &$message, $params) {
-  if ($key === 'reference_approval_resend') {
-    $approval_url = \Drupal\Core\Url::fromRoute('avt_internship.reference_approval', [
-      'token' => $params['approval_token'],
-    ], ['absolute' => TRUE])->toString();
-    
-    $approver_type_label = $params['approver_type'] === 'faculty_reference' ? 'Faculty Reference' : 'HoD/Functionary Authentication';
-    
-    $message['subject'] = t('Reminder: Reference Approval Request for Internship Application');
-    $message['body'][] = t('
-      <div style="font-family: Arial, sans-serif; max-width: 600px; margin: 0 auto; padding: 20px;">
-        <h2 style="color: #667eea;">Reference Approval Reminder</h2>
-        
-        <p>Dear <strong>@name</strong>,</p>
-        
-        <p>This is a reminder about the pending reference approval request for an internship application.</p>
-        
-        <div style="background: #f8f9fa; padding: 20px; border-left: 4px solid #667eea; margin: 20px 0;">
-          <h3>Action Required</h3>
-          <p><strong>Type:</strong> @type</p>
-          <p><strong>Status:</strong> Pending</p>
-          <p>The approval link has been renewed and is valid for 30 more days.</p>
+  switch ($key) {
+    case 'reference_approval_resend':
+      $approval_url = \Drupal\Core\Url::fromRoute('avt_internship.reference_approval', [
+        'token' => $params['approval_token'],
+      ], ['absolute' => TRUE])->toString();
+      
+      $approver_type_label = $params['approver_type'] === 'faculty_reference' ? 'Faculty Reference' : 'HoD/Functionary Authentication';
+      
+      $message['subject'] = t('Reminder: Reference Approval Request for Internship Application');
+      $message['body'][] = t('
+        <div style="font-family: Arial, sans-serif; max-width: 600px; margin: 0 auto; padding: 20px;">
+          <h2 style="color: #667eea;">Reference Approval Reminder</h2>
+          
+          <p>Dear <strong>@name</strong>,</p>
+          
+          <p>This is a reminder about the pending reference approval request for an internship application.</p>
+          
+          <div style="background: #f8f9fa; padding: 20px; border-left: 4px solid #667eea; margin: 20px 0;">
+            <h3>Action Required</h3>
+            <p><strong>Type:</strong> @type</p>
+            <p><strong>Status:</strong> Pending</p>
+            <p>The approval link has been renewed and is valid for 30 more days.</p>
+          </div>
+          
+          <p style="text-align: center; margin: 30px 0;">
+            <a href="@url" style="background: #667eea; color: white; padding: 15px 30px; text-decoration: none; border-radius: 5px; display: inline-block;">
+              Complete Approval
+            </a>
+          </p>
+          
+          <p><strong>Important:</strong> This is a new secure link. Previous links are no longer valid.</p>
+          
+          <p>For questions, contact: <a href="mailto:internships@iist.ac.in">internships@iist.ac.in</a></p>
+          
+          <hr>
+          <p style="font-size: 12px; color: #666;">
+            IIST Internship Team<br>
+            Indian Institute of Space Science and Technology
+          </p>
         </div>
-        
-        <p style="text-align: center; margin: 30px 0;">
-          <a href="@url" style="background: #667eea; color: white; padding: 15px 30px; text-decoration: none; border-radius: 5px; display: inline-block;">
-            Complete Approval
-          </a>
-        </p>
-        
-        <p><strong>Important:</strong> This is a new secure link. Previous links are no longer valid.</p>
-        
-        <p>For questions, contact: <a href="mailto:internships@iist.ac.in">internships@iist.ac.in</a></p>
-        
-        <hr>
-        <p style="font-size: 12px; color: #666;">
-          IIST Internship Team<br>
-          Indian Institute of Space Science and Technology
-        </p>
-      </div>
-    ', [
-      '@name' => $params['approver_name'],
-      '@type' => $approver_type_label,
-      '@url' => $approval_url,
-    ]);
+      ', [
+        '@name' => $params['approver_name'],
+        '@type' => $approver_type_label,
+        '@url' => $approval_url,
+      ]);
+      
+      $message['headers']['Content-Type'] = 'text/html; charset=UTF-8';
+      break;
+
+    case 'offer_letter':
+      $config = \Drupal::config('avt_internship.offer_letter_settings');
+      $message['subject'] = $params['subject'];
+      $message['from'] = $config->get('sender_email') ?? \Drupal::config('system.site')->get('mail');
+      
+      $message['body'][] = t('
+        <div style="font-family: Arial, sans-serif; max-width: 600px; margin: 0 auto; padding: 20px;">
+          <h2 style="color: #0066cc;">Internship Offer Letter - IIST</h2>
+          
+          <p>Dear <strong>@student_name</strong>,</p>
+          
+          <p>Congratulations! We are pleased to inform you that you have been selected for an internship at IIST.</p>
+          
+          <div style="background: #e8f4f8; padding: 20px; border-left: 4px solid #0066cc; margin: 20px 0;">
+            <h3>Next Steps</h3>
+            <p>Please review the attached offer letter and confirm your acceptance by clicking the button below.</p>
+            <p><strong>Document Number:</strong> @document_number</p>
+            <p><strong>Expiry Date:</strong> @expiry_date</p>
+          </div>
+          
+          <p style="text-align: center; margin: 30px 0;">
+            <a href="@acceptance_url" style="background: #0066cc; color: white; padding: 15px 30px; text-decoration: none; border-radius: 5px; display: inline-block;">
+              Accept or Reject Offer
+            </a>
+          </p>
+          
+          <p><strong>Important:</strong> Please respond before the expiry date mentioned above. This link is unique and secure for your application.</p>
+          
+          <p>You can download your offer letter here: <a href="@file_url">Download Offer Letter</a></p>
+          
+          <p>If you have any questions, please contact us at <a href="mailto:dean@iist.ac.in">dean@iist.ac.in</a></p>
+          
+          <hr>
+          <p style="font-size: 12px; color: #666;">
+            Office of Dean (Student Affairs)<br>
+            Indian Institute of Space Science and Technology<br>
+            Thiruvananthapuram, Kerala - 695547
+          </p>
+        </div>
+      ', [
+        '@student_name' => $params['variables']['student_name'],
+        '@acceptance_url' => $params['variables']['acceptance_url'],
+        '@expiry_date' => $params['variables']['expiry_date'],
+        '@document_number' => $params['variables']['document_number'],
+        '@file_url' => $params['variables']['file_url'],
+      ]);
+      
+      $message['headers']['Content-Type'] = 'text/html; charset=UTF-8';
+      
+      // Attach PDF file
+      if (isset($params['attachment'])) {
+        $file = $params['attachment'];
+        $message['params']['attachments'][] = [
+          'filecontent' => file_get_contents($file->getFileUri()),
+          'filename' => $file->getFilename(),
+          'filemime' => $file->getMimeType(),
+        ];
+      }
+      break;
+
+    case 'offer_reminder':
+      $message['subject'] = $params['subject'];
+      $message['body'][] = t('
+        <div style="font-family: Arial, sans-serif; max-width: 600px; margin: 0 auto; padding: 20px;">
+          <h2 style="color: #ff9800;">⏰ Reminder: Internship Offer Expiring Soon</h2>
+          
+          <p>Dear <strong>@student_name</strong>,</p>
+          
+          <p>This is a reminder that your internship offer from IIST will expire in <strong>@days_remaining days</strong>.</p>
+          
+          <div style="background: #fff3e0; padding: 20px; border-left: 4px solid #ff9800; margin: 20px 0;">
+            <h3>⚠️ Action Required</h3>
+            <p><strong>Expiry Date:</strong> @expiry_date</p>
+            <p><strong>Days Remaining:</strong> @days_remaining</p>
+            <p>Please confirm your acceptance or rejection as soon as possible.</p>
+          </div>
+          
+          <p style="text-align: center; margin: 30px 0;">
+            <a href="@acceptance_url" style="background: #ff9800; color: white; padding: 15px 30px; text-decoration: none; border-radius: 5px; display: inline-block;">
+              Respond Now
+            </a>
+          </p>
+          
+          <p>If you do not respond by the expiry date, this offer will be automatically withdrawn.</p>
+          
+          <p>For questions, contact: <a href="mailto:dean@iist.ac.in">dean@iist.ac.in</a></p>
+          
+          <hr>
+          <p style="font-size: 12px; color: #666;">
+            Office of Dean (Student Affairs)<br>
+            Indian Institute of Space Science and Technology
+          </p>
+        </div>
+      ', [
+        '@student_name' => $params['student_name'],
+        '@acceptance_url' => $params['acceptance_url'],
+        '@days_remaining' => $params['days_remaining'],
+        '@expiry_date' => $params['expiry_date'],
+      ]);
+      
+      $message['headers']['Content-Type'] = 'text/html; charset=UTF-8';
+      break;
+
+    case 'offer_notification':
+      $message['subject'] = $params['subject'];
+      $action_label = ucfirst($params['action']);
+      
+      $message['body'][] = t('
+        <div style="font-family: Arial, sans-serif; max-width: 600px; margin: 0 auto; padding: 20px;">
+          <h2 style="color: #0066cc;">Offer @action - Notification</h2>
+          
+          <p>Dear Admin,</p>
+          
+          <p>An internship offer has been <strong>@action</strong> by the student.</p>
+          
+          <div style="background: #f5f5f5; padding: 20px; margin: 20px 0;">
+            <h3>Details</h3>
+            <p><strong>Student:</strong> @student_name</p>
+            <p><strong>Email:</strong> @student_email</p>
+            <p><strong>Action:</strong> @action</p>
+            <p><strong>Submission ID:</strong> @submission_id</p>
+          </div>
+          
+          @reason_block
+          
+          <p>You can view the full details in the admin dashboard.</p>
+          
+          <hr>
+          <p style="font-size: 12px; color: #666;">
+            IIST Internship Management System - Automated Notification
+          </p>
+        </div>
+      ', [
+        '@action' => $action_label,
+        '@student_name' => $params['student_name'],
+        '@student_email' => $params['student_email'],
+        '@submission_id' => $params['submission_id'],
+        '@reason_block' => $params['reason'] ? '<p><strong>Reason:</strong> ' . $params['reason'] . '</p>' : '',
+      ]);
+      
+      $message['headers']['Content-Type'] = 'text/html; charset=UTF-8';
+      break;
+  }
+}
+
+/**
+ * Implements hook_cron().
+ */
+function avt_internship_cron() {
+  $config = \Drupal::config('avt_internship.offer_letter_settings');
+  
+  // Check if enough time has passed since last run
+  $cron_frequency = $config->get('cron_frequency') ?? 21600; // 6 hours default
+  $last_run = \Drupal::state()->get('avt_internship_offer_cron_last_run', 0);
+  $current_time = time();
+  
+  if (($current_time - $last_run) < $cron_frequency) {
+    // Not enough time has passed
+    return;
+  }
+  
+  // Get services
+  $offer_management = \Drupal::service('avt_internship.offer_management');
+  
+  try {
+    // Send expiry reminders
+    $reminders_sent = $offer_management->sendExpiryReminders();
+    if ($reminders_sent > 0) {
+      \Drupal::logger('avt_internship')->info('Sent @count expiry reminders', ['@count' => $reminders_sent]);
+    }
     
-    $message['headers']['Content-Type'] = 'text/html; charset=UTF-8';
+    // Mark expired offers
+    $expired_count = $offer_management->markExpiredOffers();
+    if ($expired_count > 0) {
+      \Drupal::logger('avt_internship')->info('Marked @count offers as expired', ['@count' => $expired_count]);
+    }
+    
+    // Update last run timestamp
+    \Drupal::state()->set('avt_internship_offer_cron_last_run', $current_time);
+    
+  } catch (\Exception $e) {
+    \Drupal::logger('avt_internship')->error('Error in offer letter cron: @error', [
+      '@error' => $e->getMessage(),
+    ]);
   }
 }

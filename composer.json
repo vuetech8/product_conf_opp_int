@@ -52,6 +52,7 @@
     },
     "require": {
         "composer/installers": "^2.3",
+        "dompdf/dompdf": "^2.0",
         "drupal/access_unpublished": "^1.6",
         "drupal/address": "^2.0",
         "drupal/admin_toolbar": "^3.5",
@@ -91,7 +92,7 @@
         "drupal/entity": "^1.5",
         "drupal/entity_browser": "^2.12",
         "drupal/entity_clone": "^2.1@beta",
-        "drupal/entity_print": "^2.15",
+        "drupal/entity_print": "^2.0",
         "drupal/entity_reference_revisions": "^1.12",
         "drupal/entity_usage": "^2.0@beta",
         "drupal/entityqueue": "^1.9",
