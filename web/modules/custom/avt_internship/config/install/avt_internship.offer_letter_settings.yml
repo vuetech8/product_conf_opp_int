@@ -16,7 +16,7 @@ auto_expire_enabled: true
 cron_frequency: 21600
 max_resend_limit: 3
 resend_cooldown: 60
-resend_reasons: "expired|Offer expired - No response from student\nnot_received|Student didn't receive email\nstudent_request|Student requested resend\ntechnical_issue|Technical issue with email delivery\nemail_bounce|Email bounced back\nother|Other reason (specify)"
+resend_reason_options: "Offer expired - No response from student\nStudent didn't receive email\nStudent requested resend\nTechnical issue with email delivery\nEmail bounced back\nOther reason (please specify in notes)"
 resend_default_expiry: 15
 invalidate_old_token: true
 send_reminders: true

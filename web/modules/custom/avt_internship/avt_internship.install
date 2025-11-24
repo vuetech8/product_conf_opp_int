@@ -367,10 +367,9 @@ function avt_internship_schema() {
         'description' => 'Number of times offer was resent.',
       ],
       'resend_reason' => [
-        'type' => 'varchar',
-        'length' => 100,
+        'type' => 'text',
         'not null' => FALSE,
-        'description' => 'Reason for last resend.',
+        'description' => 'Reason for last resend (includes custom text if "Other" was selected).',
       ],
       'last_resent_at' => [
         'type' => 'int',
@@ -443,4 +442,23 @@ function avt_internship_update_9002() {
   }
   
   return implode(' ', $messages);
+}
+
+/**
+ * Update 9003: Increase resend_reason field length to support custom text.
+ */
+function avt_internship_update_9003() {
+  $schema_service = \Drupal::database()->schema();
+  
+  if ($schema_service->tableExists('avt_internship_offer_tracking')) {
+    // Change resend_reason from varchar(100) to text to support longer custom reasons
+    $schema_service->changeField('avt_internship_offer_tracking', 'resend_reason', 'resend_reason', [
+      'type' => 'text',
+      'not null' => FALSE,
+      'description' => 'Reason for last resend (includes custom text if "Other" was selected).',
+    ]);
+    return t('Updated resend_reason field to support longer custom text.');
+  }
+  
+  return t('Table avt_internship_offer_tracking does not exist.');
 }

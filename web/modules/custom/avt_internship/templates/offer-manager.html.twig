@@ -15,8 +15,20 @@
 
 <div class="offer-manager-dashboard">
   <div class="page-header">
-    <h1>Offer Letter Management</h1>
-    <p class="subtitle">Submission ID: {{ submission.id() }}</p>
+    <div class="header-content">
+      <div class="header-left">
+        <h1>Offer Letter Management</h1>
+        <p class="subtitle">Submission ID: {{ submission.id() }}</p>
+      </div>
+      <div class="header-actions">
+        <a href="/dean/webform/{{ submission.getWebform().id() }}/offer_letters" class="btn btn-back">
+          ← Back to Offer Letters
+        </a>
+        <a href="/dean/dashboard" class="btn btn-dashboard">
+          🏠 Dashboard
+        </a>
+      </div>
+    </div>
   </div>
 
   <div class="dashboard-grid">
@@ -63,7 +75,12 @@
           <span class="status-label">Generated:</span>
           <span class="status-value">{{ document.generated_at|date('F d, Y H:i') }}</span>
         </div>
-        {% if document.sent_at %}
+        {% if offer_status and offer_status.sent_at %}
+          <div class="status-item">
+            <span class="status-label">Sent:</span>
+            <span class="status-value">{{ offer_status.sent_at|date('F d, Y H:i') }}</span>
+          </div>
+        {% elseif document.sent_at %}
           <div class="status-item">
             <span class="status-label">Sent:</span>
             <span class="status-value">{{ document.sent_at|date('F d, Y H:i') }}</span>
@@ -213,6 +230,11 @@
           </select>
         </div>
 
+        <div class="form-group" id="other-reason-group" style="display: none;">
+          <label for="other-reason-text">Please specify the reason: *</label>
+          <textarea name="other_reason_text" id="other-reason-text" class="form-control" rows="3" placeholder="Please provide details..."></textarea>
+        </div>
+
         <div class="form-group">
           <label for="expiry-days">New Expiry Duration:</label>
           <select name="expiry_days" id="expiry-days" class="form-control">
@@ -253,6 +275,9 @@
   const resendModal = document.getElementById('resend-modal');
   const closeButtons = document.querySelectorAll('.close-modal');
   const resendForm = document.getElementById('resend-form');
+  const resendReasonSelect = document.getElementById('resend-reason');
+  const otherReasonGroup = document.getElementById('other-reason-group');
+  const otherReasonText = document.getElementById('other-reason-text');
 
   if (resendBtn) {
     resendBtn.addEventListener('click', function() {
@@ -263,8 +288,29 @@
   closeButtons.forEach(function(btn) {
     btn.addEventListener('click', function() {
       resendModal.style.display = 'none';
+      // Reset form
+      if (resendForm) {
+        resendForm.reset();
+        otherReasonGroup.style.display = 'none';
+        otherReasonText.removeAttribute('required');
+      }
     });
   });
+
+  // Show/hide other reason textarea
+  if (resendReasonSelect) {
+    resendReasonSelect.addEventListener('change', function() {
+      const selectedValue = this.value;
+      if (selectedValue.toLowerCase().includes('other reason')) {
+        otherReasonGroup.style.display = 'block';
+        otherReasonText.setAttribute('required', 'required');
+      } else {
+        otherReasonGroup.style.display = 'none';
+        otherReasonText.removeAttribute('required');
+        otherReasonText.value = '';
+      }
+    });
+  }
 
   if (resendForm) {
     resendForm.addEventListener('submit', function(e) {
@@ -272,9 +318,16 @@
 
       const reason = document.getElementById('resend-reason').value;
       const expiryDays = document.getElementById('expiry-days').value;
+      const otherReasonValue = document.getElementById('other-reason-text').value;
 
       if (!reason) {
         alert('Please select a reason.');
+        return;
+      }
+
+      // Validate other reason text if "Other" is selected
+      if (reason.toLowerCase().includes('other reason') && !otherReasonValue.trim()) {
+        alert('Please specify the reason in the text field.');
         return;
       }
 
@@ -284,7 +337,12 @@
       loading.style.display = 'block';
 
       const formData = new FormData();
-      formData.append('reason', reason);
+      // If "Other reason" is selected, append the custom text to the reason
+      if (reason.toLowerCase().includes('other reason') && otherReasonValue.trim()) {
+        formData.append('reason', reason + ': ' + otherReasonValue.trim());
+      } else {
+        formData.append('reason', reason);
+      }
       if (expiryDays) {
         formData.append('expiry_days', expiryDays);
       }
@@ -327,6 +385,48 @@
   padding: 30px;
   border-radius: 10px;
   margin-bottom: 30px;
+  position: relative;
+}
+
+.header-content {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 20px;
+}
+
+.header-left {
+  flex: 1;
+}
+
+.header-actions {
+  display: flex;
+  gap: 10px;
+  flex-shrink: 0;
+}
+
+.btn-back,
+.btn-dashboard {
+  display: inline-flex;
+  align-items: center;
+  padding: 10px 20px;
+  background: rgba(255, 255, 255, 0.15);
+  color: white;
+  text-decoration: none;
+  border-radius: 8px;
+  font-size: 14px;
+  font-weight: 600;
+  transition: all 0.3s ease;
+  border: 2px solid rgba(255, 255, 255, 0.3);
+  white-space: nowrap;
+}
+
+.btn-back:hover,
+.btn-dashboard:hover {
+  background: rgba(255, 255, 255, 0.25);
+  border-color: rgba(255, 255, 255, 0.5);
+  transform: translateY(-2px);
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.2);
 }
 
 .page-header h1 {
@@ -337,6 +437,19 @@
 .subtitle {
   margin: 10px 0 0 0;
   opacity: 0.9;
+  font-size: 16px;
+}
+
+@media (max-width: 768px) {
+  .header-content {
+    flex-direction: column;
+    align-items: flex-start;
+  }
+  
+  .header-actions {
+    width: 100%;
+    justify-content: flex-start;
+  }
 }
 
 .dashboard-grid {
