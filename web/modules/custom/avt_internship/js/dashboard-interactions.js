@@ -257,8 +257,8 @@
     let visibleCount = 0;
     
     // Categories for grouping multiple statuses
-    const acceptedStatuses = ['recommended', 'accept', 'approved'];
-    const rejectedStatuses = ['not_recommended', 'reject', 'rejected'];
+    const acceptedStatuses = ['accept'];
+    const rejectedStatuses = ['reject'];
     const pendingStatuses = ['pending', ''];
     
     rows.forEach(row => {

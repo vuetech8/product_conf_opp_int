@@ -1145,9 +1145,9 @@ class DeanDashboardController extends ControllerBase {
           $status_icon = '🔵';
           $option_value_lower = strtolower($option_value);
           
-          if (in_array($option_value_lower, ['recommended', 'accept', 'approved'])) {
+          if ($option_value_lower === 'accept') {
             $status_icon = '✅';
-          } elseif (in_array($option_value_lower, ['not_recommended', 'reject', 'rejected'])) {
+          } elseif ($option_value_lower === 'reject') {
             $status_icon = '❌';
           } elseif (in_array($option_value_lower, ['pending', 'pending review'])) {
             $status_icon = '⏳';
@@ -1330,8 +1330,8 @@ class DeanDashboardController extends ControllerBase {
         $last_review = $data['faculty_review_date'] ?? 'Never';
         
         // Determine if faculty accepted or rejected
-        $is_faculty_accepted = in_array($faculty_review_status, ['recommended', 'accept', 'approved']);
-        $is_faculty_rejected = in_array($faculty_review_status, ['not_recommended', 'reject', 'rejected']);
+        $is_faculty_accepted = ($faculty_review_status === 'accept');
+        $is_faculty_rejected = ($faculty_review_status === 'reject');
         $is_faculty_pending = ($faculty_review_status === 'pending' || $faculty_review_status === '');
         
         // Create faculty status badge
@@ -1342,17 +1342,13 @@ class DeanDashboardController extends ControllerBase {
           case '':
             $faculty_status_badge = 'Pending Review';
             break;
-          case 'recommended':
           case 'accept':
-          case 'approved':
-            $faculty_status_badge = '<span class="status-badge recommended">✅ Accepted</span>';
-            $faculty_row_class = 'faculty-recommended';
+            $faculty_status_badge = '<span class="status-badge accepted">✅ Accepted</span>';
+            $faculty_row_class = 'faculty-accepted';
             break;
-          case 'not_recommended':
           case 'reject':
-          case 'rejected':
-            $faculty_status_badge = '<span class="status-badge not-recommended">❌ Rejected</span>';
-            $faculty_row_class = 'faculty-not-recommended';
+            $faculty_status_badge = '<span class="status-badge rejected">❌ Rejected</span>';
+            $faculty_row_class = 'faculty-rejected';
             break;
           case 'under_review':
             $faculty_status_badge = '<span class="status-badge under-review">🔍 Under Review</span>';
@@ -1762,12 +1758,8 @@ class DeanDashboardController extends ControllerBase {
     
     switch ($faculty_review_status) {
       case 'accept':
-      case 'accepted':
-      case 'approved':
-      case 'recommend':
-      case 'recommended':
         $status_html .= '
-        <div class="status-display recommended">
+        <div class="status-display accepted">
           <div class="status-header">
             <span class="status-icon">✅</span>
             <h4>Faculty Accepted</h4>
@@ -1777,10 +1769,8 @@ class DeanDashboardController extends ControllerBase {
         break;
         
       case 'reject':
-      case 'rejected':
-      case 'not_recommended':
         $status_html .= '
-        <div class="status-display not-recommended">
+        <div class="status-display rejected">
           <div class="status-header">
             <span class="status-icon">❌</span>
             <h4>Faculty Rejected</h4>

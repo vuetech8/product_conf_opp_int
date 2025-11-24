@@ -65,7 +65,7 @@
 
     <!-- Document Status -->
     <div class="card document-status">
-      <h2>📄 Document Status</h2>
+      <h2>📄 Offer Letter Status</h2>
       {% if document %}
         <div class="status-item">
           <span class="status-label">Document Number:</span>
@@ -163,71 +163,99 @@
 
     <!-- Offer Status -->
     <div class="card offer-status-card">
-      <h2>🔔 Offer Status</h2>
-      {% if offer_status %}
-        <div class="status-badge status-{{ offer_status.status }}">
-          {{ offer_status.status|upper }}
-        </div>
-
-        <table class="info-table">
-          <tr>
-            <td class="label">Sent At:</td>
-            <td class="value">{{ offer_status.sent_at|date('F d, Y H:i') }}</td>
-          </tr>
-          <tr>
-            <td class="label">Expires At:</td>
-            <td class="value">{{ offer_status.expires_at|date('F d, Y H:i') }}</td>
-          </tr>
-          {% if offer_status.responded_at %}
-            <tr>
-              <td class="label">Responded At:</td>
-              <td class="value">{{ offer_status.responded_at|date('F d, Y H:i') }}</td>
-            </tr>
-          {% endif %}
-          {% if offer_status.response_type %}
-            <tr>
-              <td class="label">Response:</td>
-              <td class="value">{{ offer_status.response_type|capitalize }}</td>
-            </tr>
-          {% endif %}
-          {% if offer_status.rejection_reason %}
-            <tr>
-              <td class="label">Reason:</td>
-              <td class="value">{{ offer_status.rejection_reason }}</td>
-            </tr>
-          {% endif %}
-          <tr>
-            <td class="label">Resend Count:</td>
-            <td class="value">{{ offer_status.resend_count }} / {{ config.get('max_resend_limit') }}</td>
-          </tr>
-          <tr>
-            <td class="label">Reminders Sent:</td>
-            <td class="value">{{ offer_status.reminder_sent_count }}</td>
-          </tr>
-        </table>
-
-        {% if offer_status.status == 'pending' %}
-          <div class="offer-actions">
-            {% if can_resend.allowed %}
-              <button type="button" class="btn btn-warning" id="resend-btn">
-                🔄 Resend Offer
-              </button>
-            {% else %}
-              <button type="button" class="btn btn-warning" disabled title="{{ can_resend.reason }}">
-                🔄 Resend Offer
-              </button>
-              <p class="help-text">{{ can_resend.reason }}</p>
-            {% endif %}
+        <h2>🔔 Offer Status</h2>
+        {% if offer_status %}
+          <div class="status-badge status-{{ offer_status.status }}">
+            {{ offer_status.status|upper }}
           </div>
+
+          <table class="info-table">
+            <tr>
+              <td class="label">Sent At:</td>
+              <td class="value">{{ offer_status.sent_at|date('F d, Y H:i') }}</td>
+            </tr>
+            <tr>
+              <td class="label">Expires At:</td>
+              <td class="value">{{ offer_status.expires_at|date('F d, Y H:i') }}</td>
+            </tr>
+            {% if offer_status.responded_at %}
+              <tr>
+                <td class="label">Responded At:</td>
+                <td class="value">{{ offer_status.responded_at|date('F d, Y H:i') }}</td>
+              </tr>
+            {% endif %}
+            {% if offer_status.response_type %}
+              <tr>
+                <td class="label">Response:</td>
+                <td class="value">{{ offer_status.response_type|capitalize }}</td>
+              </tr>
+            {% endif %}
+            {% if offer_status.rejection_reason %}
+              <tr>
+                <td class="label">Reason:</td>
+                <td class="value">{{ offer_status.rejection_reason }}</td>
+              </tr>
+            {% endif %}
+            <tr>
+              <td class="label">Resend Count:</td>
+              <td class="value">{{ offer_status.resend_count }} / {{ config.get('max_resend_limit') }}</td>
+            </tr>
+            <tr>
+              <td class="label">Reminders Sent:</td>
+              <td class="value">{{ offer_status.reminder_sent_count }}</td>
+            </tr>
+          </table>
+
+          {% if offer_status.status == 'pending' %}
+            <div class="offer-actions">
+              {% if can_resend.allowed %}
+                <button type="button" class="btn btn-warning" id="resend-btn">
+                  🔄 Resend Offer
+                </button>
+              {% else %}
+                <button type="button" class="btn btn-warning" disabled title="{{ can_resend.reason }}">
+                  🔄 Resend Offer
+                </button>
+                <p class="help-text">{{ can_resend.reason }}</p>
+              {% endif %}
+            </div>
+          {% endif %}
+        {% elseif document %}
+          <p class="no-status">Offer letter not sent yet.</p>
+          <a href="/dean/send-offer/{{ submission.id() }}" class="btn btn-success">
+            📧 Send Offer Letter
+          </a>
+        {% else %}
+          <p class="no-status">Generate an offer letter first.</p>
         {% endif %}
-      {% elseif document %}
-        <p class="no-status">Offer letter not sent yet.</p>
-        <a href="/dean/send-offer/{{ submission.id() }}" class="btn btn-success">
-          📧 Send Offer Letter
-        </a>
-      {% else %}
-        <p class="no-status">Generate an offer letter first.</p>
-      {% endif %}
+    </div>
+
+    <!-- Certificate Status -->
+    <div class="card document-status">
+        <h2>🎓 Certificate Status</h2>
+        {% if certificate %}
+          <div class="status-item">
+            <span class="status-label">Document Number:</span>
+            <span class="status-value"><strong>{{ certificate.document_number }}</strong></span>
+          </div>
+          <div class="status-item">
+            <span class="status-label">Generated:</span>
+            <span class="status-value">{{ certificate.generated_at|date('F d, Y H:i') }}</span>
+          </div>
+          <div class="status-item">
+            <span class="status-label">Status:</span>
+            <span class="status-value" style="color: #28a745; font-weight: bold;">✅ Generated</span>
+          </div>
+
+          <div class="document-actions">
+            <a href="/dean/download-certificate/{{ submission.id() }}" class="btn btn-sm btn-success">
+              📥 Download Certificate
+            </a>
+          </div>
+        {% else %}
+          <p class="no-document">No certificate generated yet.</p>
+          <p style="font-size: 0.9em; color: #666;">Certificate can be generated after internship completion.</p>
+        {% endif %}
     </div>
 
     <!-- Quick Actions -->
@@ -244,9 +272,15 @@
           </a>
         {% endif %}
 
-        <a href="/dean/generate-certificate/{{ submission.id() }}" class="action-btn">
-          🎓 Generate Certificate
-        </a>
+        {% if certificate %}
+          <a href="/dean/download-certificate/{{ submission.id() }}" class="action-btn" style="background: #28a745;">
+            📥 Download Certificate
+          </a>
+        {% else %}
+          <a href="#" class="action-btn" onclick="alert('Certificate Generation Restricted\n\nCertificates can only be generated after internship completion.\n\nPlease update the lifecycle status to Completed first.'); return false;">
+            🎓 Generate Certificate
+          </a>
+        {% endif %}
 
         <a href="/admin/webform/submission/{{ submission.id() }}" class="action-btn">
           📋 View Full Submission

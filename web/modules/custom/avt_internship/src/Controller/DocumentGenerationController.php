@@ -267,6 +267,10 @@ class DocumentGenerationController extends ControllerBase {
    */
   public function generateCertificate($submission_id) {
     try {
+      // Get webform_id from submission
+      $submission = \Drupal::entityTypeManager()->getStorage('webform_submission')->load($submission_id);
+      $webform_id = $submission ? $submission->getWebform()->id() : null;
+      
       $result = $this->documentGeneration->generateCertificate($submission_id);
 
       if ($result['success']) {
@@ -280,11 +284,13 @@ class DocumentGenerationController extends ControllerBase {
         ]));
       }
 
-      return new RedirectResponse('/admin/internship/submissions/' . $submission_id);
+      // Redirect back to offer letters page
+      $redirect_url = $webform_id ? '/dean/webform/' . $webform_id . '/offer_letters/' . $submission_id : '/dean/dashboard';
+      return new RedirectResponse($redirect_url);
     }
     catch (\Exception $e) {
       $this->messenger()->addError($this->t('Error: @error', ['@error' => $e->getMessage()]));
-      return new RedirectResponse('/admin/internship/submissions/' . $submission_id);
+      return new RedirectResponse('/dean/dashboard');
     }
   }
 
@@ -293,17 +299,23 @@ class DocumentGenerationController extends ControllerBase {
    */
   public function downloadCertificate($submission_id) {
     try {
+      // Get webform_id from submission
+      $submission = \Drupal::entityTypeManager()->getStorage('webform_submission')->load($submission_id);
+      $webform_id = $submission ? $submission->getWebform()->id() : null;
+      
       $document = $this->documentGeneration->getDocument($submission_id, 'certificate');
 
       if (!$document) {
         $this->messenger()->addError($this->t('Certificate not found.'));
-        return new RedirectResponse('/admin/internship/submissions/' . $submission_id);
+        $redirect_url = $webform_id ? '/dean/webform/' . $webform_id . '/certificates' : '/dean/dashboard';
+        return new RedirectResponse($redirect_url);
       }
 
       $file = File::load($document->file_id);
       if (!$file) {
         $this->messenger()->addError($this->t('File not found.'));
-        return new RedirectResponse('/admin/internship/submissions/' . $submission_id);
+        $redirect_url = $webform_id ? '/dean/webform/' . $webform_id . '/certificates' : '/dean/dashboard';
+        return new RedirectResponse($redirect_url);
       }
 
       $uri = $file->getFileUri();
@@ -335,6 +347,7 @@ class DocumentGenerationController extends ControllerBase {
 
     $raw_data = $submission->getData();
     $document = $this->documentGeneration->getDocument($submission_id, 'offer_letter');
+    $certificate = $this->documentGeneration->getDocument($submission_id, 'certificate');
     $offer_status = $this->offerManagement->getOfferStatus($submission_id);
     $can_resend = $this->offerManagement->canResendOffer($submission_id);
     $config = $this->config('avt_internship.offer_letter_settings');
@@ -435,6 +448,7 @@ class DocumentGenerationController extends ControllerBase {
       '#submission' => $submission,
       '#data' => $data,
       '#document' => $document,
+      '#certificate' => $certificate,
       '#offer_status' => $offer_status,
       '#can_resend' => $can_resend,
       '#config' => $config,
@@ -785,8 +799,27 @@ class DocumentGenerationController extends ControllerBase {
         $applicant_name = 'Unknown Applicant';
       }
       
-      // Get email - try all possible variations
-      $email = $data['email'] ?? $data['email_address'] ?? $data['applicant_email'] ?? $data['e_mail'] ?? '';
+      // Get email - search through all data keys for email field (same as offer letters)
+      $email = '';
+      
+      // First try common email field names
+      $email_fields = ['email', 'email_address', 'email_id', 'applicant_email', 'e_mail', 'contact_email', 'student_email'];
+      foreach ($email_fields as $field) {
+        if (!empty($data[$field]) && filter_var($data[$field], FILTER_VALIDATE_EMAIL)) {
+          $email = $data[$field];
+          break;
+        }
+      }
+      
+      // If not found, search all fields for email pattern
+      if (empty($email)) {
+        foreach ($data as $key => $value) {
+          if (is_string($value) && filter_var($value, FILTER_VALIDATE_EMAIL)) {
+            $email = $value;
+            break;
+          }
+        }
+      }
       
       // If email not found in data, try getting from submission owner
       if (empty($email)) {
@@ -833,48 +866,46 @@ class DocumentGenerationController extends ControllerBase {
       </div>',
     ];
 
-    // Build table
-    $table_html = '<div class="dashboard-section">
-      <div class="table-responsive">
-        <table class="table table-hover dean-certificates-table">
-          <thead>
-            <tr>
-              <th>Intern</th>
-              <th>Email</th>
-              <th>Joined Date</th>
-              <th>Certificate Status</th>
-              <th>Actions</th>
-            </tr>
-          </thead>
-          <tbody>';
+    // Build table matching offer letters design
+    $table_html = '<div class="applications-table-wrapper">
+      <table class="applications-table">
+        <thead>
+          <tr>
+            <th>ID</th>
+            <th>APPLICANT NAME</th>
+            <th>EMAIL</th>
+            <th>SUBMITTED</th>
+            <th>CERTIFICATE STATUS</th>
+            <th>ACTIONS</th>
+          </tr>
+        </thead>
+        <tbody>';
     
     if (empty($certificates)) {
-      $table_html .= '<tr><td colspan="5" class="text-center">🎓 No interns with accepted offers found for this program.</td></tr>';
+      $table_html .= '<tr><td colspan="6" style="text-align: center; padding: 40px;">🎓 No interns with accepted offers found for this program.</td></tr>';
     } else {
       foreach ($certificates as $item) {
-        $status_badge = '<span class="status-badge pending">⏳ Pending</span>';
-        $row_class = 'status-pending';
-        $action_btn = '<a href="/dean/webform/' . $webform_id . '/offer_letters/' . $item['submission_id'] . '" class="btn btn-sm btn-primary">⚙️ Manage</a>';
+        $status_badge = '<span class="status-badge badge-secondary">PENDING</span>';
+        $action_btn = '<a href="/dean/webform/' . $webform_id . '/offer_letters/' . $item['submission_id'] . '" class="btn btn-primary btn-sm">Manage</a>';
         
         if ($item['document']) {
-          $status_badge = '<span class="status-badge generated">✅ Generated</span>';
-          $row_class = 'status-generated';
-          $action_btn = '<a href="/dean/download-certificate/' . $item['submission_id'] . '" class="btn btn-sm btn-success">📥 Download</a>';
+          $status_badge = '<span class="status-badge badge-success">GENERATED</span>';
+          $action_btn = '<a href="/dean/download-certificate/' . $item['submission_id'] . '" class="btn btn-success btn-sm">Download</a>';
         }
         
-        $table_html .= '<tr class="' . $row_class . '">
-          <td class="applicant-cell"><strong>' . htmlspecialchars($item['applicant_name']) . '</strong></td>
-          <td class="email-cell">' . htmlspecialchars($item['email']) . '</td>
-          <td class="date-cell">' . $item['created'] . '</td>
-          <td class="status-cell">' . $status_badge . '</td>
-          <td class="actions-cell">' . $action_btn . '</td>
+        $table_html .= '<tr>
+          <td>#' . htmlspecialchars($item['submission_id']) . '</td>
+          <td><strong>' . htmlspecialchars($item['applicant_name']) . '</strong></td>
+          <td>' . htmlspecialchars($item['email']) . '</td>
+          <td>' . $item['created'] . '</td>
+          <td>' . $status_badge . '</td>
+          <td>' . $action_btn . '</td>
         </tr>';
       }
     }
     
     $table_html .= '</tbody>
-        </table>
-      </div>
+      </table>
     </div>';
 
     $build['table'] = [
