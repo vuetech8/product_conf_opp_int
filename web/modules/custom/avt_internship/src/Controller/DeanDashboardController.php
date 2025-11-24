@@ -1322,6 +1322,9 @@ class DeanDashboardController extends ControllerBase {
         $dean_sa_review_status = (isset($data['application_status']) && !empty($data['application_status'])) 
           ? $data['application_status'] 
           : 'pending';
+        $lifecycle_status = (isset($data['internship_lifecycle_status']) && !empty($data['internship_lifecycle_status']))
+          ? $data['internship_lifecycle_status']
+          : 'not_applicable';
         $faculty_comments = $data['faculty_comments'] ?? '';
         $faculty_reviewer = $data['faculty_reviewer'] ?? 'Not assigned';
         $last_review = $data['faculty_review_date'] ?? 'Never';
@@ -1380,16 +1383,55 @@ class DeanDashboardController extends ControllerBase {
             $dean_sa_status_badge = '<span class="status-badge on-hold">⏸️ On Hold</span>';
             $dean_sa_row_class = 'dean-sa-on-hold';
             break;
+          case 'withdrawn':
+            $dean_sa_status_badge = '<span class="status-badge withdrawn">🚫 Withdrawn</span>';
+            $dean_sa_row_class = 'dean-sa-withdrawn';
+            break;
           case 'pending':
           case 'submitted':
           case '':
             $dean_sa_status_badge = '<span class="status-badge on-hold">Pending</span>';
             $dean_sa_row_class = 'dean-sa-pending';
+            break;
           default:
             $status_display = ucwords(str_replace('_', ' ', $dean_sa_review_status));
             $dean_sa_status_badge = '<span class="status-badge pending">⏳ ' . $status_display . '</span>';
             $dean_sa_row_class = 'dean-sa-pending';
         }
+        
+        // Add lifecycle status badge if applicable
+        $lifecycle_badge = '';
+        if ($dean_sa_review_status === 'approved' && $lifecycle_status !== 'not_applicable') {
+          switch ($lifecycle_status) {
+            case 'offer_sent':
+              $lifecycle_badge = '<span class="status-badge lifecycle-status offer-sent">📧 Offer Sent</span>';
+              break;
+            case 'offer_accepted':
+              $lifecycle_badge = '<span class="status-badge lifecycle-status offer-accepted">✅ Offer Accepted</span>';
+              break;
+            case 'offer_rejected':
+              $lifecycle_badge = '<span class="status-badge lifecycle-status offer-rejected">❌ Offer Rejected</span>';
+              break;
+            case 'joined':
+              $lifecycle_badge = '<span class="status-badge lifecycle-status joined">🎓 Joined</span>';
+              break;
+            case 'in_progress':
+              $lifecycle_badge = '<span class="status-badge lifecycle-status in-progress">⏳ In Progress</span>';
+              break;
+            case 'completed':
+              $lifecycle_badge = '<span class="status-badge lifecycle-status completed">✔️ Completed</span>';
+              break;
+            case 'discontinued':
+              $lifecycle_badge = '<span class="status-badge lifecycle-status discontinued">⚠️ Discontinued</span>';
+              break;
+          }
+        }
+        
+        // Combine badges
+        if (!empty($lifecycle_badge)) {
+          $dean_sa_status_badge = '<div class="status-badges">' . $dean_sa_status_badge . ' ' . $lifecycle_badge . '</div>';
+        }
+        
         // Combine row classes
         $row_class = $faculty_row_class . ' ' . $dean_sa_row_class;
         

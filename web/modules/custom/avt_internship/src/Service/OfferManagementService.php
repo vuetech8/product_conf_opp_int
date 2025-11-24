@@ -263,6 +263,14 @@ class OfferManagementService {
         ->condition('id', $document_id)
         ->execute();
 
+      // Update internship_lifecycle_status to 'offer_sent'
+      $submission_data = $submission->getData();
+      if (($submission_data['application_status'] ?? '') === 'approved') {
+        $submission_data['internship_lifecycle_status'] = 'offer_sent';
+        $submission->setData($submission_data);
+        $submission->save();
+      }
+
       \Drupal::logger('avt_internship')->info('Offer letter email sent to @email for submission @sid', [
         '@email' => $student_email,
         '@sid' => $submission_id,
@@ -507,6 +515,17 @@ class OfferManagementService {
       ->condition('id', $tracking->id)
       ->execute();
 
+    // Update internship_lifecycle_status to 'offer_accepted'
+    $submission = WebformSubmission::load($tracking->submission_id);
+    if ($submission) {
+      $submission_data = $submission->getData();
+      if (($submission_data['application_status'] ?? '') === 'approved') {
+        $submission_data['internship_lifecycle_status'] = 'offer_accepted';
+        $submission->setData($submission_data);
+        $submission->save();
+      }
+    }
+
     // Send notification email to admin if configured
     if ($config->get('notify_on_acceptance')) {
       $this->sendAdminNotification($tracking->submission_id, 'accepted');
@@ -563,6 +582,17 @@ class OfferManagementService {
       ])
       ->condition('id', $tracking->id)
       ->execute();
+
+    // Update internship_lifecycle_status to 'offer_rejected'
+    $submission = WebformSubmission::load($tracking->submission_id);
+    if ($submission) {
+      $submission_data = $submission->getData();
+      if (($submission_data['application_status'] ?? '') === 'approved') {
+        $submission_data['internship_lifecycle_status'] = 'offer_rejected';
+        $submission->setData($submission_data);
+        $submission->save();
+      }
+    }
 
     // Send notification email to admin if configured
     if ($config->get('notify_on_rejection')) {

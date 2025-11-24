@@ -9,6 +9,7 @@ use Symfony\Component\DependencyInjection\ContainerInterface;
 use Symfony\Component\HttpFoundation\Response;
 use Symfony\Component\HttpFoundation\RedirectResponse;
 use Symfony\Component\HttpFoundation\JsonResponse;
+use Symfony\Component\HttpFoundation\Request;
 use Drupal\avt_internship\Service\DocumentGenerationService;
 use Drupal\avt_internship\Service\OfferManagementService;
 use Drupal\file\Entity\File;
@@ -887,6 +888,85 @@ class DocumentGenerationController extends ControllerBase {
     ];
 
     return $build;
+  }
+
+  /**
+   * Update internship lifecycle status.
+   */
+  public function updateLifecycleStatus($submission_id) {
+    try {
+      $submission = WebformSubmission::load($submission_id);
+      if (!$submission) {
+        $this->messenger()->addError($this->t('Submission not found.'));
+        return new RedirectResponse('/dean/offer-letters-overview');
+      }
+
+      $webform_id = $submission->getWebform()->id();
+      $request = \Drupal::request();
+      $new_status = $request->request->get('status');
+
+      // Validate status value
+      $valid_statuses = [
+        'not_applicable',
+        'offer_sent',
+        'offer_accepted',
+        'offer_rejected',
+        'joined',
+        'in_progress',
+        'completed',
+        'discontinued',
+      ];
+
+      if (!in_array($new_status, $valid_statuses)) {
+        $this->messenger()->addError($this->t('Invalid lifecycle status.'));
+        return new RedirectResponse('/dean/webform/' . $webform_id . '/offer_letters/' . $submission_id);
+      }
+
+      // Check if application is approved
+      $data = $submission->getData();
+      if (($data['application_status'] ?? '') !== 'approved') {
+        $this->messenger()->addError($this->t('Lifecycle status can only be updated for approved applications.'));
+        return new RedirectResponse('/dean/webform/' . $webform_id . '/offer_letters/' . $submission_id);
+      }
+
+      // Update the lifecycle status
+      $data['internship_lifecycle_status'] = $new_status;
+      $submission->setData($data);
+      $submission->save();
+
+      // Get status label for message
+      $status_labels = [
+        'not_applicable' => 'N/A - Not Yet Approved',
+        'offer_sent' => 'Offer Letter Sent',
+        'offer_accepted' => 'Offer Accepted by Student',
+        'offer_rejected' => 'Offer Rejected by Student',
+        'joined' => 'Joined Program',
+        'in_progress' => 'Internship In Progress',
+        'completed' => 'Completed Successfully',
+        'discontinued' => 'Discontinued/Withdrawn',
+      ];
+
+      $status_label = $status_labels[$new_status] ?? $new_status;
+
+      $this->messenger()->addStatus($this->t('Lifecycle status updated to: @status', [
+        '@status' => $status_label,
+      ]));
+
+      // Log the change
+      \Drupal::logger('avt_internship')->info('Lifecycle status updated to @status for submission @sid by @user', [
+        '@status' => $new_status,
+        '@sid' => $submission_id,
+        '@user' => $this->currentUser()->getDisplayName(),
+      ]);
+
+      return new RedirectResponse('/dean/webform/' . $webform_id . '/offer_letters/' . $submission_id);
+    }
+    catch (\Exception $e) {
+      $this->messenger()->addError($this->t('Error updating lifecycle status: @error', [
+        '@error' => $e->getMessage(),
+      ]));
+      return new RedirectResponse('/dean/offer-letters-overview');
+    }
   }
 
 }

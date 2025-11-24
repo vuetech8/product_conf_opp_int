@@ -108,6 +108,59 @@
       {% endif %}
     </div>
 
+    <!-- Internship Lifecycle Status -->
+    {% if data.application_status == 'approved' %}
+    <div class="card lifecycle-status-card">
+      <h2>🎓 Internship Lifecycle Status</h2>
+      {% set lifecycle_status = data.internship_lifecycle_status|default('not_applicable') %}
+      
+      {% if lifecycle_status == 'not_applicable' %}
+        <p class="no-lifecycle">Lifecycle tracking starts after offer is sent.</p>
+      {% else %}
+        {% if lifecycle_status == 'offer_sent' %}
+          <div class="status-badge status-offer-sent">📧 OFFER SENT</div>
+          <p class="status-description">Offer letter has been sent to the student. Waiting for response.</p>
+        {% elseif lifecycle_status == 'offer_accepted' %}
+          <div class="status-badge status-offer-accepted">✅ OFFER ACCEPTED</div>
+          <p class="status-description">Student has accepted the offer. Ready to mark as joined.</p>
+          <form action="/dean/update-lifecycle/{{ submission.id() }}" method="post" class="lifecycle-action-form">
+            <input type="hidden" name="status" value="joined">
+            <button type="submit" class="btn btn-success">Mark as Joined</button>
+          </form>
+        {% elseif lifecycle_status == 'offer_rejected' %}
+          <div class="status-badge status-offer-rejected">❌ OFFER REJECTED</div>
+          <p class="status-description">Student has declined the offer.</p>
+        {% elseif lifecycle_status == 'joined' %}
+          <div class="status-badge status-joined">🎓 JOINED</div>
+          <p class="status-description">Student has joined the internship program.</p>
+          <form action="/dean/update-lifecycle/{{ submission.id() }}" method="post" class="lifecycle-action-form">
+            <input type="hidden" name="status" value="in_progress">
+            <button type="submit" class="btn btn-primary">Mark as In Progress</button>
+          </form>
+        {% elseif lifecycle_status == 'in_progress' %}
+          <div class="status-badge status-in-progress">⏳ IN PROGRESS</div>
+          <p class="status-description">Internship is currently in progress.</p>
+          <div class="lifecycle-actions">
+            <form action="/dean/update-lifecycle/{{ submission.id() }}" method="post" class="lifecycle-action-form" style="display: inline;">
+              <input type="hidden" name="status" value="completed">
+              <button type="submit" class="btn btn-success">Mark as Completed</button>
+            </form>
+            <form action="/dean/update-lifecycle/{{ submission.id() }}" method="post" class="lifecycle-action-form" style="display: inline;">
+              <input type="hidden" name="status" value="discontinued">
+              <button type="submit" class="btn btn-warning">Mark as Discontinued</button>
+            </form>
+          </div>
+        {% elseif lifecycle_status == 'completed' %}
+          <div class="status-badge status-completed">✔️ COMPLETED</div>
+          <p class="status-description">Internship has been completed successfully.</p>
+        {% elseif lifecycle_status == 'discontinued' %}
+          <div class="status-badge status-discontinued">⚠️ DISCONTINUED</div>
+          <p class="status-description">Internship was discontinued or withdrawn.</p>
+        {% endif %}
+      {% endif %}
+    </div>
+    {% endif %}
+
     <!-- Offer Status -->
     <div class="card offer-status-card">
       <h2>🔔 Offer Status</h2>
@@ -537,6 +590,123 @@
 .status-draft {
   color: #6c757d;
   font-style: italic;
+}
+
+/* Lifecycle Status Styles */
+.lifecycle-status-card {
+  background: linear-gradient(135deg, #f8f9fa 0%, #e9ecef 100%);
+  border-left: 4px solid #0066cc;
+}
+
+.lifecycle-status-card h2 {
+  color: #0066cc;
+}
+
+.status-offer-sent {
+  background: #17a2b8;
+  color: white;
+}
+
+.status-offer-accepted {
+  background: #28a745;
+  color: white;
+}
+
+.status-offer-rejected {
+  background: #dc3545;
+  color: white;
+}
+
+.status-joined {
+  background: #007bff;
+  color: white;
+}
+
+.status-in-progress {
+  background: #ffc107;
+  color: #212529;
+}
+
+.status-completed {
+  background: #6c757d;
+  color: white;
+}
+
+.status-discontinued {
+  background: #fd7e14;
+  color: white;
+}
+
+.status-description {
+  margin: 15px 0;
+  color: #555;
+  font-size: 14px;
+}
+
+.lifecycle-action-form {
+  margin-top: 15px;
+}
+
+.lifecycle-actions {
+  display: flex;
+  gap: 10px;
+  margin-top: 15px;
+}
+
+.no-lifecycle {
+  color: #6c757d;
+  font-style: italic;
+  margin: 10px 0;
+}
+
+/* Status badges container for dual display */
+.status-badges {
+  display: flex;
+  gap: 8px;
+  flex-wrap: wrap;
+  align-items: center;
+}
+
+.status-badge.lifecycle-status {
+  font-size: 11px;
+  padding: 4px 10px;
+  border-radius: 12px;
+  font-weight: 600;
+}
+
+.lifecycle-status.offer-sent {
+  background: #17a2b8;
+  color: white;
+}
+
+.lifecycle-status.offer-accepted {
+  background: #28a745;
+  color: white;
+}
+
+.lifecycle-status.offer-rejected {
+  background: #dc3545;
+  color: white;
+}
+
+.lifecycle-status.joined {
+  background: #007bff;
+  color: white;
+}
+
+.lifecycle-status.in-progress {
+  background: #ffc107;
+  color: #212529;
+}
+
+.lifecycle-status.completed {
+  background: #6c757d;
+  color: white;
+}
+
+.lifecycle-status.discontinued {
+  background: #fd7e14;
+  color: white;
 }
 
 .document-actions,

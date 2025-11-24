@@ -444,6 +444,16 @@ avt_internship.dean_offer_letters:
     _role: 'dean_sa'
   methods: [GET]
 
+# Dean: Update lifecycle status
+avt_internship.update_lifecycle_status:
+  path: '/dean/update-lifecycle/{submission_id}'
+  defaults:
+    _controller: '\Drupal\avt_internship\Controller\DocumentGenerationController::updateLifecycleStatus'
+    _title: 'Update Lifecycle Status'
+  requirements:
+    _role: 'dean_sa'
+  methods: [POST]
+
 # Dean: Certificates Overview (by webform)
 avt_internship.dean_certificates:
   path: '/dean/webform/{webform_id}/certificates'
