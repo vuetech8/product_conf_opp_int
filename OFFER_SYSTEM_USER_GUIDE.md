@@ -37,7 +37,7 @@
 - Student receives email with acceptance link!
 
 **📌 Bookmark These URLs:**
-- Dashboard: `http://[site]/admin/dashboard`
+- Dashboard: `http://[site]/dean/internship-dashboard`
 - Applications: `http://[site]/dean/webform/internship_application_form/applications`
 - Settings: `http://[site]/admin/internship/offer-settings`
 
@@ -121,7 +121,7 @@ From your dashboard, you can:
 
 **Method 1: Direct URL Access**
 Bookmark these URLs for quick access:
-- Dashboard: `http://[site-url]/admin/dashboard`
+- Dashboard: `http://[site-url]/dean/internship-dashboard`
 - Settings: `http://[site-url]/admin/internship/offer-settings`
 - Applications: `http://[site-url]/dean/webform/internship_application_form/applications`
 - Offer Manager: `http://[site-url]/admin/internship/offer-manager/{submission_id}`

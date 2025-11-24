@@ -237,6 +237,62 @@ avt_internship.offer_settings:
   options:
     _admin_route: TRUE
 
+# Settings Overview - Unified settings navigation
+avt_internship.settings_overview:
+  path: '/dean/settings-overview'
+  defaults:
+    _controller: '\Drupal\avt_internship\Controller\DeanDashboardController::settingsOverview'
+    _title: 'System Settings Overview'
+  requirements:
+    _role: 'dean_sa'
+  methods: [GET]
+
+# Dean-specific redirects for settings pages
+avt_internship.dean_offer_settings:
+  path: '/dean/offer-settings'
+  defaults:
+    _form: '\Drupal\avt_internship\Form\OfferLetterSettingsForm'
+    _title: 'Offer Letter System Settings'
+  requirements:
+    _role: 'dean_sa'
+  methods: [GET, POST]
+
+avt_internship.dean_internship_settings:
+  path: '/dean/internship-settings'
+  defaults:
+    _form: '\Drupal\avt_internship\Form\InternshipSettingsForm'
+    _title: 'General Internship Settings'
+  requirements:
+    _role: 'dean_sa'
+  methods: [GET, POST]
+
+avt_internship.dean_webform_config:
+  path: '/dean/webform-config'
+  defaults:
+    _controller: '\Drupal\avt_internship\Controller\DeanDashboardController::webformConfigRedirect'
+    _title: 'Webform Configuration'
+  requirements:
+    _role: 'dean_sa'
+  methods: [GET]
+
+avt_internship.dean_email_settings:
+  path: '/dean/email-settings'
+  defaults:
+    _controller: '\Drupal\avt_internship\Controller\DeanDashboardController::emailSettingsRedirect'
+    _title: 'Email Settings'
+  requirements:
+    _role: 'dean_sa'
+  methods: [GET]
+
+avt_internship.dean_user_management:
+  path: '/dean/user-management'
+  defaults:
+    _controller: '\Drupal\avt_internship\Controller\DeanDashboardController::userManagementRedirect'
+    _title: 'User Management'
+  requirements:
+    _role: 'dean_sa'
+  methods: [GET]
+
 # Role management
 avt_internship.role_management:
   path: '/admin/config/system/avt-internship/roles'

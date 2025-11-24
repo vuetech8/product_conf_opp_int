@@ -333,8 +333,8 @@ avt_internship_reference_approvals
 **Total Implementation Time:** 4 weeks as planned
 
 **Access Points:**
-- **Admin Dashboard**: Login → Admin → Internship Management
-- Settings: `http://[site-url]/admin/internship/offer-settings` (dean_sa)
+- **Dean Dashboard**: `http://[site-url]/dean/internship-dashboard` (dean_sa)
+- Settings: `http://[site-url]/admin/internship/offer-settings` (dean_sa) - *Accessible from dean dashboard*
 - Applications: `http://[site-url]/dean/webform/internship_application_form/applications` (dean_sa)
 - Offer Manager: `http://[site-url]/admin/internship/offer-manager/{submission_id}` (dean_sa, faculty)
 - Student Acceptance: `http://[site-url]/internship/offer/accept/{token}` (public with token)
