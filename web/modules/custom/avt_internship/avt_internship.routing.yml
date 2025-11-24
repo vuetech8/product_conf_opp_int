@@ -148,6 +148,26 @@ avt_internship.dean_all_topics:
     _role: 'dean_sa'
   methods: [GET]
 
+# Dean offer letters overview - all offer letters across all webforms
+avt_internship.dean_offer_letters_overview:
+  path: '/dean/offer-letters-overview'
+  defaults:
+    _controller: '\Drupal\avt_internship\Controller\DeanDashboardController::offerLettersOverview'
+    _title: 'All Offer Letters'
+  requirements:
+    _role: 'dean_sa'
+  methods: [GET]
+
+# Dean certificates overview - all certificates across all webforms
+avt_internship.dean_certificates_overview:
+  path: '/dean/certificates-overview'
+  defaults:
+    _controller: '\Drupal\avt_internship\Controller\DeanDashboardController::certificatesOverview'
+    _title: 'All Certificates'
+  requirements:
+    _role: 'dean_sa'
+  methods: [GET]
+
 # Dean webform applications list - administrative view
 avt_internship.dean_webform_applications:
   path: '/dean/webform/{webform_id}/applications'
@@ -344,9 +364,9 @@ avt_internship.reference_approval_resend:
 
 # ==================== OFFER LETTER SYSTEM ROUTES ====================
 
-# Admin: Generate offer letter PDF
+# Dean: Generate offer letter PDF
 avt_internship.generate_offer_letter:
-  path: '/admin/internship/generate-offer/{submission_id}'
+  path: '/dean/generate-offer/{submission_id}'
   defaults:
     _controller: '\Drupal\avt_internship\Controller\DocumentGenerationController::generateOfferLetter'
     _title: 'Generate Offer Letter'
@@ -354,9 +374,9 @@ avt_internship.generate_offer_letter:
     _role: 'dean_sa+faculty'
   methods: [GET]
 
-# Admin: Send offer letter email with token
+# Dean: Send offer letter email with token
 avt_internship.send_offer_letter:
-  path: '/admin/internship/send-offer/{submission_id}'
+  path: '/dean/send-offer/{submission_id}'
   defaults:
     _controller: '\Drupal\avt_internship\Controller\DocumentGenerationController::sendOfferLetter'
     _title: 'Send Offer Letter'
@@ -364,9 +384,9 @@ avt_internship.send_offer_letter:
     _role: 'dean_sa+faculty'
   methods: [GET]
 
-# Admin: Resend offer letter with new token
+# Dean: Resend offer letter with new token
 avt_internship.resend_offer_letter:
-  path: '/admin/internship/resend-offer/{submission_id}'
+  path: '/dean/resend-offer/{submission_id}'
   defaults:
     _controller: '\Drupal\avt_internship\Controller\DocumentGenerationController::resendOfferLetter'
     _title: 'Resend Offer Letter'
@@ -374,9 +394,9 @@ avt_internship.resend_offer_letter:
     _role: 'dean_sa+faculty'
   methods: [POST]
 
-# Admin: Download offer letter PDF
+# Dean: Download offer letter PDF
 avt_internship.download_offer_letter:
-  path: '/admin/internship/download-offer/{submission_id}'
+  path: '/dean/download-offer/{submission_id}'
   defaults:
     _controller: '\Drupal\avt_internship\Controller\DocumentGenerationController::downloadOfferLetter'
     _title: 'Download Offer Letter'
@@ -384,9 +404,9 @@ avt_internship.download_offer_letter:
     _role: 'dean_sa+faculty'
   methods: [GET]
 
-# Admin: Preview offer letter PDF
+# Dean: Preview offer letter PDF
 avt_internship.preview_offer_letter:
-  path: '/admin/internship/preview-offer/{submission_id}'
+  path: '/dean/preview-offer/{submission_id}'
   defaults:
     _controller: '\Drupal\avt_internship\Controller\DocumentGenerationController::previewOfferLetter'
     _title: 'Preview Offer Letter'
@@ -394,9 +414,9 @@ avt_internship.preview_offer_letter:
     _role: 'dean_sa+faculty'
   methods: [GET]
 
-# Admin: Generate completion certificate
+# Dean: Generate completion certificate
 avt_internship.generate_certificate:
-  path: '/admin/internship/generate-certificate/{submission_id}'
+  path: '/dean/generate-certificate/{submission_id}'
   defaults:
     _controller: '\Drupal\avt_internship\Controller\DocumentGenerationController::generateCertificate'
     _title: 'Generate Certificate'
@@ -404,9 +424,9 @@ avt_internship.generate_certificate:
     _role: 'dean_sa+faculty'
   methods: [GET]
 
-# Admin: Download certificate PDF
+# Dean: Download certificate PDF
 avt_internship.download_certificate:
-  path: '/admin/internship/download-certificate/{submission_id}'
+  path: '/dean/download-certificate/{submission_id}'
   defaults:
     _controller: '\Drupal\avt_internship\Controller\DocumentGenerationController::downloadCertificate'
     _title: 'Download Certificate'
@@ -414,9 +434,29 @@ avt_internship.download_certificate:
     _role: 'dean_sa+faculty'
   methods: [GET]
 
-# Admin: Offer management page (view status, resend, etc.)
+# Dean: Offer Letters Overview (by webform)
+avt_internship.dean_offer_letters:
+  path: '/dean/webform/{webform_id}/offer_letters'
+  defaults:
+    _controller: '\Drupal\avt_internship\Controller\DocumentGenerationController::deanOfferLettersOverview'
+    _title: 'Offer Letters Management'
+  requirements:
+    _role: 'dean_sa'
+  methods: [GET]
+
+# Dean: Certificates Overview (by webform)
+avt_internship.dean_certificates:
+  path: '/dean/webform/{webform_id}/certificates'
+  defaults:
+    _controller: '\Drupal\avt_internship\Controller\DocumentGenerationController::deanCertificatesOverview'
+    _title: 'Certificates Management'
+  requirements:
+    _role: 'dean_sa'
+  methods: [GET]
+
+# Dean: Offer management page (view status, resend, etc.) - Updated path
 avt_internship.offer_manager:
-  path: '/admin/internship/offer-manager/{submission_id}'
+  path: '/dean/webform/{webform_id}/offer_letters/{submission_id}'
   defaults:
     _controller: '\Drupal\avt_internship\Controller\DocumentGenerationController::offerManager'
     _title: 'Manage Offer Letter'
@@ -424,18 +464,18 @@ avt_internship.offer_manager:
     _role: 'dean_sa+faculty'
   methods: [GET]
 
-# Admin: Get offer status (AJAX)
+# Dean: Get offer status (AJAX)
 avt_internship.get_offer_status:
-  path: '/admin/internship/offer-status/{submission_id}'
+  path: '/dean/offer-status/{submission_id}'
   defaults:
     _controller: '\Drupal\avt_internship\Controller\DocumentGenerationController::getOfferStatus'
   requirements:
     _role: 'dean_sa+faculty'
   methods: [GET]
 
-# Admin: Resend modal form (AJAX)
+# Dean: Resend modal form (AJAX)
 avt_internship.resend_modal:
-  path: '/admin/internship/resend-modal/{submission_id}'
+  path: '/dean/resend-modal/{submission_id}'
   defaults:
     _controller: '\Drupal\avt_internship\Controller\DocumentGenerationController::resendModal'
   requirements:

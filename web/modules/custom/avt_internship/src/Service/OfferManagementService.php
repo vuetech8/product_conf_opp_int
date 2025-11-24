@@ -150,39 +150,132 @@ class OfferManagementService {
     // Generate acceptance URL
     $base_url = \Drupal::request()->getSchemeAndHttpHost();
     $acceptance_url = "{$base_url}/internship/offer/accept/{$token}";
+    
+    // Get student email - try multiple field variations
+    $student_email = '';
+    if (!empty($data['email'])) {
+      $student_email = $data['email'];
+    }
+    elseif (!empty($data['email_address'])) {
+      $student_email = $data['email_address'];
+    }
+    elseif (!empty($data['email_id'])) {
+      $student_email = $data['email_id'];
+    }
+    else {
+      // Search all data fields for email pattern
+      foreach ($data as $key => $value) {
+        if (is_string($value) && filter_var($value, FILTER_VALIDATE_EMAIL)) {
+          $student_email = $value;
+          break;
+        }
+      }
+    }
+    
+    if (empty($student_email)) {
+      \Drupal::logger('avt_internship')->error('No email found for submission @sid', [
+        '@sid' => $submission_id,
+      ]);
+      return FALSE;
+    }
+    
+    // Get student name
+    $student_name = $data['name'] ?? $data['full_name'] ?? 'Student';
+    if (empty($student_name) || $student_name === 'Student') {
+      $student_name = ($data['first_name'] ?? '') . ' ' . ($data['last_name'] ?? '');
+      $student_name = trim($student_name);
+    }
+    if (empty($student_name)) {
+      $student_name = 'Student';
+    }
 
-    // Prepare email variables
-    $variables = [
-      'student_name' => $data['name'] ?? 'Student',
-      'acceptance_url' => $acceptance_url,
-      'expiry_date' => date('F d, Y', $this->getOfferExpiry($token)),
-      'document_number' => $document->document_number,
-      'file_url' => $file->createFileUrl(FALSE),
-    ];
+    // Get expiry date
+    $expiry_timestamp = $this->getOfferExpiry($token);
+    $expiry_date = date('F d, Y', $expiry_timestamp);
+    
+    // Prepare email content
+    $subject = $config->get('email_subject') ?? 'Internship Offer Letter from IIST';
+    
+    $file_url = $file->createFileUrl(FALSE);
+    $download_url = \Drupal\Core\Url::fromRoute('avt_internship.download_offer', [
+      'token' => $token,
+    ], ['absolute' => TRUE])->toString();
+    
+    $body = '
+      <div style="font-family: Arial, sans-serif; max-width: 600px; margin: 0 auto; padding: 20px; border: 1px solid #ddd; border-radius: 8px;">
+        <div style="background: linear-gradient(135deg, #667eea 0%, #764ba2 100%); color: white; padding: 20px; border-radius: 8px 8px 0 0; text-align: center;">
+          <h2 style="margin: 0;">Internship Offer Letter</h2>
+        </div>
+        
+        <div style="padding: 30px 20px; background: #f8f9fa;">
+          <p style="font-size: 16px; margin-bottom: 20px;">Dear <strong>' . htmlspecialchars($student_name) . '</strong>,</p>
+          
+          <p style="font-size: 14px; line-height: 1.6;">Congratulations! We are pleased to offer you an internship position at the <strong>Indian Institute of Space Science and Technology (IIST)</strong>.</p>
+          
+          <div style="background: white; padding: 20px; border-left: 4px solid #667eea; margin: 20px 0; border-radius: 4px;">
+            <h3 style="margin-top: 0; color: #667eea;">Offer Details</h3>
+            <p><strong>Document Number:</strong> ' . htmlspecialchars($document->document_number) . '</p>
+            <p><strong>Offer Expires:</strong> ' . htmlspecialchars($expiry_date) . '</p>
+          </div>
+          
+          <div style="background: #fff3cd; border: 1px solid #ffc107; padding: 15px; border-radius: 4px; margin: 20px 0;">
+            <h4 style="margin-top: 0; color: #856404;">📋 Action Required</h4>
+            <p style="margin: 0;">Please review the attached offer letter and accept or decline the offer using the button below before <strong>' . htmlspecialchars($expiry_date) . '</strong>.</p>
+          </div>
+          
+          <p style="text-align: center; margin: 30px 0;">
+            <a href="' . $acceptance_url . '" style="background: linear-gradient(135deg, #28a745 0%, #20c997 100%); color: white; padding: 15px 40px; text-decoration: none; border-radius: 25px; display: inline-block; font-weight: bold; font-size: 16px; box-shadow: 0 4px 6px rgba(0,0,0,0.1); margin: 5px;">
+              ✅ Accept Offer
+            </a>
+            <a href="' . $download_url . '" style="background: linear-gradient(135deg, #007bff 0%, #0056b3 100%); color: white; padding: 15px 40px; text-decoration: none; border-radius: 25px; display: inline-block; font-weight: bold; font-size: 16px; box-shadow: 0 4px 6px rgba(0,0,0,0.1); margin: 5px;">
+              📥 Download Letter
+            </a>
+          </p>
+          
+          <div style="background: #e8f4f8; border-left: 4px solid #17a2b8; padding: 15px; margin: 20px 0;">
+            <p style="margin: 0; font-size: 13px; color: #0c5460;">
+              <strong>⏰ Important:</strong> This offer expires on <strong>' . htmlspecialchars($expiry_date) . '</strong>. Please respond before this date.
+            </p>
+          </div>
+          
+          <p style="font-size: 13px; color: #666; margin-top: 30px;">
+            For any questions, please contact the Internship Coordinator at <a href="mailto:internships@iist.ac.in">internships@iist.ac.in</a>
+          </p>
+        </div>
+        
+        <div style="background: #343a40; color: #fff; padding: 15px; text-align: center; border-radius: 0 0 8px 8px; font-size: 12px;">
+          <p style="margin: 0;"><strong>IIST Internship Team</strong></p>
+          <p style="margin: 5px 0 0 0;">Indian Institute of Space Science and Technology</p>
+        </div>
+      </div>
+    ';
 
-    // Send email
-    $to = $data['email'] ?? '';
-    $params = [
-      'subject' => $config->get('email_subject') ?? 'Internship Offer Letter from IIST',
-      'variables' => $variables,
-      'attachment' => $file,
-    ];
-
-    $result = $this->mailManager->mail('avt_internship', 'offer_letter', $to, 'en', $params);
+    // Send email using AVT Communication module
+    $result = FALSE;
+    if (function_exists('avt_send_email')) {
+      $result = avt_send_email($student_email, $subject, $body, ['name' => $student_name]);
+    }
 
     // Update sent_at timestamp
-    if ($result['result']) {
+    if ($result) {
       $this->database->update('avt_internship_documents')
         ->fields(['sent_at' => time()])
         ->condition('id', $document_id)
         ->execute();
 
-      \Drupal::logger('avt_internship')->info('Offer letter email sent for submission @sid', [
+      \Drupal::logger('avt_internship')->info('Offer letter email sent to @email for submission @sid', [
+        '@email' => $student_email,
+        '@sid' => $submission_id,
+      ]);
+    }
+    else {
+      \Drupal::logger('avt_internship')->error('Failed to send offer letter email to @email for submission @sid', [
+        '@email' => $student_email,
         '@sid' => $submission_id,
       ]);
     }
 
-    return $result['result'];
+    return $result;
   }
 
   /**
@@ -566,20 +659,77 @@ class OfferManagementService {
     }
 
     $data = $submission->getData();
-    $params = [
-      'subject' => "Internship Offer {$action} - {$data['name']}",
-      'student_name' => $data['name'],
-      'student_email' => $data['email'],
-      'action' => $action,
-      'reason' => $reason,
-      'submission_id' => $submission_id,
-    ];
+    $student_name = $data['name'] ?? $data['full_name'] ?? 'Student';
+    $student_email = $data['email'] ?? $data['email_address'] ?? 'N/A';
+    
+    $subject = "Internship Offer {$action} - {$student_name}";
+    
+    $action_color = $action === 'Accepted' ? '#28a745' : '#dc3545';
+    $action_icon = $action === 'Accepted' ? '✅' : '❌';
+    
+    $reason_html = '';
+    if (!empty($reason)) {
+      $reason_html = '
+        <tr>
+          <td style="padding: 8px; color: #666;"><strong>Reason:</strong></td>
+          <td style="padding: 8px;">' . htmlspecialchars($reason) . '</td>
+        </tr>
+      ';
+    }
+    
+    $body = '
+      <div style="font-family: Arial, sans-serif; max-width: 600px; margin: 0 auto; padding: 20px; border: 1px solid #ddd; border-radius: 8px;">
+        <div style="background: linear-gradient(135deg, #667eea 0%, #764ba2 100%); color: white; padding: 20px; border-radius: 8px 8px 0 0; text-align: center;">
+          <h2 style="margin: 0;">' . $action_icon . ' Offer ' . htmlspecialchars($action) . '</h2>
+        </div>
+        
+        <div style="padding: 30px 20px; background: #f8f9fa;">
+          <p style="font-size: 16px; margin-bottom: 20px;">A student has <strong>' . strtolower($action) . '</strong> the internship offer.</p>
+          
+          <div style="background: white; padding: 20px; border-left: 4px solid ' . $action_color . '; margin: 20px 0; border-radius: 4px;">
+            <h3 style="margin-top: 0; color: ' . $action_color . ';">Student Details</h3>
+            <table style="width: 100%; border-collapse: collapse;">
+              <tr>
+                <td style="padding: 8px; color: #666;"><strong>Name:</strong></td>
+                <td style="padding: 8px;">' . htmlspecialchars($student_name) . '</td>
+              </tr>
+              <tr>
+                <td style="padding: 8px; color: #666;"><strong>Email:</strong></td>
+                <td style="padding: 8px;">' . htmlspecialchars($student_email) . '</td>
+              </tr>
+              <tr>
+                <td style="padding: 8px; color: #666;"><strong>Submission ID:</strong></td>
+                <td style="padding: 8px;">' . $submission_id . '</td>
+              </tr>
+              <tr>
+                <td style="padding: 8px; color: #666;"><strong>Action:</strong></td>
+                <td style="padding: 8px;"><strong style="color: ' . $action_color . ';">' . htmlspecialchars($action) . '</strong></td>
+              </tr>
+              ' . $reason_html . '
+              <tr>
+                <td style="padding: 8px; color: #666;"><strong>Date/Time:</strong></td>
+                <td style="padding: 8px;">' . date('F d, Y H:i:s') . '</td>
+              </tr>
+            </table>
+          </div>
+          
+          <p style="font-size: 13px; color: #666; margin-top: 30px;">
+            This is an automated notification from the IIST Internship Management System.
+          </p>
+        </div>
+        
+        <div style="background: #343a40; color: #fff; padding: 15px; text-align: center; border-radius: 0 0 8px 8px; font-size: 12px;">
+          <p style="margin: 0;"><strong>IIST Internship Team</strong></p>
+          <p style="margin: 5px 0 0 0;">Indian Institute of Space Science and Technology</p>
+        </div>
+      </div>
+    ';
 
     $emails = explode(',', $admin_emails);
     foreach ($emails as $email) {
       $email = trim($email);
-      if (!empty($email)) {
-        $this->mailManager->mail('avt_internship', 'offer_notification', $email, 'en', $params);
+      if (!empty($email) && function_exists('avt_send_email')) {
+        avt_send_email($email, $subject, $body);
       }
     }
   }
@@ -654,23 +804,72 @@ class OfferManagementService {
     $base_url = \Drupal::request()->getSchemeAndHttpHost();
     $acceptance_url = "{$base_url}/internship/offer/accept/{$offer->offer_token}";
     $days_remaining = ceil(($offer->expires_at - time()) / 86400);
+    $expiry_date = date('F d, Y', $offer->expires_at);
+    
+    // Get student email and name
+    $student_email = $data['email'] ?? $data['email_address'] ?? '';
+    $student_name = $data['name'] ?? $data['full_name'] ?? 'Student';
+    
+    if (empty($student_email)) {
+      \Drupal::logger('avt_internship')->error('No email found for reminder, submission @sid', [
+        '@sid' => $offer->submission_id,
+      ]);
+      return;
+    }
 
-    $params = [
-      'subject' => $config->get('reminder_email_subject') ?? 'Reminder: Internship Offer Expiring Soon',
-      'student_name' => $data['name'],
-      'acceptance_url' => $acceptance_url,
-      'days_remaining' => $days_remaining,
-      'expiry_date' => date('F d, Y', $offer->expires_at),
-    ];
+    $subject = $config->get('reminder_email_subject') ?? 'Reminder: Internship Offer Expiring Soon';
+    
+    $body = '
+      <div style="font-family: Arial, sans-serif; max-width: 600px; margin: 0 auto; padding: 20px; border: 1px solid #ddd; border-radius: 8px;">
+        <div style="background: linear-gradient(135deg, #ff6b6b 0%, #ee5a6f 100%); color: white; padding: 20px; border-radius: 8px 8px 0 0; text-align: center;">
+          <h2 style="margin: 0;">⏰ Offer Expiring Soon</h2>
+        </div>
+        
+        <div style="padding: 30px 20px; background: #f8f9fa;">
+          <p style="font-size: 16px; margin-bottom: 20px;">Dear <strong>' . htmlspecialchars($student_name) . '</strong>,</p>
+          
+          <p style="font-size: 14px; line-height: 1.6;">This is a reminder that your internship offer from IIST will expire in <strong>' . $days_remaining . ' day(s)</strong>.</p>
+          
+          <div style="background: #fff3cd; border: 1px solid #ffc107; padding: 20px; border-radius: 4px; margin: 20px 0; text-align: center;">
+            <h3 style="margin-top: 0; color: #856404;">⚠️ Action Required</h3>
+            <p style="font-size: 18px; margin: 10px 0;"><strong>Expires on: ' . htmlspecialchars($expiry_date) . '</strong></p>
+            <p style="margin: 10px 0;">Days remaining: <strong>' . $days_remaining . '</strong></p>
+          </div>
+          
+          <p style="text-align: center; margin: 30px 0;">
+            <a href="' . $acceptance_url . '" style="background: linear-gradient(135deg, #28a745 0%, #20c997 100%); color: white; padding: 15px 40px; text-decoration: none; border-radius: 25px; display: inline-block; font-weight: bold; font-size: 16px; box-shadow: 0 4px 6px rgba(0,0,0,0.1);">
+              Accept Offer Now
+            </a>
+          </p>
+          
+          <p style="font-size: 13px; color: #666; margin-top: 30px;">
+            If you have any questions, please contact us at <a href="mailto:internships@iist.ac.in">internships@iist.ac.in</a>
+          </p>
+        </div>
+        
+        <div style="background: #343a40; color: #fff; padding: 15px; text-align: center; border-radius: 0 0 8px 8px; font-size: 12px;">
+          <p style="margin: 0;"><strong>IIST Internship Team</strong></p>
+          <p style="margin: 5px 0 0 0;">Indian Institute of Space Science and Technology</p>
+        </div>
+      </div>
+    ';
 
-    $result = $this->mailManager->mail('avt_internship', 'offer_reminder', $data['email'], 'en', $params);
+    $result = FALSE;
+    if (function_exists('avt_send_email')) {
+      $result = avt_send_email($student_email, $subject, $body, ['name' => $student_name]);
+    }
 
-    if ($result['result']) {
+    if ($result) {
       $this->database->update('avt_internship_offer_tracking')
         ->expression('reminder_sent_count', 'reminder_sent_count + 1')
         ->fields(['last_reminder_at' => time()])
         ->condition('id', $offer->id)
         ->execute();
+        
+      \Drupal::logger('avt_internship')->info('Reminder email sent to @email for submission @sid', [
+        '@email' => $student_email,
+        '@sid' => $offer->submission_id,
+      ]);
     }
   }
 

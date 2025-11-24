@@ -1,5 +1,30 @@
 # Offer Letter System - User Guide
 
+**Version 2.0** - Updated with New Organized Structure
+
+## 🆕 What's New in Version 2.0
+
+### New Three-Tab Organization
+The system is now organized by webform (program) with three dedicated tabs:
+- **Applications** - Review and approve applications
+- **Offer Letters** - Generate and send offers
+- **Certificates** - Issue completion certificates
+
+### Updated Routes (All Under `/dean/`)
+All routes moved from `/admin/internship/*` to `/dean/*`:
+- Settings: `/dean/offer-settings`
+- Applications: `/dean/webform/{webform_id}/applications`
+- Offer Letters: `/dean/webform/{webform_id}/offer_letters`
+- Certificates: `/dean/webform/{webform_id}/certificates`
+
+### Benefits
+✅ Better organization by program
+✅ Clear workflow: Applications → Offers → Certificates
+✅ Quick overview of all offers per program
+✅ Easy navigation between related sections
+
+---
+
 ## 📘 Table of Contents
 
 1. [Quick Start Guide](#quick-start-guide)
@@ -21,25 +46,36 @@
 - Enter dean_sa credentials
 
 **Step 2: Configure Settings** (one-time setup)
-- Click **Admin** → **Internship Management** → **Offer Letter Settings**
+- Go to Dean Dashboard → **Settings** button
+- Click **Offer Letters** card
 - Set sender email, signatory name, expiry days
 - Click **Save configuration**
 
 **Step 3: Access Applications**
-- Click **Admin** → **Internship Management** → **Applications**
-- See all internship submissions
+- From Dean Dashboard, click **"Internship Applications"**
+- Select a webform (program)
+- Click **Applications** tab
+- See all submissions for that program
 
-**Step 4: Generate & Send First Offer**
-- Click on any submission
-- Click **"Offer Manager"** button
+**Step 4: Approve Application**
+- Click **"📝 Review"** on any application
+- Select **"Approved"** status
+- Submit the review
+- **"📄 Offer Manager"** button appears
+
+**Step 5: Generate & Send First Offer**
+- Click **"Offer Letters"** tab (or **"📄 Offer Manager"** button)
+- Click **"Manage"** for the approved applicant
 - Click **"Generate Offer Letter"**
 - Click **"Send Offer Letter"**
 - Student receives email with acceptance link!
 
 **📌 Bookmark These URLs:**
 - Dashboard: `http://[site]/dean/internship-dashboard`
-- Applications: `http://[site]/dean/webform/internship_application_form/applications`
-- Settings: `http://[site]/admin/internship/offer-settings`
+- Applications: `http://[site]/dean/webform/{webform_id}/applications`
+- Offer Letters: `http://[site]/dean/webform/{webform_id}/offer_letters`
+- Certificates: `http://[site]/dean/webform/{webform_id}/certificates`
+- Settings: `http://[site]/dean/offer-settings`
 
 ---
 
@@ -70,6 +106,39 @@ The IIST Internship Offer Letter System automates the generation, distribution, 
 - **Tracking and management** of offer status
 - **Resend functionality** with configurable limits
 - **Automated reminders** for expiring offers
+- **Organized by webform** - Separate sections for Applications, Offer Letters, and Certificates
+
+### System Organization
+
+The system is organized by webform with three main tabs for each program:
+
+1. **Applications Tab** (`/dean/webform/{webform_id}/applications`)
+   - View all applications for a specific program
+   - Review and approve/reject applications
+   - Filter by faculty review status
+   - Filter by admin review status
+   - Access offer manager for approved applications
+
+2. **Offer Letters Tab** (`/dean/webform/{webform_id}/offer_letters`)
+   - Overview of all offer letters for approved applications
+   - See status: Not Generated, Generated, Sent, Accepted, Rejected, Expired
+   - Quick access to manage each offer letter
+   - Send, resend, and track offers
+
+3. **Certificates Tab** (`/dean/webform/{webform_id}/certificates`)
+   - Overview of all certificates for interns who accepted offers
+   - Generate completion certificates
+   - Download certificates in PDF format
+
+**Navigation Flow:**
+```
+Dean Dashboard
+  ↓
+All Webforms (Select Program)
+  ├─→ Applications (Review & Approve)
+  ├─→ Offer Letters (Generate & Send)
+  └─→ Certificates (Generate After Completion)
+```
 
 ---
 
@@ -104,8 +173,8 @@ From your dashboard, you can:
    - This shows all submitted applications with offer status
 
 2. **Configure Settings**:
-   - Click **Admin** → **Internship Management** → **Offer Letter Settings**
-   - Or use direct URL: `/admin/internship/offer-settings`
+   - Click **Dean Dashboard** → **Settings** → **Offer Letters** card
+   - Or use direct URL: `/dean/offer-settings`
 
 3. **Manage Individual Offers**:
    - From the applications list, click on any submission
@@ -122,9 +191,12 @@ From your dashboard, you can:
 **Method 1: Direct URL Access**
 Bookmark these URLs for quick access:
 - Dashboard: `http://[site-url]/dean/internship-dashboard`
-- Settings: `http://[site-url]/admin/internship/offer-settings`
-- Applications: `http://[site-url]/dean/webform/internship_application_form/applications`
-- Offer Manager: `http://[site-url]/admin/internship/offer-manager/{submission_id}`
+- Settings: `http://[site-url]/dean/offer-settings`
+- All Webforms: `http://[site-url]/dean/webforms`
+- Applications (by webform): `http://[site-url]/dean/webform/{webform_id}/applications`
+- Offer Letters (by webform): `http://[site-url]/dean/webform/{webform_id}/offer_letters`
+- Certificates (by webform): `http://[site-url]/dean/webform/{webform_id}/certificates`
+- Individual Offer Manager: `http://[site-url]/dean/webform/{webform_id}/offer_letters/{submission_id}`
 
 **Method 2: Via Webforms Interface**
 1. Go to **Structure** → **Webforms**
@@ -168,31 +240,82 @@ When you access your admin dashboard, you should see:
 - Students cannot access the admin dashboard
 - Bookmark the dashboard for quick daily access
 
-#### 1.5 Typical Daily Workflow from Dashboard
+#### 1.5 Typical Daily Workflow with New Structure
 
 **Morning Routine**:
-1. Login to admin dashboard
-2. Check **"Recent Activity"** widget for overnight acceptances/rejections
-3. Review **"Offers Expiring Soon"** (if any)
-4. Check **"Pending Applications"** for new submissions
+1. Login to Dean Dashboard: `/dean/internship-dashboard`
+2. Click **"Internship Applications"** to view all webforms
+3. Select a program (e.g., "PhD Visiting Student Application")
+4. Review new applications in **Applications** tab
 
-**Processing Applications**:
-1. Click **"View Pending Applications"** from dashboard
-2. Review student details and preferences
-3. Click **"Offer Manager"** on approved applications
-4. Generate and send offer letters
-5. Return to dashboard to process next application
+**Processing Applications - Complete Workflow**:
 
-**Monitoring Offers**:
-1. Click **"View Pending Offers"** from dashboard
-2. Check days remaining for each offer
-3. Resend offers if needed (email issues, student requests)
-4. Note: System sends automatic reminders, no manual action needed
+**Step 1: Review Applications**
+1. Navigate to: `/dean/webform/{webform_id}/applications`
+2. Review student details, faculty recommendations
+3. Click **"📝 Review"** button for each application
+4. Approve or reject the application
+5. After approval, **"📄 Offer Manager"** button appears
+
+**Step 2: Manage Offer Letters**
+1. Click **"Offer Letters"** tab at the top
+2. Navigate to: `/dean/webform/{webform_id}/offer_letters`
+3. See overview of all offers:
+   - **Not Generated** - Approved but offer not created yet
+   - **Generated** - PDF created but not sent
+   - **Sent** - Email sent, awaiting student response
+   - **Accepted** ✅ - Student accepted the offer
+   - **Rejected** ❌ - Student declined
+   - **Expired** ⏰ - Validity period ended
+4. Click **"Manage"** for specific student
+
+**Step 3: Generate & Send Offers**
+1. From Offer Letters overview or Applications table
+2. Click **"Manage"** or **"📄 Offer Manager"**
+3. On individual offer page: `/dean/webform/{webform_id}/offer_letters/{submission_id}`
+4. Click **"Generate Offer Letter"** (if not generated)
+5. Review PDF by clicking **"Preview"** or **"Download"**
+6. Click **"Send Offer Letter"** to email student
+7. System sends email with acceptance link
+
+**Step 4: Monitor Responses**
+1. Return to Offer Letters overview page
+2. Status automatically updates when students respond
+3. Green badges (✅ Accepted) indicate confirmed interns
+4. Red badges (❌ Rejected) indicate declined offers
+5. Yellow badges (⏰ Expired) need attention
+
+**Step 5: Generate Certificates (After Completion)**
+1. Click **"Certificates"** tab at the top
+2. Navigate to: `/dean/webform/{webform_id}/certificates`
+3. See list of interns who accepted offers
+4. Click **"Manage"** for each intern
+5. Click **"Generate Certificate"**
+6. Download and send to intern
+
+**Managing Multiple Programs**:
+- Each webform (program) has its own Applications/Offers/Certificates sections
+- Use **"All Webforms"** page to see overview of all programs
+- Bookmark frequently used webform URLs for quick access
+
+**Quick Actions from Applications Table**:
+- For **approved applications**, the **"📄 Offer Manager"** button provides direct access
+- No need to navigate through multiple pages
+- Click once to go directly to offer management page
+
+**Resending Offers (When Needed)**:
+1. In Offer Letters overview, click **"Manage"**
+2. On offer page, click **"Resend Offer Letter"**
+3. Select reason (email issue, student request, etc.)
+4. Optionally adjust expiry days
+5. Click **"Send New Offer"**
+6. Old token is invalidated, new email sent
 
 **End of Day Review**:
-1. Check acceptance/rejection statistics
-2. Follow up on any expired offers
-3. Generate certificates for completed internships
+1. Check Offer Letters overview for each active program
+2. Note acceptance/rejection statistics
+3. Follow up on expired offers if needed
+4. Generate certificates for recently completed internships
 
 ---
 
@@ -201,8 +324,8 @@ When you access your admin dashboard, you should see:
 **⚠️ Important: Complete this setup before generating your first offer letter**
 
 **Access Settings**:
-- From dashboard: **Admin** → **Internship Management** → **Offer Letter Settings**
-- Or go directly to: `/admin/internship/offer-settings`
+- From dashboard: **Dean Dashboard** → **Settings** button → **Offer Letters** card
+- Or go directly to: `/dean/offer-settings`
 
 #### 2.1 Configure Email Settings
 
@@ -309,18 +432,194 @@ After configuring all settings:
 3. You should see: "The configuration options have been saved."
 4. Test with a sample submission before going live
 
-### 2. Managing Offers
+### 2. Understanding the Three-Tab System
 
-#### 2.1 Viewing All Submissions
+The offer letter system is organized into three main sections for each webform (program):
 
-**From Admin Dashboard**:
+#### 2.1 Applications Tab - Review & Approve
+
+**Access**: `/dean/webform/{webform_id}/applications`
+
+**Purpose**: Central hub for reviewing and approving applications
+
+**What You Can Do**:
+- View all submitted applications for this program
+- See faculty review status (Recommended, Not Recommended, Pending)
+- See admin (Dean/SA) review status (Approved, Rejected, Pending)
+- Filter applications by status
+- Review individual applications
+- Approve or reject applications
+- Access offer manager for approved applications
+
+**Key Features**:
+- **Faculty Status Badge**: Shows if faculty recommended the applicant
+- **Admin Status Badge**: Shows your (Dean/SA) decision
+- **Actions Column**: 
+  - **"📝 Review"** button for pending applications
+  - **"👁️ View"** button for reviewed applications
+  - **"📄 Offer Manager"** button (appears after approval)
+
+**Navigation**:
+```
+Applications Tab
+  ├─→ Click "Review" to approve/reject
+  ├─→ After approval, click "Offer Manager"
+  └─→ Or switch to "Offer Letters" tab to see all offers
+```
+
+#### 2.2 Offer Letters Tab - Generate & Send
+
+**Access**: `/dean/webform/{webform_id}/offer_letters`
+
+**Purpose**: Overview and management of all offer letters for approved applications
+
+**What You See**:
+- Table with all approved applicants
+- Current offer status for each:
+  - **Not Generated** 📝 - Approved but offer not created
+  - **Generated** 📄 - PDF created but not sent
+  - **Sent** 📧 - Email sent to student
+  - **Accepted** ✅ - Student accepted the offer
+  - **Rejected** ❌ - Student declined the offer
+  - **Expired** ⏰ - Offer validity period ended
+
+**What You Can Do**:
+- See at-a-glance status of all offers
+- Click **"Manage"** to open individual offer page
+- Generate offer letters in bulk (if configured)
+- Track acceptance/rejection rates
+- Identify expired offers that need attention
+
+**Individual Offer Page**: `/dean/webform/{webform_id}/offer_letters/{submission_id}`
+
+On this page, you can:
+- **Generate Offer Letter** - Create PDF document
+- **Preview** - View PDF in browser before sending
+- **Download** - Save PDF to your computer
+- **Send Offer Letter** - Email to student with acceptance link
+- **Resend Offer Letter** - Send again with new token and expiry
+- **View Status** - See if student accepted/rejected
+- **Track History** - See resend count, reminder emails sent
+
+**Navigation**:
+```
+Offer Letters Tab (Overview)
+  ├─→ Click "Manage" on specific row
+  └─→ Individual Offer Page
+        ├─→ Generate → Preview → Send
+        ├─→ Monitor status
+        └─→ Resend if needed
+```
+
+#### 2.3 Certificates Tab - Generate After Completion
+
+**Access**: `/dean/webform/{webform_id}/certificates`
+
+**Purpose**: Generate completion certificates for interns who accepted offers
+
+**What You See**:
+- List of all interns who **accepted** the offer
+- Certificate generation status:
+  - **Not Generated** 📝 - Certificate not created yet
+  - **Generated** ✅ - Certificate ready for download
+
+**What You Can Do**:
+- Generate completion certificates after internship ends
+- Download certificates in PDF format (landscape)
+- Certificates include:
+  - Intern name and details
+  - Internship duration
+  - Completion date
+  - IIST official signatures
+  - Unique document number
+
+**When to Use**:
+- After intern completes their internship program
+- When intern requests completion certificate
+- For record-keeping and documentation
+
+**Navigation**:
+```
+Certificates Tab (Overview)
+  ├─→ Lists only accepted interns
+  ├─→ Click "Manage" on specific intern
+  └─→ Generate Certificate → Download
+```
+
+### 3. Complete Workflow Example
+
+**Scenario**: Processing a PhD Visiting Student Application
+
+**Step 1: Applications Tab** (`/dean/webform/application_for_phd_visiting/applications`)
+1. See new application from "John Doe"
+2. Faculty Status: ✅ Recommended
+3. Admin Status: ⏳ Pending
+4. Click **"📝 Review"** button
+5. Review student details and faculty recommendation
+6. Select **"Approved"** from dropdown
+7. Add comments if needed
+8. Submit review
+
+**Step 2: Still on Applications Tab**
+1. Page refreshes, Admin Status now shows: ✅ Approved
+2. New button appears: **"📄 Offer Manager"**
+3. Can either:
+   - Click **"📄 Offer Manager"** directly, OR
+   - Click **"Offer Letters"** tab to see overview
+
+**Step 3: Offer Letters Tab** (`/dean/webform/application_for_phd_visiting/offer_letters`)
+1. See "John Doe" in the list
+2. Status shows: **Not Generated** 📝
+3. Click **"Manage"** button
+
+**Step 4: Individual Offer Page** (`/dean/webform/application_for_phd_visiting/offer_letters/123`)
+1. Click **"Generate Offer Letter"**
+2. Success message: "Offer letter generated successfully"
+3. Status changes to: **Generated** 📄
+4. Click **"Preview"** to review PDF (optional)
+5. Click **"Send Offer Letter"**
+6. Success message: "Offer sent to john.doe@example.com"
+7. Status changes to: **Sent** 📧
+
+**Step 5: Monitoring (Back to Offer Letters Tab)**
+1. Return to overview: `/dean/webform/application_for_phd_visiting/offer_letters`
+2. See "John Doe" status: **Sent** 📧
+3. Wait for student to respond
+4. Status automatically updates when student accepts/rejects
+
+**Step 6: After Student Accepts**
+1. Status changes to: **Accepted** ✅
+2. Student is now ready to join the program
+
+**Step 7: After Internship Completion (Certificates Tab)**
+1. Switch to **"Certificates"** tab: `/dean/webform/application_for_phd_visiting/certificates`
+2. See "John Doe" in the list
+3. Click **"Manage"**
+4. Click **"Generate Certificate"**
+5. Click **"Download"** to save PDF
+6. Send certificate to intern manually or via email
+
+### 4. Managing Offers
+
+#### 4.1 Viewing All Submissions
+
+**From Dean Dashboard**:
 1. Log in with dean_sa credentials
-2. Navigate to **Admin** → **Internship Management** → **Applications**
-3. Or go directly to `/dean/webform/internship_application_form/applications`
-4. You'll see a list of all internship applications
+2. Click **"Internship Applications"** button
+3. Select webform (program) from the list
+4. Navigate to Applications tab
+5. See all submitted applications
+
+**Quick Access URLs**:
+- All Webforms: `/dean/webforms`
+- Specific Program Applications: `/dean/webform/{webform_id}/applications`
+- Specific Program Offers: `/dean/webform/{webform_id}/offer_letters`
+- Specific Program Certificates: `/dean/webform/{webform_id}/certificates`
 
 **Filtering Submissions**:
 - Use filters to find specific applications
+- Filter by faculty review status
+- Filter by admin review status
 - Sort by date, status, or student name
 - Search by student email or institution
 
@@ -334,16 +633,32 @@ After configuring all settings:
 
 #### 2.2 Generating an Offer Letter
 
-**From Submission View**:
-1. Click on a specific submission
-2. Click "Offer Manager" or navigate to `/admin/internship/offer-manager/{submission_id}`
-3. Click "Generate Offer Letter"
+**New Organized Workflow**:
+
+**Step 1: Navigate to Applications**
+1. Go to Dean Dashboard → Select Webform (e.g., "PhD Visiting Application")
+2. Navigate to: `/dean/webform/{webform_id}/applications`
+3. Review and approve applications
+
+**Step 2: Access Offer Letters Section**
+1. From applications page, click **"Offer Letters"** tab
+2. Or navigate to: `/dean/webform/{webform_id}/offer_letters`
+3. See overview of all offer letters for this webform
+
+**Step 3: Manage Individual Offer**
+1. Click **"Manage"** button for specific applicant
+2. Or navigate to: `/dean/webform/{webform_id}/offer_letters/{submission_id}`
+3. Click **"Generate Offer Letter"**
 4. System creates PDF with:
    - Student information
    - Internship details
    - Terms and conditions
    - Unique document number
    - IIST branding
+
+**Quick Access from Applications**:
+- For approved applications, click the **"📄 Offer Manager"** button in the Actions column
+- This directly opens the offer management page
 
 #### 2.3 Sending an Offer Letter
 1. After generating, click "Send Offer Letter"
@@ -430,7 +745,7 @@ System automatically sends reminders at configured intervals:
 - 2 days before expiry
 - 1 day before expiry
 
-Configure in `/admin/internship/offer-settings` → Reminder Settings
+Configure in `/dean/offer-settings` → Reminder Settings
 
 #### 5.2 Auto-Expiry
 If enabled, cron job marks offers as expired after grace period.

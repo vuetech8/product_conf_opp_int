@@ -96,8 +96,9 @@ class DocumentGenerationService {
       $html = $this->generateOfferLetterHTML($variables);
       $pdf_content = $this->generatePDF($html);
 
-      // Save PDF file
-      $file = $this->savePDFFile($pdf_content, "offer_letter_{$submission_id}_{$variables['document_number']}.pdf", 'offer_letters');
+      // Save PDF file - sanitize document number for filename
+      $safe_doc_number = str_replace('/', '_', $variables['document_number']);
+      $file = $this->savePDFFile($pdf_content, "offer_letter_{$submission_id}_{$safe_doc_number}.pdf", 'offer_letters');
 
       // Save to documents table
       $document_id = $this->database->insert('avt_internship_documents')
@@ -176,8 +177,9 @@ class DocumentGenerationService {
       $html = $this->generateCertificateHTML($variables);
       $pdf_content = $this->generatePDF($html, 'landscape');
 
-      // Save PDF file
-      $file = $this->savePDFFile($pdf_content, "certificate_{$submission_id}_{$variables['document_number']}.pdf", 'certificates');
+      // Save PDF file - sanitize document number for filename
+      $safe_doc_number = str_replace('/', '_', $variables['document_number']);
+      $file = $this->savePDFFile($pdf_content, "certificate_{$submission_id}_{$safe_doc_number}.pdf", 'certificates');
 
       // Save to documents table
       $document_id = $this->database->insert('avt_internship_documents')

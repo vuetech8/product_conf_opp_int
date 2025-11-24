@@ -64,6 +64,13 @@ class DocumentGenerationController extends ControllerBase {
    */
   public function generateOfferLetter($submission_id) {
     try {
+      $submission = WebformSubmission::load($submission_id);
+      if (!$submission) {
+        $this->messenger()->addError($this->t('Submission not found.'));
+        return new RedirectResponse('/dean/offer-letters-overview');
+      }
+      
+      $webform_id = $submission->getWebform()->id();
       $result = $this->documentGeneration->generateOfferLetter($submission_id);
 
       if ($result['success']) {
@@ -71,18 +78,18 @@ class DocumentGenerationController extends ControllerBase {
           '@number' => $result['document_number'],
         ]));
 
-        return new RedirectResponse('/admin/internship/submissions/' . $submission_id);
+        return new RedirectResponse('/dean/webform/' . $webform_id . '/offer_letters/' . $submission_id);
       }
       else {
         $this->messenger()->addError($this->t('Failed to generate offer letter: @error', [
           '@error' => $result['error'],
         ]));
-        return new RedirectResponse('/admin/internship/submissions/' . $submission_id);
+        return new RedirectResponse('/dean/webform/' . $webform_id . '/offer_letters/' . $submission_id);
       }
     }
     catch (\Exception $e) {
       $this->messenger()->addError($this->t('Error: @error', ['@error' => $e->getMessage()]));
-      return new RedirectResponse('/admin/internship/submissions/' . $submission_id);
+      return new RedirectResponse('/dean/offer-letters-overview');
     }
   }
 
@@ -91,12 +98,20 @@ class DocumentGenerationController extends ControllerBase {
    */
   public function sendOfferLetter($submission_id) {
     try {
+      $submission = WebformSubmission::load($submission_id);
+      if (!$submission) {
+        $this->messenger()->addError($this->t('Submission not found.'));
+        return new RedirectResponse('/dean/offer-letters-overview');
+      }
+      
+      $webform_id = $submission->getWebform()->id();
+      
       // Get existing offer letter document
       $document = $this->documentGeneration->getDocument($submission_id, 'offer_letter');
 
       if (!$document) {
         $this->messenger()->addError($this->t('No offer letter found. Please generate one first.'));
-        return new RedirectResponse('/admin/internship/submissions/' . $submission_id);
+        return new RedirectResponse('/dean/webform/' . $webform_id . '/offer_letters/' . $submission_id);
       }
 
       // Generate token and send email
@@ -112,11 +127,11 @@ class DocumentGenerationController extends ControllerBase {
         $this->messenger()->addError($this->t('Failed to send offer letter email.'));
       }
 
-      return new RedirectResponse('/admin/internship/submissions/' . $submission_id);
+      return new RedirectResponse('/dean/webform/' . $webform_id . '/offer_letters/' . $submission_id);
     }
     catch (\Exception $e) {
       $this->messenger()->addError($this->t('Error: @error', ['@error' => $e->getMessage()]));
-      return new RedirectResponse('/admin/internship/submissions/' . $submission_id);
+      return new RedirectResponse('/dean/offer-letters-overview');
     }
   }
 
@@ -125,6 +140,13 @@ class DocumentGenerationController extends ControllerBase {
    */
   public function resendOfferLetter($submission_id) {
     try {
+      $submission = WebformSubmission::load($submission_id);
+      if (!$submission) {
+        $this->messenger()->addError($this->t('Submission not found.'));
+        return new RedirectResponse('/dean/offer-letters-overview');
+      }
+      
+      $webform_id = $submission->getWebform()->id();
       $reason = \Drupal::request()->request->get('reason') ?? 'Manual resend by admin';
       $expiry_days = \Drupal::request()->request->get('expiry_days');
 
@@ -139,11 +161,11 @@ class DocumentGenerationController extends ControllerBase {
         ]));
       }
 
-      return new RedirectResponse('/admin/internship/submissions/' . $submission_id);
+      return new RedirectResponse('/dean/webform/' . $webform_id . '/offer_letters/' . $submission_id);
     }
     catch (\Exception $e) {
       $this->messenger()->addError($this->t('Error: @error', ['@error' => $e->getMessage()]));
-      return new RedirectResponse('/admin/internship/submissions/' . $submission_id);
+      return new RedirectResponse('/dean/offer-letters-overview');
     }
   }
 
@@ -152,17 +174,24 @@ class DocumentGenerationController extends ControllerBase {
    */
   public function downloadOfferLetter($submission_id) {
     try {
+      $submission = WebformSubmission::load($submission_id);
+      if (!$submission) {
+        $this->messenger()->addError($this->t('Submission not found.'));
+        return new RedirectResponse('/dean/offer-letters-overview');
+      }
+      
+      $webform_id = $submission->getWebform()->id();
       $document = $this->documentGeneration->getDocument($submission_id, 'offer_letter');
 
       if (!$document) {
         $this->messenger()->addError($this->t('Offer letter not found.'));
-        return new RedirectResponse('/admin/internship/submissions/' . $submission_id);
+        return new RedirectResponse('/dean/webform/' . $webform_id . '/offer_letters/' . $submission_id);
       }
 
       $file = File::load($document->file_id);
       if (!$file) {
         $this->messenger()->addError($this->t('File not found.'));
-        return new RedirectResponse('/admin/internship/submissions/' . $submission_id);
+        return new RedirectResponse('/dean/webform/' . $webform_id . '/offer_letters/' . $submission_id);
       }
 
       $uri = $file->getFileUri();
@@ -177,8 +206,13 @@ class DocumentGenerationController extends ControllerBase {
       return $response;
     }
     catch (\Exception $e) {
-      $this->messenger()->addError($this->t('Error: @error', ['@error' => $e->getMessage()]));
-      return new RedirectResponse('/admin/internship/submissions/' . $submission_id);
+      $submission = WebformSubmission::load($submission_id);
+      if ($submission) {
+        $webform_id = $submission->getWebform()->id();
+        $this->messenger()->addError($this->t('Error: @error', ['@error' => $e->getMessage()]));
+        return new RedirectResponse('/dean/webform/' . $webform_id . '/offer_letters/' . $submission_id);
+      }
+      return new RedirectResponse('/dean/offer-letters-overview');
     }
   }
 
@@ -187,17 +221,24 @@ class DocumentGenerationController extends ControllerBase {
    */
   public function previewOfferLetter($submission_id) {
     try {
+      $submission = WebformSubmission::load($submission_id);
+      if (!$submission) {
+        $this->messenger()->addError($this->t('Submission not found.'));
+        return new RedirectResponse('/dean/offer-letters-overview');
+      }
+      
+      $webform_id = $submission->getWebform()->id();
       $document = $this->documentGeneration->getDocument($submission_id, 'offer_letter');
 
       if (!$document) {
         $this->messenger()->addError($this->t('Offer letter not found.'));
-        return new RedirectResponse('/admin/internship/submissions/' . $submission_id);
+        return new RedirectResponse('/dean/webform/' . $webform_id . '/offer_letters/' . $submission_id);
       }
 
       $file = File::load($document->file_id);
       if (!$file) {
         $this->messenger()->addError($this->t('File not found.'));
-        return new RedirectResponse('/admin/internship/submissions/' . $submission_id);
+        return new RedirectResponse('/dean/webform/' . $webform_id . '/offer_letters/' . $submission_id);
       }
 
       $uri = $file->getFileUri();
@@ -210,8 +251,13 @@ class DocumentGenerationController extends ControllerBase {
       return $response;
     }
     catch (\Exception $e) {
-      $this->messenger()->addError($this->t('Error: @error', ['@error' => $e->getMessage()]));
-      return new RedirectResponse('/admin/internship/submissions/' . $submission_id);
+      $submission = WebformSubmission::load($submission_id);
+      if ($submission) {
+        $webform_id = $submission->getWebform()->id();
+        $this->messenger()->addError($this->t('Error: @error', ['@error' => $e->getMessage()]));
+        return new RedirectResponse('/dean/webform/' . $webform_id . '/offer_letters/' . $submission_id);
+      }
+      return new RedirectResponse('/dean/offer-letters-overview');
     }
   }
 
@@ -286,11 +332,102 @@ class DocumentGenerationController extends ControllerBase {
       return new RedirectResponse('/admin/internship/submissions');
     }
 
-    $data = $submission->getData();
+    $raw_data = $submission->getData();
     $document = $this->documentGeneration->getDocument($submission_id, 'offer_letter');
     $offer_status = $this->offerManagement->getOfferStatus($submission_id);
     $can_resend = $this->offerManagement->canResendOffer($submission_id);
     $config = $this->config('avt_internship.offer_letter_settings');
+
+    // Get applicant name - try all possible field name variations
+    $applicant_name = '';
+    
+    // Try composite name fields first
+    if (!empty($raw_data['applicant_name'])) {
+      $applicant_name = $raw_data['applicant_name'];
+    }
+    elseif (!empty($raw_data['name'])) {
+      $applicant_name = $raw_data['name'];
+    }
+    elseif (!empty($raw_data['full_name'])) {
+      $applicant_name = $raw_data['full_name'];
+    }
+    // Try first + last name combinations
+    else {
+      $first_name = $raw_data['first_name'] ?? $raw_data['name_first'] ?? $raw_data['firstname'] ?? '';
+      $last_name = $raw_data['last_name'] ?? $raw_data['name_last'] ?? $raw_data['lastname'] ?? '';
+      $applicant_name = trim($first_name . ' ' . $last_name);
+    }
+    
+    // If still empty, try getting from submission owner
+    if (empty($applicant_name)) {
+      $owner = $submission->getOwner();
+      if ($owner) {
+        $applicant_name = $owner->getDisplayName();
+      }
+    }
+    
+    // Final fallback
+    if (empty($applicant_name)) {
+      $applicant_name = 'Unknown Applicant';
+    }
+    
+    // Get email - search through all data keys for email field
+    $email = '';
+    
+    // First try common email field names
+    $email_fields = ['email', 'email_address', 'applicant_email', 'e_mail', 'contact_email', 'student_email'];
+    foreach ($email_fields as $field) {
+      if (!empty($raw_data[$field]) && filter_var($raw_data[$field], FILTER_VALIDATE_EMAIL)) {
+        $email = $raw_data[$field];
+        break;
+      }
+    }
+    
+    // If not found, search all fields for email pattern
+    if (empty($email)) {
+      foreach ($raw_data as $key => $value) {
+        if (is_string($value) && filter_var($value, FILTER_VALIDATE_EMAIL)) {
+          $email = $value;
+          break;
+        }
+      }
+    }
+    
+    // If email not found in data, try getting from submission owner
+    if (empty($email)) {
+      $owner = $submission->getOwner();
+      if ($owner) {
+        $email = $owner->getEmail();
+      }
+    }
+    
+    // Final fallback
+    if (empty($email)) {
+      $email = 'N/A';
+    }
+
+    // Get webform information
+    $webform = $submission->getWebform();
+    $webform_title = $webform ? $webform->label() : 'N/A';
+    
+    // Get submission date
+    $submitted_date = date('M d, Y H:i', $submission->getCreatedTime());
+    
+    // Get faculty review status
+    $faculty_status = $raw_data['faculty_review_status'] ?? 'Pending';
+    
+    // Get dean/admin review status
+    $dean_status = $raw_data['application_status'] ?? 'Pending';
+
+    // Prepare display data
+    $data = [
+      'name' => $applicant_name,
+      'email' => $email,
+      'programme' => $webform_title,
+      'submitted_date' => $submitted_date,
+      'faculty_status' => ucfirst(str_replace('_', ' ', $faculty_status)),
+      'dean_status' => ucfirst(str_replace('_', ' ', $dean_status)),
+    ];
 
     $build = [
       '#theme' => 'offer_manager',
@@ -357,6 +494,396 @@ class DocumentGenerationController extends ControllerBase {
           'avt_internship/resend_modal',
         ],
       ],
+    ];
+
+    return $build;
+  }
+
+  /**
+   * Dean Offer Letters Overview - All offer letters for a specific webform.
+   */
+  public function deanOfferLettersOverview($webform_id) {
+    $webform = \Drupal::entityTypeManager()->getStorage('webform')->load($webform_id);
+    
+    if (!$webform) {
+      throw new \Symfony\Component\HttpKernel\Exception\NotFoundHttpException();
+    }
+
+    // Get all submissions for this webform with approved status
+    $query = \Drupal::entityQuery('webform_submission')
+      ->condition('webform_id', $webform_id)
+      ->sort('created', 'DESC')
+      ->accessCheck(FALSE);
+    $submission_ids = $query->execute();
+
+    $offer_letters = [];
+    foreach ($submission_ids as $submission_id) {
+      $submission = WebformSubmission::load($submission_id);
+      $data = $submission->getData();
+      
+      // Only show approved applications
+      $status = $data['application_status'] ?? 'pending';
+      if ($status !== 'approved') {
+        continue;
+      }
+
+      // Check if offer letter exists
+      $document = $this->database->select('avt_internship_documents', 'd')
+        ->fields('d')
+        ->condition('submission_id', $submission_id)
+        ->condition('document_type', 'offer_letter')
+        ->execute()
+        ->fetchObject();
+
+      // Check offer tracking
+      $offer = $this->database->select('avt_internship_offer_tracking', 'o')
+        ->fields('o')
+        ->condition('submission_id', $submission_id)
+        ->execute()
+        ->fetchObject();
+
+      // Get applicant name - try all possible field name variations
+      $applicant_name = '';
+      
+      // Try composite name fields first
+      if (!empty($data['applicant_name'])) {
+        $applicant_name = $data['applicant_name'];
+      }
+      elseif (!empty($data['name'])) {
+        $applicant_name = $data['name'];
+      }
+      elseif (!empty($data['full_name'])) {
+        $applicant_name = $data['full_name'];
+      }
+      // Try first + last name combinations
+      else {
+        $first_name = $data['first_name'] ?? $data['name_first'] ?? $data['firstname'] ?? '';
+        $last_name = $data['last_name'] ?? $data['name_last'] ?? $data['lastname'] ?? '';
+        $applicant_name = trim($first_name . ' ' . $last_name);
+      }
+      
+      // If still empty, try getting from submission owner
+      if (empty($applicant_name)) {
+        $owner = $submission->getOwner();
+        if ($owner) {
+          $applicant_name = $owner->getDisplayName();
+        }
+      }
+      
+      // Final fallback
+      if (empty($applicant_name)) {
+        $applicant_name = 'Unknown Applicant';
+      }
+      
+      // Get email - search through all data keys for email field
+      $email = '';
+      
+      // First try common email field names
+      $email_fields = ['email', 'email_address', 'applicant_email', 'e_mail', 'contact_email', 'student_email'];
+      foreach ($email_fields as $field) {
+        if (!empty($data[$field]) && filter_var($data[$field], FILTER_VALIDATE_EMAIL)) {
+          $email = $data[$field];
+          break;
+        }
+      }
+      
+      // If not found, search all fields for email pattern
+      if (empty($email)) {
+        foreach ($data as $key => $value) {
+          if (is_string($value) && filter_var($value, FILTER_VALIDATE_EMAIL)) {
+            $email = $value;
+            break;
+          }
+        }
+      }
+      
+      // If email not found in data, try getting from submission owner
+      if (empty($email)) {
+        $owner = $submission->getOwner();
+        if ($owner) {
+          $email = $owner->getEmail();
+        }
+      }
+      
+      // Final fallback
+      if (empty($email)) {
+        $email = 'N/A';
+      }
+      
+      $offer_letters[] = [
+        'submission_id' => $submission_id,
+        'applicant_name' => $applicant_name,
+        'email' => $email,
+        'created' => date('M d, Y', $submission->getCreatedTime()),
+        'document' => $document,
+        'offer' => $offer,
+      ];
+    }
+
+    $build = [];
+    $build['#attached']['library'][] = 'avt_internship/dashboard-styles';
+    
+    $build['header'] = [
+      '#markup' => '<div class="dashboard-header dean-header">
+        <div class="title-block">
+          <h1>📄 Offer Letters - ' . $webform->label() . '</h1>
+          <p>Manage offer letters for approved applications</p>
+        </div>
+        <div class="dashboard-role-badge">
+          <span class="role-icon">👨‍💼</span>
+          <span class="role-text">Dean Portal</span>
+        </div>
+      </div>',
+    ];
+
+    $build['actions'] = [
+      '#markup' => '<div class="topic-actions-bar">
+        <a href="/dean/webform/' . $webform_id . '/applications" class="btn-back">← Applications</a>
+        <a href="/dean/webform/' . $webform_id . '/certificates" class="btn btn-info">🎓 Certificates</a>
+      </div>',
+    ];
+
+    // Build table matching applications listing design
+    $table_html = '<div class="applications-table-wrapper">
+      <table class="applications-table">
+        <thead>
+          <tr>
+            <th>ID</th>
+            <th>APPLICANT NAME</th>
+            <th>EMAIL</th>
+            <th>SUBMITTED</th>
+            <th>OFFER STATUS</th>
+            <th>ACTIONS</th>
+          </tr>
+        </thead>
+        <tbody>';
+    
+    if (empty($offer_letters)) {
+      $table_html .= '<tr><td colspan="6" style="text-align: center; padding: 40px;">📄 No approved applications found for this program.</td></tr>';
+    } else {
+      foreach ($offer_letters as $item) {
+        $status_badge = '<span class="status-badge badge-secondary">NOT GENERATED</span>';
+        
+        if ($item['document']) {
+          if ($item['offer']) {
+            if ($item['offer']->status === 'accepted') {
+              $status_badge = '<span class="status-badge badge-success">ACCEPTED</span>';
+            } elseif ($item['offer']->status === 'rejected') {
+              $status_badge = '<span class="status-badge badge-danger">REJECTED</span>';
+            } elseif ($item['offer']->status === 'expired') {
+              $status_badge = '<span class="status-badge badge-warning">EXPIRED</span>';
+            } else {
+              $status_badge = '<span class="status-badge badge-info">SENT</span>';
+            }
+          } else {
+            $status_badge = '<span class="status-badge badge-primary">GENERATED</span>';
+          }
+        }
+        
+        $table_html .= '<tr>
+          <td>#' . htmlspecialchars($item['submission_id']) . '</td>
+          <td><strong>' . htmlspecialchars($item['applicant_name']) . '</strong></td>
+          <td>' . htmlspecialchars($item['email']) . '</td>
+          <td>' . $item['created'] . '</td>
+          <td>' . $status_badge . '</td>
+          <td>
+            <a href="/dean/webform/' . $webform_id . '/offer_letters/' . $item['submission_id'] . '" class="btn btn-primary btn-sm">Manage</a>
+          </td>
+        </tr>';
+      }
+    }
+    
+    $table_html .= '</tbody>
+      </table>
+    </div>';
+
+    $build['table'] = [
+      '#markup' => $table_html,
+    ];
+
+    $build['back'] = [
+      '#markup' => '<div class="dean-links">
+        <a href="/dean/webforms" class="btn btn-secondary">← All Webforms</a>
+      </div>',
+    ];
+
+    return $build;
+  }
+
+  /**
+   * Dean Certificates Overview - All certificates for a specific webform.
+   */
+  public function deanCertificatesOverview($webform_id) {
+    $webform = \Drupal::entityTypeManager()->getStorage('webform')->load($webform_id);
+    
+    if (!$webform) {
+      throw new \Symfony\Component\HttpKernel\Exception\NotFoundHttpException();
+    }
+
+    // Get all submissions with completed status
+    $query = \Drupal::entityQuery('webform_submission')
+      ->condition('webform_id', $webform_id)
+      ->sort('created', 'DESC')
+      ->accessCheck(FALSE);
+    $submission_ids = $query->execute();
+
+    $certificates = [];
+    foreach ($submission_ids as $submission_id) {
+      $submission = WebformSubmission::load($submission_id);
+      $data = $submission->getData();
+      
+      // Only show applications where offer was accepted
+      $offer = $this->database->select('avt_internship_offer_tracking', 'o')
+        ->fields('o')
+        ->condition('submission_id', $submission_id)
+        ->execute()
+        ->fetchObject();
+
+      if (!$offer || $offer->status !== 'accepted') {
+        continue;
+      }
+
+      // Check if certificate exists
+      $document = $this->database->select('avt_internship_documents', 'd')
+        ->fields('d')
+        ->condition('submission_id', $submission_id)
+        ->condition('document_type', 'certificate')
+        ->execute()
+        ->fetchObject();
+
+      // Get applicant name - try all possible field name variations
+      $applicant_name = '';
+      
+      // Try composite name fields first
+      if (!empty($data['applicant_name'])) {
+        $applicant_name = $data['applicant_name'];
+      }
+      elseif (!empty($data['name'])) {
+        $applicant_name = $data['name'];
+      }
+      elseif (!empty($data['full_name'])) {
+        $applicant_name = $data['full_name'];
+      }
+      // Try first + last name combinations
+      else {
+        $first_name = $data['first_name'] ?? $data['name_first'] ?? $data['firstname'] ?? '';
+        $last_name = $data['last_name'] ?? $data['name_last'] ?? $data['lastname'] ?? '';
+        $applicant_name = trim($first_name . ' ' . $last_name);
+      }
+      
+      // If still empty, try getting from submission owner
+      if (empty($applicant_name)) {
+        $owner = $submission->getOwner();
+        if ($owner) {
+          $applicant_name = $owner->getDisplayName();
+        }
+      }
+      
+      // Final fallback
+      if (empty($applicant_name)) {
+        $applicant_name = 'Unknown Applicant';
+      }
+      
+      // Get email - try all possible variations
+      $email = $data['email'] ?? $data['email_address'] ?? $data['applicant_email'] ?? $data['e_mail'] ?? '';
+      
+      // If email not found in data, try getting from submission owner
+      if (empty($email)) {
+        $owner = $submission->getOwner();
+        if ($owner) {
+          $email = $owner->getEmail();
+        }
+      }
+      
+      // Final fallback
+      if (empty($email)) {
+        $email = 'N/A';
+      }
+      
+      $certificates[] = [
+        'submission_id' => $submission_id,
+        'applicant_name' => $applicant_name,
+        'email' => $email,
+        'created' => date('M d, Y', $submission->getCreatedTime()),
+        'document' => $document,
+      ];
+    }
+
+    $build = [];
+    $build['#attached']['library'][] = 'avt_internship/dashboard-styles';
+    
+    $build['header'] = [
+      '#markup' => '<div class="dashboard-header dean-header">
+        <div class="title-block">
+          <h1>🎓 Certificates - ' . $webform->label() . '</h1>
+          <p>Generate completion certificates for interns</p>
+        </div>
+        <div class="dashboard-role-badge">
+          <span class="role-icon">👨‍💼</span>
+          <span class="role-text">Dean Portal</span>
+        </div>
+      </div>',
+    ];
+
+    $build['actions'] = [
+      '#markup' => '<div class="topic-actions-bar">
+        <a href="/dean/webform/' . $webform_id . '/applications" class="btn-back">← Applications</a>
+        <a href="/dean/webform/' . $webform_id . '/offer_letters" class="btn btn-info">📄 Offer Letters</a>
+      </div>',
+    ];
+
+    // Build table
+    $table_html = '<div class="dashboard-section">
+      <div class="table-responsive">
+        <table class="table table-hover dean-certificates-table">
+          <thead>
+            <tr>
+              <th>Intern</th>
+              <th>Email</th>
+              <th>Joined Date</th>
+              <th>Certificate Status</th>
+              <th>Actions</th>
+            </tr>
+          </thead>
+          <tbody>';
+    
+    if (empty($certificates)) {
+      $table_html .= '<tr><td colspan="5" class="text-center">🎓 No interns with accepted offers found for this program.</td></tr>';
+    } else {
+      foreach ($certificates as $item) {
+        $status_badge = '<span class="status-badge pending">⏳ Pending</span>';
+        $row_class = 'status-pending';
+        $action_btn = '<a href="/dean/webform/' . $webform_id . '/offer_letters/' . $item['submission_id'] . '" class="btn btn-sm btn-primary">⚙️ Manage</a>';
+        
+        if ($item['document']) {
+          $status_badge = '<span class="status-badge generated">✅ Generated</span>';
+          $row_class = 'status-generated';
+          $action_btn = '<a href="/dean/download-certificate/' . $item['submission_id'] . '" class="btn btn-sm btn-success">📥 Download</a>';
+        }
+        
+        $table_html .= '<tr class="' . $row_class . '">
+          <td class="applicant-cell"><strong>' . htmlspecialchars($item['applicant_name']) . '</strong></td>
+          <td class="email-cell">' . htmlspecialchars($item['email']) . '</td>
+          <td class="date-cell">' . $item['created'] . '</td>
+          <td class="status-cell">' . $status_badge . '</td>
+          <td class="actions-cell">' . $action_btn . '</td>
+        </tr>';
+      }
+    }
+    
+    $table_html .= '</tbody>
+        </table>
+      </div>
+    </div>';
+
+    $build['table'] = [
+      '#markup' => $table_html,
+    ];
+
+    $build['back'] = [
+      '#markup' => '<div class="dean-links">
+        <a href="/dean/webforms" class="btn btn-secondary">← All Webforms</a>
+      </div>',
     ];
 
     return $build;

@@ -22,7 +22,7 @@
   <div class="dashboard-grid">
     <!-- Student Information -->
     <div class="card student-info">
-      <h2>👤 Student Information</h2>
+      <h2>👤 Applicant Information</h2>
       <table class="info-table">
         <tr>
           <td class="label">Name:</td>
@@ -33,16 +33,20 @@
           <td class="value">{{ data.email }}</td>
         </tr>
         <tr>
-          <td class="label">Programme:</td>
+          <td class="label">Application Form:</td>
           <td class="value">{{ data.programme }}</td>
         </tr>
         <tr>
-          <td class="label">Institution:</td>
-          <td class="value">{{ data.name_and_location_of_institution }}</td>
+          <td class="label">Submitted Date:</td>
+          <td class="value">{{ data.submitted_date }}</td>
         </tr>
         <tr>
-          <td class="label">Duration:</td>
-          <td class="value">{{ data.from_date }} to {{ data.to_date }}</td>
+          <td class="label">Faculty Status:</td>
+          <td class="value">{{ data.faculty_status }}</td>
+        </tr>
+        <tr>
+          <td class="label">Dean Status:</td>
+          <td class="value">{{ data.dean_status }}</td>
         </tr>
       </table>
     </div>
@@ -72,16 +76,16 @@
         {% endif %}
 
         <div class="document-actions">
-          <a href=\"/admin/internship/preview-offer/{{ submission.id() }}\" class=\"btn btn-sm btn-secondary\" target=\"_blank\">
+          <a href="/dean/preview-offer/{{ submission.id() }}" class="btn btn-sm btn-secondary" target="_blank">
             👁️ Preview
           </a>
-          <a href=\"/admin/internship/download-offer/{{ submission.id() }}\" class=\"btn btn-sm btn-primary\">
+          <a href="/dean/download-offer/{{ submission.id() }}" class="btn btn-sm btn-primary">
             📥 Download
           </a>
         </div>
       {% else %}
         <p class="no-document">No offer letter generated yet.</p>
-        <a href=\"/admin/internship/generate-offer/{{ submission.id() }}\" class=\"btn btn-primary\">
+        <a href="/dean/generate-offer/{{ submission.id() }}" class="btn btn-primary">
           ➕ Generate Offer Letter
         </a>
       {% endif %}
@@ -91,94 +95,94 @@
     <div class="card offer-status-card">
       <h2>🔔 Offer Status</h2>
       {% if offer_status %}
-        <div class=\"status-badge status-{{ offer_status.status }}\">
+        <div class="status-badge status-{{ offer_status.status }}">
           {{ offer_status.status|upper }}
         </div>
 
-        <table class=\"info-table\">
+        <table class="info-table">
           <tr>
-            <td class=\"label\">Sent At:</td>
-            <td class=\"value\">{{ offer_status.sent_at|date('F d, Y H:i') }}</td>
+            <td class="label">Sent At:</td>
+            <td class="value">{{ offer_status.sent_at|date('F d, Y H:i') }}</td>
           </tr>
           <tr>
-            <td class=\"label\">Expires At:</td>
-            <td class=\"value\">{{ offer_status.expires_at|date('F d, Y H:i') }}</td>
+            <td class="label">Expires At:</td>
+            <td class="value">{{ offer_status.expires_at|date('F d, Y H:i') }}</td>
           </tr>
           {% if offer_status.responded_at %}
             <tr>
-              <td class=\"label\">Responded At:</td>
-              <td class=\"value\">{{ offer_status.responded_at|date('F d, Y H:i') }}</td>
+              <td class="label">Responded At:</td>
+              <td class="value">{{ offer_status.responded_at|date('F d, Y H:i') }}</td>
             </tr>
           {% endif %}
           {% if offer_status.response_type %}
             <tr>
-              <td class=\"label\">Response:</td>
-              <td class=\"value\">{{ offer_status.response_type|capitalize }}</td>
+              <td class="label">Response:</td>
+              <td class="value">{{ offer_status.response_type|capitalize }}</td>
             </tr>
           {% endif %}
           {% if offer_status.rejection_reason %}
             <tr>
-              <td class=\"label\">Reason:</td>
-              <td class=\"value\">{{ offer_status.rejection_reason }}</td>
+              <td class="label">Reason:</td>
+              <td class="value">{{ offer_status.rejection_reason }}</td>
             </tr>
           {% endif %}
           <tr>
-            <td class=\"label\">Resend Count:</td>
-            <td class=\"value\">{{ offer_status.resend_count }} / {{ config.get('max_resend_limit') }}</td>
+            <td class="label">Resend Count:</td>
+            <td class="value">{{ offer_status.resend_count }} / {{ config.get('max_resend_limit') }}</td>
           </tr>
           <tr>
-            <td class=\"label\">Reminders Sent:</td>
-            <td class=\"value\">{{ offer_status.reminder_sent_count }}</td>
+            <td class="label">Reminders Sent:</td>
+            <td class="value">{{ offer_status.reminder_sent_count }}</td>
           </tr>
         </table>
 
         {% if offer_status.status == 'pending' %}
-          <div class=\"offer-actions\">
+          <div class="offer-actions">
             {% if can_resend.allowed %}
-              <button type=\"button\" class=\"btn btn-warning\" id=\"resend-btn\">
+              <button type="button" class="btn btn-warning" id="resend-btn">
                 🔄 Resend Offer
               </button>
             {% else %}
-              <button type=\"button\" class=\"btn btn-warning\" disabled title=\"{{ can_resend.reason }}\">
+              <button type="button" class="btn btn-warning" disabled title="{{ can_resend.reason }}">
                 🔄 Resend Offer
               </button>
-              <p class=\"help-text\">{{ can_resend.reason }}</p>
+              <p class="help-text">{{ can_resend.reason }}</p>
             {% endif %}
           </div>
         {% endif %}
       {% elseif document %}
-        <p class=\"no-status\">Offer letter not sent yet.</p>
-        <a href=\"/admin/internship/send-offer/{{ submission.id() }}\" class=\"btn btn-success\">
+        <p class="no-status">Offer letter not sent yet.</p>
+        <a href="/dean/send-offer/{{ submission.id() }}" class="btn btn-success">
           📧 Send Offer Letter
         </a>
       {% else %}
-        <p class=\"no-status\">Generate an offer letter first.</p>
+        <p class="no-status">Generate an offer letter first.</p>
       {% endif %}
     </div>
 
     <!-- Quick Actions -->
-    <div class=\"card quick-actions\">
+    <div class="card quick-actions">
       <h2>⚡ Quick Actions</h2>
-      <div class=\"action-list\">
+      <div class="action-list">
         {% if not document %}
-          <a href=\"/admin/internship/generate-offer/{{ submission.id() }}\" class=\"action-btn\">
+          <a href="/dean/generate-offer/{{ submission.id() }}" class="action-btn">
             ➕ Generate Offer Letter
           </a>
         {% elseif not offer_status %}
-          <a href=\"/admin/internship/send-offer/{{ submission.id() }}\" class=\"action-btn\">
+          <a href="/dean/send-offer/{{ submission.id() }}" class="action-btn">
             📧 Send Offer Letter
           </a>
         {% endif %}
 
-        <a href=\"/admin/internship/generate-certificate/{{ submission.id() }}\" class=\"action-btn\">
+        <a href="/dean/generate-certificate/{{ submission.id() }}" class="action-btn">
           🎓 Generate Certificate
         </a>
 
-        <a href=\"/admin/internship/submissions/{{ submission.id() }}\" class=\"action-btn\">
+        <a href="/admin/webform/submission/{{ submission.id() }}" class="action-btn">
           📋 View Full Submission
         </a>
 
-        <a href=\"/dean/review/{{ submission.id() }}\" class=\"action-btn\">
+        <a href="/dean/review/{{ submission.id() }}" class="action-btn">
           ✏️ Edit Submission
         </a>
       </div>
@@ -187,55 +191,55 @@
 </div>
 
 <!-- Resend Modal -->
-<div id=\"resend-modal\" class=\"modal\" style=\"display: none;\">
-  <div class=\"modal-overlay\"></div>
-  <div class=\"modal-content\">
-    <div class=\"modal-header\">
+<div id="resend-modal" class="modal" style="display: none;">
+  <div class="modal-overlay"></div>
+  <div class="modal-content">
+    <div class="modal-header">
       <h3>🔄 Resend Offer Letter</h3>
-      <button type=\"button\" class=\"close-modal\">&times;</button>
+      <button type="button" class="close-modal">&times;</button>
     </div>
-    <div class=\"modal-body\">
-      <form id=\"resend-form\">
-        <div class=\"form-group\">
-          <label for=\"resend-reason\">Reason for Resending: *</label>
-          <select name=\"reason\" id=\"resend-reason\" class=\"form-control\" required>
-            <option value=\"\">-- Select a reason --</option>
-            {% set reason_options = config.get('resend_reason_options')|split(\"\\n\") %}
+    <div class="modal-body">
+      <form id="resend-form">
+        <div class="form-group">
+          <label for="resend-reason">Reason for Resending: *</label>
+          <select name="reason" id="resend-reason" class="form-control" required>
+            <option value="">-- Select a reason --</option>
+            {% set reason_options = config.get('resend_reason_options')|split("\n") %}
             {% for reason in reason_options %}
               {% if reason|trim %}
-                <option value=\"{{ reason|trim }}\">{{ reason|trim }}</option>
+                <option value="{{ reason|trim }}">{{ reason|trim }}</option>
               {% endif %}
             {% endfor %}
           </select>
         </div>
 
-        <div class=\"form-group\">
-          <label for=\"expiry-days\">New Expiry Duration:</label>
-          <select name=\"expiry_days\" id=\"expiry-days\" class=\"form-control\">
-            <option value=\"\">Use default ({{ config.get('default_expiry_days') }} days)</option>
-            <option value=\"7\">7 days</option>
-            <option value=\"10\">10 days</option>
-            <option value=\"15\">15 days</option>
-            <option value=\"21\">21 days</option>
-            <option value=\"30\">30 days</option>
+        <div class="form-group">
+          <label for="expiry-days">New Expiry Duration:</label>
+          <select name="expiry_days" id="expiry-days" class="form-control">
+            <option value="">Use default ({{ config.get('default_expiry_days') }} days)</option>
+            <option value="7">7 days</option>
+            <option value="10">10 days</option>
+            <option value="15">15 days</option>
+            <option value="21">21 days</option>
+            <option value="30">30 days</option>
           </select>
         </div>
 
-        <div class=\"info-box\">
+        <div class="info-box">
           <strong>Note:</strong> Resending will generate a new secure link and invalidate the previous one.
           The student will receive a new email with the updated link.
         </div>
 
-        <div class=\"modal-actions\">
-          <button type=\"submit\" class=\"btn btn-primary\">
+        <div class="modal-actions">
+          <button type="submit" class="btn btn-primary">
             Send New Offer
           </button>
-          <button type=\"button\" class=\"btn btn-secondary close-modal\">
+          <button type="button" class="btn btn-secondary close-modal">
             Cancel
           </button>
         </div>
 
-        <div class=\"loading\" style=\"display: none;\">
+        <div class="loading" style="display: none;">
           <p>Processing...</p>
         </div>
       </form>
@@ -285,7 +289,7 @@
         formData.append('expiry_days', expiryDays);
       }
 
-      fetch('/admin/internship/resend-offer/{{ submission.id() }}', {
+      fetch('/dean/resend-offer/{{ submission.id() }}', {
         method: 'POST',
         body: formData
       })

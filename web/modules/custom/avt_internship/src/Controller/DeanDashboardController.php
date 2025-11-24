@@ -83,6 +83,8 @@ class DeanDashboardController extends ControllerBase {
         <h2>⚡ Administrative Actions</h2>
         <div class="action-buttons action-buttons-grid">
           <a href="/dean/webforms" class="action-btn primary">📋 Internship Applications</a>
+          <a href="/dean/offer-letters-overview" class="action-btn success">📄 Offer Letters</a>
+          <a href="/dean/certificates-overview" class="action-btn secondary">🎓 Certificates</a>
           <a href="/dean/all-topics" class="action-btn info">🎯 Manage Summer Internship Topics</a>
           <a href="/dean/settings-overview" class="action-btn warning">⚙️ Settings</a>
         </div>
@@ -390,8 +392,8 @@ class DeanDashboardController extends ControllerBase {
     $build['header'] = [
       '#markup' => '<div class="dashboard-header dean-header">
         <div class="title-block">
-            <h1>📋 All Webforms</h1>
-            <p>Administrative access to all system webforms</p>
+            <h1>📋 Internship Applications</h1>
+            <p>Administrative access to all internship application forms</p>
         </div>
         <div class="dashboard-role-badge">
           <span class="role-icon">👨‍💼</span>
@@ -404,7 +406,7 @@ class DeanDashboardController extends ControllerBase {
     $build['webforms_list'] = [
       '#type' => 'container',
       '#attributes' => ['class' => ['dashboard-section', 'dean-webforms-list']],
-      'title' => ['#markup' => '<h2>🗂️ System Webforms</h2>'],
+      'title' => ['#markup' => '<h2>🗂️ Application Forms</h2>'],
       'content' => ['#markup' => $this->getDeanAccessibleWebforms()],
     ];
     
@@ -412,7 +414,6 @@ class DeanDashboardController extends ControllerBase {
       '#markup' => '
       <div class="dean-links">
         <a href="/dean/internship-dashboard" class="btn btn-secondary">← Back to Dashboard</a>
-        <a href="/admin/webform" class="btn btn-info">⚙️ Webform Configuration</a>
       </div>',
     ];
 
@@ -487,7 +488,7 @@ class DeanDashboardController extends ControllerBase {
     
     if ($form_count === 0) {
       $output = '<div class="no-webforms">
-        <p>No webforms found in the system.</p>
+        <p>No application forms found in the system.</p>
         <a href="/admin/webform/add" class="btn btn-primary">Create First Webform</a>
       </div>';
     } else {
@@ -1434,8 +1435,13 @@ class DeanDashboardController extends ControllerBase {
           // Not yet reviewed by dean/SA - show Review button (only for accepted or pending faculty reviews)
           $dean_sa_actions = '<a href="/dean/review/' . $submission_id . '" class="btn btn-sm btn-primary">📝 Review</a>';
         } else {
-          // Already reviewed by dean/SA - show View button
+          // Already reviewed by dean/SA - show View button and Offer Manager link
           $dean_sa_actions = '<a href="/dean/review/' . $submission_id . '" class="btn btn-sm btn-info">👁️ View</a>';
+          
+          // Add Offer Manager button for approved applications
+          if ($dean_sa_review_status === 'approved') {
+            $dean_sa_actions .= ' <a href="/dean/webform/' . $webform_id . '/offer_letters/' . $submission_id . '" class="btn btn-sm btn-success" title="Manage offer letters and certificates">📄 Offer Manager</a>';
+          }
         }
         
         // Add data attributes for filtering (both category and specific status)
@@ -2700,5 +2706,310 @@ class DeanDashboardController extends ControllerBase {
    */
   public function userManagementRedirect() {
     return new \Symfony\Component\HttpFoundation\RedirectResponse('/admin/people');
+  }
+
+  /**
+   * System-wide overview of all offer letters across all webforms.
+   */
+  public function offerLettersOverview() {
+    $build = [];
+    $build['#attached']['library'][] = 'avt_internship/dashboard-styles';
+    $build['#cache'] = [
+      'max-age' => 0,
+      'contexts' => ['url', 'user'],
+    ];
+    
+    $build['header'] = [
+      '#markup' => '<div class="dashboard-header dean-header">
+        <div class="title-block">
+          <h1>📄 All Offer Letters</h1>
+          <p>System-wide overview of offer letters across all internship programs</p>
+        </div>
+        <div class="dashboard-role-badge">
+          <span class="role-icon">👨‍💼</span>
+          <span class="role-text">Dean Portal</span>
+        </div>
+      </div>',
+    ];
+
+    $build['actions'] = [
+      '#markup' => '<div class="topic-actions-bar">
+        <a href="/dean/internship-dashboard" class="btn-back">← Back to Dashboard</a>
+        <a href="/dean/certificates-overview" class="btn btn-info">🎓 All Certificates</a>
+      </div>',
+    ];
+
+    // Get all webforms
+    $webform_storage = \Drupal::entityTypeManager()->getStorage('webform');
+    $webforms = $webform_storage->loadMultiple();
+    
+    $database = \Drupal::database();
+    $all_offers = [];
+
+    foreach ($webforms as $webform_id => $webform) {
+      // Skip template webforms
+      if (strpos($webform_id, 'template_') === 0) {
+        continue;
+      }
+      
+      // Get approved submissions for this webform
+      $query = \Drupal::entityQuery('webform_submission')
+        ->condition('webform_id', $webform_id)
+        ->sort('created', 'DESC')
+        ->accessCheck(FALSE);
+      $submission_ids = $query->execute();
+
+      foreach ($submission_ids as $submission_id) {
+        $submission = \Drupal\webform\Entity\WebformSubmission::load($submission_id);
+        $data = $submission->getData();
+        
+        // Only show approved applications
+        $status = $data['application_status'] ?? 'pending';
+        if ($status !== 'approved') {
+          continue;
+        }
+
+        // Check if offer letter exists
+        $document = $database->select('avt_internship_documents', 'd')
+          ->fields('d')
+          ->condition('submission_id', $submission_id)
+          ->condition('document_type', 'offer_letter')
+          ->execute()
+          ->fetchObject();
+
+        // Check offer tracking
+        $offer = $database->select('avt_internship_offer_tracking', 'o')
+          ->fields('o')
+          ->condition('submission_id', $submission_id)
+          ->execute()
+          ->fetchObject();
+
+        $all_offers[] = [
+          'webform_id' => $webform_id,
+          'webform_label' => $webform->label(),
+          'submission_id' => $submission_id,
+          'applicant_name' => ($data['first_name'] ?? '') . ' ' . ($data['last_name'] ?? ''),
+          'email' => $data['email'] ?? '',
+          'created' => date('M d, Y', $submission->getCreatedTime()),
+          'document' => $document,
+          'offer' => $offer,
+        ];
+      }
+    }
+
+    // Build cards grouped by webform
+    $cards_html = '<div class="dean-webforms-grid">';
+    
+    // Group by webform
+    $grouped_offers = [];
+    foreach ($all_offers as $item) {
+      $grouped_offers[$item['webform_id']]['label'] = $item['webform_label'];
+      $grouped_offers[$item['webform_id']]['offers'][] = $item;
+    }
+    
+    if (empty($grouped_offers)) {
+      $cards_html .= '<div class="no-webforms">
+        <p>📄 No approved applications with offer letters found.</p>
+      </div>';
+    } else {
+      foreach ($grouped_offers as $webform_id => $group) {
+        $total = count($group['offers']);
+        $generated = 0;
+        $sent = 0;
+        $accepted = 0;
+        
+        foreach ($group['offers'] as $item) {
+          if ($item['document']) {
+            $generated++;
+            if ($item['offer']) {
+              $sent++;
+              if (($item['offer']->status ?? '') === 'accepted') {
+                $accepted++;
+              }
+            }
+          }
+        }
+        
+        $pending_badge = ($total - $generated > 0) 
+          ? '<div class="pending-badge">' . ($total - $generated) . ' not generated</div>' 
+          : '';
+        
+        $cards_html .= '
+        <div class="dean-webform-card">
+          <div class="webform-header">
+            <h3>📋 ' . htmlspecialchars($group['label']) . '</h3>
+            ' . $pending_badge . '
+          </div>
+          <div class="webform-stats">
+            <p><strong>' . $total . '</strong> approved applications</p>
+            <p><strong>' . $generated . '</strong> offer letters generated</p>
+            <p><strong>' . $sent . '</strong> sent to applicants</p>
+            <p class="up-to-date"><strong>' . $accepted . '</strong> accepted</p>
+          </div>
+          <div class="webform-actions">
+            <a href="/dean/webform/' . $webform_id . '/offer_letters" class="btn btn-primary">📄 Manage Offer Letters</a>
+            <a href="/dean/webform/' . $webform_id . '/applications" class="btn btn-outline-secondary">📋 View Applications</a>
+          </div>
+        </div>';
+      }
+    }
+    
+    $cards_html .= '</div>';
+
+    $build['webforms_list'] = [
+      '#type' => 'container',
+      '#attributes' => ['class' => ['dashboard-section', 'dean-webforms-list']],
+      'title' => ['#markup' => '<h2>🗂️ Offer Letters by Program</h2>'],
+      'content' => ['#markup' => $cards_html],
+    ];
+
+    return $build;
+  }
+
+  /**
+   * System-wide overview of all certificates across all webforms.
+   */
+  public function certificatesOverview() {
+    $build = [];
+    $build['#attached']['library'][] = 'avt_internship/dashboard-styles';
+    $build['#cache'] = [
+      'max-age' => 0,
+      'contexts' => ['url', 'user'],
+    ];
+    
+    $build['header'] = [
+      '#markup' => '<div class="dashboard-header dean-header">
+        <div class="title-block">
+          <h1>🎓 All Certificates</h1>
+          <p>System-wide overview of completion certificates across all internship programs</p>
+        </div>
+        <div class="dashboard-role-badge">
+          <span class="role-icon">👨‍💼</span>
+          <span class="role-text">Dean Portal</span>
+        </div>
+      </div>',
+    ];
+
+    $build['actions'] = [
+      '#markup' => '<div class="topic-actions-bar">
+        <a href="/dean/internship-dashboard" class="btn-back">← Back to Dashboard</a>
+        <a href="/dean/offer-letters-overview" class="btn btn-info">📄 All Offer Letters</a>
+      </div>',
+    ];
+
+    // Get all webforms
+    $webform_storage = \Drupal::entityTypeManager()->getStorage('webform');
+    $webforms = $webform_storage->loadMultiple();
+    
+    $database = \Drupal::database();
+    $all_certificates = [];
+
+    foreach ($webforms as $webform_id => $webform) {
+      // Skip template webforms
+      if (strpos($webform_id, 'template_') === 0) {
+        continue;
+      }
+      
+      // Get accepted offer submissions
+      $query = \Drupal::entityQuery('webform_submission')
+        ->condition('webform_id', $webform_id)
+        ->sort('created', 'DESC')
+        ->accessCheck(FALSE);
+      $submission_ids = $query->execute();
+
+      foreach ($submission_ids as $submission_id) {
+        // Check if they accepted the offer
+        $offer = $database->select('avt_internship_offer_tracking', 'o')
+          ->fields('o')
+          ->condition('submission_id', $submission_id)
+          ->condition('status', 'accepted')
+          ->execute()
+          ->fetchObject();
+
+        if (!$offer) {
+          continue;
+        }
+
+        $submission = \Drupal\webform\Entity\WebformSubmission::load($submission_id);
+        $data = $submission->getData();
+
+        // Check if certificate exists
+        $certificate = $database->select('avt_internship_documents', 'd')
+          ->fields('d')
+          ->condition('submission_id', $submission_id)
+          ->condition('document_type', 'certificate')
+          ->execute()
+          ->fetchObject();
+
+        $all_certificates[] = [
+          'webform_id' => $webform_id,
+          'webform_label' => $webform->label(),
+          'submission_id' => $submission_id,
+          'applicant_name' => ($data['first_name'] ?? '') . ' ' . ($data['last_name'] ?? ''),
+          'email' => $data['email'] ?? '',
+          'accepted_date' => date('M d, Y', strtotime($offer->response_date)),
+          'certificate' => $certificate,
+        ];
+      }
+    }
+
+    // Build cards
+    $cards_html = '<div class="dean-webforms-grid">';
+    
+    // Group by webform
+    $grouped_certificates = [];
+    foreach ($all_certificates as $item) {
+      $grouped_certificates[$item['webform_id']]['label'] = $item['webform_label'];
+      $grouped_certificates[$item['webform_id']]['certificates'][] = $item;
+    }
+    
+    if (empty($grouped_certificates)) {
+      $cards_html .= '<div class="no-webforms">
+        <p>🎓 No accepted offers with certificates found.</p>
+      </div>';
+    } else {
+      foreach ($grouped_certificates as $webform_id => $group) {
+        $total = count($group['certificates']);
+        $generated = 0;
+        
+        foreach ($group['certificates'] as $item) {
+          if ($item['certificate']) {
+            $generated++;
+          }
+        }
+        
+        $pending_badge = ($total - $generated > 0) 
+          ? '<div class="pending-badge">' . ($total - $generated) . ' pending</div>' 
+          : '';
+        
+        $cards_html .= '
+        <div class="dean-webform-card">
+          <div class="webform-header">
+            <h3>🎓 ' . htmlspecialchars($group['label']) . '</h3>
+            ' . $pending_badge . '
+          </div>
+          <div class="webform-stats">
+            <p><strong>' . $total . '</strong> accepted interns</p>
+            <p><strong>' . $generated . '</strong> certificates generated</p>
+            ' . ($generated === $total ? '<p class="up-to-date">✅ All certificates issued</p>' : '<p class="pending-text"><strong>' . ($total - $generated) . '</strong> pending</p>') . '
+          </div>
+          <div class="webform-actions">
+            <a href="/dean/webform/' . $webform_id . '/certificates" class="btn btn-success">🎓 Manage Certificates</a>
+            <a href="/dean/webform/' . $webform_id . '/applications" class="btn btn-outline-secondary">📋 View Applications</a>
+          </div>
+        </div>';
+      }
+    }
+    
+    $cards_html .= '</div>';
+
+    $build['webforms_list'] = [
+      '#type' => 'container',
+      '#attributes' => ['class' => ['dashboard-section', 'dean-webforms-list']],
+      'title' => ['#markup' => '<h2>🗂️ Certificates by Program</h2>'],
+      'content' => ['#markup' => $cards_html],
+    ];
+
+    return $build;
   }
 }
