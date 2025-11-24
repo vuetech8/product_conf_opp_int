@@ -131,7 +131,7 @@ class DeanReviewForm extends FormBase {
       '#type' => 'submit',
       '#value' => $this->t('Save Dean/SA Review'),
       '#button_type' => 'primary',
-      '#attributes' => ['class' => ['btn', 'btn-primary']],
+      '#attributes' => ['class' => ['btn', 'btn-primary', 'mb-2']],
     ];
 
     $form['actions']['cancel'] = [
@@ -157,7 +157,10 @@ class DeanReviewForm extends FormBase {
 
     $status_icons = [
       'approved' => '✅',
+      'accepted' => '✅',
+      'accept' => '✅',
       'rejected' => '❌',
+      'reject' => '❌',
       'needs_revision' => '📝',
       'recommended' => '✅',
       'not_recommended' => '❌',
@@ -167,7 +170,10 @@ class DeanReviewForm extends FormBase {
 
     $status_labels = [
       'approved' => 'Approved',
+      'accepted' => 'Accepted',
+      'accept' => 'Accepted',
       'rejected' => 'Rejected',
+      'reject' => 'Rejected',
       'needs_revision' => 'Needs Revision',
       'recommended' => 'Faculty Recommended',
       'not_recommended' => 'Not Recommended',
