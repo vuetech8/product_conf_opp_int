@@ -17,7 +17,9 @@
 .welcome-section {
     @include all-section-padding-top-bttom();
     .col-12 {
-        display: flex;
+        @include mymedia(768px) {
+            display: flex;
+        }
         .block-layout-builder {
             flex: 1;
             margin: 0px;
@@ -65,17 +67,23 @@
     }
     .view-content {
         display: grid;
-        grid-template-columns: repeat(2, 1fr);
+
         row-gap: 30px;
+        @include mymedia(768px) {
+            grid-template-columns: repeat(2, 1fr);
+        }
         .conference-card {
             background-color: #eeeeee !important;
             .conference-thumbnail {
                 border-bottom-left-radius: 1rem;
                 border-bottom-right-radius: 1rem;
                 overflow: hidden;
-                height: 310px;
+
                 align-items: flex-start;
                 display: flex;
+                @include mymedia(768px) {
+                    height: 310px;
+                }
                 img {
                     width: 100%;
                     height: auto;
