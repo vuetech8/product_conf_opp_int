@@ -90,6 +90,192 @@
     @include margin-left-right();
 }
 
+.about-the-conference-section {
+    @include all-section-padding-top-bttom();
+    h2 {
+        color: c.$iist-secondary-color;
+        font-size: 2.5rem;
+        font-family: f.$lato-bold;
+        margin-bottom: 25px;
+    }
+    .field--name-field-thumbnail {
+        border-radius: 20px;
+        overflow: hidden;
+    }
+}
+.three-block {
+    @include all-section-padding-top-bttom();
+    .block {
+        background-color: #31849b;
+        padding: 25px;
+        color: #fff;
+        border-radius: 10px;
+        text-align: center;
+        display: flex;
+        flex-direction: column;
+        justify-content: center;
+        align-items: center;
+        margin-bottom: 50px;
+        @include mymedia(1024px) {
+            margin-bottom: 0px;
+        }
+        h2 {
+            background-color: #fff;
+            border-radius: 50px;
+            color: #fd9226;
+            margin-top: -50px;
+            padding: 7px 50px;
+            border: 1px solid #31849b;
+            font-size: 1.3rem;
+            font-family: f.$lato-bold;
+        }
+    }
+}
+.speaker-section {
+    @include all-section-padding-top-bttom();
+
+    h2 {
+        color: c.$iist-secondary-color;
+        font-size: 2.5rem;
+        font-family: f.$lato-bold;
+        margin-bottom: 25px;
+        text-align: center;
+    }
+    .view-content {
+        display: grid;
+        grid-template-columns: repeat(1, 1fr);
+        grid-gap: 20px;
+        @include mymedia(600px) {
+            grid-template-columns: repeat(2, 1fr);
+        }
+
+        @include mymedia(768px) {
+            grid-template-columns: repeat(3, 1fr);
+        }
+
+        @include mymedia(1024px) {
+            grid-template-columns: repeat(4, 1fr);
+        }
+
+        @include mymedia(1024px) {
+            grid-template-columns: repeat(5, 1fr);
+        }
+        .speaker-card {
+            overflow: hidden;
+            border-radius: 10px;
+            .image-wrapper {
+                @include mymedia(768px) {
+                    height: 240px;
+                }
+                img {
+                    width: 100%;
+                    height: 100%;
+                    object-fit: cover;
+                }
+            }
+            .card-body {
+                .card-title {
+                    font-family: f.$lato-bold;
+                }
+                .card-text {
+                    color: c.$iist-primary-color;
+                }
+            }
+        }
+    }
+}
+
+.committee-section {
+    @include all-section-padding-top-bttom();
+
+    h2 {
+        color: c.$iist-secondary-color;
+        font-size: 2.5rem;
+        font-family: f.$lato-bold;
+        margin-bottom: 25px;
+        text-align: center;
+    }
+    .view-content {
+        display: grid;
+        grid-template-columns: repeat(1, 1fr);
+        grid-gap: 20px;
+        @include mymedia(600px) {
+            grid-template-columns: repeat(2, 1fr);
+        }
+
+        @include mymedia(768px) {
+            grid-template-columns: repeat(3, 1fr);
+        }
+
+        @include mymedia(1024px) {
+            grid-template-columns: repeat(4, 1fr);
+        }
+
+        @include mymedia(1024px) {
+            grid-template-columns: repeat(5, 1fr);
+        }
+
+        .committe-card {
+            overflow: hidden;
+            border-radius: 10px;
+            .image-wrapper {
+                @include mymedia(768px) {
+                    height: 240px;
+                }
+                img {
+                    width: 100%;
+                    height: 100%;
+                    object-fit: cover;
+                }
+            }
+            .card-body {
+                .card-title {
+                    font-family: f.$lato-bold;
+                }
+                .card-text {
+                    color: c.$iist-primary-color;
+                }
+            }
+        }
+    }
+}
+
+.important-dates-section {
+    section {
+        background-image: url("https://conference.iist.ac.in/sites/default/files/2025-11/important-bg.png") !important;
+        background-repeat: no-repeat;
+        background-size: cover;
+
+        h2 {
+            color: #fff;
+            font-family: f.$lato-bold;
+            font-weight: normal;
+            text-align: left;
+            font-size: 2.5rem;
+        }
+        hr {
+            border-width: 3px;
+            opacity: 100;
+            width: 150px;
+            margin-left: 0;
+            margin-bottom: 50px;
+        }
+
+        .col-md-3 {
+            text-align: center;
+            .fw-semibold {
+                font-family: f.$lato-bold;
+                font-weight: normal !important;
+                color: #ffe389;
+                text-align: center;
+            }
+            p {
+                text-align: center;
+            }
+        }
+    }
+}
+
 .opportunity-mou-block {
     .col-12 {
         display: grid;

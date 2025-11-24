@@ -2280,6 +2280,258 @@ textarea {
   }
 }
 
+.about-the-conference-section {
+  padding-top: 20px;
+  padding-bottom: 20px;
+}
+@media (min-width: 1360px) {
+  .about-the-conference-section {
+    padding-top: 40px;
+    padding-bottom: 40px;
+  }
+}
+@media (min-width: 1600px) {
+  .about-the-conference-section {
+    padding-top: 50px;
+    padding-bottom: 50px;
+  }
+}
+.about-the-conference-section h2 {
+  color: #31849b;
+  font-size: 2.5rem;
+  font-family: "Lato-Bold";
+  margin-bottom: 25px;
+}
+.about-the-conference-section .field--name-field-thumbnail {
+  border-radius: 20px;
+  overflow: hidden;
+}
+
+.three-block {
+  padding-top: 20px;
+  padding-bottom: 20px;
+}
+@media (min-width: 1360px) {
+  .three-block {
+    padding-top: 40px;
+    padding-bottom: 40px;
+  }
+}
+@media (min-width: 1600px) {
+  .three-block {
+    padding-top: 50px;
+    padding-bottom: 50px;
+  }
+}
+.three-block .block {
+  background-color: #31849b;
+  padding: 25px;
+  color: #fff;
+  border-radius: 10px;
+  text-align: center;
+  display: -webkit-box;
+  display: -ms-flexbox;
+  display: flex;
+  -webkit-box-orient: vertical;
+  -webkit-box-direction: normal;
+      -ms-flex-direction: column;
+          flex-direction: column;
+  -webkit-box-pack: center;
+      -ms-flex-pack: center;
+          justify-content: center;
+  -webkit-box-align: center;
+      -ms-flex-align: center;
+          align-items: center;
+  margin-bottom: 50px;
+}
+@media (min-width: 1024px) {
+  .three-block .block {
+    margin-bottom: 0px;
+  }
+}
+.three-block .block h2 {
+  background-color: #fff;
+  border-radius: 50px;
+  color: #fd9226;
+  margin-top: -50px;
+  padding: 7px 50px;
+  border: 1px solid #31849b;
+  font-size: 1.3rem;
+  font-family: "Lato-Bold";
+}
+
+.speaker-section {
+  padding-top: 20px;
+  padding-bottom: 20px;
+}
+@media (min-width: 1360px) {
+  .speaker-section {
+    padding-top: 40px;
+    padding-bottom: 40px;
+  }
+}
+@media (min-width: 1600px) {
+  .speaker-section {
+    padding-top: 50px;
+    padding-bottom: 50px;
+  }
+}
+.speaker-section h2 {
+  color: #31849b;
+  font-size: 2.5rem;
+  font-family: "Lato-Bold";
+  margin-bottom: 25px;
+  text-align: center;
+}
+.speaker-section .view-content {
+  display: grid;
+  grid-template-columns: repeat(1, 1fr);
+  grid-gap: 20px;
+}
+@media (min-width: 600px) {
+  .speaker-section .view-content {
+    grid-template-columns: repeat(2, 1fr);
+  }
+}
+@media (min-width: 768px) {
+  .speaker-section .view-content {
+    grid-template-columns: repeat(3, 1fr);
+  }
+}
+@media (min-width: 1024px) {
+  .speaker-section .view-content {
+    grid-template-columns: repeat(4, 1fr);
+  }
+}
+@media (min-width: 1024px) {
+  .speaker-section .view-content {
+    grid-template-columns: repeat(5, 1fr);
+  }
+}
+.speaker-section .view-content .speaker-card {
+  overflow: hidden;
+  border-radius: 10px;
+}
+@media (min-width: 768px) {
+  .speaker-section .view-content .speaker-card .image-wrapper {
+    height: 240px;
+  }
+}
+.speaker-section .view-content .speaker-card .image-wrapper img {
+  width: 100%;
+  height: 100%;
+  -o-object-fit: cover;
+     object-fit: cover;
+}
+.speaker-section .view-content .speaker-card .card-body .card-title {
+  font-family: "Lato-Bold";
+}
+.speaker-section .view-content .speaker-card .card-body .card-text {
+  color: #FD9226;
+}
+
+.committee-section {
+  padding-top: 20px;
+  padding-bottom: 20px;
+}
+@media (min-width: 1360px) {
+  .committee-section {
+    padding-top: 40px;
+    padding-bottom: 40px;
+  }
+}
+@media (min-width: 1600px) {
+  .committee-section {
+    padding-top: 50px;
+    padding-bottom: 50px;
+  }
+}
+.committee-section h2 {
+  color: #31849b;
+  font-size: 2.5rem;
+  font-family: "Lato-Bold";
+  margin-bottom: 25px;
+  text-align: center;
+}
+.committee-section .view-content {
+  display: grid;
+  grid-template-columns: repeat(1, 1fr);
+  grid-gap: 20px;
+}
+@media (min-width: 600px) {
+  .committee-section .view-content {
+    grid-template-columns: repeat(2, 1fr);
+  }
+}
+@media (min-width: 768px) {
+  .committee-section .view-content {
+    grid-template-columns: repeat(3, 1fr);
+  }
+}
+@media (min-width: 1024px) {
+  .committee-section .view-content {
+    grid-template-columns: repeat(4, 1fr);
+  }
+}
+@media (min-width: 1024px) {
+  .committee-section .view-content {
+    grid-template-columns: repeat(5, 1fr);
+  }
+}
+.committee-section .view-content .committe-card {
+  overflow: hidden;
+  border-radius: 10px;
+}
+@media (min-width: 768px) {
+  .committee-section .view-content .committe-card .image-wrapper {
+    height: 240px;
+  }
+}
+.committee-section .view-content .committe-card .image-wrapper img {
+  width: 100%;
+  height: 100%;
+  -o-object-fit: cover;
+     object-fit: cover;
+}
+.committee-section .view-content .committe-card .card-body .card-title {
+  font-family: "Lato-Bold";
+}
+.committee-section .view-content .committe-card .card-body .card-text {
+  color: #FD9226;
+}
+
+.important-dates-section section {
+  background-image: url("https://conference.iist.ac.in/sites/default/files/2025-11/important-bg.png") !important;
+  background-repeat: no-repeat;
+  background-size: cover;
+}
+.important-dates-section section h2 {
+  color: #fff;
+  font-family: "Lato-Bold";
+  font-weight: normal;
+  text-align: left;
+  font-size: 2.5rem;
+}
+.important-dates-section section hr {
+  border-width: 3px;
+  opacity: 100;
+  width: 150px;
+  margin-left: 0;
+  margin-bottom: 50px;
+}
+.important-dates-section section .col-md-3 {
+  text-align: center;
+}
+.important-dates-section section .col-md-3 .fw-semibold {
+  font-family: "Lato-Bold";
+  font-weight: normal !important;
+  color: #ffe389;
+  text-align: center;
+}
+.important-dates-section section .col-md-3 p {
+  text-align: center;
+}
+
 .opportunity-mou-block .col-12 {
   display: grid;
   grid-template-columns: repeat(4, 1fr);
