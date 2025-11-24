@@ -197,7 +197,7 @@ class OfferManagementService {
     $subject = $config->get('email_subject') ?? 'Internship Offer Letter from IIST';
     
     $file_url = $file->createFileUrl(FALSE);
-    $download_url = \Drupal\Core\Url::fromRoute('avt_internship.download_offer', [
+    $download_url = \Drupal\Core\Url::fromRoute('avt_internship.download_offer_token', [
       'token' => $token,
     ], ['absolute' => TRUE])->toString();
     
