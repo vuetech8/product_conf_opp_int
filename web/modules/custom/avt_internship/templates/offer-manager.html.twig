@@ -6,7 +6,8 @@
  * Available variables:
  * - submission: Webform submission object
  * - data: Submission data array
- * - document: Document record
+ * - document: Document record (offer letter)
+ * - certificateData: Certificate document data (array with document_number, generated_at, file_id)
  * - offer_status: Offer tracking record
  * - can_resend: Array with resend permission status
  * - config: Configuration object
@@ -24,12 +25,48 @@
         <a href="/dean/webform/{{ submission.getWebform().id() }}/offer_letters" class="btn btn-back">
           ← Back to Offer Letters
         </a>
-        <a href="/dean/dashboard" class="btn btn-dashboard">
+        <a href="/dean/internship-dashboard" class="btn btn-dashboard">
           🏠 Dashboard
         </a>
       </div>
     </div>
   </div>
+
+  <!-- Workflow Progress Guide -->
+  {% set lifecycle_status = data.internship_lifecycle_status|default('not_applicable') %}
+  {% if data.application_status == 'approved' and lifecycle_status != 'not_applicable' %}
+    <div class="workflow-progress">
+      <h3>📊 Internship Lifecycle Progress</h3>
+      <div class="progress-steps">
+        <div class="step {{ lifecycle_status in ['offer_sent', 'offer_accepted', 'joined', 'in_progress', 'completed'] ? 'completed' : 'pending' }}">
+          <div class="step-icon">1</div>
+          <div class="step-label">Offer Sent</div>
+        </div>
+        <div class="step {{ lifecycle_status in ['offer_accepted', 'joined', 'in_progress', 'completed'] ? 'completed' : (lifecycle_status == 'offer_rejected' ? 'rejected' : 'pending') }}">
+          <div class="step-icon">2</div>
+          <div class="step-label">{{ lifecycle_status == 'offer_rejected' ? 'Rejected' : 'Accepted' }}</div>
+        </div>
+        <div class="step {{ lifecycle_status in ['joined', 'in_progress', 'completed'] ? 'completed' : (lifecycle_status == 'discontinued' ? 'rejected' : 'pending') }}">
+          <div class="step-icon">3</div>
+          <div class="step-label">Joined</div>
+        </div>
+        <div class="step {{ lifecycle_status in ['in_progress', 'completed'] ? 'completed' : (lifecycle_status == 'discontinued' ? 'rejected' : 'pending') }}">
+          <div class="step-icon">4</div>
+          <div class="step-label">In Progress</div>
+        </div>
+        <div class="step {{ lifecycle_status == 'completed' ? 'completed' : (lifecycle_status == 'discontinued' ? 'rejected' : 'pending') }}">
+          <div class="step-icon">5</div>
+          <div class="step-label">{{ lifecycle_status == 'discontinued' ? 'Discontinued' : 'Completed' }}</div>
+        </div>
+      </div>
+      {% if lifecycle_status == 'completed' and not certificateData %}
+        <div class="next-action">
+          <strong>✅ Ready for Certificate:</strong> The internship is complete. 
+          <a href="/dean/generate-certificate/{{ submission.id() }}" style="color: #28a745; font-weight: bold;">Generate Certificate Now →</a>
+        </div>
+      {% endif %}
+    </div>
+  {% endif %}
 
   <div class="dashboard-grid">
     <!-- Student Information -->
@@ -117,6 +154,7 @@
       {% if lifecycle_status == 'not_applicable' %}
         <p class="no-lifecycle">Lifecycle tracking starts after offer is sent.</p>
       {% else %}
+     
         {% if lifecycle_status == 'offer_sent' %}
           <div class="status-badge status-offer-sent">📧 OFFER SENT</div>
           <p class="status-description">Offer letter has been sent to the student. Waiting for response.</p>
@@ -233,28 +271,63 @@
     <!-- Certificate Status -->
     <div class="card document-status">
         <h2>🎓 Certificate Status</h2>
-        {% if certificate %}
-          <div class="status-item">
-            <span class="status-label">Document Number:</span>
-            <span class="status-value"><strong>{{ certificate.document_number }}</strong></span>
-          </div>
-          <div class="status-item">
-            <span class="status-label">Generated:</span>
-            <span class="status-value">{{ certificate.generated_at|date('F d, Y H:i') }}</span>
-          </div>
-          <div class="status-item">
-            <span class="status-label">Status:</span>
-            <span class="status-value" style="color: #28a745; font-weight: bold;">✅ Generated</span>
+        {% if certificateData %}
+          {# Certificate already generated #}
+          <div class="alert alert-success" style="background: #d4edda; border: 1px solid #c3e6cb; padding: 20px; border-radius: 8px; margin-bottom: 20px;">
+            <div style="display: flex; align-items: center; gap: 15px; margin-bottom: 15px;">
+              <span style="font-size: 48px;">✅</span>
+              <div>
+                <h3 style="margin: 0; color: #155724; font-size: 18px;">Certificate Generated Successfully</h3>
+                <p style="margin: 5px 0 0 0; color: #155724;">The completion certificate has been generated and is ready to view, download, or email to the student.</p>
+              </div>
+            </div>
+            
+            <div class="status-item" style="background: white; padding: 12px; border-radius: 5px; margin-bottom: 10px;">
+              <span class="status-label">📄 Document Number:</span>
+              <span class="status-value"><strong style="color: #007bff; font-size: 16px;">{{ certificateData.document_number }}</strong></span>
+            </div>
+            <div class="status-item" style="background: white; padding: 12px; border-radius: 5px; margin-bottom: 15px;">
+              <span class="status-label">📅 Generated On:</span>
+              <span class="status-value"><strong>{{ certificateData.generated_at|date('F d, Y H:i') }}</strong></span>
+            </div>
           </div>
 
-          <div class="document-actions">
-            <a href="/dean/download-certificate/{{ submission.id() }}" class="btn btn-sm btn-success">
-              📥 Download Certificate
+          <div class="document-actions" style="display: flex; gap: 10px; flex-wrap: wrap;">
+            <a href="/dean/view-certificate/{{ submission.id() }}" class="btn btn-success" style="flex: 1; min-width: 150px;" target="_blank">
+              👁️ View PDF
+            </a>
+            <a href="/dean/download-certificate/{{ submission.id() }}" class="btn btn-success" style="flex: 1; min-width: 150px;">
+              📥 Download
+            </a>
+            <a href="/dean/send-certificate/{{ submission.id() }}" class="btn btn-primary" style="flex: 1; min-width: 150px;" onclick="return confirm('📧 Send certificate to student via email?\n\nStudent: {{ data.name }}\nEmail: {{ data.email }}');">
+              📧 Email to Student
             </a>
           </div>
         {% else %}
-          <p class="no-document">No certificate generated yet.</p>
-          <p style="font-size: 0.9em; color: #666;">Certificate can be generated after internship completion.</p>
+          {# Certificate not yet generated #}
+          {% set lifecycle_status = data.internship_lifecycle_status|default('not_applicable') %}
+          
+          {% if lifecycle_status == 'completed' %}
+            <div class="status-item" style="background: #fff3cd; border: 1px solid #ffc107; padding: 15px; border-radius: 5px; margin-bottom: 15px;">
+              <span style="color: #856404; font-weight: bold;">⏳ Ready to Generate Certificate</span>
+              <p style="margin: 10px 0 0 0; font-size: 0.9em; color: #155724;">Internship has been marked as completed. You can now generate the certificate.</p>
+            </div>
+            <div class="document-actions">
+              <a href="/dean/generate-certificate/{{ submission.id() }}" class="btn btn-sm btn-success">
+                🎓 Generate Certificate
+              </a>
+            </div>
+          {% elseif lifecycle_status == 'discontinued' %}
+            <p class="no-document" style="color: #721c24;">⚠️ Internship discontinued - Certificate not applicable</p>
+          {% elseif lifecycle_status == 'offer_rejected' %}
+            <p class="no-document" style="color: #721c24;">❌ Offer rejected by student - Certificate not applicable</p>
+          {% else %}
+            <p class="no-document">No certificate generated yet.</p>
+            <p style="font-size: 0.9em; color: #666;">
+              Certificate can be generated after marking internship as <strong>Completed</strong>.
+              <br><small>Current status: {{ lifecycle_status|replace({'_': ' '})|title }}</small>
+            </p>
+          {% endif %}
         {% endif %}
     </div>
 
@@ -262,6 +335,8 @@
     <div class="card quick-actions">
       <h2>⚡ Quick Actions</h2>
       <div class="action-list">
+        {% set lifecycle_status = data.internship_lifecycle_status|default('not_applicable') %}
+        
         {% if not document %}
           <a href="/dean/generate-offer/{{ submission.id() }}" class="action-btn">
             ➕ Generate Offer Letter
@@ -272,22 +347,32 @@
           </a>
         {% endif %}
 
-        {% if certificate %}
-          <a href="/dean/download-certificate/{{ submission.id() }}" class="action-btn" style="background: #28a745;">
+        {% if certificateData %}
+          <a href="/dean/view-certificate/{{ submission.id() }}" class="action-btn" style="background: #28a745; color: white;" target="_blank">
+            👁️ View Certificate PDF
+          </a>
+          <a href="/dean/download-certificate/{{ submission.id() }}" class="action-btn" style="background: #28a745; color: white;">
             📥 Download Certificate
           </a>
+          <a href="/dean/send-certificate/{{ submission.id() }}" class="action-btn" style="background: #007bff; color: white;" onclick="return confirm('📧 Send certificate to student via email?\n\nStudent: {{ data.name }}\nEmail: {{ data.email }}');">
+            📧 Email Certificate
+          </a>
+        {% elseif lifecycle_status == 'completed' %}
+          <a href="/dean/generate-certificate/{{ submission.id() }}" class="action-btn" style="background: #28a745; color: white; border: 2px solid #1e7e34;">
+            🎓 Generate Certificate Now
+          </a>
+        {% elseif lifecycle_status in ['discontinued', 'offer_rejected'] %}
+          <a href="#" class="action-btn" style="opacity: 0.5; cursor: not-allowed;" onclick="alert('Certificate Not Applicable\n\nThis internship was {{ lifecycle_status|replace('_', ' ') }}.'); return false;">
+            🎓 Generate Certificate
+          </a>
         {% else %}
-          <a href="#" class="action-btn" onclick="alert('Certificate Generation Restricted\n\nCertificates can only be generated after internship completion.\n\nPlease update the lifecycle status to Completed first.'); return false;">
+          <a href="#" class="action-btn" onclick="alert('Complete Internship Lifecycle First\n\nTo generate certificate:\n1. Ensure student has joined\n2. Mark internship as In Progress\n3. Mark internship as Completed\n\nCurrent status: {{ lifecycle_status|replace({'_': ' '})|title }}'); return false;">
             🎓 Generate Certificate
           </a>
         {% endif %}
 
-        <a href="/admin/webform/submission/{{ submission.id() }}" class="action-btn">
-          📋 View Full Submission
-        </a>
-
         <a href="/dean/review/{{ submission.id() }}" class="action-btn">
-          ✏️ Edit Submission
+          📋 Review Details
         </a>
       </div>
     </div>
@@ -947,5 +1032,126 @@
   text-align: center;
   padding: 20px;
   color: #0066cc;
+}
+
+/* Workflow Progress Styles */
+.workflow-progress {
+  background: linear-gradient(135deg, #f8f9fa 0%, #e9ecef 100%);
+  border: 2px solid #0066cc;
+  border-radius: 10px;
+  padding: 20px;
+  margin-bottom: 30px;
+}
+
+.workflow-progress h3 {
+  margin: 0 0 20px 0;
+  color: #0066cc;
+  font-size: 18px;
+  text-align: center;
+}
+
+.progress-steps {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  position: relative;
+  margin-bottom: 20px;
+}
+
+.progress-steps::before {
+  content: '';
+  position: absolute;
+  top: 20px;
+  left: 0;
+  right: 0;
+  height: 3px;
+  background: #dee2e6;
+  z-index: 0;
+}
+
+.step {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  position: relative;
+  z-index: 1;
+}
+
+.step-icon {
+  width: 40px;
+  height: 40px;
+  border-radius: 50%;
+  background: #dee2e6;
+  color: #6c757d;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-weight: bold;
+  font-size: 16px;
+  margin-bottom: 8px;
+  border: 3px solid white;
+  box-shadow: 0 2px 4px rgba(0,0,0,0.1);
+  transition: all 0.3s ease;
+}
+
+.step.completed .step-icon {
+  background: #28a745;
+  color: white;
+}
+
+.step.completed .step-icon::after {
+  content: '✓';
+  font-size: 20px;
+}
+
+.step.rejected .step-icon {
+  background: #dc3545;
+  color: white;
+}
+
+.step.rejected .step-icon::after {
+  content: '✕';
+  font-size: 20px;
+}
+
+.step-label {
+  font-size: 12px;
+  font-weight: 600;
+  color: #6c757d;
+  text-align: center;
+  max-width: 80px;
+}
+
+.step.completed .step-label {
+  color: #28a745;
+}
+
+.step.rejected .step-label {
+  color: #dc3545;
+}
+
+.next-action {
+  background: #d4edda;
+  border-left: 4px solid #28a745;
+  padding: 12px 15px;
+  border-radius: 5px;
+  font-size: 14px;
+  color: #155724;
+}
+
+@media (max-width: 768px) {
+  .progress-steps {
+    flex-wrap: wrap;
+  }
+  
+  .step {
+    flex: 0 0 50%;
+    margin-bottom: 20px;
+  }
+  
+  .progress-steps::before {
+    display: none;
+  }
 }
 </style>

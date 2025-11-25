@@ -271,6 +271,17 @@ class DocumentGenerationController extends ControllerBase {
       $submission = \Drupal::entityTypeManager()->getStorage('webform_submission')->load($submission_id);
       $webform_id = $submission ? $submission->getWebform()->id() : null;
       
+      // Check if certificate already exists
+      $existing_certificate = $this->documentGeneration->getDocument($submission_id, 'certificate');
+      
+      if ($existing_certificate) {
+        $this->messenger()->addWarning($this->t('Certificate already exists. Document Number: @number', [
+          '@number' => $existing_certificate->document_number,
+        ]));
+        $redirect_url = $webform_id ? '/dean/webform/' . $webform_id . '/offer_letters/' . $submission_id : '/dean/internship-dashboard';
+        return new RedirectResponse($redirect_url);
+      }
+      
       $result = $this->documentGeneration->generateCertificate($submission_id);
 
       if ($result['success']) {
@@ -285,12 +296,53 @@ class DocumentGenerationController extends ControllerBase {
       }
 
       // Redirect back to offer letters page
-      $redirect_url = $webform_id ? '/dean/webform/' . $webform_id . '/offer_letters/' . $submission_id : '/dean/dashboard';
+      $redirect_url = $webform_id ? '/dean/webform/' . $webform_id . '/offer_letters/' . $submission_id : '/dean/internship-dashboard';
       return new RedirectResponse($redirect_url);
     }
     catch (\Exception $e) {
       $this->messenger()->addError($this->t('Error: @error', ['@error' => $e->getMessage()]));
-      return new RedirectResponse('/dean/dashboard');
+      return new RedirectResponse('/dean/internship-dashboard');
+    }
+  }
+
+  /**
+   * View certificate PDF inline in browser.
+   */
+  public function viewCertificate($submission_id) {
+    try {
+      // Get webform_id from submission
+      $submission = \Drupal::entityTypeManager()->getStorage('webform_submission')->load($submission_id);
+      $webform_id = $submission ? $submission->getWebform()->id() : null;
+      
+      $document = $this->documentGeneration->getDocument($submission_id, 'certificate');
+
+      if (!$document) {
+        $this->messenger()->addError($this->t('Certificate not found.'));
+        $redirect_url = $webform_id ? '/dean/webform/' . $webform_id . '/offer_letters/' . $submission_id : '/dean/internship-dashboard';
+        return new RedirectResponse($redirect_url);
+      }
+
+      $file = File::load($document->file_id);
+      if (!$file) {
+        $this->messenger()->addError($this->t('File not found.'));
+        $redirect_url = $webform_id ? '/dean/webform/' . $webform_id . '/offer_letters/' . $submission_id : '/dean/internship-dashboard';
+        return new RedirectResponse($redirect_url);
+      }
+
+      $uri = $file->getFileUri();
+      $filename = basename($uri);
+      $content = file_get_contents($uri);
+
+      $response = new Response($content);
+      $response->headers->set('Content-Type', 'application/pdf');
+      $response->headers->set('Content-Disposition', 'inline; filename="' . $filename . '"');
+      $response->headers->set('Content-Length', strlen($content));
+
+      return $response;
+    }
+    catch (\Exception $e) {
+      $this->messenger()->addError($this->t('Error: @error', ['@error' => $e->getMessage()]));
+      return new RedirectResponse('/admin/internship/submissions/' . $submission_id);
     }
   }
 
@@ -307,14 +359,14 @@ class DocumentGenerationController extends ControllerBase {
 
       if (!$document) {
         $this->messenger()->addError($this->t('Certificate not found.'));
-        $redirect_url = $webform_id ? '/dean/webform/' . $webform_id . '/certificates' : '/dean/dashboard';
+        $redirect_url = $webform_id ? '/dean/webform/' . $webform_id . '/offer_letters/' . $submission_id : '/dean/internship-dashboard';
         return new RedirectResponse($redirect_url);
       }
 
       $file = File::load($document->file_id);
       if (!$file) {
         $this->messenger()->addError($this->t('File not found.'));
-        $redirect_url = $webform_id ? '/dean/webform/' . $webform_id . '/certificates' : '/dean/dashboard';
+        $redirect_url = $webform_id ? '/dean/webform/' . $webform_id . '/offer_letters/' . $submission_id : '/dean/internship-dashboard';
         return new RedirectResponse($redirect_url);
       }
 
@@ -336,6 +388,130 @@ class DocumentGenerationController extends ControllerBase {
   }
 
   /**
+   * Send certificate via email to student.
+   */
+  public function sendCertificateEmail($submission_id) {
+    try {
+      // Get webform_id from submission
+      $submission = \Drupal::entityTypeManager()->getStorage('webform_submission')->load($submission_id);
+      if (!$submission) {
+        $this->messenger()->addError($this->t('Submission not found.'));
+        return new RedirectResponse('/dean/internship-dashboard');
+      }
+
+      $webform_id = $submission->getWebform()->id();
+      $data = $submission->getData();
+      
+      // Get certificate document
+      $certificate = $this->documentGeneration->getDocument($submission_id, 'certificate');
+      if (!$certificate) {
+        $this->messenger()->addError($this->t('Certificate not found. Please generate the certificate first.'));
+        return new RedirectResponse('/dean/webform/' . $webform_id . '/offer_letters/' . $submission_id);
+      }
+
+      // Get student email
+      $student_email = $data['email'] ?? $data['email_address'] ?? $data['email_id'] ?? '';
+      if (empty($student_email)) {
+        foreach ($data as $key => $value) {
+          if (is_string($value) && filter_var($value, FILTER_VALIDATE_EMAIL)) {
+            $student_email = $value;
+            break;
+          }
+        }
+      }
+
+      if (empty($student_email)) {
+        $this->messenger()->addError($this->t('Student email not found.'));
+        return new RedirectResponse('/dean/webform/' . $webform_id . '/offer_letters/' . $submission_id);
+      }
+
+      // Get student name
+      $student_name = $data['name'] ?? $data['full_name'] ?? 'Student';
+
+      // Get certificate file
+      $file = File::load($certificate->file_id);
+      if (!$file) {
+        $this->messenger()->addError($this->t('Certificate file not found.'));
+        return new RedirectResponse('/dean/webform/' . $webform_id . '/offer_letters/' . $submission_id);
+      }
+
+      // Prepare email
+      $subject = 'Internship Completion Certificate - IIST';
+      
+      $body = '
+        <div style="font-family: Arial, sans-serif; max-width: 600px; margin: 0 auto; padding: 20px; border: 1px solid #ddd; border-radius: 8px;">
+          <div style="background: linear-gradient(135deg, #28a745 0%, #20c997 100%); color: white; padding: 30px; border-radius: 8px 8px 0 0; text-align: center;">
+            <div style="font-size: 48px; margin-bottom: 10px;">🎉</div>
+            <h2 style="margin: 0;">Congratulations!</h2>
+          </div>
+          
+          <div style="padding: 30px 20px; background: #f8f9fa;">
+            <p style="font-size: 16px; margin-bottom: 20px;">Dear <strong>' . htmlspecialchars($student_name) . '</strong>,</p>
+            
+            <p style="font-size: 14px; line-height: 1.6;">Congratulations on successfully completing your internship at the <strong>Indian Institute of Space Science and Technology (IIST)</strong>!</p>
+            
+            <div style="background: white; padding: 20px; border-left: 4px solid #28a745; margin: 20px 0; border-radius: 4px;">
+              <h3 style="margin-top: 0; color: #28a745;">Completion Certificate</h3>
+              <p style="margin: 0; font-size: 14px;">
+                <strong>Document Number:</strong> ' . htmlspecialchars($certificate->document_number) . '<br>
+                <strong>Issued Date:</strong> ' . date('F d, Y', $certificate->generated_at) . '
+              </p>
+            </div>
+            
+            <p style="font-size: 14px; line-height: 1.6;">Your completion certificate is attached to this email. We wish you all the best in your future endeavors.</p>
+            
+            <p style="font-size: 13px; color: #666; margin-top: 30px;">
+              For any questions, please contact the Internship Coordinator at <a href="mailto:internships@iist.ac.in">internships@iist.ac.in</a>
+            </p>
+          </div>
+          
+          <div style="background: #343a40; color: #fff; padding: 15px; text-align: center; border-radius: 0 0 8px 8px; font-size: 12px;">
+            <p style="margin: 0;"><strong>IIST Internship Team</strong></p>
+            <p style="margin: 5px 0 0 0;">Indian Institute of Space Science and Technology</p>
+          </div>
+        </div>
+      ';
+
+      // Get file path for attachment
+      $file_path = \Drupal::service('file_system')->realpath($file->getFileUri());
+
+      // Send email with attachment
+      $result = FALSE;
+      if (function_exists('avt_send_email')) {
+        $result = avt_send_email(
+          $student_email,
+          $subject,
+          $body,
+          [
+            'name' => $student_name,
+            'attachments' => [$file_path],
+          ]
+        );
+      }
+
+      if ($result) {
+        $this->messenger()->addStatus($this->t('Certificate sent successfully to @email', [
+          '@email' => $student_email,
+        ]));
+        
+        \Drupal::logger('avt_internship')->info('Certificate emailed to @email for submission @sid', [
+          '@email' => $student_email,
+          '@sid' => $submission_id,
+        ]);
+      }
+      else {
+        $this->messenger()->addError($this->t('Failed to send certificate email.'));
+      }
+
+      return new RedirectResponse('/dean/webform/' . $webform_id . '/offer_letters/' . $submission_id);
+    }
+    catch (\Exception $e) {
+      $this->messenger()->addError($this->t('Error: @error', ['@error' => $e->getMessage()]));
+      return new RedirectResponse('/dean/internship-dashboard');
+    }
+  }
+
+  /**
    * Offer management page.
    */
   public function offerManager($submission_id) {
@@ -347,10 +523,20 @@ class DocumentGenerationController extends ControllerBase {
 
     $raw_data = $submission->getData();
     $document = $this->documentGeneration->getDocument($submission_id, 'offer_letter');
-    $certificate = $this->documentGeneration->getDocument($submission_id, 'certificate');
+    $certificate_data = $this->documentGeneration->getDocument($submission_id, 'certificate');
     $offer_status = $this->offerManagement->getOfferStatus($submission_id);
     $can_resend = $this->offerManagement->canResendOffer($submission_id);
     $config = $this->config('avt_internship.offer_letter_settings');
+    
+    // Format certificate data for template
+    $certificateData = NULL;
+    if ($certificate_data) {
+      $certificateData = [
+        'document_number' => $certificate_data->document_number,
+        'generated_at' => $certificate_data->generated_at,
+        'file_id' => $certificate_data->file_id,
+      ];
+    }
 
     // Get applicant name - try all possible field name variations
     $applicant_name = '';
@@ -433,22 +619,22 @@ class DocumentGenerationController extends ControllerBase {
     // Get dean/admin review status
     $dean_status = $raw_data['application_status'] ?? 'Pending';
 
-    // Prepare display data
-    $data = [
+    // Prepare display data - merge custom display fields with raw submission data
+    $data = array_merge($raw_data, [
       'name' => $applicant_name,
       'email' => $email,
       'programme' => $webform_title,
       'submitted_date' => $submitted_date,
       'faculty_status' => ucfirst(str_replace('_', ' ', $faculty_status)),
       'dean_status' => ucfirst(str_replace('_', ' ', $dean_status)),
-    ];
+    ]);
 
     $build = [
       '#theme' => 'offer_manager',
       '#submission' => $submission,
       '#data' => $data,
       '#document' => $document,
-      '#certificate' => $certificate,
+      '#certificateData' => $certificateData,
       '#offer_status' => $offer_status,
       '#can_resend' => $can_resend,
       '#config' => $config,
@@ -960,10 +1146,20 @@ class DocumentGenerationController extends ControllerBase {
         return new RedirectResponse('/dean/webform/' . $webform_id . '/offer_letters/' . $submission_id);
       }
 
+      // Get old status before updating
+      $old_status = $data['internship_lifecycle_status'] ?? 'not_applicable';
+
       // Update the lifecycle status
       $data['internship_lifecycle_status'] = $new_status;
       $submission->setData($data);
       $submission->save();
+
+      // Send notifications if status changed
+      if ($old_status !== $new_status) {
+        $lifecycle_notification = \Drupal::service('avt_internship.lifecycle_notification');
+        $changed_by = $this->currentUser()->getDisplayName();
+        $lifecycle_notification->notifyLifecycleChange($submission_id, $old_status, $new_status, $changed_by);
+      }
 
       // Get status label for message
       $status_labels = [

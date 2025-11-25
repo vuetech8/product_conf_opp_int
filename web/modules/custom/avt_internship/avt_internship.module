@@ -110,6 +110,7 @@ function avt_internship_theme() {
         'submission' => NULL,
         'data' => NULL,
         'document' => NULL,
+        'certificateData' => NULL,
         'offer_status' => NULL,
         'can_resend' => NULL,
         'config' => NULL,
