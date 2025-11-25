@@ -1248,11 +1248,11 @@ textarea {
     gap: 40px;
   }
 }
-.logo-search-section .container-fluid .gov-logo img {
+.logo-search-section .container-fluid .gov-logo {
   width: 30px;
 }
 @media (min-width: 768px) {
-  .logo-search-section .container-fluid .gov-logo img {
+  .logo-search-section .container-fluid .gov-logo {
     width: auto;
   }
 }

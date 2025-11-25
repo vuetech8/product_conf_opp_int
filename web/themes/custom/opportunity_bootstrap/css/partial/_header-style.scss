@@ -189,11 +189,9 @@
             }
         }
         .gov-logo {
-            img {
-                width: 30px;
-                @include mymedia(768px) {
-                    width: auto;
-                }
+            width: 30px;
+            @include mymedia(768px) {
+                width: auto;
             }
         }
 
