@@ -17,6 +17,7 @@
 .welcome-section {
     @include margin-left-right();
     @include all-section-padding-top-bttom();
+    margin: 0px;
     h2 {
         color: c.$iist-secondary-color;
         font-size: 3rem;
