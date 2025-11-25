@@ -1248,6 +1248,14 @@ textarea {
     gap: 40px;
   }
 }
+.logo-search-section .container-fluid .gov-logo img {
+  width: 30px;
+}
+@media (min-width: 768px) {
+  .logo-search-section .container-fluid .gov-logo img {
+    width: auto;
+  }
+}
 
 .navigation-section {
   background-color: #31849b;
