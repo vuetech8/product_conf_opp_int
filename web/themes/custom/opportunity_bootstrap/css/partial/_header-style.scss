@@ -517,8 +517,10 @@
         h2 {
             color: c.$iist-white;
             font-family: f.$lato-bold;
-            font-size: 1.5rem;
-
+            font-size: 1.1rem;
+            @include mymedia(768px) {
+                font-size: 1.5rem;
+            }
             @include mymedia(1280px) {
                 font-size: 2.7rem;
             }

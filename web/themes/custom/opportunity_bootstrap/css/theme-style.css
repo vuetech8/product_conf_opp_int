@@ -1507,7 +1507,12 @@ textarea {
 .inside-banner .inside-banner-title h2 {
   color: #ffffff;
   font-family: "Lato-Bold";
-  font-size: 1.5rem;
+  font-size: 1.1rem;
+}
+@media (min-width: 768px) {
+  .inside-banner .inside-banner-title h2 {
+    font-size: 1.5rem;
+  }
 }
 @media (min-width: 1280px) {
   .inside-banner .inside-banner-title h2 {
