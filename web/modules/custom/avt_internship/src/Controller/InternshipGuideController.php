@@ -25,7 +25,8 @@ class InternshipGuideController extends ControllerBase
         <p>Complete setup and usage instructions for managing internship programs.</p>
         <div class="quick-links">
           <a href="#quick-start" class="btn btn-primary">🚀 Quick Start</a>
-          <a href="/admin/internship" class="btn btn-secondary">📊 Admin Dashboard</a>
+          <a href="/admin/internship" class="btn btn-secondary">📊 Admin/Coordinator</a>
+          <a href="/dean/internship-dashboard" class="btn btn-success">🏛️ Dean SA Dashboard</a>
           <a href="/faculty/internship-dashboard" class="btn btn-info">👨‍🏫 Faculty Dashboard</a>
         </div>
       </div>',
@@ -4107,23 +4108,93 @@ IIST Internship Team
 
         <h3>11.4 Dean SA Dashboard</h3>
         <div class="dashboard-section">
-          <p><strong>URL:</strong> <code>/dean/internship-oversight</code></p>
+          <p><strong>Main URL:</strong> <code>/dean/internship-dashboard</code></p>
           <p><strong>Access:</strong> Dean SA role users</p>
+          
+          <div class="new-structure-banner" style="background: #e3f2fd; padding: 1.5rem; border-left: 4px solid #2196f3; margin: 1.5rem 0;">
+            <h4 style="color: #1565c0; margin-top: 0;">🆕 New Organized Structure (v2.0)</h4>
+            <p style="margin-bottom: 0.5rem;"><strong>The Dean dashboard now features a three-tab organization for each webform:</strong></p>
+            <ul style="margin: 0.5rem 0;">
+              <li><strong>Applications Tab</strong> - Review and approve applications</li>
+              <li><strong>Offer Letters Tab</strong> - Generate and send offers</li>
+              <li><strong>Certificates Tab</strong> - Issue completion certificates</li>
+            </ul>
+          </div>
           
           <h4>🏛️ Key Features:</h4>
           <ul>
+            <li><strong>Centralized Dashboard:</strong> Access all webforms from single location</li>
             <li><strong>Offer Management:</strong> Generate and send official offer letters</li>
-            <li><strong>Joining Oversight:</strong> Manage student onboarding and documentation</li>
-            <li><strong>Program Oversight:</strong> High-level program monitoring and approval workflows</li>
-            <li><strong>Institutional Reporting:</strong> Executive summaries and performance dashboards</li>
-            <li><strong>Resource Planning:</strong> Capacity analysis and resource allocation insights</li>
+            <li><strong>Organized by Program:</strong> Each webform has dedicated Applications/Offers/Certificates sections</li>
+            <li><strong>Quick Actions:</strong> "📄 Offer Manager" button on approved applications</li>
+            <li><strong>Status Tracking:</strong> Real-time offer status (Not Generated, Sent, Accepted, Rejected, Expired)</li>
+            <li><strong>Certificate Generation:</strong> Automated certificate creation for completed interns</li>
           </ul>
+          
+          <h4>🗂️ New Route Structure:</h4>
+          <div class="route-structure" style="background: #f5f5f5; padding: 1rem; border-radius: 4px; margin: 1rem 0;">
+            <p><strong>All routes now under <code>/dean/</code> instead of <code>/admin/</code></strong></p>
+            
+            <h5>Main Dashboard:</h5>
+            <ul style="font-family: monospace; font-size: 0.9em;">
+              <li>Dean Dashboard: <code>/dean/internship-dashboard</code></li>
+              <li>All Webforms: <code>/dean/webforms</code></li>
+              <li>Settings: <code>/dean/offer-settings</code></li>
+            </ul>
+            
+            <h5>Per-Webform Sections:</h5>
+            <ul style="font-family: monospace; font-size: 0.9em;">
+              <li>Applications: <code>/dean/webform/{webform_id}/applications</code></li>
+              <li>Offer Letters: <code>/dean/webform/{webform_id}/offer_letters</code></li>
+              <li>Certificates: <code>/dean/webform/{webform_id}/certificates</code></li>
+            </ul>
+            
+            <h5>Individual Management:</h5>
+            <ul style="font-family: monospace; font-size: 0.9em;">
+              <li>Offer Manager: <code>/dean/webform/{webform_id}/offer_letters/{submission_id}</code></li>
+              <li>Generate Offer: <code>/dean/generate-offer/{submission_id}</code></li>
+              <li>Send Offer: <code>/dean/send-offer/{submission_id}</code></li>
+              <li>Resend Offer: <code>/dean/resend-offer/{submission_id}</code></li>
+              <li>Download Offer: <code>/dean/download-offer/{submission_id}</code></li>
+              <li>Generate Certificate: <code>/dean/generate-certificate/{submission_id}</code></li>
+              <li>Download Certificate: <code>/dean/download-certificate/{submission_id}</code></li>
+            </ul>
+          </div>
+          
+          <h4>📋 Complete Workflow Example:</h4>
+          <div class="workflow-example" style="background: #fff3e0; padding: 1rem; border-radius: 4px; margin: 1rem 0;">
+            <p><strong>Processing a PhD Visiting Student Application:</strong></p>
+            <ol>
+              <li><strong>Applications Tab:</strong> Review and approve application at <code>/dean/webform/application_for_phd_visiting/applications</code></li>
+              <li><strong>Offer Letters Tab:</strong> Click "Offer Letters" to see overview at <code>/dean/webform/application_for_phd_visiting/offer_letters</code></li>
+              <li><strong>Individual Management:</strong> Click "Manage" to access <code>/dean/webform/application_for_phd_visiting/offer_letters/123</code></li>
+              <li><strong>Generate & Send:</strong> Generate PDF, preview, and send offer letter</li>
+              <li><strong>Monitor Status:</strong> Track student response (Sent → Accepted/Rejected)</li>
+              <li><strong>Certificates Tab:</strong> After completion, generate certificate at <code>/dean/webform/application_for_phd_visiting/certificates</code></li>
+            </ol>
+          </div>
           
           <h4>🎯 Dashboard Sections:</h4>
           <div class="dashboard-widgets">
             <div class="widget-card">
-              <h5>📋 Offer Pipeline</h5>
-              <p>Selected students awaiting offer letters and offer response tracking</p>
+              <h5>📋 Quick Actions</h5>
+              <p>Direct links to Internship Applications, Manage Summer Internship Topics, and Settings</p>
+            </div>
+            <div class="widget-card">
+              <h5>📊 Applications Overview</h5>
+              <p>Select webform to view three tabs: Applications, Offer Letters, Certificates</p>
+            </div>
+            <div class="widget-card">
+              <h5>📄 Offer Letters Management</h5>
+              <p>Overview table showing all offers with status badges (Not Generated, Sent, Accepted, etc.)</p>
+            </div>
+            <div class="widget-card">
+              <h5>🎓 Certificates Generation</h5>
+              <p>List of accepted interns with certificate generation and download options</p>
+            </div>
+            <div class="widget-card">
+              <h5>⚙️ Settings Dashboard</h5>
+              <p>Consolidated settings page with 10 cards for all system configurations</p>
             </div>
             <div class="widget-card">
               <h5>🎯 Executive Summary</h5>
@@ -4136,7 +4207,277 @@ IIST Internship Team
           </div>
         </div>
 
-        <h3>11.5 Dean Topics Dashboard Configuration</h3>
+        <h3>11.5 Understanding the Three-Tab System</h3>
+        <div class="three-tab-system">
+          <p class="lead">The Dean dashboard organizes offer letter and certificate management by webform, with each webform having three dedicated tabs for different stages of the internship lifecycle.</p>
+          
+          <div class="tab-overview" style="background: #f9fbe7; padding: 1.5rem; border-left: 4px solid #827717; margin: 1.5rem 0;">
+            <h4>📊 System Organization</h4>
+            <p><strong>Each webform (Summer Internship, Year Round, PhD Visiting, Project Internship) has:</strong></p>
+            <ol>
+              <li><strong>Applications Tab</strong> - Review, filter, and approve applications</li>
+              <li><strong>Offer Letters Tab</strong> - Generate, send, and track offer letters</li>
+              <li><strong>Certificates Tab</strong> - Issue completion certificates</li>
+            </ol>
+            <p style="margin-top: 1rem;"><strong>Navigation:</strong> Click tabs at the top of each webform page to move between stages</p>
+          </div>
+          
+          <h4>Tab 1: Applications</h4>
+          <div class="tab-detail" style="background: #fff; border: 2px solid #4caf50; padding: 1.5rem; border-radius: 6px; margin: 1rem 0;">
+            <p><strong>Route Pattern:</strong> <code>/dean/webform/{webform_id}/applications</code></p>
+            
+            <h5>🎯 Purpose:</h5>
+            <p>Primary workspace for reviewing and approving applications. This is where you spend most time evaluating submissions.</p>
+            
+            <h5>✨ Key Features:</h5>
+            <ul>
+              <li><strong>Advanced Filtering:</strong> Filter by status, batch, department, faculty supervisor</li>
+              <li><strong>Bulk Operations:</strong> Approve multiple applications at once</li>
+              <li><strong>Application Details:</strong> View complete submission with all attachments</li>
+              <li><strong>Quick Actions:</strong> Approve, reject, or request changes inline</li>
+              <li><strong>Offer Manager Button:</strong> After approval, "📄 Offer Manager" button appears for next steps</li>
+              <li><strong>Export Options:</strong> Download filtered results as CSV</li>
+            </ul>
+            
+            <h5>📋 Typical Workflow:</h5>
+            <ol>
+              <li>Select webform from dashboard (e.g., "Summer Internship 2025")</li>
+              <li>Applications tab loads automatically showing all submissions</li>
+              <li>Use filters to narrow down (e.g., "Pending Review" status)</li>
+              <li>Review each application, checking eligibility and documents</li>
+              <li>Click "Approve" for qualified applicants</li>
+              <li>"📄 Offer Manager" button appears on approved rows</li>
+              <li>Proceed to Offer Letters tab or use Offer Manager button</li>
+            </ol>
+            
+            <h5>💡 Pro Tips:</h5>
+            <ul>
+              <li>Use "Save Filters" to create quick filter presets</li>
+              <li>Export before bulk operations for backup</li>
+              <li>Check "Recently Approved" filter to see pending offers</li>
+            </ul>
+          </div>
+          
+          <h4>Tab 2: Offer Letters</h4>
+          <div class="tab-detail" style="background: #fff; border: 2px solid #2196f3; padding: 1.5rem; border-radius: 6px; margin: 1rem 0;">
+            <p><strong>Route Pattern:</strong> <code>/dean/webform/{webform_id}/offer_letters</code></p>
+            
+            <h5>🎯 Purpose:</h5>
+            <p>Centralized overview of all offer letters for this webform. Shows generation status, send dates, and student responses.</p>
+            
+            <h5>✨ Key Features:</h5>
+            <ul>
+              <li><strong>Status Overview Table:</strong> All offers with real-time status badges</li>
+              <li><strong>Status Badges:</strong>
+                <ul>
+                  <li>🔘 <strong>Not Generated</strong> - Offer not yet created</li>
+                  <li>📄 <strong>Generated</strong> - PDF created, not sent</li>
+                  <li>📧 <strong>Sent</strong> - Emailed to student (shows date)</li>
+                  <li>✅ <strong>Accepted</strong> - Student confirmed (shows date)</li>
+                  <li>❌ <strong>Rejected</strong> - Student declined</li>
+                  <li>⏰ <strong>Expired</strong> - Past acceptance deadline</li>
+                </ul>
+              </li>
+              <li><strong>Manage Button:</strong> Quick access to individual offer management page</li>
+              <li><strong>Batch Operations:</strong> Generate multiple offers at once</li>
+              <li><strong>Search & Filter:</strong> Find offers by student name or status</li>
+            </ul>
+            
+            <h5>📋 Typical Workflow:</h5>
+            <ol>
+              <li>Click "Offer Letters" tab from Applications view</li>
+              <li>See table of all approved applicants with offer status</li>
+              <li>Click "Manage" next to student name</li>
+              <li>Redirected to: <code>/dean/webform/{webform_id}/offer_letters/{submission_id}</code></li>
+              <li>Individual offer management page loads with four sections:
+                <ul>
+                  <li><strong>Application Details:</strong> Student info and program details</li>
+                  <li><strong>Offer Letter Status:</strong> Current state and history</li>
+                  <li><strong>Actions:</strong> Generate, Send, Resend, Download buttons</li>
+                  <li><strong>Response Tracking:</strong> Acceptance deadline and student response</li>
+                </ul>
+              </li>
+              <li>Click "Generate Offer Letter" to create PDF</li>
+              <li>Preview generated offer using "Preview" button</li>
+              <li>Click "Send Offer Letter" to email student</li>
+              <li>Monitor status - automatically updates when student responds</li>
+            </ol>
+            
+            <h5>🔄 Offer Generation Process:</h5>
+            <div class="process-flow" style="background: #e3f2fd; padding: 1rem; margin: 1rem 0;">
+              <ol>
+                <li><strong>Generate:</strong> System creates PDF using template + student data</li>
+                <li><strong>Preview:</strong> Review PDF before sending (optional)</li>
+                <li><strong>Send:</strong> Email sent with PDF attachment and acceptance link</li>
+                <li><strong>Track:</strong> Status updates automatically based on student action</li>
+                <li><strong>Resend:</strong> Available if student did not receive or needs reminder</li>
+              </ol>
+            </div>
+            
+            <h5>💡 Pro Tips:</h5>
+            <ul>
+              <li>Generate offers in batches, but review each before sending</li>
+              <li>Use "Sent" filter to focus on awaiting responses</li>
+              <li>Resend option available for expired offers (updates deadline)</li>
+              <li>Download offers for record-keeping before sending</li>
+            </ul>
+          </div>
+          
+          <h4>Tab 3: Certificates</h4>
+          <div class="tab-detail" style="background: #fff; border: 2px solid #ff9800; padding: 1.5rem; border-radius: 6px; margin: 1rem 0;">
+            <p><strong>Route Pattern:</strong> <code>/dean/webform/{webform_id}/certificates</code></p>
+            
+            <h5>🎯 Purpose:</h5>
+            <p>Manage completion certificates for interns who accepted offers and completed their internship program.</p>
+            
+            <h5>✨ Key Features:</h5>
+            <ul>
+              <li><strong>Accepted Interns List:</strong> Shows only students who accepted offers</li>
+              <li><strong>Completion Status:</strong> Track internship completion before issuing</li>
+              <li><strong>Certificate Generation:</strong> One-click PDF creation</li>
+              <li><strong>Download Options:</strong> Individual or bulk download</li>
+              <li><strong>Generation Date Tracking:</strong> Audit trail of when certificates issued</li>
+              <li><strong>Email Delivery:</strong> Automated certificate delivery to students</li>
+            </ul>
+            
+            <h5>📋 Typical Workflow:</h5>
+            <ol>
+              <li>Click "Certificates" tab from Offer Letters or Applications view</li>
+              <li>See list of interns who accepted offers</li>
+              <li>Verify internship completion status (check with faculty/coordinator)</li>
+              <li>Click "Generate Certificate" next to completed intern name</li>
+              <li>System creates PDF certificate with student details and completion date</li>
+              <li>Preview certificate if needed</li>
+              <li>Click "Download Certificate" to save PDF</li>
+              <li>Certificate automatically emailed to student</li>
+              <li>Status updates to "Generated" with date stamp</li>
+            </ol>
+            
+            <h5>📄 Certificate Details Include:</h5>
+            <ul>
+              <li>Student full name and program</li>
+              <li>Internship type and duration</li>
+              <li>Completion date</li>
+              <li>Faculty supervisor name</li>
+              <li>Official IIST seal and signatures</li>
+              <li>Unique certificate number</li>
+            </ul>
+            
+            <h5>💡 Pro Tips:</h5>
+            <ul>
+              <li>Wait for faculty confirmation before generating certificates</li>
+              <li>Generate certificates in batches at program end</li>
+              <li>Download all certificates for institutional records</li>
+              <li>Certificates can be regenerated if corrections needed</li>
+            </ul>
+          </div>
+          
+          <h4>🔄 Complete Three-Tab Workflow Example</h4>
+          <div class="workflow-example" style="background: #f3e5f5; padding: 1.5rem; border-radius: 6px; margin: 1.5rem 0;">
+            <h5>Scenario: Processing Summer Internship 2025 Applications</h5>
+            
+            <div class="workflow-stage">
+              <h6>Stage 1: Application Review (Applications Tab)</h6>
+              <ol>
+                <li>Navigate to: <code>/dean/webform/summer_internship_2025/applications</code></li>
+                <li>Filter by "Pending Review" status</li>
+                <li>Review 15 applications, approve 12 qualified candidates</li>
+                <li>Note: "📄 Offer Manager" button now appears on approved rows</li>
+                <li>Click "Offer Letters" tab to proceed</li>
+              </ol>
+            </div>
+            
+            <div class="workflow-stage" style="margin-top: 1.5rem;">
+              <h6>Stage 2: Offer Generation (Offer Letters Tab)</h6>
+              <ol>
+                <li>Automatically redirected to: <code>/dean/webform/summer_internship_2025/offer_letters</code></li>
+                <li>See table with 12 approved applicants, all showing "Not Generated" status</li>
+                <li>Click "Manage" for first student</li>
+                <li>Redirected to: <code>/dean/webform/summer_internship_2025/offer_letters/5001</code></li>
+                <li>Review application details summary</li>
+                <li>Click "Generate Offer Letter" - PDF created in 2 seconds</li>
+                <li>Click "Preview" to review PDF - looks good</li>
+                <li>Click "Send Offer Letter" - email sent immediately</li>
+                <li>Status changes to "Sent" with timestamp</li>
+                <li>Click "Back to Offer Letters" to return to overview</li>
+                <li>Repeat for remaining 11 students</li>
+              </ol>
+            </div>
+            
+            <div class="workflow-stage" style="margin-top: 1.5rem;">
+              <h6>Stage 3: Monitoring Responses</h6>
+              <ol>
+                <li>Return daily to: <code>/dean/webform/summer_internship_2025/offer_letters</code></li>
+                <li>Use "Status" filter to see "Sent" offers</li>
+                <li>After 1 week: 8 accepted, 2 rejected, 2 still pending</li>
+                <li>Click "Resend" for 2 pending offers (reminder email sent)</li>
+                <li>Final result: 10 accepted, 2 rejected</li>
+              </ol>
+            </div>
+            
+            <div class="workflow-stage" style="margin-top: 1.5rem;">
+              <h6>Stage 4: Certificate Issuance (Certificates Tab)</h6>
+              <ol>
+                <li>After 8 weeks (program ends): Click "Certificates" tab</li>
+                <li>Navigate to: <code>/dean/webform/summer_internship_2025/certificates</code></li>
+                <li>See 10 completed interns (those who accepted)</li>
+                <li>Verify completion with faculty coordinator</li>
+                <li>Select all 10 students and click "Generate Certificates"</li>
+                <li>All certificates created and emailed automatically</li>
+                <li>Click "Download All" to save ZIP file for records</li>
+                <li>Certificates stored in student profiles</li>
+              </ol>
+            </div>
+            
+            <div class="workflow-summary" style="background: #c8e6c9; padding: 1rem; margin-top: 1rem; border-radius: 4px;">
+              <h6>✅ Workflow Summary</h6>
+              <ul style="margin: 0;">
+                <li><strong>Applications Tab:</strong> Reviewed 15, approved 12</li>
+                <li><strong>Offer Letters Tab:</strong> Generated & sent 12, 10 accepted</li>
+                <li><strong>Certificates Tab:</strong> Issued 10 completion certificates</li>
+                <li><strong>Total Time:</strong> ~2 hours initial processing, 8 weeks monitoring</li>
+              </ul>
+            </div>
+          </div>
+          
+          <h4>🔗 Navigation Between Tabs</h4>
+          <div class="navigation-guide" style="background: #e0f7fa; padding: 1rem; margin: 1rem 0;">
+            <h5>Tab Bar Location:</h5>
+            <p>At the top of each webform page, you will see three tabs:</p>
+            <pre style="background: #fff; padding: 0.5rem; border-radius: 4px;">
+┌─────────────┬──────────────┬──────────────┐
+│ Applications │ Offer Letters │ Certificates │
+└─────────────┴──────────────┴──────────────┘</pre>
+            
+            <h5>Navigation Options:</h5>
+            <ul>
+              <li><strong>Click Tab:</strong> Switch between stages instantly</li>
+              <li><strong>Breadcrumbs:</strong> Use breadcrumb trail to go back</li>
+              <li><strong>Dashboard Return:</strong> Click "Dean Dashboard" to select different webform</li>
+              <li><strong>Quick Links:</strong> "📄 Offer Manager" button jumps directly to offer management</li>
+            </ul>
+          </div>
+          
+          <h4>⚙️ Settings & Configuration</h4>
+          <div class="settings-info" style="background: #fff3e0; padding: 1rem; margin: 1rem 0;">
+            <p><strong>Offer Settings URL:</strong> <code>/dean/offer-settings</code></p>
+            <p>Consolidated settings page with 10 configuration cards:</p>
+            <ol>
+              <li>Email Templates</li>
+              <li>Offer Letter Template</li>
+              <li>Certificate Template</li>
+              <li>Acceptance Deadline</li>
+              <li>Auto-Reminders</li>
+              <li>Notification Recipients</li>
+              <li>Document Branding</li>
+              <li>Batch Processing</li>
+              <li>Export Options</li>
+              <li>System Logs</li>
+            </ol>
+          </div>
+        </div>
+
+        <h3>11.6 Dean Topics Dashboard Configuration</h3>
         <div class="dean-topics-dashboard">
           <p><strong>URL:</strong> <code>/dean/all-topics</code></p>
           <p><strong>Admin Configuration:</strong> <code>/admin/config/system/avt-internship/dean-topics</code></p>
@@ -6044,6 +6385,14 @@ drush cr
               <div class="url-item">
                 <strong>Quick Setup:</strong><br>
                 <code>/admin/internship/quick-setup</code>
+              </div>
+              <div class="url-item">
+                <strong>Dean SA Dashboard:</strong><br>
+                <code>/dean/internship-dashboard</code>
+              </div>
+              <div class="url-item">
+                <strong>Dean Offer Settings:</strong><br>
+                <code>/dean/offer-settings</code>
               </div>
               <div class="url-item">
                 <strong>Faculty Dashboard:</strong><br>

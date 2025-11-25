@@ -84,6 +84,12 @@ class DeanReviewForm extends FormBase {
     $webform = $submission->getWebform();
     $data = $submission->getData();
 
+    // Check if already reviewed
+    $application_status = $data['application_status'] ?? 'pending';
+    $is_reviewed = !empty($application_status) && $application_status !== 'pending';
+    $admin_reviewer = $data['admin_reviewer'] ?? '';
+    $admin_review_date = $data['admin_review_date'] ?? '';
+
     // Store submission ID for use in submit handler
     $form_state->set('submission_id', $submission_id);
     $form_state->set('webform_id', $webform->id());
@@ -102,14 +108,43 @@ class DeanReviewForm extends FormBase {
       '#type' => 'markup',
       '#markup' => '
       <div class="form-header dean-form-header">
-        <h3>👨‍💼 Dean/SA Review</h3>
-        <p>Dean/SA review for <strong>' . htmlspecialchars($applicant_name) . '</strong></p>
+        <h3>👨‍💼 Dean SA Review</h3>
+        <p>Dean SA review for <strong>' . htmlspecialchars($applicant_name) . '</strong></p>
         <div class="submission-info">
           <span>Webform: ' . htmlspecialchars($webform->label()) . '</span>
           <span>Submission ID: #' . $submission_id . '</span>
         </div>
       </div>',
     ];
+
+    // If already reviewed, show message and disable form
+    if ($is_reviewed) {
+      $formatted_date = !empty($admin_review_date) ? date('F j, Y \a\t g:i A', strtotime($admin_review_date)) : 'Unknown date';
+      $form['already_reviewed'] = [
+        '#type' => 'markup',
+        '#markup' => '
+        <div class="alert alert-warning" style="background-color: #fff3cd; border: 1px solid #ffc107; padding: 20px; margin: 20px 0; border-radius: 5px;">
+          <h4 style="color: #856404; margin-top: 0;">⚠️ Dean SA Review Already Completed</h4>
+          <p><strong>Status:</strong> ' . ucfirst(htmlspecialchars($application_status)) . '</p>
+          <p><strong>Reviewed by:</strong> ' . htmlspecialchars($admin_reviewer) . '</p>
+          <p><strong>Review date:</strong> ' . htmlspecialchars($formatted_date) . '</p>
+          <p style="margin-bottom: 0;"><em>This application has already been reviewed. To modify the review, please contact the system administrator.</em></p>
+        </div>',
+      ];
+      
+      $form['actions'] = [
+        '#type' => 'actions',
+      ];
+      
+      $form['actions']['back'] = [
+        '#type' => 'link',
+        '#title' => $this->t('← Back to Applications'),
+        '#url' => Url::fromRoute('avt_internship.dean_webform_applications', ['webform_id' => $webform->id()]),
+        '#attributes' => ['class' => ['btn', 'btn-secondary']],
+      ];
+      
+      return $form;
+    }
 
     // Display current faculty review status
     $this->addFacultyStatusDisplay($form, $data);
@@ -131,7 +166,7 @@ class DeanReviewForm extends FormBase {
       '#type' => 'submit',
       '#value' => $this->t('Save Dean/SA Review'),
       '#button_type' => 'primary',
-      '#attributes' => ['class' => ['btn', 'btn-primary']],
+      '#attributes' => ['class' => ['btn', 'btn-primary', 'mb-2']],
     ];
 
     $form['actions']['cancel'] = [
@@ -156,23 +191,15 @@ class DeanReviewForm extends FormBase {
     $faculty_review_date = $data['faculty_review_date'] ?? '';
 
     $status_icons = [
-      'approved' => '✅',
-      'rejected' => '❌',
-      'needs_revision' => '📝',
-      'recommended' => '✅',
-      'not_recommended' => '❌',
-      'under_review' => '👀',
+      'accept' => '✅',
+      'reject' => '❌',
       'pending' => '⏳'
     ];
 
     $status_labels = [
-      'approved' => 'Approved',
-      'rejected' => 'Rejected',
-      'needs_revision' => 'Needs Revision',
-      'recommended' => 'Faculty Recommended',
-      'not_recommended' => 'Not Recommended',
-      'under_review' => 'Under Faculty Review',
-      'pending' => 'Pending Faculty Review'
+      'accept' => 'Accepted',
+      'reject' => 'Rejected',
+      'pending' => 'Pending Review'
     ];
 
     $icon = $status_icons[$faculty_status] ?? '⏳';
@@ -249,7 +276,7 @@ class DeanReviewForm extends FormBase {
     $current_admin_status = $data['application_status'] ?? 'pending';
     
     // Show different fields based on workflow stage
-    if ($faculty_status === 'recommended') {
+    if ($faculty_status === 'accept') {
       if ($current_admin_status === 'pending' || in_array($current_admin_status, ['submitted', 'under_review'])) {
         // Admin processing stage
         $form['application_status'] = [
@@ -264,7 +291,7 @@ class DeanReviewForm extends FormBase {
           ],
           '#default_value' => $data['application_status'] ?? '',
           '#required' => TRUE,
-          '#description' => $this->t('Administrative decision on the faculty-recommended application.'),
+          '#description' => $this->t('Administrative decision on the faculty-accepted application.'),
         ];
 
         $form['admin_comments'] = [
@@ -317,14 +344,14 @@ class DeanReviewForm extends FormBase {
         ];
       }
     } else {
-      // Faculty not recommended or still pending
+      // Faculty rejected or still pending
       $form['faculty_status_info'] = [
         '#type' => 'item',
         '#title' => $this->t('Faculty Review Status'),
         '#markup' => '<strong>' . ucfirst(str_replace('_', ' ', $faculty_status)) . '</strong>',
         '#description' => $faculty_status === 'pending' ? 
           $this->t('This application is still awaiting faculty review.') :
-          $this->t('This application was not recommended by faculty.'),
+          $this->t('This application was rejected by faculty.'),
       ];
     }
 

@@ -92,9 +92,9 @@ class FacultyDashboardController extends ControllerBase {
       '#markup' => '<div class="dashboard-section quick-actions">
         <h2>⚡ Quick Actions</h2>
         <div class="action-buttons action-buttons-grid">
-          <a href="/faculty/webforms" class="action-btn primary">📋 My Webforms</a>
-          <a href="/node/add/internship_topic" class="action-btn secondary">➕ Create Topic</a>
-          <a href="/faculty/my-topics" class="action-btn info">📊 Manage My Topics</a>
+          <a href="/faculty/webforms" class="action-btn primary">📋 My Internship Applications</a>
+          <a href="/node/add/internship_topic" class="action-btn secondary">➕ Create Summer Internship Topic</a>
+          <a href="/faculty/my-topics" class="action-btn info">📊 Manage Summer Internship Topics</a>
         </div>
       </div>',
     ];
@@ -404,7 +404,7 @@ class FacultyDashboardController extends ControllerBase {
     $build['header'] = [
       '#markup' => '<div class="dashboard-header faculty-header">
         <div class="title-block">
-          <h1>📋 My Webforms</h1>
+          <h1>📋 My Internship Applications</h1>
           <p>Access webforms you have permission to view and manage</p>
         </div>
         <div class="dashboard-role-badge">
@@ -484,7 +484,7 @@ class FacultyDashboardController extends ControllerBase {
     $build['header'] = [
       '#markup' => '<div class="dashboard-header faculty-header">
         <div class="title-block">
-          <h1>📊 Manage My Topics</h1>
+          <h1>📊 Manage Summer Internship Topics</h1>
           <p>View and manage your internship research topics</p>
         </div>
         <div class="dashboard-role-badge">
@@ -784,7 +784,7 @@ class FacultyDashboardController extends ControllerBase {
     $build['links'] = [
       '#markup' => '
       <div class="faculty-links">
-        <a href="/faculty/webforms" class="btn btn-secondary">← Back to My Webforms</a>
+        <a href="/faculty/webforms" class="btn btn-secondary">← Back to My Internship Applications</a>
       </div>',
     ];
 

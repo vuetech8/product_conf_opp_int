@@ -36,3 +36,15 @@ services:
     arguments: ['@database']
     tags:
       - { name: service }
+
+  avt_internship.document_generation:
+    class: Drupal\avt_internship\Service\DocumentGenerationService
+    arguments: ['@database', '@config.factory', '@current_user', '@file_system']
+    tags:
+      - { name: service }
+
+  avt_internship.offer_management:
+    class: Drupal\avt_internship\Service\OfferManagementService
+    arguments: ['@database', '@config.factory', '@current_user', '@plugin.manager.mail', '@request_stack']
+    tags:
+      - { name: service }

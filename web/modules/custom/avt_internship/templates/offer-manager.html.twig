@@ -1,0 +1,951 @@
+{#
+/**
+ * @file
+ * Template for offer manager dashboard.
+ *
+ * Available variables:
+ * - submission: Webform submission object
+ * - data: Submission data array
+ * - document: Document record
+ * - offer_status: Offer tracking record
+ * - can_resend: Array with resend permission status
+ * - config: Configuration object
+ */
+#}
+
+<div class="offer-manager-dashboard">
+  <div class="page-header">
+    <div class="header-content">
+      <div class="header-left">
+        <h1>Offer Letter Management</h1>
+        <p class="subtitle">Submission ID: {{ submission.id() }}</p>
+      </div>
+      <div class="header-actions">
+        <a href="/dean/webform/{{ submission.getWebform().id() }}/offer_letters" class="btn btn-back">
+          ← Back to Offer Letters
+        </a>
+        <a href="/dean/dashboard" class="btn btn-dashboard">
+          🏠 Dashboard
+        </a>
+      </div>
+    </div>
+  </div>
+
+  <div class="dashboard-grid">
+    <!-- Student Information -->
+    <div class="card student-info">
+      <h2>👤 Applicant Information</h2>
+      <table class="info-table">
+        <tr>
+          <td class="label">Name:</td>
+          <td class="value">{{ data.name }}</td>
+        </tr>
+        <tr>
+          <td class="label">Email:</td>
+          <td class="value">{{ data.email }}</td>
+        </tr>
+        <tr>
+          <td class="label">Application Form:</td>
+          <td class="value">{{ data.programme }}</td>
+        </tr>
+        <tr>
+          <td class="label">Submitted Date:</td>
+          <td class="value">{{ data.submitted_date }}</td>
+        </tr>
+        <tr>
+          <td class="label">Faculty Status:</td>
+          <td class="value">{{ data.faculty_status }}</td>
+        </tr>
+        <tr>
+          <td class="label">Dean Status:</td>
+          <td class="value">{{ data.dean_status }}</td>
+        </tr>
+      </table>
+    </div>
+
+    <!-- Document Status -->
+    <div class="card document-status">
+      <h2>📄 Offer Letter Status</h2>
+      {% if document %}
+        <div class="status-item">
+          <span class="status-label">Document Number:</span>
+          <span class="status-value"><strong>{{ document.document_number }}</strong></span>
+        </div>
+        <div class="status-item">
+          <span class="status-label">Generated:</span>
+          <span class="status-value">{{ document.generated_at|date('F d, Y H:i') }}</span>
+        </div>
+        {% if offer_status and offer_status.sent_at %}
+          <div class="status-item">
+            <span class="status-label">Sent:</span>
+            <span class="status-value">{{ offer_status.sent_at|date('F d, Y H:i') }}</span>
+          </div>
+        {% elseif document.sent_at %}
+          <div class="status-item">
+            <span class="status-label">Sent:</span>
+            <span class="status-value">{{ document.sent_at|date('F d, Y H:i') }}</span>
+          </div>
+        {% else %}
+          <div class="status-item">
+            <span class="status-label">Status:</span>
+            <span class="status-value status-draft">Not Sent</span>
+          </div>
+        {% endif %}
+
+        <div class="document-actions">
+          <a href="/dean/preview-offer/{{ submission.id() }}" class="btn btn-sm btn-secondary" target="_blank">
+            👁️ Preview
+          </a>
+          <a href="/dean/download-offer/{{ submission.id() }}" class="btn btn-sm btn-primary">
+            📥 Download
+          </a>
+        </div>
+      {% else %}
+        <p class="no-document">No offer letter generated yet.</p>
+        <a href="/dean/generate-offer/{{ submission.id() }}" class="btn btn-primary">
+          ➕ Generate Offer Letter
+        </a>
+      {% endif %}
+    </div>
+
+    <!-- Internship Lifecycle Status -->
+    {% if data.application_status == 'approved' %}
+    <div class="card lifecycle-status-card">
+      <h2>🎓 Internship Lifecycle Status</h2>
+      {% set lifecycle_status = data.internship_lifecycle_status|default('not_applicable') %}
+      
+      {% if lifecycle_status == 'not_applicable' %}
+        <p class="no-lifecycle">Lifecycle tracking starts after offer is sent.</p>
+      {% else %}
+        {% if lifecycle_status == 'offer_sent' %}
+          <div class="status-badge status-offer-sent">📧 OFFER SENT</div>
+          <p class="status-description">Offer letter has been sent to the student. Waiting for response.</p>
+        {% elseif lifecycle_status == 'offer_accepted' %}
+          <div class="status-badge status-offer-accepted">✅ OFFER ACCEPTED</div>
+          <p class="status-description">Student has accepted the offer. Ready to mark as joined.</p>
+          <form action="/dean/update-lifecycle/{{ submission.id() }}" method="post" class="lifecycle-action-form">
+            <input type="hidden" name="status" value="joined">
+            <button type="submit" class="btn btn-success">Mark as Joined</button>
+          </form>
+        {% elseif lifecycle_status == 'offer_rejected' %}
+          <div class="status-badge status-offer-rejected">❌ OFFER REJECTED</div>
+          <p class="status-description">Student has declined the offer.</p>
+        {% elseif lifecycle_status == 'joined' %}
+          <div class="status-badge status-joined">🎓 JOINED</div>
+          <p class="status-description">Student has joined the internship program.</p>
+          <form action="/dean/update-lifecycle/{{ submission.id() }}" method="post" class="lifecycle-action-form">
+            <input type="hidden" name="status" value="in_progress">
+            <button type="submit" class="btn btn-primary">Mark as In Progress</button>
+          </form>
+        {% elseif lifecycle_status == 'in_progress' %}
+          <div class="status-badge status-in-progress">⏳ IN PROGRESS</div>
+          <p class="status-description">Internship is currently in progress.</p>
+          <div class="lifecycle-actions">
+            <form action="/dean/update-lifecycle/{{ submission.id() }}" method="post" class="lifecycle-action-form" style="display: inline;">
+              <input type="hidden" name="status" value="completed">
+              <button type="submit" class="btn btn-success">Mark as Completed</button>
+            </form>
+            <form action="/dean/update-lifecycle/{{ submission.id() }}" method="post" class="lifecycle-action-form" style="display: inline;">
+              <input type="hidden" name="status" value="discontinued">
+              <button type="submit" class="btn btn-warning">Mark as Discontinued</button>
+            </form>
+          </div>
+        {% elseif lifecycle_status == 'completed' %}
+          <div class="status-badge status-completed">✔️ COMPLETED</div>
+          <p class="status-description">Internship has been completed successfully.</p>
+        {% elseif lifecycle_status == 'discontinued' %}
+          <div class="status-badge status-discontinued">⚠️ DISCONTINUED</div>
+          <p class="status-description">Internship was discontinued or withdrawn.</p>
+        {% endif %}
+      {% endif %}
+    </div>
+    {% endif %}
+
+    <!-- Offer Status -->
+    <div class="card offer-status-card">
+        <h2>🔔 Offer Status</h2>
+        {% if offer_status %}
+          <div class="status-badge status-{{ offer_status.status }}">
+            {{ offer_status.status|upper }}
+          </div>
+
+          <table class="info-table">
+            <tr>
+              <td class="label">Sent At:</td>
+              <td class="value">{{ offer_status.sent_at|date('F d, Y H:i') }}</td>
+            </tr>
+            <tr>
+              <td class="label">Expires At:</td>
+              <td class="value">{{ offer_status.expires_at|date('F d, Y H:i') }}</td>
+            </tr>
+            {% if offer_status.responded_at %}
+              <tr>
+                <td class="label">Responded At:</td>
+                <td class="value">{{ offer_status.responded_at|date('F d, Y H:i') }}</td>
+              </tr>
+            {% endif %}
+            {% if offer_status.response_type %}
+              <tr>
+                <td class="label">Response:</td>
+                <td class="value">{{ offer_status.response_type|capitalize }}</td>
+              </tr>
+            {% endif %}
+            {% if offer_status.rejection_reason %}
+              <tr>
+                <td class="label">Reason:</td>
+                <td class="value">{{ offer_status.rejection_reason }}</td>
+              </tr>
+            {% endif %}
+            <tr>
+              <td class="label">Resend Count:</td>
+              <td class="value">{{ offer_status.resend_count }} / {{ config.get('max_resend_limit') }}</td>
+            </tr>
+            <tr>
+              <td class="label">Reminders Sent:</td>
+              <td class="value">{{ offer_status.reminder_sent_count }}</td>
+            </tr>
+          </table>
+
+          {% if offer_status.status == 'pending' %}
+            <div class="offer-actions">
+              {% if can_resend.allowed %}
+                <button type="button" class="btn btn-warning" id="resend-btn">
+                  🔄 Resend Offer
+                </button>
+              {% else %}
+                <button type="button" class="btn btn-warning" disabled title="{{ can_resend.reason }}">
+                  🔄 Resend Offer
+                </button>
+                <p class="help-text">{{ can_resend.reason }}</p>
+              {% endif %}
+            </div>
+          {% endif %}
+        {% elseif document %}
+          <p class="no-status">Offer letter not sent yet.</p>
+          <a href="/dean/send-offer/{{ submission.id() }}" class="btn btn-success">
+            📧 Send Offer Letter
+          </a>
+        {% else %}
+          <p class="no-status">Generate an offer letter first.</p>
+        {% endif %}
+    </div>
+
+    <!-- Certificate Status -->
+    <div class="card document-status">
+        <h2>🎓 Certificate Status</h2>
+        {% if certificate %}
+          <div class="status-item">
+            <span class="status-label">Document Number:</span>
+            <span class="status-value"><strong>{{ certificate.document_number }}</strong></span>
+          </div>
+          <div class="status-item">
+            <span class="status-label">Generated:</span>
+            <span class="status-value">{{ certificate.generated_at|date('F d, Y H:i') }}</span>
+          </div>
+          <div class="status-item">
+            <span class="status-label">Status:</span>
+            <span class="status-value" style="color: #28a745; font-weight: bold;">✅ Generated</span>
+          </div>
+
+          <div class="document-actions">
+            <a href="/dean/download-certificate/{{ submission.id() }}" class="btn btn-sm btn-success">
+              📥 Download Certificate
+            </a>
+          </div>
+        {% else %}
+          <p class="no-document">No certificate generated yet.</p>
+          <p style="font-size: 0.9em; color: #666;">Certificate can be generated after internship completion.</p>
+        {% endif %}
+    </div>
+
+    <!-- Quick Actions -->
+    <div class="card quick-actions">
+      <h2>⚡ Quick Actions</h2>
+      <div class="action-list">
+        {% if not document %}
+          <a href="/dean/generate-offer/{{ submission.id() }}" class="action-btn">
+            ➕ Generate Offer Letter
+          </a>
+        {% elseif not offer_status %}
+          <a href="/dean/send-offer/{{ submission.id() }}" class="action-btn">
+            📧 Send Offer Letter
+          </a>
+        {% endif %}
+
+        {% if certificate %}
+          <a href="/dean/download-certificate/{{ submission.id() }}" class="action-btn" style="background: #28a745;">
+            📥 Download Certificate
+          </a>
+        {% else %}
+          <a href="#" class="action-btn" onclick="alert('Certificate Generation Restricted\n\nCertificates can only be generated after internship completion.\n\nPlease update the lifecycle status to Completed first.'); return false;">
+            🎓 Generate Certificate
+          </a>
+        {% endif %}
+
+        <a href="/admin/webform/submission/{{ submission.id() }}" class="action-btn">
+          📋 View Full Submission
+        </a>
+
+        <a href="/dean/review/{{ submission.id() }}" class="action-btn">
+          ✏️ Edit Submission
+        </a>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- Resend Modal -->
+<div id="resend-modal" class="modal" style="display: none;">
+  <div class="modal-overlay"></div>
+  <div class="modal-content">
+    <div class="modal-header">
+      <h3>🔄 Resend Offer Letter</h3>
+      <button type="button" class="close-modal">&times;</button>
+    </div>
+    <div class="modal-body">
+      <form id="resend-form">
+        <div class="form-group">
+          <label for="resend-reason">Reason for Resending: *</label>
+          <select name="reason" id="resend-reason" class="form-control" required>
+            <option value="">-- Select a reason --</option>
+            {% set reason_options = config.get('resend_reason_options')|split("\n") %}
+            {% for reason in reason_options %}
+              {% if reason|trim %}
+                <option value="{{ reason|trim }}">{{ reason|trim }}</option>
+              {% endif %}
+            {% endfor %}
+          </select>
+        </div>
+
+        <div class="form-group" id="other-reason-group" style="display: none;">
+          <label for="other-reason-text">Please specify the reason: *</label>
+          <textarea name="other_reason_text" id="other-reason-text" class="form-control" rows="3" placeholder="Please provide details..."></textarea>
+        </div>
+
+        <div class="form-group">
+          <label for="expiry-days">New Expiry Duration:</label>
+          <select name="expiry_days" id="expiry-days" class="form-control">
+            <option value="">Use default ({{ config.get('default_expiry_days') }} days)</option>
+            <option value="7">7 days</option>
+            <option value="10">10 days</option>
+            <option value="15">15 days</option>
+            <option value="21">21 days</option>
+            <option value="30">30 days</option>
+          </select>
+        </div>
+
+        <div class="info-box">
+          <strong>Note:</strong> Resending will generate a new secure link and invalidate the previous one.
+          The student will receive a new email with the updated link.
+        </div>
+
+        <div class="modal-actions">
+          <button type="submit" class="btn btn-primary">
+            Send New Offer
+          </button>
+          <button type="button" class="btn btn-secondary close-modal">
+            Cancel
+          </button>
+        </div>
+
+        <div class="loading" style="display: none;">
+          <p>Processing...</p>
+        </div>
+      </form>
+    </div>
+  </div>
+</div>
+
+<script>
+(function() {
+  const resendBtn = document.getElementById('resend-btn');
+  const resendModal = document.getElementById('resend-modal');
+  const closeButtons = document.querySelectorAll('.close-modal');
+  const resendForm = document.getElementById('resend-form');
+  const resendReasonSelect = document.getElementById('resend-reason');
+  const otherReasonGroup = document.getElementById('other-reason-group');
+  const otherReasonText = document.getElementById('other-reason-text');
+
+  if (resendBtn) {
+    resendBtn.addEventListener('click', function() {
+      resendModal.style.display = 'flex';
+    });
+  }
+
+  closeButtons.forEach(function(btn) {
+    btn.addEventListener('click', function() {
+      resendModal.style.display = 'none';
+      // Reset form
+      if (resendForm) {
+        resendForm.reset();
+        otherReasonGroup.style.display = 'none';
+        otherReasonText.removeAttribute('required');
+      }
+    });
+  });
+
+  // Show/hide other reason textarea
+  if (resendReasonSelect) {
+    resendReasonSelect.addEventListener('change', function() {
+      const selectedValue = this.value;
+      if (selectedValue.toLowerCase().includes('other reason')) {
+        otherReasonGroup.style.display = 'block';
+        otherReasonText.setAttribute('required', 'required');
+      } else {
+        otherReasonGroup.style.display = 'none';
+        otherReasonText.removeAttribute('required');
+        otherReasonText.value = '';
+      }
+    });
+  }
+
+  if (resendForm) {
+    resendForm.addEventListener('submit', function(e) {
+      e.preventDefault();
+
+      const reason = document.getElementById('resend-reason').value;
+      const expiryDays = document.getElementById('expiry-days').value;
+      const otherReasonValue = document.getElementById('other-reason-text').value;
+
+      if (!reason) {
+        alert('Please select a reason.');
+        return;
+      }
+
+      // Validate other reason text if "Other" is selected
+      if (reason.toLowerCase().includes('other reason') && !otherReasonValue.trim()) {
+        alert('Please specify the reason in the text field.');
+        return;
+      }
+
+      const loading = resendModal.querySelector('.loading');
+      const actions = resendModal.querySelector('.modal-actions');
+      actions.style.display = 'none';
+      loading.style.display = 'block';
+
+      const formData = new FormData();
+      // If "Other reason" is selected, append the custom text to the reason
+      if (reason.toLowerCase().includes('other reason') && otherReasonValue.trim()) {
+        formData.append('reason', reason + ': ' + otherReasonValue.trim());
+      } else {
+        formData.append('reason', reason);
+      }
+      if (expiryDays) {
+        formData.append('expiry_days', expiryDays);
+      }
+
+      fetch('/dean/resend-offer/{{ submission.id() }}', {
+        method: 'POST',
+        body: formData
+      })
+      .then(response => {
+        if (response.redirected) {
+          window.location.href = response.url;
+        } else {
+          return response.text();
+        }
+      })
+      .then(data => {
+        window.location.reload();
+      })
+      .catch(error => {
+        alert('Error: ' + error.message);
+        actions.style.display = 'block';
+        loading.style.display = 'none';
+      });
+    });
+  }
+})();
+</script>
+
+<style>
+.offer-manager-dashboard {
+  max-width: 1400px;
+  margin: 20px auto;
+  padding: 20px;
+  font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+}
+
+.page-header {
+  background: linear-gradient(135deg, #0066cc 0%, #004999 100%);
+  color: white;
+  padding: 30px;
+  border-radius: 10px;
+  margin-bottom: 30px;
+  position: relative;
+}
+
+.header-content {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 20px;
+}
+
+.header-left {
+  flex: 1;
+}
+
+.header-actions {
+  display: flex;
+  gap: 10px;
+  flex-shrink: 0;
+}
+
+.btn-back,
+.btn-dashboard {
+  display: inline-flex;
+  align-items: center;
+  padding: 10px 20px;
+  background: rgba(255, 255, 255, 0.15);
+  color: white;
+  text-decoration: none;
+  border-radius: 8px;
+  font-size: 14px;
+  font-weight: 600;
+  transition: all 0.3s ease;
+  border: 2px solid rgba(255, 255, 255, 0.3);
+  white-space: nowrap;
+}
+
+.btn-back:hover,
+.btn-dashboard:hover {
+  background: rgba(255, 255, 255, 0.25);
+  border-color: rgba(255, 255, 255, 0.5);
+  transform: translateY(-2px);
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.2);
+}
+
+.page-header h1 {
+  margin: 0;
+  font-size: 32px;
+}
+
+.subtitle {
+  margin: 10px 0 0 0;
+  opacity: 0.9;
+  font-size: 16px;
+}
+
+@media (max-width: 768px) {
+  .header-content {
+    flex-direction: column;
+    align-items: flex-start;
+  }
+  
+  .header-actions {
+    width: 100%;
+    justify-content: flex-start;
+  }
+}
+
+.dashboard-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(450px, 1fr));
+  gap: 20px;
+}
+
+.card {
+  background: white;
+  border-radius: 10px;
+  padding: 25px;
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.1);
+}
+
+.card h2 {
+  margin: 0 0 20px 0;
+  color: #0066cc;
+  font-size: 20px;
+  padding-bottom: 10px;
+  border-bottom: 2px solid #0066cc;
+}
+
+.info-table {
+  width: 100%;
+  border-collapse: collapse;
+}
+
+.info-table td {
+  padding: 10px;
+  border-bottom: 1px solid #eee;
+}
+
+.info-table .label {
+  font-weight: bold;
+  color: #555;
+  width: 140px;
+}
+
+.info-table .value {
+  color: #333;
+}
+
+.status-item {
+  display: flex;
+  justify-content: space-between;
+  padding: 10px 0;
+  border-bottom: 1px solid #eee;
+}
+
+.status-label {
+  font-weight: bold;
+  color: #555;
+}
+
+.status-badge {
+  display: inline-block;
+  padding: 8px 16px;
+  border-radius: 20px;
+  font-weight: bold;
+  text-align: center;
+  margin-bottom: 20px;
+}
+
+.status-pending {
+  background: #fff3cd;
+  color: #856404;
+}
+
+.status-accepted {
+  background: #d4edda;
+  color: #155724;
+}
+
+.status-rejected {
+  background: #f8d7da;
+  color: #721c24;
+}
+
+.status-expired {
+  background: #e2e3e5;
+  color: #383d41;
+}
+
+.status-draft {
+  color: #6c757d;
+  font-style: italic;
+}
+
+/* Lifecycle Status Styles */
+.lifecycle-status-card {
+  background: linear-gradient(135deg, #f8f9fa 0%, #e9ecef 100%);
+  border-left: 4px solid #0066cc;
+}
+
+.lifecycle-status-card h2 {
+  color: #0066cc;
+}
+
+.status-offer-sent {
+  background: #17a2b8;
+  color: white;
+}
+
+.status-offer-accepted {
+  background: #28a745;
+  color: white;
+}
+
+.status-offer-rejected {
+  background: #dc3545;
+  color: white;
+}
+
+.status-joined {
+  background: #007bff;
+  color: white;
+}
+
+.status-in-progress {
+  background: #ffc107;
+  color: #212529;
+}
+
+.status-completed {
+  background: #6c757d;
+  color: white;
+}
+
+.status-discontinued {
+  background: #fd7e14;
+  color: white;
+}
+
+.status-description {
+  margin: 15px 0;
+  color: #555;
+  font-size: 14px;
+}
+
+.lifecycle-action-form {
+  margin-top: 15px;
+}
+
+.lifecycle-actions {
+  display: flex;
+  gap: 10px;
+  margin-top: 15px;
+}
+
+.no-lifecycle {
+  color: #6c757d;
+  font-style: italic;
+  margin: 10px 0;
+}
+
+/* Status badges container for dual display */
+.status-badges {
+  display: flex;
+  gap: 8px;
+  flex-wrap: wrap;
+  align-items: center;
+}
+
+.status-badge.lifecycle-status {
+  font-size: 11px;
+  padding: 4px 10px;
+  border-radius: 12px;
+  font-weight: 600;
+}
+
+.lifecycle-status.offer-sent {
+  background: #17a2b8;
+  color: white;
+}
+
+.lifecycle-status.offer-accepted {
+  background: #28a745;
+  color: white;
+}
+
+.lifecycle-status.offer-rejected {
+  background: #dc3545;
+  color: white;
+}
+
+.lifecycle-status.joined {
+  background: #007bff;
+  color: white;
+}
+
+.lifecycle-status.in-progress {
+  background: #ffc107;
+  color: #212529;
+}
+
+.lifecycle-status.completed {
+  background: #6c757d;
+  color: white;
+}
+
+.lifecycle-status.discontinued {
+  background: #fd7e14;
+  color: white;
+}
+
+.document-actions,
+.offer-actions {
+  display: flex;
+  gap: 10px;
+  margin-top: 20px;
+}
+
+.btn {
+  padding: 10px 20px;
+  border: none;
+  border-radius: 5px;
+  font-size: 14px;
+  font-weight: bold;
+  cursor: pointer;
+  text-decoration: none;
+  display: inline-block;
+  transition: all 0.3s;
+}
+
+.btn-sm {
+  padding: 8px 15px;
+  font-size: 13px;
+}
+
+.btn-primary {
+  background: #0066cc;
+  color: white;
+}
+
+.btn-primary:hover {
+  background: #0052a3;
+}
+
+.btn-secondary {
+  background: #6c757d;
+  color: white;
+}
+
+.btn-secondary:hover {
+  background: #5a6268;
+}
+
+.btn-success {
+  background: #28a745;
+  color: white;
+}
+
+.btn-success:hover {
+  background: #218838;
+}
+
+.btn-warning {
+  background: #ffc107;
+  color: #212529;
+}
+
+.btn-warning:hover {
+  background: #e0a800;
+}
+
+.btn:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+
+.action-list {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.action-btn {
+  display: block;
+  padding: 12px;
+  background: #f8f9fa;
+  border: 1px solid #dee2e6;
+  border-radius: 5px;
+  text-decoration: none;
+  color: #333;
+  transition: all 0.3s;
+}
+
+.action-btn:hover {
+  background: #e9ecef;
+  border-color: #0066cc;
+  color: #0066cc;
+}
+
+.no-document,
+.no-status {
+  color: #6c757d;
+  font-style: italic;
+  margin-bottom: 15px;
+}
+
+.help-text {
+  font-size: 12px;
+  color: #6c757d;
+  margin-top: 5px;
+}
+
+.modal {
+  display: none;
+  position: fixed;
+  top: 0;
+  left: 0;
+  width: 100%;
+  height: 100%;
+  z-index: 1000;
+  align-items: center;
+  justify-content: center;
+}
+
+.modal-overlay {
+  position: fixed;
+  top: 0;
+  left: 0;
+  width: 100%;
+  height: 100%;
+  background: rgba(0, 0, 0, 0.7);
+}
+
+.modal-content {
+  position: relative;
+  background: white;
+  border-radius: 10px;
+  max-width: 600px;
+  width: 90%;
+  max-height: 90vh;
+  overflow-y: auto;
+  z-index: 1001;
+}
+
+.modal-header {
+  padding: 20px;
+  border-bottom: 1px solid #dee2e6;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+}
+
+.modal-header h3 {
+  margin: 0;
+  color: #0066cc;
+}
+
+.close-modal {
+  background: none;
+  border: none;
+  font-size: 28px;
+  cursor: pointer;
+  color: #6c757d;
+}
+
+.close-modal:hover {
+  color: #000;
+}
+
+.modal-body {
+  padding: 20px;
+}
+
+.form-group {
+  margin-bottom: 20px;
+}
+
+.form-group label {
+  display: block;
+  margin-bottom: 8px;
+  font-weight: bold;
+  color: #555;
+}
+
+.form-control {
+  width: 100%;
+  padding: 10px;
+  border: 1px solid #ddd;
+  border-radius: 5px;
+  font-size: 14px;
+}
+
+.info-box {
+  background: #d1ecf1;
+  border-left: 4px solid #17a2b8;
+  padding: 15px;
+  margin: 20px 0;
+  border-radius: 5px;
+  font-size: 14px;
+}
+
+.modal-actions {
+  display: flex;
+  gap: 10px;
+  margin-top: 20px;
+}
+
+.modal-actions .btn {
+  flex: 1;
+}
+
+.loading {
+  text-align: center;
+  padding: 20px;
+  color: #0066cc;
+}
+</style>

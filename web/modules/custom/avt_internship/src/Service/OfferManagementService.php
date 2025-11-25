@@ -1,0 +1,944 @@
+<?php
+
+namespace Drupal\avt_internship\Service;
+
+use Drupal\Core\Database\Connection;
+use Drupal\Core\Config\ConfigFactoryInterface;
+use Drupal\Core\Session\AccountProxyInterface;
+use Drupal\Core\Mail\MailManagerInterface;
+use Drupal\Core\StringTranslation\StringTranslationTrait;
+use Drupal\webform\Entity\WebformSubmission;
+use Drupal\file\Entity\File;
+use Symfony\Component\HttpFoundation\RequestStack;
+
+/**
+ * Service for managing offer letter tokens, emails, and acceptance workflow.
+ */
+class OfferManagementService {
+
+  use StringTranslationTrait;
+
+  /**
+   * The database connection.
+   *
+   * @var \Drupal\Core\Database\Connection
+   */
+  protected $database;
+
+  /**
+   * The config factory.
+   *
+   * @var \Drupal\Core\Config\ConfigFactoryInterface
+   */
+  protected $configFactory;
+
+  /**
+   * The current user.
+   *
+   * @var \Drupal\Core\Session\AccountProxyInterface
+   */
+  protected $currentUser;
+
+  /**
+   * The mail manager.
+   *
+   * @var \Drupal\Core\Mail\MailManagerInterface
+   */
+  protected $mailManager;
+
+  /**
+   * The request stack.
+   *
+   * @var \Symfony\Component\HttpFoundation\RequestStack
+   */
+  protected $requestStack;
+
+  /**
+   * Constructs an OfferManagementService object.
+   */
+  public function __construct(Connection $database, ConfigFactoryInterface $config_factory, AccountProxyInterface $current_user, MailManagerInterface $mail_manager, RequestStack $request_stack) {
+    $this->database = $database;
+    $this->configFactory = $config_factory;
+    $this->currentUser = $current_user;
+    $this->mailManager = $mail_manager;
+    $this->requestStack = $request_stack;
+  }
+
+  /**
+   * Generate secure offer token.
+   *
+   * @param int $submission_id
+   *   The webform submission ID.
+   * @param int $document_id
+   *   The document ID.
+   * @param int $expiry_days
+   *   Number of days until token expires.
+   *
+   * @return array
+   *   Result with token and expiry timestamp.
+   */
+  public function generateOfferToken($submission_id, $document_id, $expiry_days = NULL) {
+    $config = $this->configFactory->get('avt_internship.offer_letter_settings');
+    
+    if ($expiry_days === NULL) {
+      $expiry_days = $config->get('default_expiry_days') ?? 15;
+    }
+
+    $token_length = $config->get('token_length') ?? 64;
+    $token = bin2hex(random_bytes($token_length / 2));
+    $expires_at = strtotime("+{$expiry_days} days");
+
+    // Insert into tracking table
+    $this->database->insert('avt_internship_offer_tracking')
+      ->fields([
+        'submission_id' => $submission_id,
+        'document_id' => $document_id,
+        'offer_token' => $token,
+        'status' => 'pending',
+        'sent_at' => time(),
+        'expires_at' => $expires_at,
+        'reminder_sent_count' => 0,
+        'resend_count' => 0,
+      ])
+      ->execute();
+
+    return [
+      'token' => $token,
+      'expires_at' => $expires_at,
+      'expiry_date' => date('F d, Y', $expires_at),
+    ];
+  }
+
+  /**
+   * Send offer letter email.
+   *
+   * @param int $submission_id
+   *   The webform submission ID.
+   * @param int $document_id
+   *   The document ID.
+   * @param string $token
+   *   The offer token.
+   *
+   * @return bool
+   *   TRUE if email sent successfully.
+   */
+  public function sendOfferLetterEmail($submission_id, $document_id, $token) {
+    $submission = WebformSubmission::load($submission_id);
+    if (!$submission) {
+      return FALSE;
+    }
+
+    $data = $submission->getData();
+    $config = $this->configFactory->get('avt_internship.offer_letter_settings');
+
+    // Get document file
+    $document = $this->database->select('avt_internship_documents', 'd')
+      ->fields('d')
+      ->condition('id', $document_id)
+      ->execute()
+      ->fetchObject();
+
+    if (!$document) {
+      return FALSE;
+    }
+
+    $file = File::load($document->file_id);
+    if (!$file) {
+      return FALSE;
+    }
+
+    // Generate acceptance URL
+    $base_url = \Drupal::request()->getSchemeAndHttpHost();
+    $acceptance_url = "{$base_url}/internship/offer/accept/{$token}";
+    
+    // Get student email - try multiple field variations
+    $student_email = '';
+    if (!empty($data['email'])) {
+      $student_email = $data['email'];
+    }
+    elseif (!empty($data['email_address'])) {
+      $student_email = $data['email_address'];
+    }
+    elseif (!empty($data['email_id'])) {
+      $student_email = $data['email_id'];
+    }
+    else {
+      // Search all data fields for email pattern
+      foreach ($data as $key => $value) {
+        if (is_string($value) && filter_var($value, FILTER_VALIDATE_EMAIL)) {
+          $student_email = $value;
+          break;
+        }
+      }
+    }
+    
+    if (empty($student_email)) {
+      \Drupal::logger('avt_internship')->error('No email found for submission @sid', [
+        '@sid' => $submission_id,
+      ]);
+      return FALSE;
+    }
+    
+    // Get student name
+    $student_name = $data['name'] ?? $data['full_name'] ?? 'Student';
+    if (empty($student_name) || $student_name === 'Student') {
+      $student_name = ($data['first_name'] ?? '') . ' ' . ($data['last_name'] ?? '');
+      $student_name = trim($student_name);
+    }
+    if (empty($student_name)) {
+      $student_name = 'Student';
+    }
+
+    // Get expiry date
+    $expiry_timestamp = $this->getOfferExpiry($token);
+    $expiry_date = date('F d, Y', $expiry_timestamp);
+    
+    // Prepare email content
+    $subject = $config->get('email_subject') ?? 'Internship Offer Letter from IIST';
+    
+    $file_url = $file->createFileUrl(FALSE);
+    $download_url = \Drupal\Core\Url::fromRoute('avt_internship.download_offer_token', [
+      'token' => $token,
+    ], ['absolute' => TRUE])->toString();
+    
+    $body = '
+      <div style="font-family: Arial, sans-serif; max-width: 600px; margin: 0 auto; padding: 20px; border: 1px solid #ddd; border-radius: 8px;">
+        <div style="background: linear-gradient(135deg, #667eea 0%, #764ba2 100%); color: white; padding: 20px; border-radius: 8px 8px 0 0; text-align: center;">
+          <h2 style="margin: 0;">Internship Offer Letter</h2>
+        </div>
+        
+        <div style="padding: 30px 20px; background: #f8f9fa;">
+          <p style="font-size: 16px; margin-bottom: 20px;">Dear <strong>' . htmlspecialchars($student_name) . '</strong>,</p>
+          
+          <p style="font-size: 14px; line-height: 1.6;">Congratulations! We are pleased to offer you an internship position at the <strong>Indian Institute of Space Science and Technology (IIST)</strong>.</p>
+          
+          <div style="background: white; padding: 20px; border-left: 4px solid #667eea; margin: 20px 0; border-radius: 4px;">
+            <h3 style="margin-top: 0; color: #667eea;">Offer Details</h3>
+            <p><strong>Document Number:</strong> ' . htmlspecialchars($document->document_number) . '</p>
+            <p><strong>Offer Expires:</strong> ' . htmlspecialchars($expiry_date) . '</p>
+          </div>
+          
+          <div style="background: #fff3cd; border: 1px solid #ffc107; padding: 15px; border-radius: 4px; margin: 20px 0;">
+            <h4 style="margin-top: 0; color: #856404;">Action Required</h4>
+            <p style="margin: 0;">Please review the attached offer letter and accept or decline the offer using the button below before <strong>' . htmlspecialchars($expiry_date) . '</strong>.</p>
+          </div>
+          
+          <p style="text-align: center; margin: 30px 0;">
+            <a href="' . $acceptance_url . '" style="background: linear-gradient(135deg, #28a745 0%, #20c997 100%); color: white; padding: 15px 40px; text-decoration: none; border-radius: 25px; display: inline-block; font-weight: bold; font-size: 16px; box-shadow: 0 4px 6px rgba(0,0,0,0.1); margin: 5px;">
+              Accept Offer
+            </a>
+            <a href="' . $download_url . '" style="background: linear-gradient(135deg, #007bff 0%, #0056b3 100%); color: white; padding: 15px 40px; text-decoration: none; border-radius: 25px; display: inline-block; font-weight: bold; font-size: 16px; box-shadow: 0 4px 6px rgba(0,0,0,0.1); margin: 5px;">
+              Download Letter
+            </a>
+          </p>
+          
+          <div style="background: #e8f4f8; border-left: 4px solid #17a2b8; padding: 15px; margin: 20px 0;">
+            <p style="margin: 0; font-size: 13px; color: #0c5460;">
+              <strong>Important:</strong> This offer expires on <strong>' . htmlspecialchars($expiry_date) . '</strong>. Please respond before this date.
+            </p>
+          </div>
+          
+          <p style="font-size: 13px; color: #666; margin-top: 30px;">
+            For any questions, please contact the Internship Coordinator at <a href="mailto:internships@iist.ac.in">internships@iist.ac.in</a>
+          </p>
+        </div>
+        
+        <div style="background: #343a40; color: #fff; padding: 15px; text-align: center; border-radius: 0 0 8px 8px; font-size: 12px;">
+          <p style="margin: 0;"><strong>IIST Internship Team</strong></p>
+          <p style="margin: 5px 0 0 0;">Indian Institute of Space Science and Technology</p>
+        </div>
+      </div>
+    ';
+
+    // Send email using AVT Communication module
+    $result = FALSE;
+    if (function_exists('avt_send_email')) {
+      $result = avt_send_email($student_email, $subject, $body, ['name' => $student_name]);
+    }
+
+    // Update sent_at timestamp
+    if ($result) {
+      $this->database->update('avt_internship_documents')
+        ->fields(['sent_at' => time()])
+        ->condition('id', $document_id)
+        ->execute();
+
+      // Update internship_lifecycle_status to 'offer_sent'
+      $submission_data = $submission->getData();
+      if (($submission_data['application_status'] ?? '') === 'approved') {
+        $submission_data['internship_lifecycle_status'] = 'offer_sent';
+        $submission->setData($submission_data);
+        $submission->save();
+      }
+
+      \Drupal::logger('avt_internship')->info('Offer letter email sent to @email for submission @sid', [
+        '@email' => $student_email,
+        '@sid' => $submission_id,
+      ]);
+    }
+    else {
+      \Drupal::logger('avt_internship')->error('Failed to send offer letter email to @email for submission @sid', [
+        '@email' => $student_email,
+        '@sid' => $submission_id,
+      ]);
+    }
+
+    return $result;
+  }
+
+  /**
+   * Resend offer letter with new token.
+   *
+   * @param int $submission_id
+   *   The webform submission ID.
+   * @param string $reason
+   *   Reason for resending.
+   * @param int $expiry_days
+   *   New expiry duration.
+   *
+   * @return array
+   *   Result array.
+   */
+  public function resendOfferEmail($submission_id, $reason, $expiry_days = NULL) {
+    $config = $this->configFactory->get('avt_internship.offer_letter_settings');
+
+    // Check if resend is allowed
+    $can_resend = $this->canResendOffer($submission_id);
+    if (!$can_resend['allowed']) {
+      return [
+        'success' => FALSE,
+        'error' => $can_resend['reason'],
+      ];
+    }
+
+    // Get existing tracking record
+    $tracking = $this->getOfferTracking($submission_id);
+    if (!$tracking) {
+      return [
+        'success' => FALSE,
+        'error' => 'No existing offer found.',
+      ];
+    }
+
+    // Invalidate old token if configured
+    if ($config->get('invalidate_old_token_on_resend')) {
+      $this->database->update('avt_internship_offer_tracking')
+        ->fields(['status' => 'invalidated'])
+        ->condition('submission_id', $submission_id)
+        ->condition('status', 'pending')
+        ->execute();
+    }
+
+    // Generate new token
+    $token_data = $this->generateOfferToken($submission_id, $tracking->document_id, $expiry_days);
+
+    // Update resend tracking
+    $this->database->update('avt_internship_offer_tracking')
+      ->expression('resend_count', 'resend_count + 1')
+      ->fields([
+        'resend_reason' => $reason,
+        'last_resent_at' => time(),
+      ])
+      ->condition('submission_id', $submission_id)
+      ->condition('offer_token', $token_data['token'])
+      ->execute();
+
+    // Send email with new token
+    $email_sent = $this->sendOfferLetterEmail($submission_id, $tracking->document_id, $token_data['token']);
+
+    if ($email_sent) {
+      return [
+        'success' => TRUE,
+        'token' => $token_data['token'],
+        'expires_at' => $token_data['expires_at'],
+      ];
+    }
+
+    return [
+      'success' => FALSE,
+      'error' => 'Failed to send email.',
+    ];
+  }
+
+  /**
+   * Check if offer can be resent.
+   *
+   * @param int $submission_id
+   *   The webform submission ID.
+   *
+   * @return array
+   *   Result with allowed status and reason.
+   */
+  public function canResendOffer($submission_id) {
+    $config = $this->configFactory->get('avt_internship.offer_letter_settings');
+    $max_resend = $config->get('max_resend_limit') ?? 3;
+    $cooldown = $config->get('resend_cooldown_minutes') ?? 60;
+
+    // Get resend count
+    $tracking = $this->getOfferTracking($submission_id);
+    if (!$tracking) {
+      return [
+        'allowed' => FALSE,
+        'reason' => 'No offer found for this submission.',
+      ];
+    }
+
+    // Check if already accepted/rejected
+    if (in_array($tracking->status, ['accepted', 'rejected'])) {
+      return [
+        'allowed' => FALSE,
+        'reason' => 'Offer has already been ' . $tracking->status . '.',
+      ];
+    }
+
+    // Check resend limit
+    if ($tracking->resend_count >= $max_resend) {
+      return [
+        'allowed' => FALSE,
+        'reason' => "Maximum resend limit ({$max_resend}) reached.",
+      ];
+    }
+
+    // Check cooldown period
+    if ($tracking->last_resent_at) {
+      $elapsed_minutes = (time() - $tracking->last_resent_at) / 60;
+      if ($elapsed_minutes < $cooldown) {
+        $remaining = ceil($cooldown - $elapsed_minutes);
+        return [
+          'allowed' => FALSE,
+          'reason' => "Please wait {$remaining} minutes before resending.",
+        ];
+      }
+    }
+
+    return [
+      'allowed' => TRUE,
+      'resend_count' => $tracking->resend_count,
+      'max_resend' => $max_resend,
+    ];
+  }
+
+  /**
+   * Validate offer token.
+   *
+   * @param string $token
+   *   The offer token.
+   *
+   * @return array
+   *   Validation result with tracking data.
+   */
+  public function validateOfferToken($token) {
+    $tracking = $this->database->select('avt_internship_offer_tracking', 't')
+      ->fields('t')
+      ->condition('offer_token', $token)
+      ->execute()
+      ->fetchObject();
+
+    if (!$tracking) {
+      return [
+        'valid' => FALSE,
+        'error' => 'Invalid token.',
+      ];
+    }
+
+    // Check status
+    if ($tracking->status !== 'pending') {
+      return [
+        'valid' => FALSE,
+        'error' => 'This offer has already been ' . $tracking->status . '.',
+        'status' => $tracking->status,
+      ];
+    }
+
+    // Check expiry
+    $config = $this->configFactory->get('avt_internship.offer_letter_settings');
+    $grace_period = $config->get('grace_period_hours') ?? 24;
+    $grace_expiry = $tracking->expires_at + ($grace_period * 3600);
+
+    if (time() > $grace_expiry) {
+      // Mark as expired
+      $this->database->update('avt_internship_offer_tracking')
+        ->fields(['status' => 'expired'])
+        ->condition('id', $tracking->id)
+        ->execute();
+
+      return [
+        'valid' => FALSE,
+        'error' => 'This offer has expired.',
+        'expired_at' => date('F d, Y', $tracking->expires_at),
+      ];
+    }
+
+    return [
+      'valid' => TRUE,
+      'tracking' => $tracking,
+      'in_grace_period' => time() > $tracking->expires_at,
+    ];
+  }
+
+  /**
+   * Accept offer.
+   *
+   * @param string $token
+   *   The offer token.
+   *
+   * @return array
+   *   Result array.
+   */
+  public function acceptOffer($token) {
+    $validation = $this->validateOfferToken($token);
+    if (!$validation['valid']) {
+      return [
+        'success' => FALSE,
+        'error' => $validation['error'],
+      ];
+    }
+
+    $tracking = $validation['tracking'];
+    $config = $this->configFactory->get('avt_internship.offer_letter_settings');
+
+    // Get IP address if tracking is enabled
+    $ip_address = NULL;
+    if ($config->get('track_ip_address')) {
+      $request = $this->requestStack->getCurrentRequest();
+      $ip_address = $request->getClientIp();
+    }
+
+    // Update tracking status
+    $this->database->update('avt_internship_offer_tracking')
+      ->fields([
+        'status' => 'accepted',
+        'responded_at' => time(),
+        'response_type' => 'accept',
+        'acceptance_ip' => $ip_address,
+      ])
+      ->condition('id', $tracking->id)
+      ->execute();
+
+    // Update internship_lifecycle_status to 'offer_accepted'
+    $submission = WebformSubmission::load($tracking->submission_id);
+    if ($submission) {
+      $submission_data = $submission->getData();
+      if (($submission_data['application_status'] ?? '') === 'approved') {
+        $submission_data['internship_lifecycle_status'] = 'offer_accepted';
+        $submission->setData($submission_data);
+        $submission->save();
+      }
+    }
+
+    // Send notification email to admin if configured
+    if ($config->get('notify_on_acceptance')) {
+      $this->sendAdminNotification($tracking->submission_id, 'accepted');
+    }
+
+    \Drupal::logger('avt_internship')->info('Offer accepted for submission @sid', [
+      '@sid' => $tracking->submission_id,
+    ]);
+
+    return [
+      'success' => TRUE,
+      'submission_id' => $tracking->submission_id,
+    ];
+  }
+
+  /**
+   * Reject offer.
+   *
+   * @param string $token
+   *   The offer token.
+   * @param string $reason
+   *   Rejection reason.
+   *
+   * @return array
+   *   Result array.
+   */
+  public function rejectOffer($token, $reason) {
+    $validation = $this->validateOfferToken($token);
+    if (!$validation['valid']) {
+      return [
+        'success' => FALSE,
+        'error' => $validation['error'],
+      ];
+    }
+
+    $tracking = $validation['tracking'];
+    $config = $this->configFactory->get('avt_internship.offer_letter_settings');
+
+    // Get IP address if tracking is enabled
+    $ip_address = NULL;
+    if ($config->get('track_ip_address')) {
+      $request = $this->requestStack->getCurrentRequest();
+      $ip_address = $request->getClientIp();
+    }
+
+    // Update tracking status
+    $this->database->update('avt_internship_offer_tracking')
+      ->fields([
+        'status' => 'rejected',
+        'responded_at' => time(),
+        'response_type' => 'reject',
+        'rejection_reason' => $reason,
+        'acceptance_ip' => $ip_address,
+      ])
+      ->condition('id', $tracking->id)
+      ->execute();
+
+    // Update internship_lifecycle_status to 'offer_rejected'
+    $submission = WebformSubmission::load($tracking->submission_id);
+    if ($submission) {
+      $submission_data = $submission->getData();
+      if (($submission_data['application_status'] ?? '') === 'approved') {
+        $submission_data['internship_lifecycle_status'] = 'offer_rejected';
+        $submission->setData($submission_data);
+        $submission->save();
+      }
+    }
+
+    // Send notification email to admin if configured
+    if ($config->get('notify_on_rejection')) {
+      $this->sendAdminNotification($tracking->submission_id, 'rejected', $reason);
+    }
+
+    \Drupal::logger('avt_internship')->info('Offer rejected for submission @sid. Reason: @reason', [
+      '@sid' => $tracking->submission_id,
+      '@reason' => $reason,
+    ]);
+
+    return [
+      'success' => TRUE,
+      'submission_id' => $tracking->submission_id,
+    ];
+  }
+
+  /**
+   * Get offer status.
+   *
+   * @param int $submission_id
+   *   The webform submission ID.
+   *
+   * @return object|null
+   *   Tracking record or NULL.
+   */
+  public function getOfferStatus($submission_id) {
+    return $this->database->select('avt_internship_offer_tracking', 't')
+      ->fields('t')
+      ->condition('submission_id', $submission_id)
+      ->orderBy('sent_at', 'DESC')
+      ->range(0, 1)
+      ->execute()
+      ->fetchObject();
+  }
+
+  /**
+   * Get offer tracking record.
+   *
+   * @param int $submission_id
+   *   The webform submission ID.
+   *
+   * @return object|null
+   *   Tracking record.
+   */
+  protected function getOfferTracking($submission_id) {
+    return $this->database->select('avt_internship_offer_tracking', 't')
+      ->fields('t')
+      ->condition('submission_id', $submission_id)
+      ->orderBy('sent_at', 'DESC')
+      ->range(0, 1)
+      ->execute()
+      ->fetchObject();
+  }
+
+  /**
+   * Get offer expiry timestamp.
+   *
+   * @param string $token
+   *   The offer token.
+   *
+   * @return int
+   *   Expiry timestamp.
+   */
+  protected function getOfferExpiry($token) {
+    return $this->database->select('avt_internship_offer_tracking', 't')
+      ->fields('t', ['expires_at'])
+      ->condition('offer_token', $token)
+      ->execute()
+      ->fetchField();
+  }
+
+  /**
+   * Send notification to admin.
+   *
+   * @param int $submission_id
+   *   The webform submission ID.
+   * @param string $action
+   *   The action (accepted, rejected, expired).
+   * @param string $reason
+   *   Optional reason for rejection.
+   */
+  protected function sendAdminNotification($submission_id, $action, $reason = NULL) {
+    $config = $this->configFactory->get('avt_internship.offer_letter_settings');
+    $admin_emails = $config->get('admin_notification_emails');
+
+    if (empty($admin_emails)) {
+      return;
+    }
+
+    $submission = WebformSubmission::load($submission_id);
+    if (!$submission) {
+      return;
+    }
+
+    $data = $submission->getData();
+    $student_name = $data['name'] ?? $data['full_name'] ?? 'Student';
+    $student_email = $data['email'] ?? $data['email_address'] ?? 'N/A';
+    
+    $subject = "Internship Offer {$action} - {$student_name}";
+    
+    $action_color = $action === 'Accepted' ? '#28a745' : '#dc3545';
+    $action_label = $action === 'Accepted' ? '[ACCEPTED]' : '[REJECTED]';
+    
+    $reason_html = '';
+    if (!empty($reason)) {
+      $reason_html = '
+        <tr>
+          <td style="padding: 8px; color: #666;"><strong>Reason:</strong></td>
+          <td style="padding: 8px;">' . htmlspecialchars($reason) . '</td>
+        </tr>
+      ';
+    }
+    
+    $body = '
+      <div style="font-family: Arial, sans-serif; max-width: 600px; margin: 0 auto; padding: 20px; border: 1px solid #ddd; border-radius: 8px;">
+        <div style="background: linear-gradient(135deg, #667eea 0%, #764ba2 100%); color: white; padding: 20px; border-radius: 8px 8px 0 0; text-align: center;">
+          <h2 style="margin: 0;">' . $action_label . ' Offer ' . htmlspecialchars($action) . '</h2>
+        </div>
+        
+        <div style="padding: 30px 20px; background: #f8f9fa;">
+          <p style="font-size: 16px; margin-bottom: 20px;">A student has <strong>' . strtolower($action) . '</strong> the internship offer.</p>
+          
+          <div style="background: white; padding: 20px; border-left: 4px solid ' . $action_color . '; margin: 20px 0; border-radius: 4px;">
+            <h3 style="margin-top: 0; color: ' . $action_color . ';">Student Details</h3>
+            <table style="width: 100%; border-collapse: collapse;">
+              <tr>
+                <td style="padding: 8px; color: #666;"><strong>Name:</strong></td>
+                <td style="padding: 8px;">' . htmlspecialchars($student_name) . '</td>
+              </tr>
+              <tr>
+                <td style="padding: 8px; color: #666;"><strong>Email:</strong></td>
+                <td style="padding: 8px;">' . htmlspecialchars($student_email) . '</td>
+              </tr>
+              <tr>
+                <td style="padding: 8px; color: #666;"><strong>Submission ID:</strong></td>
+                <td style="padding: 8px;">' . $submission_id . '</td>
+              </tr>
+              <tr>
+                <td style="padding: 8px; color: #666;"><strong>Action:</strong></td>
+                <td style="padding: 8px;"><strong style="color: ' . $action_color . ';">' . htmlspecialchars($action) . '</strong></td>
+              </tr>
+              ' . $reason_html . '
+              <tr>
+                <td style="padding: 8px; color: #666;"><strong>Date/Time:</strong></td>
+                <td style="padding: 8px;">' . date('F d, Y H:i:s') . '</td>
+              </tr>
+            </table>
+          </div>
+          
+          <p style="font-size: 13px; color: #666; margin-top: 30px;">
+            This is an automated notification from the IIST Internship Management System.
+          </p>
+        </div>
+        
+        <div style="background: #343a40; color: #fff; padding: 15px; text-align: center; border-radius: 0 0 8px 8px; font-size: 12px;">
+          <p style="margin: 0;"><strong>IIST Internship Team</strong></p>
+          <p style="margin: 5px 0 0 0;">Indian Institute of Space Science and Technology</p>
+        </div>
+      </div>
+    ';
+
+    $emails = explode(',', $admin_emails);
+    foreach ($emails as $email) {
+      $email = trim($email);
+      if (!empty($email) && function_exists('avt_send_email')) {
+        avt_send_email($email, $subject, $body);
+      }
+    }
+  }
+
+  /**
+   * Send reminder emails for expiring offers.
+   *
+   * @return int
+   *   Number of reminders sent.
+   */
+  public function sendExpiryReminders() {
+    $config = $this->configFactory->get('avt_internship.offer_letter_settings');
+    
+    if (!$config->get('enable_reminders')) {
+      return 0;
+    }
+
+    $reminder_schedule = $config->get('reminder_schedule') ?? [];
+    if (empty($reminder_schedule)) {
+      return 0;
+    }
+
+    $reminders_sent = 0;
+
+    // Get pending offers
+    $pending_offers = $this->database->select('avt_internship_offer_tracking', 't')
+      ->fields('t')
+      ->condition('status', 'pending')
+      ->condition('expires_at', time(), '>')
+      ->execute()
+      ->fetchAll();
+
+    foreach ($pending_offers as $offer) {
+      $days_until_expiry = ceil(($offer->expires_at - time()) / 86400);
+
+      // Check if reminder should be sent for this day
+      if (in_array($days_until_expiry, $reminder_schedule)) {
+        // Check if reminder already sent for this day
+        $already_sent = $this->database->select('avt_internship_offer_tracking', 't')
+          ->condition('id', $offer->id)
+          ->condition('reminder_sent_count', '>', 0)
+          ->condition('last_reminder_at', strtotime('today'), '>=')
+          ->countQuery()
+          ->execute()
+          ->fetchField();
+
+        if (!$already_sent) {
+          $this->sendReminderEmail($offer);
+          $reminders_sent++;
+        }
+      }
+    }
+
+    return $reminders_sent;
+  }
+
+  /**
+   * Send reminder email.
+   *
+   * @param object $offer
+   *   Offer tracking record.
+   */
+  protected function sendReminderEmail($offer) {
+    $submission = WebformSubmission::load($offer->submission_id);
+    if (!$submission) {
+      return;
+    }
+
+    $data = $submission->getData();
+    $config = $this->configFactory->get('avt_internship.offer_letter_settings');
+
+    $base_url = \Drupal::request()->getSchemeAndHttpHost();
+    $acceptance_url = "{$base_url}/internship/offer/accept/{$offer->offer_token}";
+    $days_remaining = ceil(($offer->expires_at - time()) / 86400);
+    $expiry_date = date('F d, Y', $offer->expires_at);
+    
+    // Get student email and name
+    $student_email = $data['email'] ?? $data['email_address'] ?? '';
+    $student_name = $data['name'] ?? $data['full_name'] ?? 'Student';
+    
+    if (empty($student_email)) {
+      \Drupal::logger('avt_internship')->error('No email found for reminder, submission @sid', [
+        '@sid' => $offer->submission_id,
+      ]);
+      return;
+    }
+
+    $subject = $config->get('reminder_email_subject') ?? 'Reminder: Internship Offer Expiring Soon';
+    
+    $body = '
+      <div style="font-family: Arial, sans-serif; max-width: 600px; margin: 0 auto; padding: 20px; border: 1px solid #ddd; border-radius: 8px;">
+        <div style="background: linear-gradient(135deg, #ff6b6b 0%, #ee5a6f 100%); color: white; padding: 20px; border-radius: 8px 8px 0 0; text-align: center;">
+          <h2 style="margin: 0;">Offer Expiring Soon</h2>
+        </div>
+        
+        <div style="padding: 30px 20px; background: #f8f9fa;">
+          <p style="font-size: 16px; margin-bottom: 20px;">Dear <strong>' . htmlspecialchars($student_name) . '</strong>,</p>
+          
+          <p style="font-size: 14px; line-height: 1.6;">This is a reminder that your internship offer from IIST will expire in <strong>' . $days_remaining . ' day(s)</strong>.</p>
+          
+          <div style="background: #fff3cd; border: 1px solid #ffc107; padding: 20px; border-radius: 4px; margin: 20px 0; text-align: center;">
+            <h3 style="margin-top: 0; color: #856404;">Action Required</h3>
+            <p style="font-size: 18px; margin: 10px 0;"><strong>Expires on: ' . htmlspecialchars($expiry_date) . '</strong></p>
+            <p style="margin: 10px 0;">Days remaining: <strong>' . $days_remaining . '</strong></p>
+          </div>
+          
+          <p style="text-align: center; margin: 30px 0;">
+            <a href="' . $acceptance_url . '" style="background: linear-gradient(135deg, #28a745 0%, #20c997 100%); color: white; padding: 15px 40px; text-decoration: none; border-radius: 25px; display: inline-block; font-weight: bold; font-size: 16px; box-shadow: 0 4px 6px rgba(0,0,0,0.1);">
+              Accept Offer Now
+            </a>
+          </p>
+          
+          <p style="font-size: 13px; color: #666; margin-top: 30px;">
+            If you have any questions, please contact us at <a href="mailto:internships@iist.ac.in">internships@iist.ac.in</a>
+          </p>
+        </div>
+        
+        <div style="background: #343a40; color: #fff; padding: 15px; text-align: center; border-radius: 0 0 8px 8px; font-size: 12px;">
+          <p style="margin: 0;"><strong>IIST Internship Team</strong></p>
+          <p style="margin: 5px 0 0 0;">Indian Institute of Space Science and Technology</p>
+        </div>
+      </div>
+    ';
+
+    $result = FALSE;
+    if (function_exists('avt_send_email')) {
+      $result = avt_send_email($student_email, $subject, $body, ['name' => $student_name]);
+    }
+
+    if ($result) {
+      $this->database->update('avt_internship_offer_tracking')
+        ->expression('reminder_sent_count', 'reminder_sent_count + 1')
+        ->fields(['last_reminder_at' => time()])
+        ->condition('id', $offer->id)
+        ->execute();
+        
+      \Drupal::logger('avt_internship')->info('Reminder email sent to @email for submission @sid', [
+        '@email' => $student_email,
+        '@sid' => $offer->submission_id,
+      ]);
+    }
+  }
+
+  /**
+   * Mark expired offers.
+   *
+   * @return int
+   *   Number of offers marked as expired.
+   */
+  public function markExpiredOffers() {
+    $config = $this->configFactory->get('avt_internship.offer_letter_settings');
+    
+    if (!$config->get('auto_expire_offers')) {
+      return 0;
+    }
+
+    $grace_period = $config->get('grace_period_hours') ?? 24;
+
+    $expired_count = $this->database->update('avt_internship_offer_tracking')
+      ->fields(['status' => 'expired'])
+      ->condition('status', 'pending')
+      ->condition('expires_at', time() - ($grace_period * 3600), '<')
+      ->execute();
+
+    // Send notification if configured
+    if ($expired_count > 0 && $config->get('notify_on_expiry')) {
+      $expired_offers = $this->database->select('avt_internship_offer_tracking', 't')
+        ->fields('t', ['submission_id'])
+        ->condition('status', 'expired')
+        ->condition('expires_at', time() - ($grace_period * 3600), '>')
+        ->execute()
+        ->fetchCol();
+
+      foreach ($expired_offers as $submission_id) {
+        $this->sendAdminNotification($submission_id, 'expired');
+      }
+    }
+
+    return $expired_count;
+  }
+
+}

@@ -82,11 +82,11 @@ class DeanDashboardController extends ControllerBase {
       '#markup' => '<div class="dashboard-section quick-actions">
         <h2>⚡ Administrative Actions</h2>
         <div class="action-buttons action-buttons-grid">
-          <a href="/dean/webforms" class="action-btn primary">📋 All Webforms</a>
-          <a href="/dean/applications/overview" class="action-btn success">📊 Applications Overview</a>
-          <a href="/dean/all-topics" class="action-btn info">🎯 Manage Topics</a>
-          <a href="/admin/people" class="action-btn info">👥 User Management</a>
-          <a href="/admin/webform" class="action-btn warning">⚙️ Webform Config</a>
+          <a href="/dean/webforms" class="action-btn primary">📋 Internship Applications</a>
+          <a href="/dean/offer-letters-overview" class="action-btn success">📄 Offer Letters</a>
+          <a href="/dean/certificates-overview" class="action-btn secondary">🎓 Certificates</a>
+          <a href="/dean/all-topics" class="action-btn info">🎯 Manage Summer Internship Topics</a>
+          <a href="/dean/settings-overview" class="action-btn warning">⚙️ Settings</a>
         </div>
       </div>',
     ];
@@ -229,7 +229,7 @@ class DeanDashboardController extends ControllerBase {
     
     if (empty($pending_by_form)) {
       return '<div class="no-pending">
-        <p>✅ No pending applications requiring administrative review.</p>
+        <p>✅ No pending applications requiring Dean SA review.</p>
         <p>All applications are up to date.</p>
       </div>';
     }
@@ -392,8 +392,8 @@ class DeanDashboardController extends ControllerBase {
     $build['header'] = [
       '#markup' => '<div class="dashboard-header dean-header">
         <div class="title-block">
-            <h1>📋 All Webforms</h1>
-            <p>Administrative access to all system webforms</p>
+            <h1>📋 Internship Applications</h1>
+            <p>Administrative access to all internship application forms</p>
         </div>
         <div class="dashboard-role-badge">
           <span class="role-icon">👨‍💼</span>
@@ -406,7 +406,7 @@ class DeanDashboardController extends ControllerBase {
     $build['webforms_list'] = [
       '#type' => 'container',
       '#attributes' => ['class' => ['dashboard-section', 'dean-webforms-list']],
-      'title' => ['#markup' => '<h2>🗂️ System Webforms</h2>'],
+      'title' => ['#markup' => '<h2>🗂️ Application Forms</h2>'],
       'content' => ['#markup' => $this->getDeanAccessibleWebforms()],
     ];
     
@@ -414,7 +414,6 @@ class DeanDashboardController extends ControllerBase {
       '#markup' => '
       <div class="dean-links">
         <a href="/dean/internship-dashboard" class="btn btn-secondary">← Back to Dashboard</a>
-        <a href="/admin/webform" class="btn btn-info">⚙️ Webform Configuration</a>
       </div>',
     ];
 
@@ -489,7 +488,7 @@ class DeanDashboardController extends ControllerBase {
     
     if ($form_count === 0) {
       $output = '<div class="no-webforms">
-        <p>No webforms found in the system.</p>
+        <p>No application forms found in the system.</p>
         <a href="/admin/webform/add" class="btn btn-primary">Create First Webform</a>
       </div>';
     } else {
@@ -511,14 +510,9 @@ class DeanDashboardController extends ControllerBase {
     $config = \Drupal::config('avt_internship.dean_topics_settings');
     $view_id = $config->get('dean_topics_view_id');
     $display_id = $config->get('dean_topics_view_display');
-    $show_search_filters = $config->get('show_search_filters') ?? FALSE;
     $custom_css_class = $config->get('custom_css_class') ?: '';
     
     $build['#attached']['library'][] = 'avt_internship/dashboard-styles';
-    
-    if ($show_search_filters) {
-      $build['#attached']['library'][] = 'avt_internship/dean-topics';
-    }
     
     $build['header'] = [
       '#markup' => '<div class="dashboard-header dean-header">
@@ -535,8 +529,7 @@ class DeanDashboardController extends ControllerBase {
     
     $build['actions'] = [
       '#markup' => '<div class="topic-actions-bar">
-          <a href="/dean/dashboard" class="btn-back">← Dashboard</a>
-          <a href="/admin/config/system/avt-internship/dean-topics" class="btn-settings">⚙️ Configure View</a>
+          <a href="/dean/internship-dashboard" class="btn-back">← Dashboard</a>
       </div>',
     ];
     
@@ -576,12 +569,8 @@ class DeanDashboardController extends ControllerBase {
       return $build;
     }
     
-    // Show custom search filters if enabled and view is configured
-    if ($show_search_filters) {
-      $build['search_filters'] = [
-        '#markup' => $this->getSearchFiltersUI(),
-      ];
-    }
+    // Note: Custom search filters removed - using view's exposed filters instead
+    // The view's built-in exposed filters provide proper filtering functionality
     
     // Embed the configured view
     $build['topics_view'] = [
@@ -955,7 +944,7 @@ class DeanDashboardController extends ControllerBase {
     $build['links'] = [
       '#markup' => '
       <div class="dean-links">
-        <a href="/dean/webforms" class="btn btn-secondary">← Back to All Webforms</a>
+        <a href="/dean/webforms" class="btn btn-secondary">← Back to Internship Applications</a>
         <a href="/admin/webform/manage/' . $webform_id . '/results/submissions" class="btn btn-info">🔧 Advanced Management</a>
       </div>',
     ];
@@ -1156,9 +1145,9 @@ class DeanDashboardController extends ControllerBase {
           $status_icon = '🔵';
           $option_value_lower = strtolower($option_value);
           
-          if (in_array($option_value_lower, ['recommended', 'accept', 'approved'])) {
+          if ($option_value_lower === 'accept') {
             $status_icon = '✅';
-          } elseif (in_array($option_value_lower, ['not_recommended', 'reject', 'rejected'])) {
+          } elseif ($option_value_lower === 'reject') {
             $status_icon = '❌';
           } elseif (in_array($option_value_lower, ['pending', 'pending review'])) {
             $status_icon = '⏳';
@@ -1279,23 +1268,23 @@ class DeanDashboardController extends ControllerBase {
         <div class="card-body p-0">
         <div class="table-responsive">
         <table class="applications-table table table-striped table-hover mb-0">
-          <thead class="table-light">
+          <thead class="table-light" style="position: sticky; top: 0; z-index: 10; background-color: #f8f9fa;">
             <tr>
-              <th class="fw-semibold">ID</th>
-              <th class="fw-semibold">Applicant Name</th>
-              <th class="fw-semibold">Email</th>
-              <th class="fw-semibold">Submitted</th>
-              <th class="fw-semibold">Faculty Review</th>';
+              <th class="fw-semibold" style="background-color: #31849b; color: #fff; padding: 12px 8px; font-weight: 600;">ID</th>
+              <th class="fw-semibold" style="background-color: #31849b; color: #fff; padding: 12px 8px; font-weight: 600;">Applicant Name</th>
+              <th class="fw-semibold" style="background-color: #31849b; color: #fff; padding: 12px 8px; font-weight: 600;">Email</th>
+              <th class="fw-semibold" style="background-color: #31849b; color: #fff; padding: 12px 8px; font-weight: 600;">Submitted</th>
+              <th class="fw-semibold" style="background-color: #31849b; color: #fff; padding: 12px 8px; font-weight: 600;">Faculty Review</th>';
       
       // Check if this webform has reference approval enabled
       $has_reference_approval = $this->referenceApprovalService->webformHasReferenceApproval($webform_id);
       if ($has_reference_approval) {
-        $output .= '<th class="fw-semibold">References</th>';
+        $output .= '<th class="fw-semibold" style="background-color: #31849b; color: #fff; padding: 12px 8px; font-weight: 600;">References</th>';
       }
       
-      $output .= '<th class="fw-semibold">Dean/SA Review</th>
-              <th class="fw-semibold">Last Updated</th>
-              <th class="fw-semibold">Actions</th>
+      $output .= '<th class="fw-semibold" style="background-color: #31849b; color: #fff; padding: 12px 8px; font-weight: 600;">Dean/SA Review</th>
+              <th class="fw-semibold" style="background-color: #31849b; color: #fff; padding: 12px 8px; font-weight: 600;">Last Updated</th>
+              <th class="fw-semibold" style="background-color: #31849b; color: #fff; padding: 12px 8px; font-weight: 600;">Actions</th>
             </tr>
           </thead>
           <tbody>';
@@ -1333,13 +1322,16 @@ class DeanDashboardController extends ControllerBase {
         $dean_sa_review_status = (isset($data['application_status']) && !empty($data['application_status'])) 
           ? $data['application_status'] 
           : 'pending';
+        $lifecycle_status = (isset($data['internship_lifecycle_status']) && !empty($data['internship_lifecycle_status']))
+          ? $data['internship_lifecycle_status']
+          : 'not_applicable';
         $faculty_comments = $data['faculty_comments'] ?? '';
         $faculty_reviewer = $data['faculty_reviewer'] ?? 'Not assigned';
         $last_review = $data['faculty_review_date'] ?? 'Never';
         
         // Determine if faculty accepted or rejected
-        $is_faculty_accepted = in_array($faculty_review_status, ['recommended', 'accept', 'approved']);
-        $is_faculty_rejected = in_array($faculty_review_status, ['not_recommended', 'reject', 'rejected']);
+        $is_faculty_accepted = ($faculty_review_status === 'accept');
+        $is_faculty_rejected = ($faculty_review_status === 'reject');
         $is_faculty_pending = ($faculty_review_status === 'pending' || $faculty_review_status === '');
         
         // Create faculty status badge
@@ -1350,17 +1342,13 @@ class DeanDashboardController extends ControllerBase {
           case '':
             $faculty_status_badge = 'Pending Review';
             break;
-          case 'recommended':
           case 'accept':
-          case 'approved':
-            $faculty_status_badge = '<span class="status-badge recommended">✅ Accepted</span>';
-            $faculty_row_class = 'faculty-recommended';
+            $faculty_status_badge = '<span class="status-badge accepted">✅ Accepted</span>';
+            $faculty_row_class = 'faculty-accepted';
             break;
-          case 'not_recommended':
           case 'reject':
-          case 'rejected':
-            $faculty_status_badge = '<span class="status-badge not-recommended">❌ Rejected</span>';
-            $faculty_row_class = 'faculty-not-recommended';
+            $faculty_status_badge = '<span class="status-badge rejected">❌ Rejected</span>';
+            $faculty_row_class = 'faculty-rejected';
             break;
           case 'under_review':
             $faculty_status_badge = '<span class="status-badge under-review">🔍 Under Review</span>';
@@ -1391,16 +1379,55 @@ class DeanDashboardController extends ControllerBase {
             $dean_sa_status_badge = '<span class="status-badge on-hold">⏸️ On Hold</span>';
             $dean_sa_row_class = 'dean-sa-on-hold';
             break;
+          case 'withdrawn':
+            $dean_sa_status_badge = '<span class="status-badge withdrawn">🚫 Withdrawn</span>';
+            $dean_sa_row_class = 'dean-sa-withdrawn';
+            break;
           case 'pending':
           case 'submitted':
           case '':
             $dean_sa_status_badge = '<span class="status-badge on-hold">Pending</span>';
             $dean_sa_row_class = 'dean-sa-pending';
+            break;
           default:
             $status_display = ucwords(str_replace('_', ' ', $dean_sa_review_status));
             $dean_sa_status_badge = '<span class="status-badge pending">⏳ ' . $status_display . '</span>';
             $dean_sa_row_class = 'dean-sa-pending';
         }
+        
+        // Add lifecycle status badge if applicable
+        $lifecycle_badge = '';
+        if ($dean_sa_review_status === 'approved' && $lifecycle_status !== 'not_applicable') {
+          switch ($lifecycle_status) {
+            case 'offer_sent':
+              $lifecycle_badge = '<span class="status-badge lifecycle-status offer-sent">📧 Offer Sent</span>';
+              break;
+            case 'offer_accepted':
+              $lifecycle_badge = '<span class="status-badge lifecycle-status offer-accepted">✅ Offer Accepted</span>';
+              break;
+            case 'offer_rejected':
+              $lifecycle_badge = '<span class="status-badge lifecycle-status offer-rejected">❌ Offer Rejected</span>';
+              break;
+            case 'joined':
+              $lifecycle_badge = '<span class="status-badge lifecycle-status joined">🎓 Joined</span>';
+              break;
+            case 'in_progress':
+              $lifecycle_badge = '<span class="status-badge lifecycle-status in-progress">⏳ In Progress</span>';
+              break;
+            case 'completed':
+              $lifecycle_badge = '<span class="status-badge lifecycle-status completed">✔️ Completed</span>';
+              break;
+            case 'discontinued':
+              $lifecycle_badge = '<span class="status-badge lifecycle-status discontinued">⚠️ Discontinued</span>';
+              break;
+          }
+        }
+        
+        // Combine badges
+        if (!empty($lifecycle_badge)) {
+          $dean_sa_status_badge = '<div class="status-badges">' . $dean_sa_status_badge . ' ' . $lifecycle_badge . '</div>';
+        }
+        
         // Combine row classes
         $row_class = $faculty_row_class . ' ' . $dean_sa_row_class;
         
@@ -1446,8 +1473,13 @@ class DeanDashboardController extends ControllerBase {
           // Not yet reviewed by dean/SA - show Review button (only for accepted or pending faculty reviews)
           $dean_sa_actions = '<a href="/dean/review/' . $submission_id . '" class="btn btn-sm btn-primary">📝 Review</a>';
         } else {
-          // Already reviewed by dean/SA - show View button
+          // Already reviewed by dean/SA - show View button and Offer Manager link
           $dean_sa_actions = '<a href="/dean/review/' . $submission_id . '" class="btn btn-sm btn-info">👁️ View</a>';
+          
+          // Add Offer Manager button for approved applications
+          if ($dean_sa_review_status === 'approved') {
+            $dean_sa_actions .= ' <a href="/dean/webform/' . $webform_id . '/offer_letters/' . $submission_id . '" class="btn btn-sm btn-success" title="Manage offer letters and certificates">📄 Offer Manager</a>';
+          }
         }
         
         // Add data attributes for filtering (both category and specific status)
@@ -1629,30 +1661,44 @@ class DeanDashboardController extends ControllerBase {
       ],
     ];
     
-    // Dean Administrative Review Section - similar to faculty review section
+    // Dean SA Review Section - Consolidated view
+    $application_status = $data['application_status'] ?? 'pending';
+    $admin_reviewer = $data['admin_reviewer'] ?? '';
+    $admin_review_date = $data['admin_review_date'] ?? '';
+    $admin_comments = $data['admin_comments'] ?? '';
+    $is_reviewed = !empty($application_status) && $application_status !== 'pending';
+    
+    // Build consolidated review content
+    $review_content = '';
+    
+    if ($is_reviewed) {
+      // Show completed review with full details
+      $formatted_date = !empty($admin_review_date) ? date('F j, Y \a\t g:i A', strtotime($admin_review_date)) : 'Unknown date';
+      
+      $review_content = '<div class="alert alert-success" style="background-color: #d4edda; border: 1px solid #28a745; padding: 20px; margin-bottom: 20px; border-radius: 5px;">
+          <h4 style="color: #155724; margin-top: 0;">✅ Dean SA Review Completed</h4>
+          <p style="margin-bottom: 0;">This application has already been reviewed. To modify the review, please contact the system administrator.</p>
+        </div>';
+      
+      // Add detailed status display
+      $review_content .= $this->getAdminStatusDisplay($data);
+      
+    } else {
+      // Show review prompt for pending applications
+      $review_content = '<p>Use the form below to provide your Dean SA review and decision for this internship application.</p>
+        <div class="review-actions">
+          <a href="/dean/review/' . $submission_id . '/form" class="btn btn-primary">📝 Start Review</a>
+        </div>';
+    }
+    
     $build['dean_review'] = [
       '#type' => 'container',
       '#attributes' => ['class' => ['dashboard-section', 'dean-review-section']],
-      'title' => ['#markup' => '<h2>👨‍💼 Administrative Review</h2>'],
+      'title' => ['#markup' => '<h2>👨‍💼 Dean SA Review</h2>'],
       'content' => [
-        '#markup' => '<p>Use the form below to provide your administrative review and decision for this internship application.</p>
-        <div class="review-actions">
-          <a href="/dean/review/' . $submission_id . '/form" class="btn btn-primary">📝 Start Review</a>
-        </div>',
+        '#markup' => $review_content,
       ],
     ];
-    
-    // Current administrative status display
-    $application_status = $data['application_status'] ?? 'pending';
-    if ($application_status !== 'pending') {
-      $status_display = $this->getAdminStatusDisplay($data);
-      $build['admin_status'] = [
-        '#type' => 'container',
-        '#attributes' => ['class' => ['dashboard-section', 'admin-status-display']],
-        'title' => ['#markup' => '<h2>📋 Administrative Status</h2>'],
-        'content' => ['#markup' => $status_display],
-      ];
-    }
     
     $build['links'] = [
       '#markup' => '
@@ -1702,7 +1748,7 @@ class DeanDashboardController extends ControllerBase {
    */
   protected function displayCurrentReviewStatus($data) {
     $faculty_review_status = (isset($data['faculty_review_status']) && !empty($data['faculty_review_status'])) 
-      ? $data['faculty_review_status'] 
+      ? strtolower(trim($data['faculty_review_status'])) 
       : 'pending';
     $faculty_comments = $data['faculty_comments'] ?? '';
     $faculty_reviewer = $data['faculty_reviewer'] ?? 'Not assigned';
@@ -1711,29 +1757,30 @@ class DeanDashboardController extends ControllerBase {
     $status_html = '<div class="current-status">';
     
     switch ($faculty_review_status) {
-      case 'recommended':
+      case 'accept':
         $status_html .= '
-        <div class="status-display recommended">
+        <div class="status-display accepted">
           <div class="status-header">
             <span class="status-icon">✅</span>
-            <h4>Faculty Recommended</h4>
+            <h4>Faculty Accepted</h4>
           </div>
-          <p>This application has been recommended by faculty for approval.</p>
+          <p>This application has been accepted by faculty for approval.</p>
         </div>';
         break;
         
-      case 'not_recommended':
+      case 'reject':
         $status_html .= '
-        <div class="status-display not-recommended">
+        <div class="status-display rejected">
           <div class="status-header">
             <span class="status-icon">❌</span>
-            <h4>Not Recommended</h4>
+            <h4>Faculty Rejected</h4>
           </div>
-          <p>This application was not recommended by faculty.</p>
+          <p>This application was rejected by faculty.</p>
         </div>';
         break;
         
       case 'under_review':
+      case 'reviewing':
         $status_html .= '
         <div class="status-display under-review">
           <div class="status-header">
@@ -2107,7 +2154,7 @@ class DeanDashboardController extends ControllerBase {
             <span class="status-icon">❌</span>
             <h4>Application Rejected</h4>
           </div>
-          <p>This application has been rejected by the administrative review.</p>
+          <p>This application has been rejected by the Dean SA review.</p>
         </div>';
         break;
         
@@ -2138,16 +2185,16 @@ class DeanDashboardController extends ControllerBase {
         <div class="status-display pending">
           <div class="status-header">
             <span class="status-icon">⏳</span>
-            <h4>Pending Administrative Review</h4>
+            <h4>Pending Dean SA Review</h4>
           </div>
-          <p>This application is pending administrative review.</p>
+          <p>This application is pending Dean SA review.</p>
         </div>';
     }
     
     // Add administrative details if available
     if ($application_status !== 'pending') {
       $status_html .= '<div class="admin-details">';
-      $status_html .= '<h5>Administrative Information</h5>';
+      $status_html .= '<h5>Dean SA Review Information</h5>';
       $status_html .= '<div class="admin-meta">';
       
       if (!empty($admin_reviewer)) {
@@ -2161,7 +2208,7 @@ class DeanDashboardController extends ControllerBase {
       
       if (!empty($admin_comments)) {
         $status_html .= '<div class="admin-comments">';
-        $status_html .= '<p><strong>Administrative Comments:</strong></p>';
+        $status_html .= '<p><strong>Dean SA Comments:</strong></p>';
         $status_html .= '<div class="comments-text">' . nl2br(htmlspecialchars($admin_comments)) . '</div>';
         $status_html .= '</div>';
       }
@@ -2355,5 +2402,646 @@ class DeanDashboardController extends ControllerBase {
     }
     
     return implode(' | ', array_filter($flat));
+  }
+
+  /**
+   * Settings overview page - Unified access to all system settings.
+   */
+  public function settingsOverview() {
+    $build = [];
+    
+    $build['#attached']['library'][] = 'avt_internship/dashboard-styles';
+    $build['#attached']['html_head'][] = [
+      [
+        '#tag' => 'style',
+        '#value' => '
+          .settings-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(320px, 1fr));
+            gap: 25px;
+            margin-top: 20px;
+          }
+          
+          @media (min-width: 1400px) {
+            .settings-grid {
+              grid-template-columns: repeat(4, 1fr);
+            }
+          }
+          
+          @media (min-width: 1000px) and (max-width: 1399px) {
+            .settings-grid {
+              grid-template-columns: repeat(3, 1fr);
+            }
+          }
+          
+          @media (min-width: 700px) and (max-width: 999px) {
+            .settings-grid {
+              grid-template-columns: repeat(2, 1fr);
+            }
+          }
+          
+          .settings-card {
+            background: #fff;
+            border: 1px solid #e0e0e0;
+            border-radius: 12px;
+            padding: 24px;
+            box-shadow: 0 2px 8px rgba(0,0,0,0.08);
+            transition: all 0.3s ease;
+            display: flex;
+            flex-direction: column;
+            height: 100%;
+          }
+          
+          .settings-card:hover {
+            transform: translateY(-5px);
+            box-shadow: 0 8px 20px rgba(0,0,0,0.15);
+            border-color: #ccc;
+          }
+          
+          .settings-card-header {
+            display: flex;
+            align-items: center;
+            margin-bottom: 15px;
+          }
+          
+          .settings-card-icon {
+            font-size: 36px;
+            margin-right: 15px;
+          }
+          
+          .settings-card-title {
+            margin: 0;
+            font-size: 20px;
+            font-weight: 600;
+          }
+          
+          .settings-card-description {
+            color: #666;
+            font-size: 14px;
+            line-height: 1.6;
+            margin-bottom: 15px;
+            flex-grow: 1;
+          }
+          
+          .settings-card-features {
+            color: #777;
+            font-size: 13px;
+            margin: 0 0 20px 0;
+            padding-left: 20px;
+            line-height: 1.8;
+          }
+          
+          .settings-card-features li {
+            margin-bottom: 5px;
+          }
+          
+          .settings-card-action {
+            display: inline-block;
+            padding: 10px 20px;
+            border-radius: 6px;
+            text-decoration: none;
+            font-weight: 500;
+            text-align: center;
+            transition: all 0.2s ease;
+            margin-top: auto;
+          }
+          
+          .settings-card-action:hover {
+            transform: scale(1.05);
+            opacity: 0.9;
+          }
+          
+          .settings-note {
+            background: #f0f9ff;
+            padding: 12px;
+            border-radius: 6px;
+            font-size: 13px;
+            border-left: 4px solid #3b82f6;
+            margin-top: auto;
+          }
+          
+          .back-button-container {
+            margin-top: 40px;
+            text-align: center;
+            padding-top: 30px;
+            border-top: 1px solid #e0e0e0;
+          }
+          
+          .back-button {
+            display: inline-block;
+            background: #6c757d;
+            color: #fff;
+            padding: 12px 30px;
+            border-radius: 6px;
+            text-decoration: none;
+            font-weight: 500;
+            transition: all 0.2s ease;
+          }
+          
+          .back-button:hover {
+            background: #5a6268;
+            transform: translateX(-5px);
+          }
+        ',
+      ],
+      'settings-overview-styles',
+    ];
+    
+    $build['header'] = [
+      '#markup' => '<div class="dashboard-header" style="background: linear-gradient(135deg, #667eea 0%, #764ba2 100%); color: white; padding: 30px; border-radius: 8px; margin-bottom: 30px; box-shadow: 0 4px 6px rgba(0,0,0,0.1);">
+        <h1 style="margin: 0 0 10px 0; font-size: 32px;">⚙️ System Settings</h1>
+        <p style="margin: 0; font-size: 16px; opacity: 0.95;">Configure all aspects of the internship management system</p>
+      </div>',
+    ];
+    
+    $build['settings_cards'] = [
+      '#markup' => '
+      
+      <div class="dashboard-section">
+        <div class="settings-grid">
+          
+          <!-- Offer Letter Settings -->
+          <div class="settings-card">
+            <div class="settings-card-header">
+              <span class="settings-card-icon">📄</span>
+              <h3 class="settings-card-title" style="color: #31849b;">Offer Letters</h3>
+            </div>
+            <p class="settings-card-description">Configure offer letter generation, email templates, expiry settings, and PDF customization.</p>
+            <ul class="settings-card-features">
+              <li>Email templates</li>
+              <li>Expiry & timing</li>
+              <li>Resend limits</li>
+              <li>PDF settings</li>
+            </ul>
+            <a href="/dean/offer-settings" class="settings-card-action" style="background: #31849b; color: #fff;">Configure →</a>
+          </div>
+          
+          <!-- Certificate Settings -->
+          <div class="settings-card">
+            <div class="settings-card-header">
+              <span class="settings-card-icon">🎓</span>
+              <h3 class="settings-card-title" style="color: #28a745;">Certificates</h3>
+            </div>
+            <p class="settings-card-description">Generate completion certificates for interns after successful internship completion.</p>
+            <ul class="settings-card-features">
+              <li>Certificate templates</li>
+              <li>Signatory details</li>
+              <li>Document numbering</li>
+              <li>PDF format</li>
+            </ul>
+            <div class="settings-note">
+              <strong>Note:</strong> Generated via Offer Manager
+            </div>
+          </div>
+          
+          <!-- General Settings -->
+          <div class="settings-card">
+            <div class="settings-card-header">
+              <span class="settings-card-icon">🔧</span>
+              <h3 class="settings-card-title" style="color: #fd9226;">General</h3>
+            </div>
+            <p class="settings-card-description">Configure system-wide settings including notifications, permissions, and behavior.</p>
+            <ul class="settings-card-features">
+              <li>System preferences</li>
+              <li>Notifications</li>
+              <li>Role permissions</li>
+              <li>Module config</li>
+            </ul>
+            <a href="/dean/internship-settings" class="settings-card-action" style="background: #fd9226; color: #fff;">Configure →</a>
+          </div>
+          
+          <!-- Webform Configuration -->
+          <div class="settings-card">
+            <div class="settings-card-header">
+              <span class="settings-card-icon">📝</span>
+              <h3 class="settings-card-title" style="color: #6c757d;">Webforms</h3>
+            </div>
+            <p class="settings-card-description">Manage application forms, fields, validation rules, and submission workflows.</p>
+            <ul class="settings-card-features">
+              <li>Form fields</li>
+              <li>Validation rules</li>
+              <li>Conditional logic</li>
+              <li>Handlers</li>
+            </ul>
+            <a href="/dean/webform-config" class="settings-card-action" style="background: #6c757d; color: #fff;">Manage →</a>
+          </div>
+          
+          <!-- Reference Approvals -->
+          <div class="settings-card">
+            <div class="settings-card-header">
+              <span class="settings-card-icon">✍️</span>
+              <h3 class="settings-card-title" style="color: #17a2b8;">References</h3>
+            </div>
+            <p class="settings-card-description">Configure reference approval system for applications requiring faculty references.</p>
+            <ul class="settings-card-features">
+              <li>Request emails</li>
+              <li>Approval workflows</li>
+              <li>Reminders</li>
+              <li>Status tracking</li>
+            </ul>
+            <div class="settings-note">
+              <strong>Status:</strong> Via webform settings
+            </div>
+          </div>
+          
+          <!-- Email Settings -->
+          <div class="settings-card">
+            <div class="settings-card-header">
+              <span class="settings-card-icon">📧</span>
+              <h3 class="settings-card-title" style="color: #dc3545;">Email</h3>
+            </div>
+            <p class="settings-card-description">Configure SMTP settings, email templates, and notification preferences.</p>
+            <ul class="settings-card-features">
+              <li>SMTP config</li>
+              <li>Email templates</li>
+              <li>Sender addresses</li>
+              <li>Notifications</li>
+            </ul>
+            <a href="/dean/email-settings" class="settings-card-action" style="background: #dc3545; color: #fff;">Configure →</a>
+          </div>
+          
+          <!-- Applications Overview -->
+          <div class="settings-card">
+            <div class="settings-card-header">
+              <span class="settings-card-icon">📊</span>
+              <h3 class="settings-card-title" style="color: #28a745;">Applications</h3>
+            </div>
+            <p class="settings-card-description">View comprehensive overview of all internship applications and their current status.</p>
+            <ul class="settings-card-features">
+              <li>All submissions</li>
+              <li>Status overview</li>
+              <li>Filter & search</li>
+              <li>Bulk actions</li>
+            </ul>
+            <a href="/dean/applications/overview" class="settings-card-action" style="background: #28a745; color: #fff;">View Overview →</a>
+          </div>
+          
+          <!-- User Management -->
+          <div class="settings-card">
+            <div class="settings-card-header">
+              <span class="settings-card-icon">👥</span>
+              <h3 class="settings-card-title" style="color: #17a2b8;">Users</h3>
+            </div>
+            <p class="settings-card-description">Manage user accounts, roles, permissions, and access control for the system.</p>
+            <ul class="settings-card-features">
+              <li>User accounts</li>
+              <li>Role assignment</li>
+              <li>Permissions</li>
+              <li>Access control</li>
+            </ul>
+            <a href="/dean/user-management" class="settings-card-action" style="background: #17a2b8; color: #fff;">Manage Users →</a>
+          </div>
+          
+          <!-- Webform Config -->
+          <div class="settings-card">
+            <div class="settings-card-header">
+              <span class="settings-card-icon">🔧</span>
+              <h3 class="settings-card-title" style="color: #fd7e14;">Webform Config</h3>
+            </div>
+            <p class="settings-card-description">Advanced webform configuration including handlers, elements, and submission settings.</p>
+            <ul class="settings-card-features">
+              <li>Advanced settings</li>
+              <li>Custom handlers</li>
+              <li>Element types</li>
+              <li>System config</li>
+            </ul>
+            <a href="/dean/webform-config" class="settings-card-action" style="background: #fd7e14; color: #fff;">Advanced Config →</a>
+          </div>
+          
+        </div>
+        
+        <div class="back-button-container">
+          <a href="/dean/internship-dashboard" class="back-button">← Back to Dashboard</a>
+        </div>
+      </div>',
+    ];
+    
+    return $build;
+  }
+
+  /**
+   * Redirect to webform configuration (admin/webform).
+   */
+  public function webformConfigRedirect() {
+    return new \Symfony\Component\HttpFoundation\RedirectResponse('/admin/webform');
+  }
+
+  /**
+   * Redirect to email settings (SMTP configuration).
+   */
+  public function emailSettingsRedirect() {
+    return new \Symfony\Component\HttpFoundation\RedirectResponse('/admin/config/system/smtp');
+  }
+
+  /**
+   * Redirect to user management (admin/people).
+   */
+  public function userManagementRedirect() {
+    return new \Symfony\Component\HttpFoundation\RedirectResponse('/admin/people');
+  }
+
+  /**
+   * System-wide overview of all offer letters across all webforms.
+   */
+  public function offerLettersOverview() {
+    $build = [];
+    $build['#attached']['library'][] = 'avt_internship/dashboard-styles';
+    $build['#cache'] = [
+      'max-age' => 0,
+      'contexts' => ['url', 'user'],
+    ];
+    
+    $build['header'] = [
+      '#markup' => '<div class="dashboard-header dean-header">
+        <div class="title-block">
+          <h1>📄 All Offer Letters</h1>
+          <p>System-wide overview of offer letters across all internship programs</p>
+        </div>
+        <div class="dashboard-role-badge">
+          <span class="role-icon">👨‍💼</span>
+          <span class="role-text">Dean Portal</span>
+        </div>
+      </div>',
+    ];
+
+    $build['actions'] = [
+      '#markup' => '<div class="topic-actions-bar">
+        <a href="/dean/internship-dashboard" class="btn-back">← Back to Dashboard</a>
+        <a href="/dean/certificates-overview" class="btn btn-info">🎓 All Certificates</a>
+      </div>',
+    ];
+
+    // Get all webforms
+    $webform_storage = \Drupal::entityTypeManager()->getStorage('webform');
+    $webforms = $webform_storage->loadMultiple();
+    
+    $database = \Drupal::database();
+    $all_offers = [];
+
+    foreach ($webforms as $webform_id => $webform) {
+      // Skip template webforms
+      if (strpos($webform_id, 'template_') === 0) {
+        continue;
+      }
+      
+      // Get approved submissions for this webform
+      $query = \Drupal::entityQuery('webform_submission')
+        ->condition('webform_id', $webform_id)
+        ->sort('created', 'DESC')
+        ->accessCheck(FALSE);
+      $submission_ids = $query->execute();
+
+      foreach ($submission_ids as $submission_id) {
+        $submission = \Drupal\webform\Entity\WebformSubmission::load($submission_id);
+        $data = $submission->getData();
+        
+        // Only show approved applications
+        $status = $data['application_status'] ?? 'pending';
+        if ($status !== 'approved') {
+          continue;
+        }
+
+        // Check if offer letter exists
+        $document = $database->select('avt_internship_documents', 'd')
+          ->fields('d')
+          ->condition('submission_id', $submission_id)
+          ->condition('document_type', 'offer_letter')
+          ->execute()
+          ->fetchObject();
+
+        // Check offer tracking
+        $offer = $database->select('avt_internship_offer_tracking', 'o')
+          ->fields('o')
+          ->condition('submission_id', $submission_id)
+          ->execute()
+          ->fetchObject();
+
+        $all_offers[] = [
+          'webform_id' => $webform_id,
+          'webform_label' => $webform->label(),
+          'submission_id' => $submission_id,
+          'applicant_name' => ($data['first_name'] ?? '') . ' ' . ($data['last_name'] ?? ''),
+          'email' => $data['email'] ?? '',
+          'created' => date('M d, Y', $submission->getCreatedTime()),
+          'document' => $document,
+          'offer' => $offer,
+        ];
+      }
+    }
+
+    // Build cards grouped by webform
+    $cards_html = '<div class="dean-webforms-grid">';
+    
+    // Group by webform
+    $grouped_offers = [];
+    foreach ($all_offers as $item) {
+      $grouped_offers[$item['webform_id']]['label'] = $item['webform_label'];
+      $grouped_offers[$item['webform_id']]['offers'][] = $item;
+    }
+    
+    if (empty($grouped_offers)) {
+      $cards_html .= '<div class="no-webforms">
+        <p>📄 No approved applications with offer letters found.</p>
+      </div>';
+    } else {
+      foreach ($grouped_offers as $webform_id => $group) {
+        $total = count($group['offers']);
+        $generated = 0;
+        $sent = 0;
+        $accepted = 0;
+        
+        foreach ($group['offers'] as $item) {
+          if ($item['document']) {
+            $generated++;
+            if ($item['offer']) {
+              $sent++;
+              if (($item['offer']->status ?? '') === 'accepted') {
+                $accepted++;
+              }
+            }
+          }
+        }
+        
+        $pending_badge = ($total - $generated > 0) 
+          ? '<div class="pending-badge">' . ($total - $generated) . ' not generated</div>' 
+          : '';
+        
+        $cards_html .= '
+        <div class="dean-webform-card">
+          <div class="webform-header">
+            <h3>📋 ' . htmlspecialchars($group['label']) . '</h3>
+            ' . $pending_badge . '
+          </div>
+          <div class="webform-stats">
+            <p><strong>' . $total . '</strong> approved applications</p>
+            <p><strong>' . $generated . '</strong> offer letters generated</p>
+            <p><strong>' . $sent . '</strong> sent to applicants</p>
+            <p class="up-to-date"><strong>' . $accepted . '</strong> accepted</p>
+          </div>
+          <div class="webform-actions">
+            <a href="/dean/webform/' . $webform_id . '/offer_letters" class="btn btn-primary">📄 Manage Offer Letters</a>
+            <a href="/dean/webform/' . $webform_id . '/applications" class="btn btn-outline-secondary">📋 View Applications</a>
+          </div>
+        </div>';
+      }
+    }
+    
+    $cards_html .= '</div>';
+
+    $build['webforms_list'] = [
+      '#type' => 'container',
+      '#attributes' => ['class' => ['dashboard-section', 'dean-webforms-list']],
+      'title' => ['#markup' => '<h2>🗂️ Offer Letters by Program</h2>'],
+      'content' => ['#markup' => $cards_html],
+    ];
+
+    return $build;
+  }
+
+  /**
+   * System-wide overview of all certificates across all webforms.
+   */
+  public function certificatesOverview() {
+    $build = [];
+    $build['#attached']['library'][] = 'avt_internship/dashboard-styles';
+    $build['#cache'] = [
+      'max-age' => 0,
+      'contexts' => ['url', 'user'],
+    ];
+    
+    $build['header'] = [
+      '#markup' => '<div class="dashboard-header dean-header">
+        <div class="title-block">
+          <h1>🎓 All Certificates</h1>
+          <p>System-wide overview of completion certificates across all internship programs</p>
+        </div>
+        <div class="dashboard-role-badge">
+          <span class="role-icon">👨‍💼</span>
+          <span class="role-text">Dean Portal</span>
+        </div>
+      </div>',
+    ];
+
+    $build['actions'] = [
+      '#markup' => '<div class="topic-actions-bar">
+        <a href="/dean/internship-dashboard" class="btn-back">← Back to Dashboard</a>
+        <a href="/dean/offer-letters-overview" class="btn btn-info">📄 All Offer Letters</a>
+      </div>',
+    ];
+
+    // Get all webforms
+    $webform_storage = \Drupal::entityTypeManager()->getStorage('webform');
+    $webforms = $webform_storage->loadMultiple();
+    
+    $database = \Drupal::database();
+    $all_certificates = [];
+
+    foreach ($webforms as $webform_id => $webform) {
+      // Skip template webforms
+      if (strpos($webform_id, 'template_') === 0) {
+        continue;
+      }
+      
+      // Get accepted offer submissions
+      $query = \Drupal::entityQuery('webform_submission')
+        ->condition('webform_id', $webform_id)
+        ->sort('created', 'DESC')
+        ->accessCheck(FALSE);
+      $submission_ids = $query->execute();
+
+      foreach ($submission_ids as $submission_id) {
+        // Check if they accepted the offer
+        $offer = $database->select('avt_internship_offer_tracking', 'o')
+          ->fields('o')
+          ->condition('submission_id', $submission_id)
+          ->condition('status', 'accepted')
+          ->execute()
+          ->fetchObject();
+
+        if (!$offer) {
+          continue;
+        }
+
+        $submission = \Drupal\webform\Entity\WebformSubmission::load($submission_id);
+        $data = $submission->getData();
+
+        // Check if certificate exists
+        $certificate = $database->select('avt_internship_documents', 'd')
+          ->fields('d')
+          ->condition('submission_id', $submission_id)
+          ->condition('document_type', 'certificate')
+          ->execute()
+          ->fetchObject();
+
+        $all_certificates[] = [
+          'webform_id' => $webform_id,
+          'webform_label' => $webform->label(),
+          'submission_id' => $submission_id,
+          'applicant_name' => ($data['first_name'] ?? '') . ' ' . ($data['last_name'] ?? ''),
+          'email' => $data['email'] ?? '',
+          'accepted_date' => date('M d, Y', strtotime($offer->response_date)),
+          'certificate' => $certificate,
+        ];
+      }
+    }
+
+    // Build cards
+    $cards_html = '<div class="dean-webforms-grid">';
+    
+    // Group by webform
+    $grouped_certificates = [];
+    foreach ($all_certificates as $item) {
+      $grouped_certificates[$item['webform_id']]['label'] = $item['webform_label'];
+      $grouped_certificates[$item['webform_id']]['certificates'][] = $item;
+    }
+    
+    if (empty($grouped_certificates)) {
+      $cards_html .= '<div class="no-webforms">
+        <p>🎓 No accepted offers with certificates found.</p>
+      </div>';
+    } else {
+      foreach ($grouped_certificates as $webform_id => $group) {
+        $total = count($group['certificates']);
+        $generated = 0;
+        
+        foreach ($group['certificates'] as $item) {
+          if ($item['certificate']) {
+            $generated++;
+          }
+        }
+        
+        $pending_badge = ($total - $generated > 0) 
+          ? '<div class="pending-badge">' . ($total - $generated) . ' pending</div>' 
+          : '';
+        
+        $cards_html .= '
+        <div class="dean-webform-card">
+          <div class="webform-header">
+            <h3>🎓 ' . htmlspecialchars($group['label']) . '</h3>
+            ' . $pending_badge . '
+          </div>
+          <div class="webform-stats">
+            <p><strong>' . $total . '</strong> accepted interns</p>
+            <p><strong>' . $generated . '</strong> certificates generated</p>
+            ' . ($generated === $total ? '<p class="up-to-date">✅ All certificates issued</p>' : '<p class="pending-text"><strong>' . ($total - $generated) . '</strong> pending</p>') . '
+          </div>
+          <div class="webform-actions">
+            <a href="/dean/webform/' . $webform_id . '/certificates" class="btn btn-success">🎓 Manage Certificates</a>
+            <a href="/dean/webform/' . $webform_id . '/applications" class="btn btn-outline-secondary">📋 View Applications</a>
+          </div>
+        </div>';
+      }
+    }
+    
+    $cards_html .= '</div>';
+
+    $build['webforms_list'] = [
+      '#type' => 'container',
+      '#attributes' => ['class' => ['dashboard-section', 'dean-webforms-list']],
+      'title' => ['#markup' => '<h2>🗂️ Certificates by Program</h2>'],
+      'content' => ['#markup' => $cards_html],
+    ];
+
+    return $build;
   }
 }
