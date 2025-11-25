@@ -59,10 +59,13 @@
 .topics-section {
     h2 {
         color: c.$iist-secondary-color;
-        font-size: 3rem;
+        font-size: 2rem;
         font-family: f.$lato-bold;
         margin-bottom: 40px;
         position: relative;
+        @include mymedia(768px) {
+            font-size: 3rem;
+        }
         &:after {
             content: "";
             height: 4px;

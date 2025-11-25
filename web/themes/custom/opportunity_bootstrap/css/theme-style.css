@@ -1805,10 +1805,15 @@ textarea {
 
 .topics-section h2 {
   color: #31849b;
-  font-size: 3rem;
+  font-size: 2rem;
   font-family: "Lato-Bold";
   margin-bottom: 40px;
   position: relative;
+}
+@media (min-width: 768px) {
+  .topics-section h2 {
+    font-size: 3rem;
+  }
 }
 .topics-section h2:after {
   content: "";
