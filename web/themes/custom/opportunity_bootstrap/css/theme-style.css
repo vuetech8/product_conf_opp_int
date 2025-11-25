@@ -1479,6 +1479,7 @@ textarea {
       -ms-flex-align: center;
           align-items: center;
   z-index: 100;
+  width: 60%;
 }
 @media (min-width: 1201px) {
   .inside-banner .inside-banner-title {
