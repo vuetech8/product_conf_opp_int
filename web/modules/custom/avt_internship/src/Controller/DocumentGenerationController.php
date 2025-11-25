@@ -512,6 +512,52 @@ class DocumentGenerationController extends ControllerBase {
   }
 
   /**
+   * Delete certificate.
+   */
+  public function deleteCertificate($submission_id) {
+    try {
+      // Get webform_id from submission
+      $submission = \Drupal::entityTypeManager()->getStorage('webform_submission')->load($submission_id);
+      if (!$submission) {
+        $this->messenger()->addError($this->t('Submission not found.'));
+        return new RedirectResponse('/dean/internship-dashboard');
+      }
+
+      $webform_id = $submission->getWebform()->id();
+      
+      // Get certificate document
+      $certificate = $this->documentGeneration->getDocument($submission_id, 'certificate');
+      if (!$certificate) {
+        $this->messenger()->addWarning($this->t('No certificate found to delete.'));
+        return new RedirectResponse('/dean/webform/' . $webform_id . '/offer_letters/' . $submission_id);
+      }
+
+      // Delete the file if it exists
+      if ($certificate->file_id) {
+        $file = File::load($certificate->file_id);
+        if ($file) {
+          $file->delete();
+        }
+      }
+
+      // Delete the database record
+      $connection = \Drupal::database();
+      $connection->delete('avt_internship_documents')
+        ->condition('submission_id', $submission_id)
+        ->condition('document_type', 'certificate')
+        ->execute();
+
+      $this->messenger()->addStatus($this->t('Certificate deleted successfully. You can now generate a new certificate.'));
+      
+      return new RedirectResponse('/dean/webform/' . $webform_id . '/offer_letters/' . $submission_id);
+    }
+    catch (\Exception $e) {
+      $this->messenger()->addError($this->t('Error deleting certificate: @error', ['@error' => $e->getMessage()]));
+      return new RedirectResponse('/dean/internship-dashboard');
+    }
+  }
+
+  /**
    * Offer management page.
    */
   public function offerManager($submission_id) {

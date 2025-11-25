@@ -302,6 +302,9 @@
             <a href="/dean/send-certificate/{{ submission.id() }}" class="btn btn-primary" style="flex: 1; min-width: 150px;" onclick="return confirm('📧 Send certificate to student via email?\n\nStudent: {{ data.name }}\nEmail: {{ data.email }}');">
               📧 Email to Student
             </a>
+            <a href="/dean/delete-certificate/{{ submission.id() }}" class="btn btn-danger" style="flex: 1; min-width: 150px;" onclick="return confirm('⚠️ Delete Certificate?\n\nThis will permanently delete the certificate.\n\nDocument Number: {{ certificateData.document_number }}\nStudent: {{ data.name }}\n\nYou can generate a new certificate after deletion.\n\nAre you sure you want to delete?');">
+              🗑️ Delete Certificate
+            </a>
           </div>
         {% else %}
           {# Certificate not yet generated #}
@@ -356,6 +359,9 @@
           </a>
           <a href="/dean/send-certificate/{{ submission.id() }}" class="action-btn" style="background: #007bff; color: white;" onclick="return confirm('📧 Send certificate to student via email?\n\nStudent: {{ data.name }}\nEmail: {{ data.email }}');">
             📧 Email Certificate
+          </a>
+          <a href="/dean/delete-certificate/{{ submission.id() }}" class="action-btn" style="background: #dc3545; color: white;" onclick="return confirm('⚠️ Delete Certificate?\n\nThis will permanently delete the certificate.\n\nDocument Number: {{ certificateData.document_number }}\nStudent: {{ data.name }}\n\nYou can generate a new certificate after deletion.\n\nAre you sure you want to delete?');">
+            🗑️ Delete Certificate
           </a>
         {% elseif lifecycle_status == 'completed' %}
           <a href="/dean/generate-certificate/{{ submission.id() }}" class="action-btn" style="background: #28a745; color: white; border: 2px solid #1e7e34;">

@@ -454,6 +454,16 @@ avt_internship.send_certificate_email:
     _role: 'dean_sa+faculty'
   methods: [GET]
 
+# Dean: Delete certificate
+avt_internship.delete_certificate:
+  path: '/dean/delete-certificate/{submission_id}'
+  defaults:
+    _controller: '\Drupal\avt_internship\Controller\DocumentGenerationController::deleteCertificate'
+    _title: 'Delete Certificate'
+  requirements:
+    _role: 'dean_sa+faculty'
+  methods: [GET]
+
 # Dean: Offer Letters Overview (by webform)
 avt_internship.dean_offer_letters:
   path: '/dean/webform/{webform_id}/offer_letters'
