@@ -188,6 +188,12 @@
                 gap: 40px;
             }
         }
+        .gov-logo {
+            width: 30px;
+            @include mymedia(768px) {
+                width: auto;
+            }
+        }
 
         // .search-box {
         //     display: flex;

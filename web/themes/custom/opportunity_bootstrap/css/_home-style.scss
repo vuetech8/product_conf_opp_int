@@ -17,6 +17,7 @@
 .welcome-section {
     @include margin-left-right();
     @include all-section-padding-top-bttom();
+    margin: 0px;
     h2 {
         color: c.$iist-secondary-color;
         font-size: 3rem;
@@ -36,7 +37,6 @@
     img {
         float: right;
         margin-left: 20px;
-
         border-radius: 15px;
         width: 100%;
         @include mymedia(768px) {
@@ -59,10 +59,13 @@
 .topics-section {
     h2 {
         color: c.$iist-secondary-color;
-        font-size: 3rem;
+        font-size: 2rem;
         font-family: f.$lato-bold;
         margin-bottom: 40px;
         position: relative;
+        @include mymedia(768px) {
+            font-size: 3rem;
+        }
         &:after {
             content: "";
             height: 4px;
@@ -79,11 +82,14 @@
     @include margin-left-right();
     @include all-section-padding-top-bttom();
     background-color: #ececec;
+    margin: 0px;
 
     .internship-card {
-        margin-bottom: 0px !important;
         height: 100%;
         outline: none !important;
+        @include mymedia(768px) {
+            margin-bottom: 0px !important;
+        }
         .card {
             overflow: hidden;
             .card-img-top-wrapper {

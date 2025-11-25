@@ -1248,6 +1248,14 @@ textarea {
     gap: 40px;
   }
 }
+.logo-search-section .container-fluid .gov-logo {
+  width: 30px;
+}
+@media (min-width: 768px) {
+  .logo-search-section .container-fluid .gov-logo {
+    width: auto;
+  }
+}
 
 .navigation-section {
   background-color: #31849b;
@@ -1734,6 +1742,7 @@ textarea {
   padding-right: 0px;
   padding-top: 20px;
   padding-bottom: 20px;
+  margin: 0px;
 }
 @media (min-width: 1201px) {
   .welcome-section {
@@ -1796,10 +1805,15 @@ textarea {
 
 .topics-section h2 {
   color: #31849b;
-  font-size: 3rem;
+  font-size: 2rem;
   font-family: "Lato-Bold";
   margin-bottom: 40px;
   position: relative;
+}
+@media (min-width: 768px) {
+  .topics-section h2 {
+    font-size: 3rem;
+  }
 }
 .topics-section h2:after {
   content: "";
@@ -1817,6 +1831,7 @@ textarea {
   padding-top: 20px;
   padding-bottom: 20px;
   background-color: #ececec;
+  margin: 0px;
 }
 @media (min-width: 1201px) {
   .computing-grid-block {
@@ -1849,9 +1864,13 @@ textarea {
   }
 }
 .computing-grid-block .internship-card {
-  margin-bottom: 0px !important;
   height: 100%;
   outline: none !important;
+}
+@media (min-width: 768px) {
+  .computing-grid-block .internship-card {
+    margin-bottom: 0px !important;
+  }
 }
 .computing-grid-block .internship-card .card {
   overflow: hidden;
@@ -2607,10 +2626,15 @@ textarea {
 
 .summer-internship-about .desc h2 {
   color: #31849b;
-  font-size: 3rem;
+  font-size: 2rem;
   font-family: "Lato-Bold";
   margin-bottom: 40px;
   position: relative;
+}
+@media (min-width: 768px) {
+  .summer-internship-about .desc h2 {
+    font-size: 3rem;
+  }
 }
 .summer-internship-about .desc h2:after {
   content: "";
@@ -2731,12 +2755,19 @@ textarea {
   color: #FD9226;
 }
 
+@media (max-width: 991.98px) {
+  .sidebar-nav {
+    display: block !important;
+    margin-bottom: 20px;
+  }
+}
 .aerospace-block .tab-content .department-topics .department-title {
   color: #31849b;
   border-bottom: 2px solid #31849b;
 }
 .aerospace-block .tab-content .department-topics .topics-list .topic-card-full {
   border-left: 4px solid #fd9226;
+  background: #f9f9f9;
 }
 .aerospace-block .tab-content .topic-card-full .col-md-4 {
   background-color: #eef2f5;
@@ -2770,10 +2801,15 @@ textarea {
 
 .internship-desc h2 {
   color: #31849b;
-  font-size: 3rem;
+  font-size: 2rem;
   font-family: "Lato-Bold";
   margin-bottom: 40px;
   position: relative;
+}
+@media (min-width: 768px) {
+  .internship-desc h2 {
+    font-size: 3rem;
+  }
 }
 .internship-desc h2:after {
   content: "";
