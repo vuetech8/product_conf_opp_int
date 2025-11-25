@@ -1479,7 +1479,7 @@ textarea {
       -ms-flex-align: center;
           align-items: center;
   z-index: 100;
-  width: 60%;
+  padding: 15px;
 }
 @media (min-width: 1201px) {
   .inside-banner .inside-banner-title {
@@ -1497,6 +1497,11 @@ textarea {
   .inside-banner .inside-banner-title {
     padding-left: 150px;
     padding-right: 150px;
+  }
+}
+@media (min-width: 768px) {
+  .inside-banner .inside-banner-title {
+    width: 60%;
   }
 }
 .inside-banner .inside-banner-title h2 {

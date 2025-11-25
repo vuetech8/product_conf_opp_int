@@ -508,7 +508,11 @@
         display: flex;
         align-items: center;
         z-index: 100;
-        width: 60%;
+
+        padding: 15px;
+        @include mymedia(768px) {
+            width: 60%;
+        }
 
         h2 {
             color: c.$iist-white;
