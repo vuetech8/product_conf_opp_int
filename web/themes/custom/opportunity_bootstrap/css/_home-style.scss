@@ -82,9 +82,12 @@
     margin: 0px;
 
     .internship-card {
-        margin-bottom: 0px !important;
+        margin-bottom: 15px !important;
         height: 100%;
         outline: none !important;
+        @include mymedia(768px) {
+            margin-bottom: 0px !important;
+        }
         .card {
             overflow: hidden;
             .card-img-top-wrapper {

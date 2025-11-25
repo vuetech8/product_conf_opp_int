@@ -1859,9 +1859,14 @@ textarea {
   }
 }
 .computing-grid-block .internship-card {
-  margin-bottom: 0px !important;
+  margin-bottom: 15px !important;
   height: 100%;
   outline: none !important;
+}
+@media (min-width: 768px) {
+  .computing-grid-block .internship-card {
+    margin-bottom: 0px !important;
+  }
 }
 .computing-grid-block .internship-card .card {
   overflow: hidden;
