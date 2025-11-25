@@ -2767,6 +2767,7 @@ textarea {
 }
 .aerospace-block .tab-content .department-topics .topics-list .topic-card-full {
   border-left: 4px solid #fd9226;
+  background: #f9f9f9;
 }
 .aerospace-block .tab-content .topic-card-full .col-md-4 {
   background-color: #eef2f5;
