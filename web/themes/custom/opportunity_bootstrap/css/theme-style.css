@@ -1825,6 +1825,7 @@ textarea {
   padding-top: 20px;
   padding-bottom: 20px;
   background-color: #ececec;
+  margin: 0px;
 }
 @media (min-width: 1201px) {
   .computing-grid-block {
