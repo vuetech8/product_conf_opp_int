@@ -41,12 +41,20 @@ class DocumentGenerationController extends ControllerBase {
   protected $offerManagement;
 
   /**
+   * The activity log service.
+   *
+   * @var \Drupal\avt_internship\Service\ActivityLogService
+   */
+  protected $activityLog;
+
+  /**
    * Constructs a DocumentGenerationController object.
    */
-  public function __construct(Connection $database, DocumentGenerationService $document_generation, OfferManagementService $offer_management) {
+  public function __construct(Connection $database, DocumentGenerationService $document_generation, OfferManagementService $offer_management, $activity_log = NULL) {
     $this->database = $database;
     $this->documentGeneration = $document_generation;
     $this->offerManagement = $offer_management;
+    $this->activityLog = $activity_log;
   }
 
   /**
@@ -56,7 +64,8 @@ class DocumentGenerationController extends ControllerBase {
     return new static(
       $container->get('database'),
       $container->get('avt_internship.document_generation'),
-      $container->get('avt_internship.offer_management')
+      $container->get('avt_internship.offer_management'),
+      $container->get('avt_internship.activity_log')
     );
   }
 
@@ -75,6 +84,21 @@ class DocumentGenerationController extends ControllerBase {
       $result = $this->documentGeneration->generateOfferLetter($submission_id);
 
       if ($result['success']) {
+        // Log offer generation activity
+        if ($this->activityLog) {
+          $data = $submission->getData();
+          $this->activityLog->logActivity(
+            $submission_id,
+            'offer_generated',
+            'offer_generated',
+            NULL,
+            [
+              'document_number' => $result['document_number'],
+              'student_name' => $data['student_name'] ?? '',
+            ]
+          );
+        }
+
         $this->messenger()->addStatus($this->t('Offer letter generated successfully. Document Number: @number', [
           '@number' => $result['document_number'],
         ]));
@@ -120,6 +144,22 @@ class DocumentGenerationController extends ControllerBase {
       $email_sent = $this->offerManagement->sendOfferLetterEmail($submission_id, $document->id, $token_data['token']);
 
       if ($email_sent) {
+        // Log offer sent activity
+        if ($this->activityLog) {
+          $data = $submission->getData();
+          $this->activityLog->logActivity(
+            $submission_id,
+            'offer_sent',
+            'offer_sent',
+            'offer_generated',
+            [
+              'sent_to' => $data['email'] ?? '',
+              'document_number' => $document->document_number,
+              'expires_at' => $token_data['expiry_date'],
+            ]
+          );
+        }
+
         $this->messenger()->addStatus($this->t('Offer letter sent successfully. Expires on: @date', [
           '@date' => $token_data['expiry_date'],
         ]));
@@ -285,6 +325,21 @@ class DocumentGenerationController extends ControllerBase {
       $result = $this->documentGeneration->generateCertificate($submission_id);
 
       if ($result['success']) {
+        // Log certificate generation activity
+        if ($this->activityLog) {
+          $data = $submission->getData();
+          $this->activityLog->logActivity(
+            $submission_id,
+            'certificate_generated',
+            'certificate_generated',
+            'completed',
+            [
+              'document_number' => $result['document_number'],
+              'student_name' => $data['student_name'] ?? '',
+            ]
+          );
+        }
+
         $this->messenger()->addStatus($this->t('Certificate generated successfully. Document Number: @number', [
           '@number' => $result['document_number'],
         ]));

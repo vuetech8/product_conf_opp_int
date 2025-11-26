@@ -474,7 +474,7 @@ avt_internship.dean_offer_letters:
     _role: 'dean_sa'
   methods: [GET]
 
-# Dean: Update lifecycle status
+# Dean: Update lifecycle status (deprecated - use form below)
 avt_internship.update_lifecycle_status:
   path: '/dean/update-lifecycle/{submission_id}'
   defaults:
@@ -483,6 +483,16 @@ avt_internship.update_lifecycle_status:
   requirements:
     _role: 'dean_sa'
   methods: [POST]
+
+# Dean: Update lifecycle status with form
+avt_internship.update_lifecycle_form:
+  path: '/dean/update-lifecycle/{submission_id}/{status}'
+  defaults:
+    _form: '\Drupal\avt_internship\Form\LifecycleUpdateForm'
+    _title: 'Update Lifecycle Status'
+  requirements:
+    _role: 'dean_sa'
+  methods: [GET, POST]
 
 # Dean: Certificates Overview (by webform)
 avt_internship.dean_certificates:

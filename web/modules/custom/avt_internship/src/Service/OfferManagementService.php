@@ -54,14 +54,22 @@ class OfferManagementService {
   protected $requestStack;
 
   /**
+   * The activity log service.
+   *
+   * @var \Drupal\avt_internship\Service\ActivityLogService
+   */
+  protected $activityLog;
+
+  /**
    * Constructs an OfferManagementService object.
    */
-  public function __construct(Connection $database, ConfigFactoryInterface $config_factory, AccountProxyInterface $current_user, MailManagerInterface $mail_manager, RequestStack $request_stack) {
+  public function __construct(Connection $database, ConfigFactoryInterface $config_factory, AccountProxyInterface $current_user, MailManagerInterface $mail_manager, RequestStack $request_stack, ActivityLogService $activity_log = NULL) {
     $this->database = $database;
     $this->configFactory = $config_factory;
     $this->currentUser = $current_user;
     $this->mailManager = $mail_manager;
     $this->requestStack = $request_stack;
+    $this->activityLog = $activity_log;
   }
 
   /**
@@ -523,6 +531,21 @@ class OfferManagementService {
         $submission_data['internship_lifecycle_status'] = 'offer_accepted';
         $submission->setData($submission_data);
         $submission->save();
+
+        // Log activity
+        if ($this->activityLog) {
+          $this->activityLog->logActivity(
+            $tracking->submission_id,
+            'offer_accepted',
+            'offer_accepted',
+            'offer_sent',
+            [
+              'student_name' => $submission_data['student_name'] ?? '',
+              'accepted_at' => date('Y-m-d H:i:s'),
+              'ip_address' => $ip_address,
+            ]
+          );
+        }
       }
     }
 
@@ -591,6 +614,22 @@ class OfferManagementService {
         $submission_data['internship_lifecycle_status'] = 'offer_rejected';
         $submission->setData($submission_data);
         $submission->save();
+
+        // Log activity
+        if ($this->activityLog) {
+          $this->activityLog->logActivity(
+            $tracking->submission_id,
+            'offer_rejected',
+            'offer_rejected',
+            'offer_sent',
+            [
+              'student_name' => $submission_data['student_name'] ?? '',
+              'rejected_at' => date('Y-m-d H:i:s'),
+              'rejection_reason' => $reason,
+              'ip_address' => $ip_address,
+            ]
+          );
+        }
       }
     }
 
