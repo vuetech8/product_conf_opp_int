@@ -1864,7 +1864,6 @@ textarea {
   }
 }
 .computing-grid-block .internship-card {
-  height: 100%;
   outline: none !important;
 }
 @media (min-width: 768px) {
@@ -1875,31 +1874,11 @@ textarea {
 .computing-grid-block .internship-card .card {
   overflow: hidden;
 }
-.computing-grid-block .internship-card .card .card-img-top-wrapper {
-  margin-bottom: 0px;
-}
-.computing-grid-block .internship-card .card .card-img-top-wrapper .field--name-field-icon {
-  height: 250px;
-  margin-bottom: 0px;
-  overflow: hidden;
-}
-.computing-grid-block .internship-card .card .card-img-top-wrapper .field--name-field-icon img {
-  width: 100%;
-  height: 100%;
-  -o-object-fit: cover;
-     object-fit: cover;
-  -webkit-transition: all 0.5s;
-  transition: all 0.5s;
-}
 .computing-grid-block .internship-card .card .card-title {
   font-size: 1.2rem;
 }
 .computing-grid-block .internship-card .card .card-title a {
   outline: none !important;
-}
-.computing-grid-block .internship-card .card:hover .card-img-top-wrapper .field--name-field-icon img {
-  -webkit-transform: scale(1.2);
-          transform: scale(1.2);
 }
 
 .why-work-head-section {
