@@ -1881,13 +1881,20 @@ textarea {
 }
 .computing-grid-block .col-12 .internship-card .card {
   overflow: hidden;
+  background-color: #fd9226;
 }
 .computing-grid-block .col-12 .internship-card .card .card-title {
-  font-size: 1.2rem;
+  font-size: 1.6rem;
   margin-bottom: 0px;
 }
 .computing-grid-block .col-12 .internship-card .card .card-title a {
   outline: none !important;
+}
+.computing-grid-block .col-12 .internship-card .card:hover {
+  background-color: #31849b;
+}
+.computing-grid-block .col-12 .internship-card .card:hover .card-title a {
+  color: #fff;
 }
 
 .why-work-head-section {

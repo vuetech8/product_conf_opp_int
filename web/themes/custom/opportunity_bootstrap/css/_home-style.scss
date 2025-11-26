@@ -93,12 +93,20 @@
             }
             .card {
                 overflow: hidden;
-
+                background-color: #fd9226;
                 .card-title {
-                    font-size: 1.2rem;
+                    font-size: 1.6rem;
                     margin-bottom: 0px;
                     a {
                         outline: none !important;
+                    }
+                }
+                &:hover {
+                    background-color: c.$iist-secondary-color;
+                    .card-title {
+                        a {
+                            color: #fff;
+                        }
                     }
                 }
             }
