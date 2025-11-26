@@ -1867,6 +1867,7 @@ textarea {
   display: -webkit-box;
   display: -ms-flexbox;
   display: flex;
+  gap: 15px;
 }
 .computing-grid-block .col-12 .internship-card {
   outline: none !important;
@@ -1889,6 +1890,7 @@ textarea {
 }
 .computing-grid-block .col-12 .internship-card .card .card-title a {
   outline: none !important;
+  color: #fff;
 }
 .computing-grid-block .col-12 .internship-card .card:hover {
   background-color: #31849b;

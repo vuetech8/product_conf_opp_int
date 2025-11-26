@@ -85,6 +85,7 @@
     margin: 0px;
     .col-12 {
         display: flex;
+        gap: 15px;
         .internship-card {
             outline: none !important;
             flex: 1;
@@ -99,6 +100,7 @@
                     margin-bottom: 0px;
                     a {
                         outline: none !important;
+                        color: #fff;
                     }
                 }
                 &:hover {
