@@ -4,6 +4,9 @@
         bottom: 0;
         display: flex;
         align-items: center;
+        left: 0;
+        right: 0;
+        @include margin-left-right();
         .desc {
             font-family: f.$lato-bold;
             font-size: 1.5rem;
@@ -81,42 +84,43 @@
 .computing-grid-block {
     @include margin-left-right();
     @include all-section-padding-top-bttom();
-    background-color: #ececec;
+    padding-top: 0px !important;
     margin: 0px;
-
-    .internship-card {
-        height: 100%;
-        outline: none !important;
+    .col-12 {
+        display: flex;
+        gap: 15px;
+        flex-direction: column;
         @include mymedia(768px) {
-            margin-bottom: 0px !important;
+            flex-direction: row;
         }
-        .card {
-            overflow: hidden;
-            .card-img-top-wrapper {
-                margin-bottom: 0px;
-                .field--name-field-icon {
-                    height: 250px;
-                    margin-bottom: 0px;
-                    overflow: hidden;
-                    img {
-                        width: 100%;
-                        height: 100%;
-                        object-fit: cover;
-                        transition: all 0.5s;
+        .internship-card {
+            outline: none !important;
+            flex: 1;
+            @include mymedia(768px) {
+                margin-bottom: 0px !important;
+            }
+            .card {
+                overflow: hidden;
+                background-color: #fd9226;
+                .card-body {
+                    display: flex;
+                    justify-content: center;
+                    align-items: center;
+                    .card-title {
+                        font-size: 1.6rem;
+                        margin-bottom: 0px;
+                        text-align: center;
+                        a {
+                            outline: none !important;
+                            color: #fff;
+                        }
                     }
                 }
-            }
-            .card-title {
-                font-size: 1.2rem;
-                a {
-                    outline: none !important;
-                }
-            }
-            &:hover {
-                .card-img-top-wrapper {
-                    .field--name-field-icon {
-                        img {
-                            transform: scale(1.2);
+                &:hover {
+                    background-color: c.$iist-secondary-color;
+                    .card-title {
+                        a {
+                            color: #fff;
                         }
                     }
                 }
