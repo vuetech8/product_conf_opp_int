@@ -95,12 +95,17 @@
             .card {
                 overflow: hidden;
                 background-color: #fd9226;
-                .card-title {
-                    font-size: 1.6rem;
-                    margin-bottom: 0px;
-                    a {
-                        outline: none !important;
-                        color: #fff;
+                .card-body {
+                    display: flex;
+                    justify-content: center;
+                    align-items: center;
+                    .card-title {
+                        font-size: 1.6rem;
+                        margin-bottom: 0px;
+                        a {
+                            outline: none !important;
+                            color: #fff;
+                        }
                     }
                 }
                 &:hover {

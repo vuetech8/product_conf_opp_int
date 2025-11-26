@@ -1884,11 +1884,22 @@ textarea {
   overflow: hidden;
   background-color: #fd9226;
 }
-.computing-grid-block .col-12 .internship-card .card .card-title {
+.computing-grid-block .col-12 .internship-card .card .card-body {
+  display: -webkit-box;
+  display: -ms-flexbox;
+  display: flex;
+  -webkit-box-pack: center;
+      -ms-flex-pack: center;
+          justify-content: center;
+  -webkit-box-align: center;
+      -ms-flex-align: center;
+          align-items: center;
+}
+.computing-grid-block .col-12 .internship-card .card .card-body .card-title {
   font-size: 1.6rem;
   margin-bottom: 0px;
 }
-.computing-grid-block .col-12 .internship-card .card .card-title a {
+.computing-grid-block .col-12 .internship-card .card .card-body .card-title a {
   outline: none !important;
   color: #fff;
 }
