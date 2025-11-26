@@ -469,38 +469,22 @@
         }
     }
     .img-and-button-box {
-        .block-inline-blockbasic {
-            .field--type-text-with-summary {
-                .btn-primary {
-                    background-color: c.$iist-primary-color;
-                    padding: 8px 50px;
-                    color: #fff;
-                    text-transform: uppercase;
-                    border-color: c.$iist-primary-color;
-                    display: inline-flex;
-                    gap: 15px;
-                    align-items: center;
-                    &::after {
-                        content: "\f471";
-                        font-family: bootstrap-icons !important;
-                        font-size: 1.5rem;
-                    }
-                    &:hover {
-                        background-color: c.$iist-secondary-color;
-                    }
-                }
+        .btn-primary {
+            background-color: c.$iist-primary-color;
+            padding: 8px 50px;
+            color: #fff;
+            text-transform: uppercase;
+            border-color: c.$iist-primary-color;
+            display: inline-flex;
+            gap: 15px;
+            align-items: center;
+            &::after {
+                content: "\f471";
+                font-family: bootstrap-icons !important;
+                font-size: 1.5rem;
             }
-        }
-        .block-inline-blockimage {
-            margin-bottom: 0px;
-            .field--name-field-block-image {
-                margin-bottom: 0px;
-                border-radius: 15px;
-                overflow: hidden;
-                box-shadow: 2px 5px 12px #ccc;
-                img {
-                    width: 100%;
-                }
+            &:hover {
+                background-color: c.$iist-secondary-color;
             }
         }
     }

@@ -2648,7 +2648,7 @@ textarea {
 .summer-internship-about .desc ul {
   padding-left: 0px;
 }
-.summer-internship-about .img-and-button-box .block-inline-blockbasic .field--type-text-with-summary .btn-primary {
+.summer-internship-about .img-and-button-box .btn-primary {
   background-color: #FD9226;
   padding: 8px 50px;
   color: #fff;
@@ -2662,26 +2662,13 @@ textarea {
       -ms-flex-align: center;
           align-items: center;
 }
-.summer-internship-about .img-and-button-box .block-inline-blockbasic .field--type-text-with-summary .btn-primary::after {
+.summer-internship-about .img-and-button-box .btn-primary::after {
   content: "\f471";
   font-family: bootstrap-icons !important;
   font-size: 1.5rem;
 }
-.summer-internship-about .img-and-button-box .block-inline-blockbasic .field--type-text-with-summary .btn-primary:hover {
+.summer-internship-about .img-and-button-box .btn-primary:hover {
   background-color: #31849b;
-}
-.summer-internship-about .img-and-button-box .block-inline-blockimage {
-  margin-bottom: 0px;
-}
-.summer-internship-about .img-and-button-box .block-inline-blockimage .field--name-field-block-image {
-  margin-bottom: 0px;
-  border-radius: 15px;
-  overflow: hidden;
-  -webkit-box-shadow: 2px 5px 12px #ccc;
-          box-shadow: 2px 5px 12px #ccc;
-}
-.summer-internship-about .img-and-button-box .block-inline-blockimage .field--name-field-block-image img {
-  width: 100%;
 }
 
 .internship-accordion {
