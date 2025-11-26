@@ -228,7 +228,51 @@
             <h3 style="margin: 0;">Mark Student as Joined</h3>
           </div>
           <p style="margin-left: 55px; color: #856404; margin-bottom: 10px;">Student accepted the offer. Mark them as joined when they start the internship.</p>
-          <a href="/dean/update-lifecycle/{{ submission.id() }}/joined" class="btn btn-success" style="margin-left: 55px;">✓ Mark as Joined</a>
+          <button type="button" class="btn btn-success" style="margin-left: 55px;" onclick="toggleJoinedForm()">✓ Mark as Joined</button>
+          
+          {# Inline Form for Joined Status #}
+          <div id="joined-form-container" style="display: none; margin-top: 20px; margin-left: 55px; background: white; padding: 20px; border-radius: 8px; border: 2px solid #28a745;">
+            <h4 style="margin: 0 0 15px 0; color: #28a745;">📝 Enter Joining Details</h4>
+            <form id="joined-form">
+              <div style="margin-bottom: 15px;">
+                <label style="display: block; font-weight: bold; margin-bottom: 5px;">Student ID *</label>
+                <input type="text" name="student_id" id="student_id" required
+                       placeholder="Enter student ID"
+                       style="width: 100%; padding: 8px; border: 1px solid #ddd; border-radius: 4px;">
+                <small style="color: #666;">Enter the student ID assigned to this intern</small>
+              </div>
+              
+              <div style="margin-bottom: 15px;">
+                <label style="display: block; font-weight: bold; margin-bottom: 5px;">Project Title *</label>
+                <input type="text" name="project_title" id="project_title" required
+                       minlength="10"
+                       placeholder="Machine Learning Research on Climate Data"
+                       style="width: 100%; padding: 8px; border: 1px solid #ddd; border-radius: 4px;">
+                <small style="color: #666;">Minimum 10 characters</small>
+              </div>
+              
+              <div style="margin-bottom: 15px;">
+                <label style="display: block; font-weight: bold; margin-bottom: 5px;">Joining Date *</label>
+                <input type="date" name="joined_date" id="joined_date" required
+                       value="{{ "now"|date("Y-m-d") }}"
+                       style="width: 100%; padding: 8px; border: 1px solid #ddd; border-radius: 4px;">
+              </div>
+              
+              <div style="margin-bottom: 15px;">
+                <label style="display: block; font-weight: bold; margin-bottom: 5px;">Remarks</label>
+                <textarea name="remarks" id="remarks" rows="3"
+                          placeholder="Optional notes about the joining process"
+                          style="width: 100%; padding: 8px; border: 1px solid #ddd; border-radius: 4px;"></textarea>
+              </div>
+              
+              <div style="display: flex; gap: 10px;">
+                <button type="submit" class="btn btn-primary">💾 Save & Update Status</button>
+                <button type="button" class="btn btn-secondary" onclick="toggleJoinedForm()">Cancel</button>
+              </div>
+              
+              <div id="joined-form-message" style="margin-top: 15px; display: none;"></div>
+            </form>
+          </div>
         </div>
       {% elseif lifecycle_status == 'joined' %}
         <div class="workflow-step" style="background: #d4edda; padding: 15px; border-radius: 8px; margin-bottom: 15px; border-left: 4px solid #28a745;">
@@ -245,8 +289,91 @@
           </div>
           <p style="margin-left: 55px; color: #856404; margin-bottom: 15px;">Student is currently doing the internship. Update status when finished.</p>
           <div style="margin-left: 55px; display: flex; gap: 10px;">
-            <a href="/dean/update-lifecycle/{{ submission.id() }}/completed" class="btn btn-success">✓ Mark as Completed</a>
-            <a href="/dean/update-lifecycle/{{ submission.id() }}/discontinued" class="btn btn-warning">⚠️ Mark as Discontinued</a>
+            <button type="button" class="btn btn-success" onclick="toggleCompletedForm()">✓ Mark as Completed</button>
+            <button type="button" class="btn btn-warning" onclick="toggleDiscontinuedForm()">⚠️ Mark as Discontinued</button>
+          </div>
+          
+          {# Inline Form for Completed Status #}
+          <div id="completed-form-container" style="display: none; margin-top: 20px; background: white; padding: 20px; border-radius: 8px; border: 2px solid #28a745;">
+            <h4 style="margin: 0 0 15px 0; color: #28a745;">📝 Enter Completion Details</h4>
+            <form id="completed-form">
+              <div style="margin-bottom: 15px;">
+                <label style="display: block; font-weight: bold; margin-bottom: 5px;">Project Title *</label>
+                <input type="text" name="project_title" id="completed_project_title" required
+                       minlength="10"
+                       placeholder="Machine Learning Research on Climate Data"
+                       style="width: 100%; padding: 8px; border: 1px solid #ddd; border-radius: 4px;">
+              </div>
+              
+              <div style="margin-bottom: 15px;">
+                <label style="display: block; font-weight: bold; margin-bottom: 5px;">Completion Date *</label>
+                <input type="date" name="completion_date" id="completion_date" required
+                       value="{{ "now"|date("Y-m-d") }}"
+                       style="width: 100%; padding: 8px; border: 1px solid #ddd; border-radius: 4px;">
+              </div>
+              
+              <div style="margin-bottom: 15px;">
+                <label style="display: block; font-weight: bold; margin-bottom: 5px;">Project Summary</label>
+                <textarea name="project_summary" id="project_summary" rows="4"
+                          placeholder="Brief summary of work completed..."
+                          style="width: 100%; padding: 8px; border: 1px solid #ddd; border-radius: 4px;"></textarea>
+              </div>
+              
+              <div style="margin-bottom: 15px;">
+                <label style="display: block; font-weight: bold; margin-bottom: 5px;">Remarks</label>
+                <textarea name="remarks" id="completed_remarks" rows="3"
+                          placeholder="Optional notes..."
+                          style="width: 100%; padding: 8px; border: 1px solid #ddd; border-radius: 4px;"></textarea>
+              </div>
+              
+              <div style="display: flex; gap: 10px;">
+                <button type="submit" class="btn btn-primary">💾 Save & Update Status</button>
+                <button type="button" class="btn btn-secondary" onclick="toggleCompletedForm()">Cancel</button>
+              </div>
+              
+              <div id="completed-form-message" style="margin-top: 15px; display: none;"></div>
+            </form>
+          </div>
+          
+          {# Inline Form for Discontinued Status #}
+          <div id="discontinued-form-container" style="display: none; margin-top: 20px; background: white; padding: 20px; border-radius: 8px; border: 2px solid #dc3545;">
+            <h4 style="margin: 0 0 15px 0; color: #dc3545;">⚠️ Enter Discontinuation Details</h4>
+            <form id="discontinued-form">
+              <div style="margin-bottom: 15px;">
+                <label style="display: block; font-weight: bold; margin-bottom: 5px;">Discontinuation Date *</label>
+                <input type="date" name="discontinuation_date" id="discontinuation_date" required
+                       value="{{ "now"|date("Y-m-d") }}"
+                       style="width: 100%; padding: 8px; border: 1px solid #ddd; border-radius: 4px;">
+              </div>
+              
+              <div style="margin-bottom: 15px;">
+                <label style="display: block; font-weight: bold; margin-bottom: 5px;">Reason *</label>
+                <select name="reason" id="discontinuation_reason" required
+                        style="width: 100%; padding: 8px; border: 1px solid #ddd; border-radius: 4px;">
+                  <option value="">-- Select Reason --</option>
+                  <option value="student_withdrew">Student Withdrew</option>
+                  <option value="academic_reasons">Academic Reasons</option>
+                  <option value="health_reasons">Health/Personal Reasons</option>
+                  <option value="placement_secured">Job/Placement Secured</option>
+                  <option value="conduct_issues">Conduct Issues</option>
+                  <option value="other">Other</option>
+                </select>
+              </div>
+              
+              <div style="margin-bottom: 15px;">
+                <label style="display: block; font-weight: bold; margin-bottom: 5px;">Additional Details *</label>
+                <textarea name="remarks" id="discontinued_remarks" rows="4" required
+                          placeholder="Please provide details about the discontinuation..."
+                          style="width: 100%; padding: 8px; border: 1px solid #ddd; border-radius: 4px;"></textarea>
+              </div>
+              
+              <div style="display: flex; gap: 10px;">
+                <button type="submit" class="btn btn-primary">💾 Save & Update Status</button>
+                <button type="button" class="btn btn-secondary" onclick="toggleDiscontinuedForm()">Cancel</button>
+              </div>
+              
+              <div id="discontinued-form-message" style="margin-top: 15px; display: none;"></div>
+            </form>
           </div>
         </div>
       {% elseif lifecycle_status == 'completed' %}
@@ -448,6 +575,150 @@
 </div>
 
 <script>
+// Lifecycle Form Toggle Functions
+function toggleJoinedForm() {
+  const container = document.getElementById('joined-form-container');
+  container.style.display = container.style.display === 'none' ? 'block' : 'none';
+  if (container.style.display === 'block') {
+    document.getElementById('student_id').focus();
+  }
+}
+
+function toggleCompletedForm() {
+  const container = document.getElementById('completed-form-container');
+  const discontinuedContainer = document.getElementById('discontinued-form-container');
+  if (discontinuedContainer) discontinuedContainer.style.display = 'none';
+  container.style.display = container.style.display === 'none' ? 'block' : 'none';
+  if (container.style.display === 'block') {
+    document.getElementById('completed_project_title').focus();
+  }
+}
+
+function toggleDiscontinuedForm() {
+  const container = document.getElementById('discontinued-form-container');
+  const completedContainer = document.getElementById('completed-form-container');
+  if (completedContainer) completedContainer.style.display = 'none';
+  container.style.display = container.style.display === 'none' ? 'block' : 'none';
+  if (container.style.display === 'block') {
+    document.getElementById('discontinuation_date').focus();
+  }
+}
+
+// Handle Joined Form Submission
+const joinedForm = document.getElementById('joined-form');
+if (joinedForm) {
+  joinedForm.addEventListener('submit', function(e) {
+    e.preventDefault();
+    
+    const studentId = document.getElementById('student_id').value;
+    const projectTitle = document.getElementById('project_title').value;
+    
+    // Validate Student ID is not empty
+    if (!studentId || studentId.trim().length === 0) {
+      showMessage('joined-form-message', 'Student ID is required', 'error');
+      return;
+    }
+    
+    // Validate Project Title length
+    if (projectTitle.trim().length < 10) {
+      showMessage('joined-form-message', 'Project title must be at least 10 characters long', 'error');
+      return;
+    }
+    
+    const formData = new FormData(this);
+    submitLifecycleForm('joined', formData, 'joined-form-message');
+  });
+}
+
+// Handle Completed Form Submission
+const completedForm = document.getElementById('completed-form');
+if (completedForm) {
+  completedForm.addEventListener('submit', function(e) {
+    e.preventDefault();
+    
+    const projectTitle = document.getElementById('completed_project_title').value;
+    if (projectTitle.trim().length < 10) {
+      showMessage('completed-form-message', 'Project title must be at least 10 characters long', 'error');
+      return;
+    }
+    
+    const formData = new FormData(this);
+    submitLifecycleForm('completed', formData, 'completed-form-message');
+  });
+}
+
+// Handle Discontinued Form Submission
+const discontinuedForm = document.getElementById('discontinued-form');
+if (discontinuedForm) {
+  discontinuedForm.addEventListener('submit', function(e) {
+    e.preventDefault();
+    
+    const formData = new FormData(this);
+    submitLifecycleForm('discontinued', formData, 'discontinued-form-message');
+  });
+}
+
+// Generic function to submit lifecycle forms
+function submitLifecycleForm(status, formData, messageElementId) {
+  const messageEl = document.getElementById(messageElementId);
+  showMessage(messageElementId, '⏳ Updating status...', 'info');
+  
+  // Disable submit button
+  const form = messageEl.closest('form');
+  const submitBtn = form.querySelector('button[type="submit"]');
+  submitBtn.disabled = true;
+  
+  fetch('/dean/update-lifecycle/{{ submission.id() }}/' + status, {
+    method: 'POST',
+    body: formData,
+    headers: {
+      'X-Requested-With': 'XMLHttpRequest'
+    }
+  })
+  .then(response => response.json())
+  .then(data => {
+    if (data.success) {
+      showMessage(messageElementId, '✅ ' + data.message, 'success');
+      setTimeout(() => {
+        window.location.reload();
+      }, 1500);
+    } else {
+      showMessage(messageElementId, '❌ ' + (data.message || 'An error occurred'), 'error');
+      submitBtn.disabled = false;
+    }
+  })
+  .catch(error => {
+    showMessage(messageElementId, '❌ Network error. Please try again.', 'error');
+    submitBtn.disabled = false;
+  });
+}
+
+// Show message helper
+function showMessage(elementId, message, type) {
+  const el = document.getElementById(elementId);
+  el.style.display = 'block';
+  el.style.padding = '12px';
+  el.style.borderRadius = '4px';
+  el.style.marginTop = '15px';
+  
+  if (type === 'success') {
+    el.style.background = '#d4edda';
+    el.style.color = '#155724';
+    el.style.border = '1px solid #c3e6cb';
+  } else if (type === 'error') {
+    el.style.background = '#f8d7da';
+    el.style.color = '#721c24';
+    el.style.border = '1px solid #f5c6cb';
+  } else if (type === 'info') {
+    el.style.background = '#d1ecf1';
+    el.style.color = '#0c5460';
+    el.style.border = '1px solid #bee5eb';
+  }
+  
+  el.textContent = message;
+}
+
+// Resend offer modal code
 (function() {
   const resendBtn = document.getElementById('resend-btn');
   const resendModal = document.getElementById('resend-modal');

@@ -73,6 +73,7 @@ class ActivityLogService {
       'performed_by' => $user_name,
       'performed_by_uid' => $user_id,
       'activity_data' => !empty($activity_data) ? json_encode($activity_data) : NULL,
+      'created_at' => time(),
     ];
 
     return $this->database->insert('avt_internship_activity_log')

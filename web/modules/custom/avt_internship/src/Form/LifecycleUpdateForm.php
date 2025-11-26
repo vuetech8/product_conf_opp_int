@@ -94,13 +94,19 @@ class LifecycleUpdateForm extends FormBase {
         $form['student_id'] = [
           '#type' => 'textfield',
           '#title' => $this->t('Student ID'),
-          '#description' => $this->t('Enter the IIST student ID assigned to this intern (e.g., IIST2025001).'),
+          '#description' => $this->t('Enter the student ID assigned to this intern.'),
           '#required' => TRUE,
-          '#maxlength' => 50,
-          '#placeholder' => 'IIST2025001',
-          '#attributes' => [
-            'pattern' => '^IIST[0-9]{7}$',
-          ],
+          '#maxlength' => 100,
+          '#placeholder' => 'Enter student ID',
+        ];
+
+        $form['project_title'] = [
+          '#type' => 'textfield',
+          '#title' => $this->t('Project Title'),
+          '#description' => $this->t('Enter the title of the internship project assigned to the student.'),
+          '#required' => TRUE,
+          '#maxlength' => 255,
+          '#placeholder' => 'Machine Learning Research on Climate Data',
         ];
 
         $form['joined_date'] = [
@@ -232,9 +238,14 @@ class LifecycleUpdateForm extends FormBase {
 
     if ($status === 'joined') {
       $student_id = $form_state->getValue('student_id');
-      // Validate student ID format (IIST followed by 7 digits)
-      if (!preg_match('/^IIST[0-9]{7}$/', $student_id)) {
-        $form_state->setErrorByName('student_id', $this->t('Student ID must be in format IIST followed by 7 digits (e.g., IIST2025001).'));
+      // Validate student ID is not empty
+      if (empty(trim($student_id))) {
+        $form_state->setErrorByName('student_id', $this->t('Student ID is required.'));
+      }
+
+      $project_title = $form_state->getValue('project_title');
+      if (strlen(trim($project_title)) < 10) {
+        $form_state->setErrorByName('project_title', $this->t('Project title must be at least 10 characters long.'));
       }
     }
 
@@ -268,6 +279,7 @@ class LifecycleUpdateForm extends FormBase {
         case 'joined':
           $activity_data = [
             'student_id' => $form_state->getValue('student_id'),
+            'project_title' => $form_state->getValue('project_title'),
             'joined_date' => $form_state->getValue('joined_date'),
             'remarks' => $form_state->getValue('remarks'),
           ];
@@ -295,9 +307,14 @@ class LifecycleUpdateForm extends FormBase {
       $data = $submission->getData();
       $data['internship_lifecycle_status'] = $new_status;
       
-      // Store additional fields in submission data as well
-      if ($new_status === 'joined' && !empty($activity_data['student_id'])) {
-        $data['assigned_student_id'] = $activity_data['student_id'];
+      // Store additional fields in submission data as well for quick access
+      if ($new_status === 'joined') {
+        if (!empty($activity_data['student_id'])) {
+          $data['assigned_student_id'] = $activity_data['student_id'];
+        }
+        if (!empty($activity_data['project_title'])) {
+          $data['project_title'] = $activity_data['project_title'];
+        }
       }
       if ($new_status === 'completed' && !empty($activity_data['project_title'])) {
         $data['project_title'] = $activity_data['project_title'];
