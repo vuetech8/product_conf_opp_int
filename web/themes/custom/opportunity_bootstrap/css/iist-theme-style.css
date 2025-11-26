@@ -1726,6 +1726,28 @@ textarea {
   -webkit-box-align: center;
       -ms-flex-align: center;
           align-items: center;
+  left: 0;
+  right: 0;
+  padding-left: 0px;
+  padding-right: 0px;
+}
+@media (min-width: 1201px) {
+  .hero-slider .carousel-caption {
+    padding-left: 50px;
+    padding-right: 50px;
+  }
+}
+@media (min-width: 1400px) {
+  .hero-slider .carousel-caption {
+    padding-left: 70px;
+    padding-right: 70px;
+  }
+}
+@media (min-width: 1600px) {
+  .hero-slider .carousel-caption {
+    padding-left: 150px;
+    padding-right: 150px;
+  }
 }
 .hero-slider .carousel-caption .desc {
   font-family: "Lato-Bold";
