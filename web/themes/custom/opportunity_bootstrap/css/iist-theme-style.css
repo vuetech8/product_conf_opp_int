@@ -1868,6 +1868,18 @@ textarea {
   display: -ms-flexbox;
   display: flex;
   gap: 15px;
+  -webkit-box-orient: vertical;
+  -webkit-box-direction: normal;
+      -ms-flex-direction: column;
+          flex-direction: column;
+}
+@media (min-width: 768px) {
+  .computing-grid-block .col-12 {
+    -webkit-box-orient: horizontal;
+    -webkit-box-direction: normal;
+        -ms-flex-direction: row;
+            flex-direction: row;
+  }
 }
 .computing-grid-block .col-12 .internship-card {
   outline: none !important;

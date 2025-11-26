@@ -86,6 +86,10 @@
     .col-12 {
         display: flex;
         gap: 15px;
+        flex-direction: column;
+        @include mymedia(768px) {
+            flex-direction: row;
+        }
         .internship-card {
             outline: none !important;
             flex: 1;
