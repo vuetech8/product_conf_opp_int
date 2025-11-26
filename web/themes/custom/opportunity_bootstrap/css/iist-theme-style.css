@@ -1863,21 +1863,29 @@ textarea {
     padding-bottom: 50px;
   }
 }
-.computing-grid-block .internship-card {
+.computing-grid-block .col-12 {
+  display: -webkit-box;
+  display: -ms-flexbox;
+  display: flex;
+}
+.computing-grid-block .col-12 .internship-card {
   outline: none !important;
+  -webkit-box-flex: 1;
+      -ms-flex: 1;
+          flex: 1;
 }
 @media (min-width: 768px) {
-  .computing-grid-block .internship-card {
+  .computing-grid-block .col-12 .internship-card {
     margin-bottom: 0px !important;
   }
 }
-.computing-grid-block .internship-card .card {
+.computing-grid-block .col-12 .internship-card .card {
   overflow: hidden;
 }
-.computing-grid-block .internship-card .card .card-title {
+.computing-grid-block .col-12 .internship-card .card .card-title {
   font-size: 1.2rem;
 }
-.computing-grid-block .internship-card .card .card-title a {
+.computing-grid-block .col-12 .internship-card .card .card-title a {
   outline: none !important;
 }
 

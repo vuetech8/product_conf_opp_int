@@ -83,19 +83,22 @@
     @include all-section-padding-top-bttom();
     background-color: #ececec;
     margin: 0px;
+    .col-12 {
+        display: flex;
+        .internship-card {
+            outline: none !important;
+            flex: 1;
+            @include mymedia(768px) {
+                margin-bottom: 0px !important;
+            }
+            .card {
+                overflow: hidden;
 
-    .internship-card {
-        outline: none !important;
-        @include mymedia(768px) {
-            margin-bottom: 0px !important;
-        }
-        .card {
-            overflow: hidden;
-
-            .card-title {
-                font-size: 1.2rem;
-                a {
-                    outline: none !important;
+                .card-title {
+                    font-size: 1.2rem;
+                    a {
+                        outline: none !important;
+                    }
                 }
             }
         }
