@@ -175,7 +175,7 @@ class DocumentGenerationService {
 
       // Generate PDF content
       $html = $this->generateCertificateHTML($variables);
-      $pdf_content = $this->generatePDF($html, 'landscape');
+      $pdf_content = $this->generatePDF($html, 'landscape', 'A4');
 
       // Save PDF file - sanitize document number for filename
       $safe_doc_number = str_replace('/', '_', $variables['document_number']);
@@ -314,7 +314,7 @@ class DocumentGenerationService {
    * @return string
    *   PDF binary content.
    */
-  protected function generatePDF($html, $orientation = 'portrait') {
+  protected function generatePDF($html, $orientation = 'portrait', $paper_size = 'A4') {
     $options = new Options();
     $options->set('isHtml5ParserEnabled', TRUE);
     $options->set('isRemoteEnabled', TRUE);
@@ -322,7 +322,7 @@ class DocumentGenerationService {
 
     $dompdf = new Dompdf($options);
     $dompdf->loadHtml($html);
-    $dompdf->setPaper('A4', $orientation);
+    $dompdf->setPaper($paper_size, $orientation);
     $dompdf->render();
 
     return $dompdf->output();
@@ -549,70 +549,86 @@ HTML;
 <head>
   <meta charset="UTF-8">
   <style>
-    @page { size: A4 landscape; margin: 0; }
+    @page { 
+      size: A4 landscape; 
+      margin: 15mm;
+    }
+    * { 
+      margin: 0; 
+      padding: 0; 
+      box-sizing: border-box; 
+    }
     body { 
       font-family: 'Georgia', serif; 
       margin: 0;
-      padding: 40px;
-      background: linear-gradient(135deg, #f5f7fa 0%, #c3cfe2 100%);
-      position: relative;
-      min-height: 100vh;
+      padding: 0;
     }
     .certificate {
       background: white;
-      padding: 60px;
-      border: 15px solid #0066cc;
+      padding: 20mm 30mm 15mm 30mm;
+      border: 10px solid #0066cc;
+      min-height: 150mm;
       position: relative;
-      min-height: calc(100vh - 80px);
     }
     .header {
       text-align: center;
-      margin-bottom: 40px;
+      margin-bottom: 20px;
     }
     .header h1 {
       color: #0066cc;
-      font-size: 48px;
-      margin: 20px 0;
+      font-size: 40px;
+      margin: 0 0 10px 0;
       text-transform: uppercase;
-      letter-spacing: 4px;
+      letter-spacing: 3px;
     }
     .subheading {
-      font-size: 24px;
+      font-size: 18px;
       color: #666;
-      margin: 10px 0;
+      margin: 0;
       font-style: italic;
     }
     .content {
       text-align: center;
-      margin: 60px 0;
-      line-height: 2;
-      font-size: 18px;
+      line-height: 1.5;
+      font-size: 16px;
+      margin: 25px 0;
+    }
+    .content p {
+      margin: 8px 0;
     }
     .student-name {
-      font-size: 36px;
+      font-size: 32px;
       font-weight: bold;
       color: #0066cc;
-      margin: 30px 0;
+      margin: 15px 0;
       text-transform: uppercase;
     }
     .details {
-      margin: 40px auto;
-      max-width: 600px;
+      margin: 18px auto;
       text-align: center;
     }
+    .details p {
+      margin: 5px 0;
+    }
     .signature {
-      margin-top: 80px;
       text-align: center;
+      margin-top: 25px;
     }
     .signature-line {
       border-top: 2px solid #333;
-      width: 300px;
-      margin: 60px auto 10px;
+      width: 200px;
+      margin: 20px auto 8px;
+    }
+    .signature p {
+      font-size: 13px;
+      line-height: 1.3;
     }
     .footer {
       text-align: center;
-      margin-top: 40px;
-      font-size: 12px;
+      margin-top: 20px;
+      padding-top: 15px;
+      border-top: 1px solid #e0e0e0;
+      font-size: 10px;
       color: #666;
     }
   </style>
@@ -620,7 +636,7 @@ HTML;
 <body>
   <div class="certificate">
     <div class="header">
-      <h1>🎓 Certificate of Completion</h1>
+      <h1>🎓 CERTIFICATE OF COMPLETION</h1>
       <p class="subheading">Indian Institute of Space Science and Technology</p>
     </div>
     

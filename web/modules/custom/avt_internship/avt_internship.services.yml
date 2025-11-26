@@ -48,3 +48,9 @@ services:
     arguments: ['@database', '@config.factory', '@current_user', '@plugin.manager.mail', '@request_stack']
     tags:
       - { name: service }
+
+  avt_internship.lifecycle_notification:
+    class: Drupal\avt_internship\Service\LifecycleNotificationService
+    arguments: ['@database', '@config.factory']
+    tags:
+      - { name: service }

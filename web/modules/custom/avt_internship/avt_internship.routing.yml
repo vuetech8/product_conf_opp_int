@@ -424,12 +424,42 @@ avt_internship.generate_certificate:
     _role: 'dean_sa+faculty'
   methods: [GET]
 
-# Dean: Download certificate PDF
+# Dean: View certificate PDF (inline)
+avt_internship.view_certificate:
+  path: '/dean/view-certificate/{submission_id}'
+  defaults:
+    _controller: '\Drupal\avt_internship\Controller\DocumentGenerationController::viewCertificate'
+    _title: 'View Certificate'
+  requirements:
+    _role: 'dean_sa+faculty'
+  methods: [GET]
+
+# Dean: Download certificate PDF (attachment)
 avt_internship.download_certificate:
   path: '/dean/download-certificate/{submission_id}'
   defaults:
     _controller: '\Drupal\avt_internship\Controller\DocumentGenerationController::downloadCertificate'
     _title: 'Download Certificate'
+  requirements:
+    _role: 'dean_sa+faculty'
+  methods: [GET]
+
+# Dean: Send certificate via email
+avt_internship.send_certificate_email:
+  path: '/dean/send-certificate/{submission_id}'
+  defaults:
+    _controller: '\Drupal\avt_internship\Controller\DocumentGenerationController::sendCertificateEmail'
+    _title: 'Send Certificate'
+  requirements:
+    _role: 'dean_sa+faculty'
+  methods: [GET]
+
+# Dean: Delete certificate
+avt_internship.delete_certificate:
+  path: '/dean/delete-certificate/{submission_id}'
+  defaults:
+    _controller: '\Drupal\avt_internship\Controller\DocumentGenerationController::deleteCertificate'
+    _title: 'Delete Certificate'
   requirements:
     _role: 'dean_sa+faculty'
   methods: [GET]

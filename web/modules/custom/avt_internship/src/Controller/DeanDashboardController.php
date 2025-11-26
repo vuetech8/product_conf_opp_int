@@ -119,8 +119,15 @@ class DeanDashboardController extends ControllerBase {
    * Get system overview for dean dashboard.
    */
   protected function getDeanSystemOverview() {
-    // Get comprehensive system statistics
-    $total_webforms = count(\Drupal::entityTypeManager()->getStorage('webform')->loadMultiple());
+    // Get comprehensive system statistics - exclude template webforms
+    $all_webforms = \Drupal::entityTypeManager()->getStorage('webform')->loadMultiple();
+    $total_webforms = 0;
+    foreach ($all_webforms as $webform_id => $webform) {
+      // Skip template webforms
+      if (strpos($webform_id, 'template_') !== 0) {
+        $total_webforms++;
+      }
+    }
     $total_topics = $this->getNodeCount('internship_topic');
     $active_faculty = $this->getActiveUserCount('faculty');
     
