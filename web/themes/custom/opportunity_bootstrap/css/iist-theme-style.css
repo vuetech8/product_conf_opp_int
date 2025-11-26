@@ -1898,6 +1898,7 @@ textarea {
 .computing-grid-block .col-12 .internship-card .card .card-body .card-title {
   font-size: 1.6rem;
   margin-bottom: 0px;
+  text-align: center;
 }
 .computing-grid-block .col-12 .internship-card .card .card-body .card-title a {
   outline: none !important;
