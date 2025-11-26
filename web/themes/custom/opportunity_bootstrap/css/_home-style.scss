@@ -81,7 +81,7 @@
 .computing-grid-block {
     @include margin-left-right();
     @include all-section-padding-top-bttom();
-    background-color: #ececec;
+    padding-top: 0px;
     margin: 0px;
     .col-12 {
         display: flex;
