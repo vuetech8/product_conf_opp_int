@@ -2713,6 +2713,28 @@ textarea {
 .summer-internship-about .img-and-button-box .btn-primary:hover {
   background-color: #31849b;
 }
+.summer-internship-about .img-and-button-box .btn-secondary {
+  background-color: #31849b;
+  padding: 8px 50px;
+  color: #fff;
+  text-transform: uppercase;
+  border-color: #31849b;
+  display: -webkit-inline-box;
+  display: -ms-inline-flexbox;
+  display: inline-flex;
+  gap: 15px;
+  -webkit-box-align: center;
+      -ms-flex-align: center;
+          align-items: center;
+}
+.summer-internship-about .img-and-button-box .btn-secondary::after {
+  content: "\f471";
+  font-family: bootstrap-icons !important;
+  font-size: 1.5rem;
+}
+.summer-internship-about .img-and-button-box .btn-secondary:hover {
+  background-color: #FD9226;
+}
 
 .internship-accordion {
   margin-top: 50px;
@@ -2785,12 +2807,6 @@ textarea {
   color: #FD9226;
 }
 
-@media (max-width: 991.98px) {
-  .sidebar-nav {
-    display: block !important;
-    margin-bottom: 20px;
-  }
-}
 .aerospace-block .tab-content .department-topics .department-title {
   color: #31849b;
   border-bottom: 2px solid #31849b;
