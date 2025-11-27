@@ -2785,12 +2785,6 @@ textarea {
   color: #FD9226;
 }
 
-@media (max-width: 991.98px) {
-  .sidebar-nav {
-    display: block !important;
-    margin-bottom: 20px;
-  }
-}
 .aerospace-block .tab-content .department-topics .department-title {
   color: #31849b;
   border-bottom: 2px solid #31849b;
