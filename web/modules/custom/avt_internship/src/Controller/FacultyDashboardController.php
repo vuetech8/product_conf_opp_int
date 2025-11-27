@@ -1031,10 +1031,29 @@ class FacultyDashboardController extends ControllerBase {
           $last_review = date('M d, Y', strtotime($last_review));
         }
         
-        // Show appropriate button based on review status
+        // Check if references are blocking review
+        $can_review = TRUE;
+        if ($has_reference_approval && $faculty_review_status === 'pending') {
+          $approval_stats = $this->referenceApprovalService->getSubmissionApprovalStats($submission_id);
+          $expected_count = $this->referenceApprovalService->countReferenceApprovalFields($webform_id);
+          
+          // Only allow review if all expected references are approved
+          // Check both: must have expected count AND all must be approved (not just some)
+          if ($approval_stats['total'] > 0 && ($approval_stats['approved'] < $approval_stats['total'] || $approval_stats['approved'] < $expected_count)) {
+            $can_review = FALSE;
+          }
+        }
+        
+        // Show appropriate button based on review status and reference approvals
         $action_button = '';
         if ($faculty_review_status === 'pending') {
-          $action_button = '<a href="/faculty/review/' . $submission_id . '" class="btn btn-sm btn-primary">📝 Review</a>';
+          if ($can_review) {
+            // All references approved - show Review button
+            $action_button = '<a href="/faculty/review/' . $submission_id . '" class="btn btn-sm btn-primary">📝 Review</a>';
+          } else {
+            // References pending/rejected - show View button to see details and resend
+            $action_button = '<a href="/faculty/review/' . $submission_id . '" class="btn btn-sm btn-secondary">👁️ View</a>';
+          }
         } else {
           $action_button = '<a href="/faculty/review/' . $submission_id . '" class="btn btn-sm btn-info">👁️ View</a>';
         }
@@ -1042,7 +1061,7 @@ class FacultyDashboardController extends ControllerBase {
         // Get reference approval info if enabled
         $reference_cell = '';
         if ($has_reference_approval) {
-          $reference_cell = '<td class="reference-cell">' . $this->referenceApprovalService->getApprovalSummaryBadge($submission_id) . '</td>';
+          $reference_cell = '<td class="reference-cell">' . $this->referenceApprovalService->getApprovalSummaryBadge($submission_id, $webform_id) . '</td>';
         }
         
         $output .= '
@@ -1137,6 +1156,8 @@ class FacultyDashboardController extends ControllerBase {
     ];
     
     // Reference Approvals section (if applicable)
+    $can_review = TRUE;
+    $reference_blocking_message = '';
     if ($this->referenceApprovalService->webformHasReferenceApproval($webform_id)) {
       $approval_stats = $this->referenceApprovalService->getSubmissionApprovalStats($submission_id);
       if ($approval_stats['total'] > 0) {
@@ -1146,21 +1167,48 @@ class FacultyDashboardController extends ControllerBase {
           'title' => ['#markup' => '<h2>📝 Reference Approvals</h2>'],
           'content' => ['#markup' => $this->referenceApprovalService->getApprovalDetailsHtml($submission_id)],
         ];
+        
+        // Check if all references are approved
+        $expected_count = $this->referenceApprovalService->countReferenceApprovalFields($webform_id);
+        // Must check: all references in DB approved AND matches expected count
+        if ($approval_stats['total'] > 0 && ($approval_stats['approved'] < $approval_stats['total'] || $approval_stats['approved'] < $expected_count)) {
+          $can_review = FALSE;
+          if ($approval_stats['rejected'] > 0) {
+            $reference_blocking_message = '<div class="alert alert-danger" style="margin: 20px 0;">
+              <strong>❌ Cannot Review:</strong> One or more references have been rejected. Faculty review is blocked until all references are approved.
+            </div>';
+          } else {
+            $reference_blocking_message = '<div class="alert alert-warning" style="margin: 20px 0;">
+              <strong>⏳ Waiting for References:</strong> All references must be approved before faculty can review this application. 
+              Currently ' . $approval_stats['approved'] . ' of ' . $approval_stats['total'] . ' references approved.
+            </div>';
+          }
+        }
       }
     }
     
-    // Faculty review section - conditional based on review status
+    // Faculty review section - conditional based on review status and reference approvals
     $review_section_content = '';
     if ($faculty_review_status === 'pending') {
-      // Show review buttons for pending applications
-      $review_section_content = '
-        <div class="review-actions">
-          <p>Use the form below to provide your review and recommendation for this internship application.</p>
-          <a href="/faculty/review/' . $submission_id . '/form" class="btn btn-primary btn-lg">
-            📝 Start Review
-          </a>
-        </div>
-        ' . $this->displayCurrentReviewStatus($data, $webform_id);
+      if ($can_review) {
+        // All references approved - show review button
+        $review_section_content = '
+          <div class="review-actions">
+            <p>✅ All references have been approved. You can now provide your review and recommendation for this internship application.</p>
+            <a href="/faculty/review/' . $submission_id . '/form" class="btn btn-primary btn-lg">
+              📝 Start Review
+            </a>
+          </div>
+          ' . $this->displayCurrentReviewStatus($data, $webform_id);
+      } else {
+        // References not all approved - show view mode with message
+        $review_section_content = $reference_blocking_message . '
+          <div class="alert alert-info" style="margin: 20px 0;">
+            <strong>👁️ View Mode:</strong> You can view the application details and reference status below. 
+            Use the "Resend" button in the reference section if needed to remind referees.
+          </div>
+          ' . $this->displayCurrentReviewStatus($data, $webform_id);
+      }
     } else {
       // Show only status for reviewed applications
       $review_section_content = '
@@ -1179,10 +1227,14 @@ class FacultyDashboardController extends ControllerBase {
       ],
     ];
     
-    // Conditional links based on review status
+    // Conditional links based on review status and reference approvals
     $links_content = '<a href="/faculty/webform/' . $webform_id . '/applications" class="btn btn-secondary">← Back to Applications</a>';
-    if ($faculty_review_status === 'pending') {
+    if ($faculty_review_status === 'pending' && $can_review) {
+      // All references approved - show review button
       $links_content .= ' <a href="/faculty/review/' . $submission_id . '/form" class="btn btn-primary">📝 Review Application</a>';
+    } elseif ($faculty_review_status === 'pending' && !$can_review) {
+      // References pending - viewing only, no review button shown
+      $links_content .= ' <span class="text-muted ms-2" style="padding: 8px;">👁️ View Mode - Waiting for all references to be approved</span>';
     }
     
     $build['links'] = [

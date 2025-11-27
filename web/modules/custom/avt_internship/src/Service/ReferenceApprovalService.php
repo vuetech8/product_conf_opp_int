@@ -82,6 +82,58 @@ class ReferenceApprovalService {
   }
 
   /**
+   * Count how many reference approval fields are configured in a webform.
+   *
+   * @param string $webform_id
+   *   The webform ID.
+   *
+   * @return int
+   *   The number of reference approval fields configured.
+   */
+  public function countReferenceApprovalFields($webform_id) {
+    $webform = Webform::load($webform_id);
+    if (!$webform) {
+      return 0;
+    }
+
+    $elements = $webform->getElementsDecoded();
+    return $this->countReferenceFields($elements);
+  }
+
+  /**
+   * Recursively count reference approval fields in elements.
+   *
+   * @param array $elements
+   *   The webform elements.
+   *
+   * @return int
+   *   The count of reference approval fields.
+   */
+  protected function countReferenceFields(array $elements) {
+    $count = 0;
+    
+    foreach ($elements as $key => $element) {
+      // Skip property keys
+      if (strpos($key, '#') === 0) {
+        continue;
+      }
+
+      // Check if this element has reference approval enabled
+      if ((isset($element['#send_reference_approval_email']) && $element['#send_reference_approval_email']) ||
+          (isset($element['#send_reference_approval']) && $element['#send_reference_approval'])) {
+        $count++;
+      }
+
+      // Check nested elements
+      if (is_array($element)) {
+        $count += $this->countReferenceFields($element);
+      }
+    }
+
+    return $count;
+  }
+
+  /**
    * Get reference approval statistics for a submission.
    *
    * @param int $submission_id
@@ -145,22 +197,32 @@ class ReferenceApprovalService {
    *
    * @param int $submission_id
    *   The webform submission ID.
+   * @param string $webform_id
+   *   Optional webform ID to get expected reference count.
    *
    * @return string
    *   HTML string showing approval status summary with progress bar.
    */
-  public function getApprovalSummaryBadge($submission_id) {
+  public function getApprovalSummaryBadge($submission_id, $webform_id = NULL) {
     $stats = $this->getSubmissionApprovalStats($submission_id);
 
     if ($stats['total'] === 0) {
       return '<span class="badge bg-secondary" style="font-size: 0.75rem;">No References</span>';
     }
 
-    // Check for incomplete references (should be 3: 2 faculty + 1 HoD)
-    $expected_total = 3;
+    // Get expected reference count from webform configuration if provided
+    $expected_total = $stats['total']; // Use actual total as default
+    if ($webform_id) {
+      $configured_count = $this->countReferenceApprovalFields($webform_id);
+      if ($configured_count > 0) {
+        $expected_total = $configured_count;
+      }
+    }
+    
+    // Only show warning if we have fewer references than configured (duplicate email issue)
     $is_incomplete = $stats['total'] < $expected_total;
     
-    // Calculate completion percentage
+    // Calculate completion percentage based on reviewed vs total
     $completed = $stats['approved'] + $stats['rejected'];
     $percentage = $stats['total'] > 0 ? round(($completed / $stats['total']) * 100) : 0;
     
@@ -177,31 +239,32 @@ class ReferenceApprovalService {
 
     $badges = [];
     
-    // Progress indicator
+    // Show "Reviewed / Total" format instead of just percentage
+    $review_status_text = $completed . '/' . $stats['total'];
     $progress_class = $percentage == 100 ? 'bg-success' : ($percentage >= 50 ? 'bg-primary' : 'bg-warning');
-    $badges[] = '<div class="progress" style="width: 80px; height: 20px; display: inline-block; vertical-align: middle;" title="' . $completed . '/' . $stats['total'] . ' completed">';
-    $badges[] = '<div class="progress-bar ' . $progress_class . '" role="progressbar" style="width: ' . $percentage . '%">' . $percentage . '%</div>';
-    $badges[] = '</div>';
+    $badges[] = '<span class="badge ' . $progress_class . ' text-white" style="font-size: 0.75rem;" title="' . $completed . ' reviewed out of ' . $stats['total'] . ' total references">';
+    $badges[] = '📊 ' . $review_status_text;
+    $badges[] = '</span>';
 
     if ($stats['pending'] > 0) {
-      $pending_badge = '<span class="badge bg-warning text-dark ms-1" title="Pending approvals">⏳ ' . $stats['pending'] . '</span>';
+      $pending_badge = '<span class="badge bg-warning text-dark ms-1" style="font-size: 0.75rem;" title="Pending approvals">⏳ ' . $stats['pending'] . '</span>';
       if ($expiring_count > 0) {
-        $pending_badge .= ' <span class="badge bg-danger text-white" title="' . $expiring_count . ' expiring soon"><i class="bi bi-clock"></i></span>';
+        $pending_badge .= ' <span class="badge bg-danger text-white ms-1" style="font-size: 0.65rem;" title="' . $expiring_count . ' expiring soon">🕐</span>';
       }
       $badges[] = $pending_badge;
     }
 
     if ($stats['approved'] > 0) {
-      $badges[] = '<span class="badge bg-success ms-1" title="Approved">✅ ' . $stats['approved'] . '</span>';
+      $badges[] = '<span class="badge bg-success ms-1" style="font-size: 0.75rem;" title="Approved">✅ ' . $stats['approved'] . '</span>';
     }
 
     if ($stats['rejected'] > 0) {
-      $badges[] = '<span class="badge bg-danger ms-1" title="Rejected">❌ ' . $stats['rejected'] . '</span>';
+      $badges[] = '<span class="badge bg-danger ms-1" style="font-size: 0.75rem;" title="Rejected">❌ ' . $stats['rejected'] . '</span>';
     }
     
     // Warning if incomplete references (likely due to duplicate emails)
     if ($is_incomplete) {
-      $badges[] = '<span class="badge bg-warning text-dark ms-1" title="Incomplete: Expected ' . $expected_total . ' references, found ' . $stats['total'] . '. Check for duplicate emails.">⚠️ ' . $stats['total'] . '/' . $expected_total . '</span>';
+      $badges[] = '<span class="badge bg-danger text-white ms-1" style="font-size: 0.75rem;" title="Missing references! Expected ' . $expected_total . ' but only ' . $stats['total'] . ' sent. Check for duplicate emails.">⚠️ ' . $stats['total'] . '/' . $expected_total . '</span>';
     }
 
     return '<div class="reference-approvals-summary" style="display: flex; gap: 4px; flex-wrap: wrap; align-items: center;">' . implode('', $badges) . '</div>';

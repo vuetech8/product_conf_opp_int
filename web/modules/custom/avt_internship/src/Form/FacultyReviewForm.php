@@ -82,11 +82,34 @@ class FacultyReviewForm extends FormBase {
     }
 
     $webform = $submission->getWebform();
+    $webform_id = $webform->id();
     $data = $submission->getData();
+
+    // Check if all references are approved before allowing review
+    $can_review = TRUE;
+    $reference_approval_service = \Drupal::service('avt_internship.reference_approval');
+    if ($reference_approval_service->webformHasReferenceApproval($webform_id)) {
+      $approval_stats = $reference_approval_service->getSubmissionApprovalStats($submission_id);
+      $expected_count = $reference_approval_service->countReferenceApprovalFields($webform_id);
+      
+      // Block review if not all references are approved
+      // Must check: all references in DB approved AND matches expected count
+      if ($approval_stats['total'] > 0 && ($approval_stats['approved'] < $approval_stats['total'] || $approval_stats['approved'] < $expected_count)) {
+        $can_review = FALSE;
+        if ($approval_stats['rejected'] > 0) {
+          $this->messenger->addError('Cannot submit review: One or more references have been rejected.');
+        } else {
+          $this->messenger->addWarning('Cannot submit review yet: Waiting for all ' . $approval_stats['total'] . ' references to be approved. Currently ' . $approval_stats['approved'] . ' approved.');
+        }
+      }
+    }
+    
+    // Store can_review status for validation
+    $form_state->set('can_review', $can_review);
 
     // Store submission ID for use in submit handler
     $form_state->set('submission_id', $submission_id);
-    $form_state->set('webform_id', $webform->id());
+    $form_state->set('webform_id', $webform_id);
 
     // Get webform elements and find faculty review section
     $elements = $webform->getElementsInitialized();
@@ -114,17 +137,28 @@ class FacultyReviewForm extends FormBase {
       '#type' => 'actions',
     ];
 
-    $form['actions']['submit'] = [
-      '#type' => 'submit',
-      '#value' => $this->t('Save Review'),
-      '#button_type' => 'primary',
-      '#attributes' => ['class' => ['btn', 'btn-primary', 'mb-2']],
-    ];
+    // Disable submit button if references aren't all approved
+    if ($can_review) {
+      $form['actions']['submit'] = [
+        '#type' => 'submit',
+        '#value' => $this->t('Save Review'),
+        '#button_type' => 'primary',
+        '#attributes' => ['class' => ['btn', 'btn-primary', 'mb-2']],
+      ];
+    } else {
+      $form['actions']['submit'] = [
+        '#type' => 'submit',
+        '#value' => $this->t('Save Review'),
+        '#button_type' => 'primary',
+        '#disabled' => TRUE,
+        '#attributes' => ['class' => ['btn', 'btn-secondary', 'mb-2'], 'title' => 'All references must be approved before you can submit your review'],
+      ];
+    }
 
     $form['actions']['cancel'] = [
       '#type' => 'link',
-      '#title' => $this->t('Back to Applications'),
-      '#url' => Url::fromRoute('avt_internship.faculty_webform_applications', ['webform_id' => $webform->id()]),
+      '#title' => $this->t('Back to Application'),
+      '#url' => Url::fromRoute('avt_internship.faculty_review_submission', ['submission_id' => $submission_id]),
       '#attributes' => ['class' => ['btn', 'btn-secondary']],
     ];
 
@@ -279,6 +313,13 @@ class FacultyReviewForm extends FormBase {
    * {@inheritdoc}
    */
   public function validateForm(array &$form, FormStateInterface $form_state) {
+    // Check if review is allowed (all references approved)
+    $can_review = $form_state->get('can_review');
+    if ($can_review === FALSE) {
+      $form_state->setErrorByName('', $this->t('Cannot submit review: All references must be approved first.'));
+      return;
+    }
+    
     // Add any custom validation logic here
     $values = $form_state->getValues();
     

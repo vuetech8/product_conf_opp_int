@@ -198,23 +198,26 @@ class DeanDashboardController extends ControllerBase {
             ? $data['faculty_review_status'] 
             : 'pending';
           
-          // Check Dean/SA processing status
-          $dean_sa_status = $data['application_status'] ?? 'pending';
+          // Check Dean/SA processing status - treat blank/empty as pending
+          $dean_sa_status = isset($data['application_status']) && !empty($data['application_status']) 
+            ? $data['application_status'] 
+            : 'pending';
           
           // Count as pending based on workflow stage
-          $needs_faculty_review = ($faculty_status === 'pending');
-          $needs_dean_sa_processing = ($dean_sa_status === 'pending' || $dean_sa_status === 'submitted');
+          $needs_faculty_review = ($faculty_status === 'pending' || $faculty_status === '');
+          $needs_dean_sa_review = ($dean_sa_status === 'pending' || $dean_sa_status === 'submitted' || $dean_sa_status === '');
+          
+          // Faculty accepted applications that haven't been reviewed by dean yet
+          $faculty_accepted_pending_dean = ($faculty_status === 'accept' && $needs_dean_sa_review);
           
           if ($needs_faculty_review) {
             $form_faculty_pending++;
             $pending_count++;
           } 
-          if ($needs_dean_sa_processing) {
+          elseif ($faculty_accepted_pending_dean) {
+            // Faculty accepted, now needs dean review
             $form_dean_sa_pending++;
-            // Only count in pending_count if not already counted for faculty
-            if (!$needs_faculty_review) {
-              $pending_count++;
-            }
+            $pending_count++;
           }
         }
       }
@@ -457,10 +460,19 @@ class DeanDashboardController extends ControllerBase {
         $submissions = \Drupal::entityTypeManager()->getStorage('webform_submission')->loadMultiple($submission_ids);
         foreach ($submissions as $submission) {
           $data = $submission->getData();
-          $status = (isset($data['faculty_review_status']) && !empty($data['faculty_review_status'])) 
+          
+          // Check faculty review status
+          $faculty_status = isset($data['faculty_review_status']) && !empty($data['faculty_review_status']) 
             ? $data['faculty_review_status'] 
             : 'pending';
-          if ($status === 'pending') {
+          
+          // Check dean/SA review status
+          $dean_sa_status = isset($data['application_status']) && !empty($data['application_status']) 
+            ? $data['application_status'] 
+            : 'pending';
+          
+          // Count as pending ONLY if faculty accepted AND dean/SA review is pending
+          if ($faculty_status === 'accept' && in_array($dean_sa_status, ['pending', 'submitted', ''])) {
             $pending_count++;
           }
         }
@@ -1347,7 +1359,8 @@ class DeanDashboardController extends ControllerBase {
         switch ($faculty_review_status) {
           case 'pending':
           case '':
-            $faculty_status_badge = 'Pending Review';
+            $faculty_status_badge = '<span class="status-badge pending">⏳ Pending Review</span>';
+            $faculty_row_class = 'faculty-pending';
             break;
           case 'accept':
             $faculty_status_badge = '<span class="status-badge accepted">✅ Accepted</span>';
@@ -1393,7 +1406,7 @@ class DeanDashboardController extends ControllerBase {
           case 'pending':
           case 'submitted':
           case '':
-            $dean_sa_status_badge = '<span class="status-badge on-hold">Pending</span>';
+            $dean_sa_status_badge = '<span class="status-badge pending">⏳ Pending Review</span>';
             $dean_sa_row_class = 'dean-sa-pending';
             break;
           default:
@@ -1473,11 +1486,13 @@ class DeanDashboardController extends ControllerBase {
         
         // Dean/SA action buttons - based on review status and faculty decision
         $dean_sa_actions = '';
+        $pending_dean_statuses = ['pending', 'submitted', ''];
+        
         if ($is_faculty_rejected) {
           // Faculty rejected - Dean/SA cannot review
           $dean_sa_actions = '<span class="text-muted" title="Cannot review applications rejected by faculty">🚫 No Action</span>';
-        } elseif (empty($dean_sa_review_status) || $dean_sa_review_status === 'pending' || $dean_sa_review_status === 'submitted') {
-          // Not yet reviewed by dean/SA - show Review button (only for accepted or pending faculty reviews)
+        } elseif (empty($dean_sa_review_status) || in_array($dean_sa_review_status, $pending_dean_statuses)) {
+          // Not yet reviewed by dean/SA - show Review button
           $dean_sa_actions = '<a href="/dean/review/' . $submission_id . '" class="btn btn-sm btn-primary">📝 Review</a>';
         } else {
           // Already reviewed by dean/SA - show View button and Offer Manager link
@@ -1500,7 +1515,7 @@ class DeanDashboardController extends ControllerBase {
         // Get reference approval info if enabled
         $reference_cell = '';
         if ($has_reference_approval) {
-          $reference_cell = '<td class="reference-cell">' . $this->referenceApprovalService->getApprovalSummaryBadge($submission_id) . '</td>';
+          $reference_cell = '<td class="reference-cell">' . $this->referenceApprovalService->getApprovalSummaryBadge($submission_id, $webform_id) . '</td>';
         }
         
         $colspan = $has_reference_approval ? 9 : 8;
