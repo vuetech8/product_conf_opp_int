@@ -45,12 +45,18 @@ services:
 
   avt_internship.offer_management:
     class: Drupal\avt_internship\Service\OfferManagementService
-    arguments: ['@database', '@config.factory', '@current_user', '@plugin.manager.mail', '@request_stack']
+    arguments: ['@database', '@config.factory', '@current_user', '@plugin.manager.mail', '@request_stack', '@avt_internship.activity_log']
     tags:
       - { name: service }
 
   avt_internship.lifecycle_notification:
     class: Drupal\avt_internship\Service\LifecycleNotificationService
     arguments: ['@database', '@config.factory']
+    tags:
+      - { name: service }
+
+  avt_internship.activity_log:
+    class: Drupal\avt_internship\Service\ActivityLogService
+    arguments: ['@database', '@current_user']
     tags:
       - { name: service }

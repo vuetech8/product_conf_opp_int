@@ -33,29 +33,25 @@
   </div>
 
   <!-- Workflow Progress Guide -->
-  {% set lifecycle_status = data.internship_lifecycle_status|default('not_applicable') %}
-  {% if data.application_status == 'approved' and lifecycle_status != 'not_applicable' %}
+  {% set lifecycle_status = data.internship_lifecycle_status|default('pending') %}
+  {% if data.application_status == 'approved' %}
     <div class="workflow-progress">
       <h3>📊 Internship Lifecycle Progress</h3>
       <div class="progress-steps">
-        <div class="step {{ lifecycle_status in ['offer_sent', 'offer_accepted', 'joined', 'in_progress', 'completed'] ? 'completed' : 'pending' }}">
+        <div class="step {{ lifecycle_status in ['offer_sent', 'offer_accepted', 'joined', 'completed'] ? 'completed' : 'pending' }}">
           <div class="step-icon">1</div>
           <div class="step-label">Offer Sent</div>
         </div>
-        <div class="step {{ lifecycle_status in ['offer_accepted', 'joined', 'in_progress', 'completed'] ? 'completed' : (lifecycle_status == 'offer_rejected' ? 'rejected' : 'pending') }}">
+        <div class="step {{ lifecycle_status in ['offer_accepted', 'joined', 'completed'] ? 'completed' : (lifecycle_status == 'offer_rejected' ? 'rejected' : 'pending') }}">
           <div class="step-icon">2</div>
           <div class="step-label">{{ lifecycle_status == 'offer_rejected' ? 'Rejected' : 'Accepted' }}</div>
         </div>
-        <div class="step {{ lifecycle_status in ['joined', 'in_progress', 'completed'] ? 'completed' : (lifecycle_status == 'discontinued' ? 'rejected' : 'pending') }}">
+        <div class="step {{ lifecycle_status in ['joined', 'completed'] ? 'completed' : (lifecycle_status == 'discontinued' ? 'rejected' : 'pending') }}">
           <div class="step-icon">3</div>
           <div class="step-label">Joined</div>
         </div>
-        <div class="step {{ lifecycle_status in ['in_progress', 'completed'] ? 'completed' : (lifecycle_status == 'discontinued' ? 'rejected' : 'pending') }}">
-          <div class="step-icon">4</div>
-          <div class="step-label">In Progress</div>
-        </div>
         <div class="step {{ lifecycle_status == 'completed' ? 'completed' : (lifecycle_status == 'discontinued' ? 'rejected' : 'pending') }}">
-          <div class="step-icon">5</div>
+          <div class="step-icon">4</div>
           <div class="step-label">{{ lifecycle_status == 'discontinued' ? 'Discontinued' : 'Completed' }}</div>
         </div>
       </div>
@@ -69,275 +65,405 @@
   {% endif %}
 
   <div class="dashboard-grid">
-    <!-- Student Information -->
-    <div class="card student-info">
-      <h2>👤 Applicant Information</h2>
-      <table class="info-table">
-        <tr>
-          <td class="label">Name:</td>
-          <td class="value">{{ data.name }}</td>
-        </tr>
-        <tr>
-          <td class="label">Email:</td>
-          <td class="value">{{ data.email }}</td>
-        </tr>
-        <tr>
-          <td class="label">Application Form:</td>
-          <td class="value">{{ data.programme }}</td>
-        </tr>
-        <tr>
-          <td class="label">Submitted Date:</td>
-          <td class="value">{{ data.submitted_date }}</td>
-        </tr>
-        <tr>
-          <td class="label">Faculty Status:</td>
-          <td class="value">{{ data.faculty_status }}</td>
-        </tr>
-        <tr>
-          <td class="label">Dean Status:</td>
-          <td class="value">{{ data.dean_status }}</td>
-        </tr>
-      </table>
-    </div>
-
-    <!-- Document Status -->
-    <div class="card document-status">
-      <h2>📄 Offer Letter Status</h2>
-      {% if document %}
-        <div class="status-item">
-          <span class="status-label">Document Number:</span>
-          <span class="status-value"><strong>{{ document.document_number }}</strong></span>
-        </div>
-        <div class="status-item">
-          <span class="status-label">Generated:</span>
-          <span class="status-value">{{ document.generated_at|date('F d, Y H:i') }}</span>
-        </div>
-        {% if offer_status and offer_status.sent_at %}
-          <div class="status-item">
-            <span class="status-label">Sent:</span>
-            <span class="status-value">{{ offer_status.sent_at|date('F d, Y H:i') }}</span>
-          </div>
-        {% elseif document.sent_at %}
-          <div class="status-item">
-            <span class="status-label">Sent:</span>
-            <span class="status-value">{{ document.sent_at|date('F d, Y H:i') }}</span>
-          </div>
-        {% else %}
-          <div class="status-item">
-            <span class="status-label">Status:</span>
-            <span class="status-value status-draft">Not Sent</span>
-          </div>
-        {% endif %}
-
-        <div class="document-actions">
-          <a href="/dean/preview-offer/{{ submission.id() }}" class="btn btn-sm btn-secondary" target="_blank">
-            👁️ Preview
-          </a>
-          <a href="/dean/download-offer/{{ submission.id() }}" class="btn btn-sm btn-primary">
-            📥 Download
-          </a>
-        </div>
-      {% else %}
-        <p class="no-document">No offer letter generated yet.</p>
-        <a href="/dean/generate-offer/{{ submission.id() }}" class="btn btn-primary">
-          ➕ Generate Offer Letter
-        </a>
-      {% endif %}
-    </div>
-
-    <!-- Internship Lifecycle Status -->
-    {% if data.application_status == 'approved' %}
-    <div class="card lifecycle-status-card">
-      <h2>🎓 Internship Lifecycle Status</h2>
-      {% set lifecycle_status = data.internship_lifecycle_status|default('not_applicable') %}
+    <!-- Left: Complete Workflow -->
+    <div class="workflow-container">
+      <!-- Complete Workflow: Offer → Response → Lifecycle → Certificate -->
+      <div class="card workflow-card" style="border-left: 4px solid #007bff;">
+        <h2>📋 Complete Internship Workflow</h2>
+        <p style="color: #666; margin-bottom: 25px; font-size: 14px;">Follow this step-by-step process from offer generation to certificate issuance</p>
+        
+        <h3 style="color: #007bff; margin: 0 0 15px 0; font-size: 18px;">📄 Step 1-3: Offer Letter & Student Response</h3>
       
-      {% if lifecycle_status == 'not_applicable' %}
-        <p class="no-lifecycle">Lifecycle tracking starts after offer is sent.</p>
-      {% else %}
-     
-        {% if lifecycle_status == 'offer_sent' %}
-          <div class="status-badge status-offer-sent">📧 OFFER SENT</div>
-          <p class="status-description">Offer letter has been sent to the student. Waiting for response.</p>
-        {% elseif lifecycle_status == 'offer_accepted' %}
-          <div class="status-badge status-offer-accepted">✅ OFFER ACCEPTED</div>
-          <p class="status-description">Student has accepted the offer. Ready to mark as joined.</p>
-          <form action="/dean/update-lifecycle/{{ submission.id() }}" method="post" class="lifecycle-action-form">
-            <input type="hidden" name="status" value="joined">
-            <button type="submit" class="btn btn-success">Mark as Joined</button>
-          </form>
-        {% elseif lifecycle_status == 'offer_rejected' %}
-          <div class="status-badge status-offer-rejected">❌ OFFER REJECTED</div>
-          <p class="status-description">Student has declined the offer.</p>
-        {% elseif lifecycle_status == 'joined' %}
-          <div class="status-badge status-joined">🎓 JOINED</div>
-          <p class="status-description">Student has joined the internship program.</p>
-          <form action="/dean/update-lifecycle/{{ submission.id() }}" method="post" class="lifecycle-action-form">
-            <input type="hidden" name="status" value="in_progress">
-            <button type="submit" class="btn btn-primary">Mark as In Progress</button>
-          </form>
-        {% elseif lifecycle_status == 'in_progress' %}
-          <div class="status-badge status-in-progress">⏳ IN PROGRESS</div>
-          <p class="status-description">Internship is currently in progress.</p>
-          <div class="lifecycle-actions">
-            <form action="/dean/update-lifecycle/{{ submission.id() }}" method="post" class="lifecycle-action-form" style="display: inline;">
-              <input type="hidden" name="status" value="completed">
-              <button type="submit" class="btn btn-success">Mark as Completed</button>
-            </form>
-            <form action="/dean/update-lifecycle/{{ submission.id() }}" method="post" class="lifecycle-action-form" style="display: inline;">
-              <input type="hidden" name="status" value="discontinued">
-              <button type="submit" class="btn btn-warning">Mark as Discontinued</button>
-            </form>
+      {% if not document %}
+        {# Step 1: Generate Offer Letter #}
+        <div class="workflow-step" style="background: #f8f9fa; padding: 20px; border-radius: 8px; margin-bottom: 15px;">
+          <div style="display: flex; align-items: center; gap: 15px; margin-bottom: 10px;">
+            <span style="background: #007bff; color: white; width: 40px; height: 40px; border-radius: 50%; display: flex; align-items: center; justify-content: center; font-weight: bold; font-size: 18px;">1</span>
+            <h3 style="margin: 0;">Generate Offer Letter</h3>
           </div>
-        {% elseif lifecycle_status == 'completed' %}
-          <div class="status-badge status-completed">✔️ COMPLETED</div>
-          <p class="status-description">Internship has been completed successfully.</p>
-        {% elseif lifecycle_status == 'discontinued' %}
-          <div class="status-badge status-discontinued">⚠️ DISCONTINUED</div>
-          <p class="status-description">Internship was discontinued or withdrawn.</p>
-        {% endif %}
-      {% endif %}
-    </div>
-    {% endif %}
-
-    <!-- Offer Status -->
-    <div class="card offer-status-card">
-        <h2>🔔 Offer Status</h2>
-        {% if offer_status %}
-          <div class="status-badge status-{{ offer_status.status }}">
-            {{ offer_status.status|upper }}
-          </div>
-
-          <table class="info-table">
-            <tr>
-              <td class="label">Sent At:</td>
-              <td class="value">{{ offer_status.sent_at|date('F d, Y H:i') }}</td>
-            </tr>
-            <tr>
-              <td class="label">Expires At:</td>
-              <td class="value">{{ offer_status.expires_at|date('F d, Y H:i') }}</td>
-            </tr>
-            {% if offer_status.responded_at %}
-              <tr>
-                <td class="label">Responded At:</td>
-                <td class="value">{{ offer_status.responded_at|date('F d, Y H:i') }}</td>
-              </tr>
-            {% endif %}
-            {% if offer_status.response_type %}
-              <tr>
-                <td class="label">Response:</td>
-                <td class="value">{{ offer_status.response_type|capitalize }}</td>
-              </tr>
-            {% endif %}
-            {% if offer_status.rejection_reason %}
-              <tr>
-                <td class="label">Reason:</td>
-                <td class="value">{{ offer_status.rejection_reason }}</td>
-              </tr>
-            {% endif %}
-            <tr>
-              <td class="label">Resend Count:</td>
-              <td class="value">{{ offer_status.resend_count }} / {{ config.get('max_resend_limit') }}</td>
-            </tr>
-            <tr>
-              <td class="label">Reminders Sent:</td>
-              <td class="value">{{ offer_status.reminder_sent_count }}</td>
-            </tr>
-          </table>
-
-          {% if offer_status.status == 'pending' %}
-            <div class="offer-actions">
-              {% if can_resend.allowed %}
-                <button type="button" class="btn btn-warning" id="resend-btn">
-                  🔄 Resend Offer
-                </button>
-              {% else %}
-                <button type="button" class="btn btn-warning" disabled title="{{ can_resend.reason }}">
-                  🔄 Resend Offer
-                </button>
-                <p class="help-text">{{ can_resend.reason }}</p>
-              {% endif %}
-            </div>
-          {% endif %}
-        {% elseif document %}
-          <p class="no-status">Offer letter not sent yet.</p>
-          <a href="/dean/send-offer/{{ submission.id() }}" class="btn btn-success">
-            📧 Send Offer Letter
+          <p style="margin-left: 55px; color: #666;">Create the offer letter document before sending to student.</p>
+          <a href="/dean/generate-offer/{{ submission.id() }}" class="btn btn-lg btn-primary" style="margin-left: 55px;">
+            ➕ Generate Offer Letter Now
           </a>
-        {% else %}
-          <p class="no-status">Generate an offer letter first.</p>
-        {% endif %}
-    </div>
-
-    <!-- Certificate Status -->
-    <div class="card document-status">
-        <h2>🎓 Certificate Status</h2>
-        {% if certificateData %}
-          {# Certificate already generated #}
-          <div class="alert alert-success" style="background: #d4edda; border: 1px solid #c3e6cb; padding: 20px; border-radius: 8px; margin-bottom: 20px;">
-            <div style="display: flex; align-items: center; gap: 15px; margin-bottom: 15px;">
-              <span style="font-size: 48px;">✅</span>
-              <div>
-                <h3 style="margin: 0; color: #155724; font-size: 18px;">Certificate Generated Successfully</h3>
-                <p style="margin: 5px 0 0 0; color: #155724;">The completion certificate has been generated and is ready to view, download, or email to the student.</p>
-              </div>
-            </div>
-            
-            <div class="status-item" style="background: white; padding: 12px; border-radius: 5px; margin-bottom: 10px;">
-              <span class="status-label">📄 Document Number:</span>
-              <span class="status-value"><strong style="color: #007bff; font-size: 16px;">{{ certificateData.document_number }}</strong></span>
-            </div>
-            <div class="status-item" style="background: white; padding: 12px; border-radius: 5px; margin-bottom: 15px;">
-              <span class="status-label">📅 Generated On:</span>
-              <span class="status-value"><strong>{{ certificateData.generated_at|date('F d, Y H:i') }}</strong></span>
-            </div>
+        </div>
+      {% elseif not offer_status %}
+        {# Step 2: Send Offer Letter #}
+        <div class="workflow-step" style="background: #d4edda; padding: 15px; border-radius: 8px; margin-bottom: 15px; border-left: 4px solid #28a745;">
+          <div style="display: flex; align-items: center; gap: 15px; margin-bottom: 10px;">
+            <span style="background: #28a745; color: white; width: 40px; height: 40px; border-radius: 50%; display: flex; align-items: center; justify-content: center; font-weight: bold;">✓</span>
+            <h3 style="margin: 0;">Offer Letter Generated</h3>
           </div>
-
-          <div class="document-actions" style="display: flex; gap: 10px; flex-wrap: wrap;">
-            <a href="/dean/view-certificate/{{ submission.id() }}" class="btn btn-success" style="flex: 1; min-width: 150px;" target="_blank">
-              👁️ View PDF
-            </a>
-            <a href="/dean/download-certificate/{{ submission.id() }}" class="btn btn-success" style="flex: 1; min-width: 150px;">
-              📥 Download
-            </a>
-            <a href="/dean/send-certificate/{{ submission.id() }}" class="btn btn-primary" style="flex: 1; min-width: 150px;" onclick="return confirm('📧 Send certificate to student via email?\n\nStudent: {{ data.name }}\nEmail: {{ data.email }}');">
-              📧 Email to Student
-            </a>
-            <a href="/dean/delete-certificate/{{ submission.id() }}" class="btn btn-danger" style="flex: 1; min-width: 150px;" onclick="return confirm('⚠️ Delete Certificate?\n\nThis will permanently delete the certificate.\n\nDocument Number: {{ certificateData.document_number }}\nStudent: {{ data.name }}\n\nYou can generate a new certificate after deletion.\n\nAre you sure you want to delete?');">
-              🗑️ Delete Certificate
-            </a>
-          </div>
-        {% else %}
-          {# Certificate not yet generated #}
-          {% set lifecycle_status = data.internship_lifecycle_status|default('not_applicable') %}
-          
-          {% if lifecycle_status == 'completed' %}
-            <div class="status-item" style="background: #fff3cd; border: 1px solid #ffc107; padding: 15px; border-radius: 5px; margin-bottom: 15px;">
-              <span style="color: #856404; font-weight: bold;">⏳ Ready to Generate Certificate</span>
-              <p style="margin: 10px 0 0 0; font-size: 0.9em; color: #155724;">Internship has been marked as completed. You can now generate the certificate.</p>
+          <div style="margin-left: 55px;">
+            <div class="status-item" style="margin-bottom: 8px;">
+              <span class="status-label">Document Number:</span>
+              <span class="status-value"><strong>{{ document.document_number }}</strong></span>
             </div>
-            <div class="document-actions">
-              <a href="/dean/generate-certificate/{{ submission.id() }}" class="btn btn-sm btn-success">
-                🎓 Generate Certificate
+            <div class="status-item" style="margin-bottom: 10px;">
+              <span class="status-label">Generated:</span>
+              <span class="status-value">{{ document.generated_at|date('F d, Y H:i') }}</span>
+            </div>
+            <div class="document-actions" style="margin: 10px 0;">
+              <a href="/dean/preview-offer/{{ submission.id() }}" class="btn btn-sm btn-secondary" target="_blank">
+                👁️ Preview
+              </a>
+              <a href="/dean/download-offer/{{ submission.id() }}" class="btn btn-sm btn-primary">
+                📥 Download
               </a>
             </div>
-          {% elseif lifecycle_status == 'discontinued' %}
-            <p class="no-document" style="color: #721c24;">⚠️ Internship discontinued - Certificate not applicable</p>
-          {% elseif lifecycle_status == 'offer_rejected' %}
-            <p class="no-document" style="color: #721c24;">❌ Offer rejected by student - Certificate not applicable</p>
-          {% else %}
-            <p class="no-document">No certificate generated yet.</p>
-            <p style="font-size: 0.9em; color: #666;">
-              Certificate can be generated after marking internship as <strong>Completed</strong>.
-              <br><small>Current status: {{ lifecycle_status|replace({'_': ' '})|title }}</small>
-            </p>
-          {% endif %}
-        {% endif %}
+          </div>
+        </div>
+        
+        <div class="workflow-step" style="background: #f8f9fa; padding: 20px; border-radius: 8px;">
+          <div style="display: flex; align-items: center; gap: 15px; margin-bottom: 10px;">
+            <span style="background: #007bff; color: white; width: 40px; height: 40px; border-radius: 50%; display: flex; align-items: center; justify-content: center; font-weight: bold; font-size: 18px;">2</span>
+            <h3 style="margin: 0;">Send Offer to Student</h3>
+          </div>
+          <p style="margin-left: 55px; color: #666;">Email the offer letter to the student and start tracking their response.</p>
+          <a href="/dean/send-offer/{{ submission.id() }}" class="btn btn-lg btn-success" style="margin-left: 55px;">
+            📧 Send Offer Letter
+          </a>
+        </div>
+      {% else %}
+        {# Offer Sent - Show Status and Response #}
+        <div class="workflow-step" style="background: #d4edda; padding: 15px; border-radius: 8px; margin-bottom: 15px; border-left: 4px solid #28a745;">
+          <div style="display: flex; align-items: center; gap: 15px; margin-bottom: 10px;">
+            <span style="background: #28a745; color: white; width: 40px; height: 40px; border-radius: 50%; display: flex; align-items: center; justify-content: center; font-weight: bold;">✓</span>
+            <h3 style="margin: 0;">Offer Letter Sent</h3>
+          </div>
+          <div style="margin-left: 55px;">
+            <div class="status-item" style="margin-bottom: 8px;">
+              <span class="status-label">Document Number:</span>
+              <span class="status-value"><strong>{{ document.document_number }}</strong></span>
+            </div>
+            <div class="status-item" style="margin-bottom: 8px;">
+              <span class="status-label">Sent At:</span>
+              <span class="status-value">{{ offer_status.sent_at|date('F d, Y H:i') }}</span>
+            </div>
+            <div class="status-item" style="margin-bottom: 10px;">
+              <span class="status-label">Expires At:</span>
+              <span class="status-value">{{ offer_status.expires_at|date('F d, Y H:i') }}</span>
+            </div>
+            <div class="document-actions" style="margin: 10px 0;">
+              <a href="/dean/preview-offer/{{ submission.id() }}" class="btn btn-sm btn-secondary" target="_blank">
+                👁️ Preview
+              </a>
+              <a href="/dean/download-offer/{{ submission.id() }}" class="btn btn-sm btn-primary">
+                📥 Download
+              </a>
+            </div>
+          </div>
+        </div>
+        
+        <div class="workflow-step" style="background: {{ offer_status.status == 'accepted' ? '#d4edda' : (offer_status.status == 'rejected' ? '#f8d7da' : '#f8f9fa') }}; padding: 20px; border-radius: 8px; border-left: 4px solid {{ offer_status.status == 'accepted' ? '#28a745' : (offer_status.status == 'rejected' ? '#dc3545' : '#ffc107') }};">
+          <div style="display: flex; align-items: center; gap: 15px; margin-bottom: 10px;">
+            <span style="background: {{ offer_status.status == 'accepted' ? '#28a745' : (offer_status.status == 'rejected' ? '#dc3545' : '#ffc107') }}; color: white; width: 40px; height: 40px; border-radius: 50%; display: flex; align-items: center; justify-content: center; font-weight: bold;">{{ offer_status.status == 'accepted' or offer_status.status == 'rejected' ? '✓' : '!' }}</span>
+            <h3 style="margin: 0;">Student Response</h3>
+          </div>
+          
+          <div style="margin-left: 55px;">
+            {% if offer_status.status == 'accepted' %}
+              <div style="background: #155724; color: white; padding: 15px; border-radius: 5px; margin-bottom: 10px;">
+                <strong style="font-size: 16px;">✅ OFFER ACCEPTED</strong>
+                <p style="margin: 5px 0 0 0;">Student accepted the offer on {{ offer_status.responded_at|date('F d, Y H:i') }}</p>
+              </div>
+              <p style="color: #155724; font-weight: 500;">✓ Proceed to lifecycle management below to mark student as joined.</p>
+            {% elseif offer_status.status == 'rejected' %}
+              <div style="background: #721c24; color: white; padding: 15px; border-radius: 5px; margin-bottom: 10px;">
+                <strong style="font-size: 16px;">❌ OFFER REJECTED</strong>
+                <p style="margin: 5px 0 0 0;">Student declined the offer on {{ offer_status.responded_at|date('F d, Y H:i') }}</p>
+                {% if offer_status.rejection_reason %}
+                  <p style="margin: 5px 0 0 0;"><strong>Reason:</strong> {{ offer_status.rejection_reason }}</p>
+                {% endif %}
+              </div>
+            {% else %}
+              <div style="background: #fff3cd; border: 1px solid #ffc107; padding: 15px; border-radius: 5px; margin-bottom: 15px;">
+                <strong style="color: #856404; font-size: 16px;">⏳ PENDING STUDENT RESPONSE</strong>
+                <p style="color: #856404; margin: 5px 0 0 0;">Waiting for student to accept or reject the offer.</p>
+              </div>
+              <div class="status-item" style="margin-bottom: 8px;">
+                <span class="status-label">Resend Count:</span>
+                <span class="status-value">{{ offer_status.resend_count }} / {{ config.get('max_resend_limit') }}</span>
+              </div>
+              <div class="status-item" style="margin-bottom: 15px;">
+                <span class="status-label">Reminders Sent:</span>
+                <span class="status-value">{{ offer_status.reminder_sent_count }}</span>
+              </div>
+              {% if can_resend.allowed %}
+                <button type="button" class="btn btn-warning" id="resend-btn">
+                  🔄 Resend Offer Letter
+                </button>
+              {% else %}
+                <p class="help-text" style="color: #856404;">{{ can_resend.reason }}</p>
+              {% endif %}
+            {% endif %}
+          </div>
+        </div>
+      {% endif %}
     </div>
 
-    <!-- Quick Actions -->
-    <div class="card quick-actions">
-      <h2>⚡ Quick Actions</h2>
-      <div class="action-list">
+      <!-- Lifecycle Section -->
+      {% if data.application_status == 'approved' %}
+      <div style="border-top: 3px solid #dee2e6; margin-top: 30px; padding-top: 25px;">
+        <h3 style="color: #6f42c1; margin: 0 0 15px 0; font-size: 18px;">🎓 Step 4-6: Lifecycle & Certificate Management</h3>
+      {% set lifecycle_status = data.internship_lifecycle_status|default('not_applicable') %}
+      
+      {% if lifecycle_status == 'not_applicable' or lifecycle_status == 'pending' %}
+        <div style="background: #f8f9fa; padding: 20px; border-radius: 8px; text-align: center;">
+          <p style="color: #666; margin: 0;">Lifecycle tracking starts after student accepts the offer.</p>
+        </div>
+      {% elseif lifecycle_status == 'offer_sent' %}
+        <div style="background: #fff3cd; padding: 15px; border-radius: 8px; border-left: 4px solid #ffc107;">
+          <strong style="color: #856404;">📧 Waiting for Student Response</strong>
+          <p style="color: #856404; margin: 5px 0 0 0;">Offer has been sent. Student needs to accept before lifecycle tracking begins.</p>
+        </div>
+      {% elseif lifecycle_status == 'offer_rejected' %}
+        <div style="background: #f8d7da; padding: 15px; border-radius: 8px; border-left: 4px solid #dc3545;">
+          <strong style="color: #721c24;">❌ Offer Rejected</strong>
+          <p style="color: #721c24; margin: 5px 0 0 0;">Student declined the offer. No further action required.</p>
+        </div>
+      {% elseif lifecycle_status == 'offer_accepted' %}
+        <div class="workflow-step" style="background: #fff3cd; padding: 20px; border-radius: 8px; border-left: 4px solid #ffc107; margin-bottom: 15px;">
+          <div style="display: flex; align-items: center; gap: 15px; margin-bottom: 10px;">
+            <span style="background: #ffc107; color: #000; width: 40px; height: 40px; border-radius: 50%; display: flex; align-items: center; justify-content: center; font-weight: bold; font-size: 18px;">1</span>
+            <h3 style="margin: 0;">Mark Student as Joined</h3>
+          </div>
+          <p style="margin-left: 55px; color: #856404; margin-bottom: 10px;">Student accepted the offer. Mark them as joined when they start the internship.</p>
+          <button type="button" class="btn btn-success" style="margin-left: 55px;" onclick="toggleJoinedForm()">✓ Mark as Joined</button>
+          
+          {# Inline Form for Joined Status #}
+          <div id="joined-form-container" style="display: none; margin-top: 20px; margin-left: 55px; background: white; padding: 20px; border-radius: 8px; border: 2px solid #28a745;">
+            <h4 style="margin: 0 0 15px 0; color: #28a745;">📝 Enter Joining Details</h4>
+            <form id="joined-form">
+              <div style="margin-bottom: 15px;">
+                <label style="display: block; font-weight: bold; margin-bottom: 5px;">Student ID *</label>
+                <input type="text" name="student_id" id="student_id" required
+                       placeholder="Enter student ID"
+                       style="width: 100%; padding: 8px; border: 1px solid #ddd; border-radius: 4px;">
+                <small style="color: #666;">Enter the student ID assigned to this intern</small>
+              </div>
+              
+              <div style="margin-bottom: 15px;">
+                <label style="display: block; font-weight: bold; margin-bottom: 5px;">Project Title *</label>
+                <input type="text" name="project_title" id="project_title" required
+                       minlength="10"
+                       placeholder="Machine Learning Research on Climate Data"
+                       style="width: 100%; padding: 8px; border: 1px solid #ddd; border-radius: 4px;">
+                <small style="color: #666;">Minimum 10 characters</small>
+              </div>
+              
+              <div style="margin-bottom: 15px;">
+                <label style="display: block; font-weight: bold; margin-bottom: 5px;">Joining Date *</label>
+                <input type="date" name="joined_date" id="joined_date" required
+                       value="{{ "now"|date("Y-m-d") }}"
+                       style="width: 100%; padding: 8px; border: 1px solid #ddd; border-radius: 4px;">
+              </div>
+              
+              <div style="margin-bottom: 15px;">
+                <label style="display: block; font-weight: bold; margin-bottom: 5px;">Remarks</label>
+                <textarea name="remarks" id="remarks" rows="3"
+                          placeholder="Optional notes about the joining process"
+                          style="width: 100%; padding: 8px; border: 1px solid #ddd; border-radius: 4px;"></textarea>
+              </div>
+              
+              <div style="display: flex; gap: 10px;">
+                <button type="submit" class="btn btn-primary">💾 Save & Update Status</button>
+                <button type="button" class="btn btn-secondary" onclick="toggleJoinedForm()">Cancel</button>
+              </div>
+              
+              <div id="joined-form-message" style="margin-top: 15px; display: none;"></div>
+            </form>
+          </div>
+        </div>
+      {% elseif lifecycle_status == 'joined' %}
+        <div class="workflow-step" style="background: #d4edda; padding: 15px; border-radius: 8px; margin-bottom: 15px; border-left: 4px solid #28a745;">
+          <div style="display: flex; align-items: center; gap: 15px;">
+            <span style="background: #28a745; color: white; width: 40px; height: 40px; border-radius: 50%; display: flex; align-items: center; justify-content: center; font-weight: bold;">✓</span>
+            <h3 style="margin: 0;">Student Joined</h3>
+          </div>
+        </div>
+        
+        <div class="workflow-step" style="background: #fff3cd; padding: 20px; border-radius: 8px; border-left: 4px solid #ffc107;">
+          <div style="display: flex; align-items: center; gap: 15px; margin-bottom: 10px;">
+            <span style="background: #ffc107; color: #000; width: 40px; height: 40px; border-radius: 50%; display: flex; align-items: center; justify-content: center; font-weight: bold; font-size: 18px;">2</span>
+            <h3 style="margin: 0;">Complete or Discontinue Internship</h3>
+          </div>
+          <p style="margin-left: 55px; color: #856404; margin-bottom: 15px;">Student is currently doing the internship. Update status when finished.</p>
+          <div style="margin-left: 55px; display: flex; gap: 10px;">
+            <button type="button" class="btn btn-success" onclick="toggleCompletedForm()">✓ Mark as Completed</button>
+            <button type="button" class="btn btn-warning" onclick="toggleDiscontinuedForm()">⚠️ Mark as Discontinued</button>
+          </div>
+          
+          {# Inline Form for Completed Status #}
+          <div id="completed-form-container" style="display: none; margin-top: 20px; background: white; padding: 20px; border-radius: 8px; border: 2px solid #28a745;">
+            <h4 style="margin: 0 0 15px 0; color: #28a745;">📝 Enter Completion Details</h4>
+            <form id="completed-form">
+              <div style="margin-bottom: 15px;">
+                <label style="display: block; font-weight: bold; margin-bottom: 5px;">Project Title *</label>
+                <input type="text" name="project_title" id="completed_project_title" required
+                       minlength="10"
+                       placeholder="Machine Learning Research on Climate Data"
+                       style="width: 100%; padding: 8px; border: 1px solid #ddd; border-radius: 4px;">
+              </div>
+              
+              <div style="margin-bottom: 15px;">
+                <label style="display: block; font-weight: bold; margin-bottom: 5px;">Completion Date *</label>
+                <input type="date" name="completion_date" id="completion_date" required
+                       value="{{ "now"|date("Y-m-d") }}"
+                       style="width: 100%; padding: 8px; border: 1px solid #ddd; border-radius: 4px;">
+              </div>
+              
+              <div style="margin-bottom: 15px;">
+                <label style="display: block; font-weight: bold; margin-bottom: 5px;">Project Summary</label>
+                <textarea name="project_summary" id="project_summary" rows="4"
+                          placeholder="Brief summary of work completed..."
+                          style="width: 100%; padding: 8px; border: 1px solid #ddd; border-radius: 4px;"></textarea>
+              </div>
+              
+              <div style="margin-bottom: 15px;">
+                <label style="display: block; font-weight: bold; margin-bottom: 5px;">Remarks</label>
+                <textarea name="remarks" id="completed_remarks" rows="3"
+                          placeholder="Optional notes..."
+                          style="width: 100%; padding: 8px; border: 1px solid #ddd; border-radius: 4px;"></textarea>
+              </div>
+              
+              <div style="display: flex; gap: 10px;">
+                <button type="submit" class="btn btn-primary">💾 Save & Update Status</button>
+                <button type="button" class="btn btn-secondary" onclick="toggleCompletedForm()">Cancel</button>
+              </div>
+              
+              <div id="completed-form-message" style="margin-top: 15px; display: none;"></div>
+            </form>
+          </div>
+          
+          {# Inline Form for Discontinued Status #}
+          <div id="discontinued-form-container" style="display: none; margin-top: 20px; background: white; padding: 20px; border-radius: 8px; border: 2px solid #dc3545;">
+            <h4 style="margin: 0 0 15px 0; color: #dc3545;">⚠️ Enter Discontinuation Details</h4>
+            <form id="discontinued-form">
+              <div style="margin-bottom: 15px;">
+                <label style="display: block; font-weight: bold; margin-bottom: 5px;">Discontinuation Date *</label>
+                <input type="date" name="discontinuation_date" id="discontinuation_date" required
+                       value="{{ "now"|date("Y-m-d") }}"
+                       style="width: 100%; padding: 8px; border: 1px solid #ddd; border-radius: 4px;">
+              </div>
+              
+              <div style="margin-bottom: 15px;">
+                <label style="display: block; font-weight: bold; margin-bottom: 5px;">Reason *</label>
+                <select name="reason" id="discontinuation_reason" required
+                        style="width: 100%; padding: 8px; border: 1px solid #ddd; border-radius: 4px;">
+                  <option value="">-- Select Reason --</option>
+                  <option value="student_withdrew">Student Withdrew</option>
+                  <option value="academic_reasons">Academic Reasons</option>
+                  <option value="health_reasons">Health/Personal Reasons</option>
+                  <option value="placement_secured">Job/Placement Secured</option>
+                  <option value="conduct_issues">Conduct Issues</option>
+                  <option value="other">Other</option>
+                </select>
+              </div>
+              
+              <div style="margin-bottom: 15px;">
+                <label style="display: block; font-weight: bold; margin-bottom: 5px;">Additional Details *</label>
+                <textarea name="remarks" id="discontinued_remarks" rows="4" required
+                          placeholder="Please provide details about the discontinuation..."
+                          style="width: 100%; padding: 8px; border: 1px solid #ddd; border-radius: 4px;"></textarea>
+              </div>
+              
+              <div style="display: flex; gap: 10px;">
+                <button type="submit" class="btn btn-primary">💾 Save & Update Status</button>
+                <button type="button" class="btn btn-secondary" onclick="toggleDiscontinuedForm()">Cancel</button>
+              </div>
+              
+              <div id="discontinued-form-message" style="margin-top: 15px; display: none;"></div>
+            </form>
+          </div>
+        </div>
+      {% elseif lifecycle_status == 'completed' %}
+        <div class="workflow-step" style="background: #d4edda; padding: 15px; border-radius: 8px; margin-bottom: 15px; border-left: 4px solid #28a745;">
+          <div style="display: flex; align-items: center; gap: 15px;">
+            <span style="background: #28a745; color: white; width: 40px; height: 40px; border-radius: 50%; display: flex; align-items: center; justify-content: center; font-weight: bold;">✓</span>
+            <h3 style="margin: 0;">Internship Completed</h3>
+          </div>
+          <p style="margin-left: 55px; color: #155724; margin: 5px 0 0 55px;">Student has successfully completed the internship.</p>
+        </div>
+        
+        {# Certificate Management Section #}
+        {% if certificateData %}
+          <div class="workflow-step" style="background: #d4edda; padding: 15px; border-radius: 8px; border-left: 4px solid #28a745;">
+            <div style="display: flex; align-items: center; gap: 15px; margin-bottom: 10px;">
+              <span style="background: #28a745; color: white; width: 40px; height: 40px; border-radius: 50%; display: flex; align-items: center; justify-content: center; font-weight: bold;">✓</span>
+              <h3 style="margin: 0;">Certificate Generated</h3>
+            </div>
+            <div style="margin-left: 55px;">
+              <div style="background: white; padding: 12px; border-radius: 5px; margin-bottom: 10px;">
+                <strong>📄 {{ certificateData.document_number }}</strong>
+                <br><small>Generated: {{ certificateData.generated_at|date('F d, Y H:i') }}</small>
+              </div>
+              <div style="display: flex; gap: 8px; flex-wrap: wrap;">
+                <a href="/dean/view-certificate/{{ submission.id() }}" class="btn btn-sm btn-success" target="_blank">👁️ View</a>
+                <a href="/dean/download-certificate/{{ submission.id() }}" class="btn btn-sm btn-primary">📥 Download</a>
+                <a href="/dean/send-certificate/{{ submission.id() }}" class="btn btn-sm btn-info" onclick="return confirm('Send certificate to {{ data.name }}?');">📧 Email</a>
+                <a href="/dean/delete-certificate/{{ submission.id() }}" class="btn btn-sm btn-danger" onclick="return confirm('Delete certificate {{ certificateData.document_number }}?');">🗑️ Delete</a>
+              </div>
+            </div>
+          </div>
+        {% else %}
+          <div class="workflow-step" style="background: #fff3cd; padding: 20px; border-radius: 8px; border-left: 4px solid #ffc107;">
+            <div style="display: flex; align-items: center; gap: 15px; margin-bottom: 10px;">
+              <span style="background: #ffc107; color: #000; width: 40px; height: 40px; border-radius: 50%; display: flex; align-items: center; justify-content: center; font-weight: bold; font-size: 18px;">3</span>
+              <h3 style="margin: 0;">Generate Completion Certificate</h3>
+            </div>
+            <p style="margin-left: 55px; color: #856404; margin-bottom: 10px;">Internship completed successfully. Generate the certificate for the student.</p>
+            <a href="/dean/generate-certificate/{{ submission.id() }}" class="btn btn-success" style="margin-left: 55px;">
+              🎓 Generate Certificate Now
+            </a>
+          </div>
+        {% endif %}
+      {% elseif lifecycle_status == 'discontinued' %}
+        <div style="background: #f8d7da; padding: 15px; border-radius: 8px; border-left: 4px solid #dc3545;">
+          <strong style="color: #721c24;">⚠️ Internship Discontinued</strong>
+          <p style="color: #721c24; margin: 5px 0 0 0;">Internship was discontinued or withdrawn. Certificate not applicable.</p>
+        </div>
+      {% endif %}
+      </div>
+      {% endif %}
+    </div>
+    
+    <!-- Right Sidebar -->
+    <div class="sidebar-container">
+      <!-- Student Information -->
+      <div class="card student-info">
+        <h2>👤 Applicant Information</h2>
+        <table class="info-table">
+          <tr>
+            <td class="label">Name:</td>
+            <td class="value">{{ data.name }}</td>
+          </tr>
+          <tr>
+            <td class="label">Email:</td>
+            <td class="value">{{ data.email }}</td>
+          </tr>
+          <tr>
+            <td class="label">Application Form:</td>
+            <td class="value">{{ data.programme }}</td>
+          </tr>
+          <tr>
+            <td class="label">Submitted Date:</td>
+            <td class="value">{{ data.submitted_date }}</td>
+          </tr>
+          <tr>
+            <td class="label">Faculty Status:</td>
+            <td class="value">{{ data.faculty_status }}</td>
+          </tr>
+          <tr>
+            <td class="label">Dean Status:</td>
+            <td class="value">{{ data.dean_status }}</td>
+          </tr>
+        </table>
+      </div>
+
+      <!-- Quick Actions -->
+      <div class="card quick-actions">
+        <h2>⚡ Quick Actions</h2>
+        <div class="action-list">
         {% set lifecycle_status = data.internship_lifecycle_status|default('not_applicable') %}
         
         {% if not document %}
@@ -380,6 +506,7 @@
         <a href="/dean/review/{{ submission.id() }}" class="action-btn">
           📋 Review Details
         </a>
+        </div>
       </div>
     </div>
   </div>
@@ -448,6 +575,150 @@
 </div>
 
 <script>
+// Lifecycle Form Toggle Functions
+function toggleJoinedForm() {
+  const container = document.getElementById('joined-form-container');
+  container.style.display = container.style.display === 'none' ? 'block' : 'none';
+  if (container.style.display === 'block') {
+    document.getElementById('student_id').focus();
+  }
+}
+
+function toggleCompletedForm() {
+  const container = document.getElementById('completed-form-container');
+  const discontinuedContainer = document.getElementById('discontinued-form-container');
+  if (discontinuedContainer) discontinuedContainer.style.display = 'none';
+  container.style.display = container.style.display === 'none' ? 'block' : 'none';
+  if (container.style.display === 'block') {
+    document.getElementById('completed_project_title').focus();
+  }
+}
+
+function toggleDiscontinuedForm() {
+  const container = document.getElementById('discontinued-form-container');
+  const completedContainer = document.getElementById('completed-form-container');
+  if (completedContainer) completedContainer.style.display = 'none';
+  container.style.display = container.style.display === 'none' ? 'block' : 'none';
+  if (container.style.display === 'block') {
+    document.getElementById('discontinuation_date').focus();
+  }
+}
+
+// Handle Joined Form Submission
+const joinedForm = document.getElementById('joined-form');
+if (joinedForm) {
+  joinedForm.addEventListener('submit', function(e) {
+    e.preventDefault();
+    
+    const studentId = document.getElementById('student_id').value;
+    const projectTitle = document.getElementById('project_title').value;
+    
+    // Validate Student ID is not empty
+    if (!studentId || studentId.trim().length === 0) {
+      showMessage('joined-form-message', 'Student ID is required', 'error');
+      return;
+    }
+    
+    // Validate Project Title length
+    if (projectTitle.trim().length < 10) {
+      showMessage('joined-form-message', 'Project title must be at least 10 characters long', 'error');
+      return;
+    }
+    
+    const formData = new FormData(this);
+    submitLifecycleForm('joined', formData, 'joined-form-message');
+  });
+}
+
+// Handle Completed Form Submission
+const completedForm = document.getElementById('completed-form');
+if (completedForm) {
+  completedForm.addEventListener('submit', function(e) {
+    e.preventDefault();
+    
+    const projectTitle = document.getElementById('completed_project_title').value;
+    if (projectTitle.trim().length < 10) {
+      showMessage('completed-form-message', 'Project title must be at least 10 characters long', 'error');
+      return;
+    }
+    
+    const formData = new FormData(this);
+    submitLifecycleForm('completed', formData, 'completed-form-message');
+  });
+}
+
+// Handle Discontinued Form Submission
+const discontinuedForm = document.getElementById('discontinued-form');
+if (discontinuedForm) {
+  discontinuedForm.addEventListener('submit', function(e) {
+    e.preventDefault();
+    
+    const formData = new FormData(this);
+    submitLifecycleForm('discontinued', formData, 'discontinued-form-message');
+  });
+}
+
+// Generic function to submit lifecycle forms
+function submitLifecycleForm(status, formData, messageElementId) {
+  const messageEl = document.getElementById(messageElementId);
+  showMessage(messageElementId, '⏳ Updating status...', 'info');
+  
+  // Disable submit button
+  const form = messageEl.closest('form');
+  const submitBtn = form.querySelector('button[type="submit"]');
+  submitBtn.disabled = true;
+  
+  fetch('/dean/update-lifecycle/{{ submission.id() }}/' + status, {
+    method: 'POST',
+    body: formData,
+    headers: {
+      'X-Requested-With': 'XMLHttpRequest'
+    }
+  })
+  .then(response => response.json())
+  .then(data => {
+    if (data.success) {
+      showMessage(messageElementId, '✅ ' + data.message, 'success');
+      setTimeout(() => {
+        window.location.reload();
+      }, 1500);
+    } else {
+      showMessage(messageElementId, '❌ ' + (data.message || 'An error occurred'), 'error');
+      submitBtn.disabled = false;
+    }
+  })
+  .catch(error => {
+    showMessage(messageElementId, '❌ Network error. Please try again.', 'error');
+    submitBtn.disabled = false;
+  });
+}
+
+// Show message helper
+function showMessage(elementId, message, type) {
+  const el = document.getElementById(elementId);
+  el.style.display = 'block';
+  el.style.padding = '12px';
+  el.style.borderRadius = '4px';
+  el.style.marginTop = '15px';
+  
+  if (type === 'success') {
+    el.style.background = '#d4edda';
+    el.style.color = '#155724';
+    el.style.border = '1px solid #c3e6cb';
+  } else if (type === 'error') {
+    el.style.background = '#f8d7da';
+    el.style.color = '#721c24';
+    el.style.border = '1px solid #f5c6cb';
+  } else if (type === 'info') {
+    el.style.background = '#d1ecf1';
+    el.style.color = '#0c5460';
+    el.style.border = '1px solid #bee5eb';
+  }
+  
+  el.textContent = message;
+}
+
+// Resend offer modal code
 (function() {
   const resendBtn = document.getElementById('resend-btn');
   const resendModal = document.getElementById('resend-modal');
@@ -631,9 +902,31 @@
 }
 
 .dashboard-grid {
-  display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(450px, 1fr));
+  display: grid !important;
+  grid-template-columns: 2fr 1fr !important;
+  gap: 20px !important;
+  align-items: start;
+  width: 100%;
+  max-width: 100%;
+}
+
+@media (max-width: 1200px) {
+  .dashboard-grid {
+    grid-template-columns: 1fr;
+  }
+}
+
+.workflow-container {
+  width: 100%;
+  min-width: 0;
+}
+
+.sidebar-container {
+  display: flex;
+  flex-direction: column;
   gap: 20px;
+  width: 100%;
+  min-width: 0;
 }
 
 .card {
@@ -641,6 +934,12 @@
   border-radius: 10px;
   padding: 25px;
   box-shadow: 0 2px 8px rgba(0, 0, 0, 0.1);
+  width: 100%;
+  box-sizing: border-box;
+}
+
+.workflow-card {
+  min-height: 400px;
 }
 
 .card h2 {
@@ -649,6 +948,14 @@
   font-size: 20px;
   padding-bottom: 10px;
   border-bottom: 2px solid #0066cc;
+}
+
+.student-info h2 {
+  font-size: 18px;
+}
+
+.quick-actions h2 {
+  font-size: 18px;
 }
 
 .info-table {
@@ -664,7 +971,7 @@
 .info-table .label {
   font-weight: bold;
   color: #555;
-  width: 140px;
+  width: 180px;
 }
 
 .info-table .value {

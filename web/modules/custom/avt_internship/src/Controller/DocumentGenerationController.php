@@ -41,12 +41,20 @@ class DocumentGenerationController extends ControllerBase {
   protected $offerManagement;
 
   /**
+   * The activity log service.
+   *
+   * @var \Drupal\avt_internship\Service\ActivityLogService
+   */
+  protected $activityLog;
+
+  /**
    * Constructs a DocumentGenerationController object.
    */
-  public function __construct(Connection $database, DocumentGenerationService $document_generation, OfferManagementService $offer_management) {
+  public function __construct(Connection $database, DocumentGenerationService $document_generation, OfferManagementService $offer_management, $activity_log = NULL) {
     $this->database = $database;
     $this->documentGeneration = $document_generation;
     $this->offerManagement = $offer_management;
+    $this->activityLog = $activity_log;
   }
 
   /**
@@ -56,7 +64,8 @@ class DocumentGenerationController extends ControllerBase {
     return new static(
       $container->get('database'),
       $container->get('avt_internship.document_generation'),
-      $container->get('avt_internship.offer_management')
+      $container->get('avt_internship.offer_management'),
+      $container->get('avt_internship.activity_log')
     );
   }
 
@@ -75,6 +84,21 @@ class DocumentGenerationController extends ControllerBase {
       $result = $this->documentGeneration->generateOfferLetter($submission_id);
 
       if ($result['success']) {
+        // Log offer generation activity
+        if ($this->activityLog) {
+          $data = $submission->getData();
+          $this->activityLog->logActivity(
+            $submission_id,
+            'offer_generated',
+            'offer_generated',
+            NULL,
+            [
+              'document_number' => $result['document_number'],
+              'student_name' => $data['student_name'] ?? '',
+            ]
+          );
+        }
+
         $this->messenger()->addStatus($this->t('Offer letter generated successfully. Document Number: @number', [
           '@number' => $result['document_number'],
         ]));
@@ -120,6 +144,22 @@ class DocumentGenerationController extends ControllerBase {
       $email_sent = $this->offerManagement->sendOfferLetterEmail($submission_id, $document->id, $token_data['token']);
 
       if ($email_sent) {
+        // Log offer sent activity
+        if ($this->activityLog) {
+          $data = $submission->getData();
+          $this->activityLog->logActivity(
+            $submission_id,
+            'offer_sent',
+            'offer_sent',
+            'offer_generated',
+            [
+              'sent_to' => $data['email'] ?? '',
+              'document_number' => $document->document_number,
+              'expires_at' => $token_data['expiry_date'],
+            ]
+          );
+        }
+
         $this->messenger()->addStatus($this->t('Offer letter sent successfully. Expires on: @date', [
           '@date' => $token_data['expiry_date'],
         ]));
@@ -285,6 +325,21 @@ class DocumentGenerationController extends ControllerBase {
       $result = $this->documentGeneration->generateCertificate($submission_id);
 
       if ($result['success']) {
+        // Log certificate generation activity
+        if ($this->activityLog) {
+          $data = $submission->getData();
+          $this->activityLog->logActivity(
+            $submission_id,
+            'certificate_generated',
+            'certificate_generated',
+            'completed',
+            [
+              'document_number' => $result['document_number'],
+              'student_name' => $data['student_name'] ?? '',
+            ]
+          );
+        }
+
         $this->messenger()->addStatus($this->t('Certificate generated successfully. Document Number: @number', [
           '@number' => $result['document_number'],
         ]));
@@ -1181,6 +1236,9 @@ class DocumentGenerationController extends ControllerBase {
       ];
 
       if (!in_array($new_status, $valid_statuses)) {
+        if ($request->isXmlHttpRequest()) {
+          return new JsonResponse(['success' => FALSE, 'message' => 'Invalid lifecycle status.'], 400);
+        }
         $this->messenger()->addError($this->t('Invalid lifecycle status.'));
         return new RedirectResponse('/dean/webform/' . $webform_id . '/offer_letters/' . $submission_id);
       }
@@ -1188,6 +1246,9 @@ class DocumentGenerationController extends ControllerBase {
       // Check if application is approved
       $data = $submission->getData();
       if (($data['application_status'] ?? '') !== 'approved') {
+        if ($request->isXmlHttpRequest()) {
+          return new JsonResponse(['success' => FALSE, 'message' => 'Lifecycle status can only be updated for approved applications.'], 400);
+        }
         $this->messenger()->addError($this->t('Lifecycle status can only be updated for approved applications.'));
         return new RedirectResponse('/dean/webform/' . $webform_id . '/offer_letters/' . $submission_id);
       }
@@ -1195,10 +1256,59 @@ class DocumentGenerationController extends ControllerBase {
       // Get old status before updating
       $old_status = $data['internship_lifecycle_status'] ?? 'not_applicable';
 
+      // Prepare activity data based on status and POST data
+      $activity_data = [];
+      
+      if ($new_status === 'joined') {
+        $activity_data = [
+          'student_id' => $request->request->get('student_id'),
+          'project_title' => $request->request->get('project_title'),
+          'joined_date' => $request->request->get('joined_date'),
+          'remarks' => $request->request->get('remarks'),
+        ];
+        // Store in submission data for quick access
+        if (!empty($activity_data['student_id'])) {
+          $data['assigned_student_id'] = $activity_data['student_id'];
+        }
+        if (!empty($activity_data['project_title'])) {
+          $data['project_title'] = $activity_data['project_title'];
+        }
+      }
+      elseif ($new_status === 'completed') {
+        $activity_data = [
+          'project_title' => $request->request->get('project_title'),
+          'completion_date' => $request->request->get('completion_date'),
+          'project_summary' => $request->request->get('project_summary'),
+          'remarks' => $request->request->get('remarks'),
+        ];
+        if (!empty($activity_data['project_title'])) {
+          $data['project_title'] = $activity_data['project_title'];
+        }
+      }
+      elseif ($new_status === 'discontinued') {
+        $activity_data = [
+          'discontinuation_date' => $request->request->get('discontinuation_date'),
+          'reason' => $request->request->get('reason'),
+          'remarks' => $request->request->get('remarks'),
+        ];
+      }
+
       // Update the lifecycle status
       $data['internship_lifecycle_status'] = $new_status;
       $submission->setData($data);
       $submission->save();
+      
+      // Log activity if we have the service
+      if (!empty($activity_data)) {
+        $activity_log = \Drupal::service('avt_internship.activity_log');
+        $activity_log->logActivity(
+          $submission_id,
+          $new_status,
+          $new_status,
+          $old_status,
+          $activity_data
+        );
+      }
 
       // Send notifications if status changed
       if ($old_status !== $new_status) {
@@ -1221,10 +1331,6 @@ class DocumentGenerationController extends ControllerBase {
 
       $status_label = $status_labels[$new_status] ?? $new_status;
 
-      $this->messenger()->addStatus($this->t('Lifecycle status updated to: @status', [
-        '@status' => $status_label,
-      ]));
-
       // Log the change
       \Drupal::logger('avt_internship')->info('Lifecycle status updated to @status for submission @sid by @user', [
         '@status' => $new_status,
@@ -1232,9 +1338,36 @@ class DocumentGenerationController extends ControllerBase {
         '@user' => $this->currentUser()->getDisplayName(),
       ]);
 
+      // Return JSON response for AJAX requests
+      if ($request->isXmlHttpRequest()) {
+        return new JsonResponse([
+          'success' => TRUE,
+          'message' => 'Lifecycle status updated to: ' . $status_label,
+          'status' => $new_status,
+        ]);
+      }
+
+      // Regular form submission - show message and redirect
+      $this->messenger()->addStatus($this->t('Lifecycle status updated to: @status', [
+        '@status' => $status_label,
+      ]));
+
       return new RedirectResponse('/dean/webform/' . $webform_id . '/offer_letters/' . $submission_id);
     }
     catch (\Exception $e) {
+      \Drupal::logger('avt_internship')->error('Error updating lifecycle status: @error', [
+        '@error' => $e->getMessage(),
+      ]);
+      
+      // Return JSON error for AJAX requests
+      $request = \Drupal::request();
+      if ($request->isXmlHttpRequest()) {
+        return new JsonResponse([
+          'success' => FALSE,
+          'message' => 'Error updating lifecycle status: ' . $e->getMessage(),
+        ], 500);
+      }
+      
       $this->messenger()->addError($this->t('Error updating lifecycle status: @error', [
         '@error' => $e->getMessage(),
       ]));

@@ -389,6 +389,73 @@ function avt_internship_schema() {
     ],
   ];
 
+  // Activity log table for complete lifecycle tracking
+  $schema['avt_internship_activity_log'] = [
+    'description' => 'Tracks complete lifecycle activity history with status-specific data.',
+    'fields' => [
+      'id' => [
+        'type' => 'serial',
+        'unsigned' => TRUE,
+        'not null' => TRUE,
+        'description' => 'Primary Key: Unique activity log ID.',
+      ],
+      'submission_id' => [
+        'type' => 'int',
+        'unsigned' => TRUE,
+        'not null' => TRUE,
+        'description' => 'Webform submission ID.',
+      ],
+      'activity_type' => [
+        'type' => 'varchar',
+        'length' => 50,
+        'not null' => TRUE,
+        'description' => 'Activity type: offer_generated, offer_sent, offer_accepted, offer_rejected, joined, completed, discontinued, certificate_generated.',
+      ],
+      'status_from' => [
+        'type' => 'varchar',
+        'length' => 50,
+        'not null' => FALSE,
+        'description' => 'Previous status before this activity.',
+      ],
+      'status_to' => [
+        'type' => 'varchar',
+        'length' => 50,
+        'not null' => TRUE,
+        'description' => 'New status after this activity.',
+      ],
+      'performed_by' => [
+        'type' => 'varchar',
+        'length' => 100,
+        'not null' => TRUE,
+        'description' => 'Name of user who performed the action.',
+      ],
+      'performed_by_uid' => [
+        'type' => 'int',
+        'unsigned' => TRUE,
+        'not null' => FALSE,
+        'description' => 'User ID who performed the action (NULL for student-initiated).',
+      ],
+      'activity_data' => [
+        'type' => 'text',
+        'size' => 'big',
+        'not null' => FALSE,
+        'description' => 'JSON data for status-specific fields (student_id, project_title, reasons, etc.).',
+      ],
+      'created_at' => [
+        'type' => 'int',
+        'unsigned' => TRUE,
+        'not null' => TRUE,
+        'description' => 'Unix timestamp when activity was logged.',
+      ],
+    ],
+    'primary key' => ['id'],
+    'indexes' => [
+      'submission' => ['submission_id'],
+      'activity_type' => ['activity_type'],
+      'created' => ['created_at'],
+    ],
+  ];
+
   return $schema;
 }
 
@@ -461,4 +528,19 @@ function avt_internship_update_9003() {
   }
   
   return t('Table avt_internship_offer_tracking does not exist.');
+}
+
+/**
+ * Update 9004: Create activity log table for complete lifecycle tracking.
+ */
+function avt_internship_update_9004() {
+  $schema = avt_internship_schema();
+  $schema_service = \Drupal::database()->schema();
+  
+  if (!$schema_service->tableExists('avt_internship_activity_log')) {
+    $schema_service->createTable('avt_internship_activity_log', $schema['avt_internship_activity_log']);
+    return t('Created avt_internship_activity_log table for lifecycle tracking with status-specific data fields.');
+  }
+  
+  return t('Table avt_internship_activity_log already exists.');
 }

@@ -240,8 +240,11 @@ class DeanReviewForm extends FormBase {
     // Skip non-field elements
     $skip_keys = ['#type', '#title', '#description', '#access_create_roles', '#access_update_roles', '#access_view_roles'];
     
+    // Skip internship lifecycle status field - managed only from offer manager page
+    $skip_fields = ['internship_lifecycle_status', 'lifecycle_updated_by', 'lifecycle_updated_at'];
+    
     foreach ($admin_section as $field_key => $field_config) {
-      if (in_array($field_key, $skip_keys) || strpos($field_key, '#') === 0) {
+      if (in_array($field_key, $skip_keys) || in_array($field_key, $skip_fields) || strpos($field_key, '#') === 0) {
         continue;
       }
       
@@ -548,8 +551,21 @@ class DeanReviewForm extends FormBase {
       return;
     }
 
-    // Redirect back to applications list
-    $form_state->setRedirect('avt_internship.dean_webform_applications', ['webform_id' => $webform_id]);
+    // Determine redirect based on application status
+    $application_status = $form_values['application_status'] ?? '';
+    $dean_review_status = $form_values['dean_review_status'] ?? '';
+    
+    // Redirect to offer manager page if approved, otherwise back to applications list
+    if ($application_status === 'approved' || $dean_review_status === 'dean_approved') {
+      // Redirect to offer manager page where user can generate and send offer letter
+      $form_state->setRedirect('avt_internship.offer_manager', [
+        'webform_id' => $webform_id,
+        'submission_id' => $submission_id,
+      ]);
+    } else {
+      // For rejected, on hold, or other statuses, redirect back to applications list
+      $form_state->setRedirect('avt_internship.dean_webform_applications', ['webform_id' => $webform_id]);
+    }
   }
 
 }
