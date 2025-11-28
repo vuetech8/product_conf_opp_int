@@ -26,3 +26,38 @@ avt_internship.dean_topics_settings:
     cache_max_age:
       type: integer
       label: 'Cache max age in seconds'
+
+avt_internship.reference_settings:
+  type: config_object
+  label: 'Reference Approval Settings'
+  mapping:
+    reference_email_subject:
+      type: string
+      label: 'Email Subject'
+    reference_email_body:
+      type: text
+      label: 'Email Body'
+    reference_email_from_name:
+      type: string
+      label: 'From Name'
+    reference_email_from_address:
+      type: email
+      label: 'From Email Address'
+    reference_link_expiry_days:
+      type: integer
+      label: 'Link Expiry Days'
+    reference_link_expiry_warning_days:
+      type: integer
+      label: 'Expiry Warning Days'
+    enable_auto_reminders:
+      type: boolean
+      label: 'Enable Auto Reminders'
+    reminder_days_before_expiry:
+      type: integer
+      label: 'Reminder Days Before Expiry'
+    reminder_email_subject:
+      type: string
+      label: 'Reminder Email Subject'
+    reminder_email_body:
+      type: text
+      label: 'Reminder Email Body'

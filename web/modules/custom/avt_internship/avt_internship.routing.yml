@@ -286,6 +286,15 @@ avt_internship.dean_internship_settings:
     _role: 'dean_sa'
   methods: [GET, POST]
 
+avt_internship.dean_reference_settings:
+  path: '/dean/reference-settings'
+  defaults:
+    _form: '\Drupal\avt_internship\Form\ReferenceSettingsForm'
+    _title: 'Reference Approval Settings'
+  requirements:
+    _role: 'dean_sa'
+  methods: [GET, POST]
+
 avt_internship.dean_webform_config:
   path: '/dean/webform-config'
   defaults:

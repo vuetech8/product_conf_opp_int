@@ -1348,6 +1348,18 @@ function avt_internship_send_reference_approval_emails($references, $data, $webf
   $webform_title = $webform->label();
   $submission_id = $webform_submission->id();
   
+  // Load reference settings configured by Dean/SA
+  $config = \Drupal::config('avt_internship.reference_settings');
+  $email_subject_template = $config->get('reference_email_subject') ?: 'Reference Approval Request - [applicant_name]';
+  $email_body_template = $config->get('reference_email_body') ?: '';
+  $expiry_days = $config->get('reference_link_expiry_days') ?: 14;
+  $from_name = $config->get('reference_email_from_name') ?: 'IIST Internship Portal';
+  $from_email = $config->get('reference_email_from_address') ?: \Drupal::config('system.site')->get('mail');
+  
+  $site_config = \Drupal::config('system.site');
+  $site_name = $site_config->get('name');
+  $site_url = \Drupal::request()->getSchemeAndHttpHost();
+  
   // Get student info
   $student_name = avt_internship_get_student_name($data);
   $student_email = avt_internship_get_student_email($data);
@@ -1392,88 +1404,48 @@ function avt_internship_send_reference_approval_emails($references, $data, $webf
       'token' => $token,
     ], ['absolute' => TRUE])->toString();
     
-    // Customize email based on approval type
-    if ($approver_type === 'faculty_reference') {
-      $subject = "Reference Request: " . $webform_title;
-      $requirements = '
-        <ul style="margin: 10px 0; padding-left: 20px;">
-          <li>Provide your comments about the student\'s academic performance and co-curricular activities</li>
-          <li>Upload a recommendation letter/document (PDF format, max 4 MB)</li>
-        </ul>
-      ';
-      $button_text = 'Provide Reference';
-    } else {
-      $subject = "Authentication Request: " . $webform_title;
-      $requirements = '
-        <ul style="margin: 10px 0; padding-left: 20px;">
-          <li>Verify the student\'s academic performance details</li>
-          <li>Provide authentication comments</li>
-        </ul>
-      ';
-      $button_text = 'Authenticate Student';
-    }
+    // Get approver designation from reference data
+    $approver_designation = $reference['designation'] ?? 'Not specified';
     
-    $body = '
-      <div style="font-family: Arial, sans-serif; max-width: 600px; margin: 0 auto; padding: 20px; border: 1px solid #ddd; border-radius: 8px;">
-        <div style="background: linear-gradient(135deg, #667eea 0%, #764ba2 100%); color: white; padding: 20px; border-radius: 8px 8px 0 0; text-align: center;">
-          <h2 style="margin: 0;">' . htmlspecialchars($webform_title) . '</h2>
-        </div>
-        
-        <div style="padding: 30px 20px; background: #f8f9fa;">
-          <p style="font-size: 16px; margin-bottom: 20px;">Dear <strong>' . htmlspecialchars($approver_name) . '</strong>,</p>
-          
-          <p style="font-size: 14px; line-height: 1.6;"><strong>' . htmlspecialchars($student_name) . '</strong> has applied for <strong>' . htmlspecialchars($webform_title) . '</strong> and has listed you as a reference.</p>
-          
-          <div style="background: white; padding: 20px; border-left: 4px solid #667eea; margin: 20px 0; border-radius: 4px;">
-            <h3 style="margin-top: 0; color: #667eea;">Student Details</h3>
-            <table style="width: 100%; border-collapse: collapse;">
-              <tr>
-                <td style="padding: 8px 0; color: #666;"><strong>Name:</strong></td>
-                <td style="padding: 8px 0;">' . htmlspecialchars($student_name) . '</td>
-              </tr>
-              <tr>
-                <td style="padding: 8px 0; color: #666;"><strong>Email:</strong></td>
-                <td style="padding: 8px 0;">' . htmlspecialchars($student_email) . '</td>
-              </tr>
-              <tr>
-                <td style="padding: 8px 0; color: #666;"><strong>Programme:</strong></td>
-                <td style="padding: 8px 0;">' . htmlspecialchars($student_programme) . '</td>
-              </tr>
-              <tr>
-                <td style="padding: 8px 0; color: #666;"><strong>Institution:</strong></td>
-                <td style="padding: 8px 0;">' . htmlspecialchars($student_institution) . '</td>
-              </tr>
-            </table>
-          </div>
-          
-          <div style="background: #fff3cd; border: 1px solid #ffc107; padding: 15px; border-radius: 4px; margin: 20px 0;">
-            <h4 style="margin-top: 0; color: #856404;">📋 Requirements:</h4>
-            ' . $requirements . '
-          </div>
-          
-          <p style="text-align: center; margin: 30px 0;">
-            <a href="' . $approval_url . '" style="background: linear-gradient(135deg, #667eea 0%, #764ba2 100%); color: white; padding: 15px 40px; text-decoration: none; border-radius: 25px; display: inline-block; font-weight: bold; font-size: 16px; box-shadow: 0 4px 6px rgba(0,0,0,0.1);">
-              ' . $button_text . '
-            </a>
-          </p>
-          
-          <div style="background: #e8f4f8; border-left: 4px solid #17a2b8; padding: 15px; margin: 20px 0;">
-            <p style="margin: 0; font-size: 13px; color: #0c5460;">
-              <strong>⏰ Important:</strong> This secure link expires in <strong>30 days</strong>. Please complete your response at your earliest convenience.
-            </p>
-          </div>
-          
-          <p style="font-size: 13px; color: #666; margin-top: 30px;">
-            This is an automated email from the IIST Internship Management System. For any questions, please contact the Internship Coordinator at <a href="mailto:internships@iist.ac.in">internships@iist.ac.in</a>
-          </p>
-        </div>
-        
-        <div style="background: #343a40; color: #fff; padding: 15px; text-align: center; border-radius: 0 0 8px 8px; font-size: 12px;">
-          <p style="margin: 0;"><strong>IIST Internship Team</strong></p>
-          <p style="margin: 5px 0 0 0;">Indian Institute of Space Science and Technology</p>
-        </div>
-      </div>
-    ';
+    // Use configured email template if available, otherwise use default
+    if (!empty($email_body_template)) {
+      // Replace tokens in subject
+      $subject = str_replace(
+        ['[applicant_name]', '[applicant_email]', '[webform_title]', '[referee_name]', '[expiry_days]', '[site_name]'],
+        [$student_name, $student_email, $webform_title, $approver_name, $expiry_days, $site_name],
+        $email_subject_template
+      );
+      
+      // Replace tokens in body
+      $body = str_replace(
+        [
+          '[applicant_name]', '[applicant_email]', '[webform_title]',
+          '[referee_name]', '[referee_email]', '[referee_designation]',
+          '[approval_link]', '[expiry_days]', '[site_name]', '[site_url]'
+        ],
+        [
+          $student_name, $student_email, $webform_title,
+          $approver_name, $approver_email, $approver_designation,
+          $approval_url, $expiry_days, $site_name, $site_url
+        ],
+        $email_body_template
+      );
+      $body = nl2br($body);
+    } else {
+      // Default template
+      $subject = "Reference Approval Request - " . $student_name;
+      $body = "Dear " . $approver_name . ",\n\n";
+      $body .= "You have been requested to provide a reference for " . $student_name . " (" . $student_email . ") who has applied for an internship program at " . $site_name . ".\n\n";
+      $body .= "Application: " . $webform_title . "\n";
+      $body .= "Referee Designation: " . $approver_designation . "\n\n";
+      $body .= "Please click the link below to review the application and provide your reference:\n";
+      $body .= $approval_url . "\n\n";
+      $body .= "This link will expire in " . $expiry_days . " days.\n\n";
+      $body .= "If you have any questions, please contact us.\n\n";
+      $body .= "Thank you for your time and consideration.\n\n";
+      $body .= "Best regards,\n" . $site_name . "\n" . $site_url;
+      $body = nl2br($body);
+    }
     
     // Send email using avt_communication module
     $result = [
@@ -1544,8 +1516,10 @@ function avt_internship_generate_approval_token($submission_id, $approver_email,
 function avt_internship_create_approval_record($submission_id, $reference, $token) {
   $database = \Drupal::database();
   
-  // Token expires in 30 days
-  $expires_at = time() + (30 * 24 * 60 * 60);
+  // Get expiry days from Dean/SA configured settings
+  $config = \Drupal::config('avt_internship.reference_settings');
+  $expiry_days = $config->get('reference_link_expiry_days') ?: 14;
+  $expires_at = time() + ($expiry_days * 24 * 60 * 60);
   
   try {
     $database->insert('avt_internship_reference_approvals')
@@ -1581,50 +1555,58 @@ function avt_internship_create_approval_record($submission_id, $reference, $toke
 function avt_internship_mail($key, &$message, $params) {
   switch ($key) {
     case 'reference_approval_resend':
+      // Load reference settings configured by Dean/SA
+      $config = \Drupal::config('avt_internship.reference_settings');
+      $reminder_subject = $config->get('reminder_email_subject') ?: 'Reminder: Reference Approval Request - [applicant_name]';
+      $reminder_body = $config->get('reminder_email_body') ?: '';
+      $from_name = $config->get('reference_email_from_name') ?: 'IIST Internship Portal';
+      $from_email = $config->get('reference_email_from_address') ?: \Drupal::config('system.site')->get('mail');
+      
+      // Generate approval URL
       $approval_url = \Drupal\Core\Url::fromRoute('avt_internship.reference_approval', [
         'token' => $params['approval_token'],
       ], ['absolute' => TRUE])->toString();
       
-      $approver_type_label = $params['approver_type'] === 'faculty_reference' ? 'Faculty Reference' : 'HoD/Functionary Authentication';
+      $site_config = \Drupal::config('system.site');
+      $site_name = $site_config->get('name');
+      $site_url = \Drupal::request()->getSchemeAndHttpHost();
       
-      $message['subject'] = t('Reminder: Reference Approval Request for Internship Application');
-      $message['body'][] = t('
-        <div style="font-family: Arial, sans-serif; max-width: 600px; margin: 0 auto; padding: 20px;">
-          <h2 style="color: #667eea;">Reference Approval Reminder</h2>
-          
-          <p>Dear <strong>@name</strong>,</p>
-          
-          <p>This is a reminder about the pending reference approval request for an internship application.</p>
-          
-          <div style="background: #f8f9fa; padding: 20px; border-left: 4px solid #667eea; margin: 20px 0;">
-            <h3>Action Required</h3>
-            <p><strong>Type:</strong> @type</p>
-            <p><strong>Status:</strong> Pending</p>
-            <p>The approval link has been renewed and is valid for 30 more days.</p>
-          </div>
-          
-          <p style="text-align: center; margin: 30px 0;">
-            <a href="@url" style="background: #667eea; color: white; padding: 15px 30px; text-decoration: none; border-radius: 5px; display: inline-block;">
-              Complete Approval
-            </a>
-          </p>
-          
-          <p><strong>Important:</strong> This is a new secure link. Previous links are no longer valid.</p>
-          
-          <p>For questions, contact: <a href="mailto:internships@iist.ac.in">internships@iist.ac.in</a></p>
-          
-          <hr>
-          <p style="font-size: 12px; color: #666;">
-            IIST Internship Team<br>
-            Indian Institute of Space Science and Technology
-          </p>
-        </div>
-      ', [
-        '@name' => $params['approver_name'],
-        '@type' => $approver_type_label,
-        '@url' => $approval_url,
-      ]);
+      // Calculate expiry date
+      $expiry_date = date('F j, Y', $params['token_expires_at']);
+      $days_remaining = ceil(($params['token_expires_at'] - time()) / (24 * 60 * 60));
       
+      // Replace tokens in subject
+      $subject = str_replace(
+        ['[applicant_name]', '[referee_name]', '[webform_title]', '[expiry_days]', '[site_name]'],
+        [$params['applicant_name'], $params['approver_name'], $params['webform_title'], $params['expiry_days'], $site_name],
+        $reminder_subject
+      );
+      
+      // Use custom body if configured, otherwise use default
+      if (empty($reminder_body)) {
+        $body = "Dear {$params['approver_name']},\n\nThis is a reminder that you have a pending reference approval request for {$params['applicant_name']}.\n\nYour approval link will expire in {$days_remaining} days (on {$expiry_date}).\n\nPlease click the link below to complete your reference:\n{$approval_url}\n\nIf you have any questions, please contact us.\n\nThank you,\n{$site_name}";
+      } else {
+        // Replace tokens in body
+        $body = str_replace(
+          [
+            '[applicant_name]', '[applicant_email]', '[webform_title]', 
+            '[referee_name]', '[referee_email]', '[referee_designation]',
+            '[approval_link]', '[expiry_days]', '[expiry_date]', '[days_remaining]',
+            '[site_name]', '[site_url]'
+          ],
+          [
+            $params['applicant_name'], $params['applicant_email'], $params['webform_title'],
+            $params['approver_name'], $params['approver_email'], $params['approver_designation'],
+            $approval_url, $params['expiry_days'], $expiry_date, $days_remaining,
+            $site_name, $site_url
+          ],
+          $reminder_body
+        );
+      }
+      
+      $message['subject'] = $subject;
+      $message['body'][] = nl2br($body);
+      $message['from'] = "$from_name <$from_email>";
       $message['headers']['Content-Type'] = 'text/html; charset=UTF-8';
       break;
 

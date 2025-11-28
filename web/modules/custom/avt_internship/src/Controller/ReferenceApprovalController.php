@@ -108,9 +108,13 @@ class ReferenceApprovalController extends ControllerBase {
       return $this->redirect('<front>');
     }
 
-    // Generate new token and extend expiration
+    // Load reference settings configured by Dean/SA
+    $config = \Drupal::config('avt_internship.reference_settings');
+    $expiry_days = $config->get('reference_link_expiry_days') ?: 14;
+
+    // Generate new token and extend expiration based on configured days
     $new_token = bin2hex(random_bytes(32));
-    $new_expiration = time() + (30 * 24 * 60 * 60); // 30 days from now
+    $new_expiration = time() + ($expiry_days * 24 * 60 * 60);
 
     // Update database
     $this->database->update('avt_internship_reference_approvals')
@@ -121,6 +125,19 @@ class ReferenceApprovalController extends ControllerBase {
       ->condition('id', $approval_id)
       ->execute();
 
+    // Load submission data for email tokens
+    $submission = \Drupal::entityTypeManager()->getStorage('webform_submission')->load($approval['submission_id']);
+    $applicant_name = 'Unknown';
+    $applicant_email = '';
+    $webform_title = '';
+    
+    if ($submission) {
+      $data = $submission->getData();
+      $applicant_name = $data['name'] ?? $data['full_name'] ?? 'Unknown';
+      $applicant_email = $data['email'] ?? $data['email_id'] ?? '';
+      $webform_title = $submission->getWebform()->label();
+    }
+
     // Send email
     $mailManager = \Drupal::service('plugin.manager.mail');
     $module = 'avt_internship';
@@ -129,10 +146,15 @@ class ReferenceApprovalController extends ControllerBase {
     $params = [
       'approver_name' => $approval['approver_name'],
       'approver_email' => $approval['approver_email'],
+      'approver_designation' => $approval['approver_designation'],
       'submission_id' => $approval['submission_id'],
       'approver_type' => $approval['approver_type'],
       'approval_token' => $new_token,
       'token_expires_at' => $new_expiration,
+      'expiry_days' => $expiry_days,
+      'applicant_name' => $applicant_name,
+      'applicant_email' => $applicant_email,
+      'webform_title' => $webform_title,
     ];
     $langcode = \Drupal::currentUser()->getPreferredLangcode();
     $send = true;
@@ -140,8 +162,9 @@ class ReferenceApprovalController extends ControllerBase {
     $result = $mailManager->mail($module, $key, $to, $langcode, $params, NULL, $send);
 
     if ($result['result'] === TRUE) {
-      $this->messenger()->addStatus($this->t('Reference approval email has been resent to @email with a new token valid for 30 days.', [
+      $this->messenger()->addStatus($this->t('Reference approval email has been resent to @email with a new token valid for @days days.', [
         '@email' => $approval['approver_email'],
+        '@days' => $expiry_days,
       ]));
     } else {
       $this->messenger()->addError($this->t('Failed to send email. Please try again or contact the administrator.'));

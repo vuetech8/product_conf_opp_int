@@ -3859,6 +3859,91 @@ drush en smtp -y
             <li>Set authentication credentials</li>
           </ul>
         </div>
+        
+        <h3>10.1A Reference Approval Email System</h3>
+        <div class="reference-email-system">
+          <p><strong>Configuration URL:</strong> <code>/dean/reference-settings</code></p>
+          <p><strong>Access Required:</strong> Dean SA role</p>
+          
+          <div class="ref-system-overview">
+            <p>The Reference Approval Email System provides centralized control over all reference-related communications. Configure email templates, link expiry settings, and reminder preferences from a single settings page.</p>
+            
+            <h4>Key Features</h4>
+            <ul>
+              <li><strong>Token-Based Templates:</strong> Use dynamic placeholders like [applicant_name], [referee_name], [approval_link]</li>
+              <li><strong>Configurable Expiry:</strong> Set how many days approval links remain valid (default: 14 days)</li>
+              <li><strong>Automated Reminders:</strong> Optional automatic reminders before link expiry via cron</li>
+              <li><strong>Manual Resend:</strong> Faculty can resend approval requests from their dashboard</li>
+              <li><strong>Approval Tracking:</strong> Real-time badge showing progress (e.g., 📊 1/2)</li>
+              <li><strong>Review Blocking:</strong> Faculty review disabled until ALL references approved</li>
+            </ul>
+            
+            <h4>Configuration Sections</h4>
+            <ol>
+              <li><strong>Email Settings:</strong> Subject, body, from name, from email address</li>
+              <li><strong>Link Expiry:</strong> Days until expiry, warning threshold</li>
+              <li><strong>Reminders:</strong> Auto-reminder settings, reminder templates</li>
+            </ol>
+            
+            <h4>Available Tokens</h4>
+            <table class="reference-tokens">
+              <tr><td>[applicant_name]</td><td>Student full name</td></tr>
+              <tr><td>[applicant_email]</td><td>Student email address</td></tr>
+              <tr><td>[referee_name]</td><td>Reference person name</td></tr>
+              <tr><td>[referee_email]</td><td>Reference person email</td></tr>
+              <tr><td>[referee_designation]</td><td>Reference person title</td></tr>
+              <tr><td>[approval_link]</td><td>Unique tokenized approval URL</td></tr>
+              <tr><td>[expiry_days]</td><td>Days until link expires</td></tr>
+              <tr><td>[expiry_date]</td><td>Formatted expiry date (reminders)</td></tr>
+              <tr><td>[days_remaining]</td><td>Days left before expiry (reminders)</td></tr>
+              <tr><td>[webform_title]</td><td>Application form name</td></tr>
+              <tr><td>[site_name]</td><td>Institution name</td></tr>
+              <tr><td>[site_url]</td><td>Website URL</td></tr>
+            </table>
+            
+            <h4>Complete Workflow</h4>
+            <ol>
+              <li><strong>Application Submitted:</strong> Student submits form with reference contacts</li>
+              <li><strong>Emails Sent:</strong> System sends personalized emails to each referee with unique approval links</li>
+              <li><strong>Faculty Dashboard:</strong> Faculty sees badge showing approval progress (📊 1/2)</li>
+              <li><strong>Reference Approval:</strong> Referee clicks link and approves/rejects</li>
+              <li><strong>Status Update:</strong> Badge updates in real-time</li>
+              <li><strong>Review Unlocked:</strong> When all references approved, faculty can proceed with review</li>
+            </ol>
+            
+            <h4>Technical Details</h4>
+            <p><strong>Database Table:</strong> <code>avt_internship_reference_approvals</code></p>
+            <p><strong>Config Object:</strong> <code>avt_internship.reference_settings</code></p>
+            <p><strong>Key Functions:</strong></p>
+            <ul>
+              <li><code>avt_internship_send_reference_approval_emails()</code> - Initial email dispatch</li>
+              <li><code>avt_internship_create_approval_record()</code> - Create database record with token</li>
+              <li><code>ReferenceApprovalController::resendEmail()</code> - Resend functionality</li>
+              <li><code>ReferenceApprovalService::getApprovalStatistics()</code> - Get approval counts</li>
+            </ul>
+            
+            <h4>Best Practices</h4>
+            <ul>
+              <li>Use clear, professional language in email templates</li>
+              <li>Always include [approval_link] token prominently</li>
+              <li>Set expiry days to 14-21 days for best response rates</li>
+              <li>Send reminders 3-5 days before expiry</li>
+              <li>Test all tokens before production deployment</li>
+              <li>Use monitored email address for from_email</li>
+            </ul>
+            
+            <h4>For Complete Documentation</h4>
+            <p>See <code>REFERENCE_APPROVAL_SYSTEM_GUIDE.md</code> in project root for detailed technical documentation including:</p>
+            <ul>
+              <li>Step-by-step configuration instructions</li>
+              <li>Token replacement logic and examples</li>
+              <li>Security implementation details</li>
+              <li>Troubleshooting common issues</li>
+              <li>Database queries for monitoring</li>
+              <li>Pre-production checklist</li>
+            </ul>
+          </div>
+        </div>
 
         <h3>10.2 Automatic Email Notifications</h3>
         <div class="notification-types">

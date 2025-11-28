@@ -2654,16 +2654,14 @@ class DeanDashboardController extends ControllerBase {
               <span class="settings-card-icon">✍️</span>
               <h3 class="settings-card-title" style="color: #17a2b8;">References</h3>
             </div>
-            <p class="settings-card-description">Configure reference approval system for applications requiring faculty references.</p>
+            <p class="settings-card-description">Configure reference approval email templates, link expiry settings, and approval workflows.</p>
             <ul class="settings-card-features">
-              <li>Request emails</li>
-              <li>Approval workflows</li>
-              <li>Reminders</li>
-              <li>Status tracking</li>
+              <li>Email templates</li>
+              <li>Link expiry days</li>
+              <li>Reminder settings</li>
+              <li>Email subject/body</li>
             </ul>
-            <div class="settings-note">
-              <strong>Status:</strong> Via webform settings
-            </div>
+            <a href="/dean/reference-settings" class="settings-card-action" style="background: #17a2b8; color: #fff;">Configure →</a>
           </div>
           
           <!-- Email Settings -->
