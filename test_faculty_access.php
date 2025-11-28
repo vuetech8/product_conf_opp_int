@@ -49,7 +49,7 @@ echo "\n";
 // Test 2: Get statistics
 echo "--- Test 2: Get Faculty Statistics ---\n";
 $stats = $service->getFacultyStatistics($faculty_uid);
-echo "Total Webforms: {$stats['total_webforms']}\n";
+echo "Total Internship Forms: {$stats['total_webforms']}\n";
 echo "Total Submissions: {$stats['total_submissions']}\n";
 echo "Pending Review: {$stats['pending_review']}\n";
 echo "Reviewed: {$stats['reviewed']}\n\n";

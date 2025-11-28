@@ -14,6 +14,8 @@ use Symfony\Component\HttpFoundation\RedirectResponse;
 use Symfony\Component\DependencyInjection\ContainerInterface;
 use Drupal\avt_internship\Service\FacultySubmissionAccessService;
 use Drupal\avt_internship\Service\ReferenceApprovalService;
+use Drupal\Component\Render\MarkupInterface;
+use Drupal\Component\Render\FormattableMarkup;
 
 /**
  * Enhanced controller for faculty dashboard functionality.
@@ -93,17 +95,9 @@ class FacultyDashboardController extends ControllerBase {
         <h2>⚡ Quick Actions</h2>
         <div class="action-buttons action-buttons-grid">
           <a href="/faculty/webforms" class="action-btn primary">📋 My Internship Applications</a>
-          <a href="/node/add/internship_topic" class="action-btn secondary">➕ Create Summer Internship Topic</a>
-          <a href="/faculty/my-topics" class="action-btn info">📊 Manage Summer Internship Topics</a>
+          <a href="/faculty/topics-management" class="action-btn secondary">🎯 Manage Topics</a>
         </div>
       </div>',
-    ];
-    
-    $build['my_topics'] = [
-      '#type' => 'container',
-      '#attributes' => ['class' => ['dashboard-section', 'faculty-topics']],
-      'title' => ['#markup' => '<h2>🎯 My Research Topics</h2>'],
-      'content' => ['#markup' => $this->getFacultyTopics($current_user->id())],
     ];
     
     $build['applications_for_me'] = [
@@ -332,41 +326,9 @@ class FacultyDashboardController extends ControllerBase {
       return '
       <div class="application-access-card no-access">
         <div class="no-access-icon">🔒</div>
-        <h3>No Webforms Available</h3>
-        <p class="lead">You don\'t have access to any webforms yet.</p>
+        <h3>No Internship Applications Available</h3>
+        <p class="lead">You don\'t have access to any Internship Applications yet.</p>
         
-        <div class="access-help-card">
-          <h4>🚀 How to Get Access</h4>
-          <div class="help-steps">
-            <div class="help-step">
-              <div class="step-number">1</div>
-              <div class="step-content">
-                <strong>Create Research Topics</strong>
-                <p>Students selecting your topics will appear in your dashboard</p>
-              </div>
-            </div>
-            <div class="help-step">
-              <div class="step-number">2</div>
-              <div class="step-content">
-                <strong>Get Assigned as Supervisor</strong>
-                <p>Applications where you\'re selected as supervisor will be accessible</p>
-              </div>
-            </div>
-            <div class="help-step">
-              <div class="step-number">3</div>
-              <div class="step-content">
-                <strong>Contact Administrator</strong>
-                <p>For additional permissions or webform access configuration</p>
-              </div>
-            </div>
-          </div>
-        </div>
-        
-        <div class="help-action">
-          <a href="/node/add/internship_topic" class="btn btn-success btn-lg">
-            <i class="fas fa-plus-circle"></i> Create Your First Topic
-          </a>
-        </div>
       </div>';
     }
   }
@@ -389,6 +351,383 @@ class FacultyDashboardController extends ControllerBase {
         <span class="stat-label">Total Applications</span>
       </div>
     </div>';
+  }
+
+  /**
+   * Faculty topics management hub - unified topics overview.
+   */
+  public function topicsManagement() {
+    $current_user = $this->currentUser();
+    $uid = $current_user->id();
+    $build = [];
+    
+    $build['#attached']['library'][] = 'avt_internship/dashboard-styles';
+    
+    $build['header'] = [
+      '#markup' => '<div class="dashboard-header faculty-header">
+        <div class="title-block">
+          <h1>🎯 Topic Management</h1>
+          <p>Manage all your research topics - create, view, and track submissions</p>
+        </div>
+        <div class="dashboard-role-badge">
+          <span class="role-icon">👩‍🏫</span>
+          <span class="role-text">Faculty Portal</span>
+        </div>
+      </div>',
+    ];
+    
+    $build['breadcrumb'] = [
+      '#markup' => '<div class="mb-3">
+        <a href="/faculty/internship-dashboard" class="btn btn-sm btn-secondary">← Back to Dashboard</a>
+      </div>',
+    ];
+    
+    // Check submission period status
+    $period_status = $this->getTopicSubmissionPeriodStatus();
+    
+    // Show submission period status if configured
+    if ($period_status['configured']) {
+      $build['submission_period'] = [
+        '#markup' => $this->renderSubmissionPeriodCard($period_status),
+      ];
+    }
+    
+    // Statistics
+    $build['statistics'] = [
+      '#type' => 'container',
+      '#attributes' => ['class' => ['dashboard-section', 'mb-4']],
+      'title' => ['#markup' => '<h2>📊 Topics Overview</h2>'],
+      'content' => ['#markup' => $this->getTopicsStatistics($uid)],
+    ];
+    
+    // Pending Submissions - moved above Published Topics
+    $build['pending_submissions'] = [
+      '#type' => 'container',
+      '#attributes' => ['class' => ['dashboard-section', 'mb-4']],
+      'title' => ['#markup' => '<h2>⏳ Pending Submissions</h2>'],
+      'content' => [
+        '#type' => 'markup',
+        '#markup' => new FormattableMarkup($this->getPendingSubmissions($uid), []),
+      ],
+    ];
+    
+    // Published Topics
+    $build['published_topics'] = [
+      '#type' => 'container',
+      '#attributes' => ['class' => ['dashboard-section', 'mb-4']],
+      'title' => ['#markup' => '<h2>✅ Published Topics</h2>'],
+      'content' => [
+        '#type' => 'markup',
+        '#markup' => new FormattableMarkup($this->getPublishedTopics($uid), []),
+      ],
+    ];
+    
+    return $build;
+  }
+  
+  /**
+   * Get topic submission period status.
+   */
+  protected function getTopicSubmissionPeriodStatus() {
+    $config = \Drupal::config('avt_internship.topic_settings');
+    $period_start = $config->get('period_start');
+    $period_end = $config->get('period_end');
+    $submission_status = $config->get('submission_status') ?? 'open';
+    $internship_title = $config->get('internship_title');
+    $academic_year = $config->get('current_academic_year');
+    
+    $status = [
+      'configured' => !empty($period_start) && !empty($period_end),
+      'active' => FALSE,
+      'scheduled' => FALSE,
+      'ended' => FALSE,
+      'title' => $internship_title,
+      'academic_year' => $academic_year,
+      'start' => $period_start,
+      'end' => $period_end,
+    ];
+    
+    if ($status['configured'] && $submission_status === 'open') {
+      $now = time();
+      $start = strtotime($period_start);
+      $end = strtotime($period_end);
+      
+      if ($now >= $start && $now <= $end) {
+        $status['active'] = TRUE;
+        $status['days_left'] = ceil(($end - $now) / 86400);
+      } elseif ($now < $start) {
+        $status['scheduled'] = TRUE;
+        $status['days_until'] = ceil(($start - $now) / 86400);
+      } else {
+        $status['ended'] = TRUE;
+      }
+    }
+    
+    return $status;
+  }
+  
+  /**
+   * Render submission period status card.
+   */
+  protected function renderSubmissionPeriodCard($status) {
+    if ($status['active']) {
+      $alert_class = 'alert-success';
+      $icon = '🟢';
+      $title = 'Topic Submission Period Active';
+      $message = 'You can submit new topics through the webform. Period ends in ' . $status['days_left'] . ' days.';
+      $actions = '<div class="row g-2 mt-3">
+        <div class="col-md-6">
+          <a href="/faculty/submit-topic" class="btn btn-success w-100">
+            <i class="fas fa-plus-circle"></i> Submit Topic Form
+          </a>
+        </div>
+        <div class="col-md-6">
+          <a href="/faculty/my-submitted-topics" class="btn btn-outline-success w-100">
+            <i class="fas fa-list"></i> View My Submissions
+          </a>
+        </div>
+      </div>';
+    } elseif ($status['scheduled']) {
+      $alert_class = 'alert-info';
+      $icon = '🔵';
+      $title = 'Topic Submission Period Scheduled';
+      $message = 'Submission period will open in ' . $status['days_until'] . ' days (' . date('F j, Y g:i A', strtotime($status['start'])) . ').';
+      $actions = '<div class="mt-3">
+        <a href="/faculty/my-submitted-topics" class="btn btn-info">
+          <i class="fas fa-list"></i> View Previous Submissions
+        </a>
+      </div>';
+    } else {
+      $alert_class = 'alert-warning';
+      $icon = '⚠️';
+      $title = 'Topic Submission Period Ended';
+      $message = 'The submission period has ended. You can still create topics directly using the form below.';
+      $actions = '<div class="mt-3">
+        <a href="/faculty/my-submitted-topics" class="btn btn-warning">
+          <i class="fas fa-list"></i> View My Submissions
+        </a>
+      </div>';
+    }
+    
+    $internship_info = '';
+    if ($status['title'] || $status['academic_year']) {
+      $internship_info = '<div class="mt-2 pt-2 border-top">
+        <small class="text-muted">';
+      if ($status['title']) {
+        $internship_info .= '<strong>Program:</strong> ' . htmlspecialchars($status['title']);
+      }
+      if ($status['academic_year']) {
+        $internship_info .= ' | <strong>Academic Year:</strong> ' . htmlspecialchars($status['academic_year']);
+      }
+      $internship_info .= '</small>
+      </div>';
+    }
+    
+    return '<div class="dashboard-section mb-4">
+      <div class="alert ' . $alert_class . ' shadow-sm" role="alert">
+        <div class="d-flex align-items-start">
+          <div class="flex-shrink-0 me-3" style="font-size: 2.5rem;">' . $icon . '</div>
+          <div class="flex-grow-1">
+            <h4 class="alert-heading mb-2">' . $title . '</h4>
+            <p class="mb-0">' . $message . '</p>
+            ' . $internship_info . '
+            ' . $actions . '
+          </div>
+        </div>
+      </div>
+    </div>';
+  }
+  
+  /**
+   * Get topics statistics.
+   */
+  protected function getTopicsStatistics($uid) {
+    $node_storage = \Drupal::entityTypeManager()->getStorage('node');
+    
+    // Count topics by status
+    $total = $node_storage->getQuery()
+      ->condition('type', 'internship_topic')
+      ->condition('uid', $uid)
+      ->accessCheck(FALSE)
+      ->count()
+      ->execute();
+      
+    $published = $node_storage->getQuery()
+      ->condition('type', 'internship_topic')
+      ->condition('uid', $uid)
+      ->condition('status', 1)
+      ->accessCheck(FALSE)
+      ->count()
+      ->execute();
+      
+    $unpublished = $total - $published;
+    
+    // Get custom table submissions count (pending, approved, rejected)
+    $database = \Drupal::database();
+    $pending_count = $database->select('avt_internship_topic_submissions', 't')
+      ->condition('faculty_uid', $uid)
+      ->condition('status', 'pending')
+      ->countQuery()
+      ->execute()
+      ->fetchField();
+    
+    $approved_count = $database->select('avt_internship_topic_submissions', 't')
+      ->condition('faculty_uid', $uid)
+      ->condition('status', 'approved')
+      ->countQuery()
+      ->execute()
+      ->fetchField();
+    
+    return '
+    <div class="row g-3">
+      <div class="col-md-3">
+        <div class="alert alert-primary text-center mb-0">
+          <div style="font-size: 2.5rem; font-weight: bold;">' . $total . '</div>
+          <div class="text-muted">Published Topics</div>
+        </div>
+      </div>
+      <div class="col-md-3">
+        <div class="alert alert-warning text-center mb-0">
+          <div style="font-size: 2.5rem; font-weight: bold;">' . $pending_count . '</div>
+          <div class="text-muted">Pending Review</div>
+        </div>
+      </div>
+      <div class="col-md-3">
+        <div class="alert alert-success text-center mb-0">
+          <div style="font-size: 2.5rem; font-weight: bold;">' . $approved_count . '</div>
+          <div class="text-muted">Approved</div>
+        </div>
+      </div>
+      <div class="col-md-3">
+        <div class="alert alert-secondary text-center mb-0">
+          <div style="font-size: 2.5rem; font-weight: bold;">' . $unpublished . '</div>
+          <div class="text-muted">Unpublished</div>
+        </div>
+      </div>
+    </div>';
+  }
+  
+  /**
+   * Get published topics from content type.
+   */
+  protected function getPublishedTopics($uid) {
+    $node_storage = \Drupal::entityTypeManager()->getStorage('node');
+    
+    $query = $node_storage->getQuery()
+      ->condition('type', 'internship_topic')
+      ->condition('uid', $uid)
+      ->accessCheck(FALSE)
+      ->sort('created', 'DESC');
+      
+    $nids = $query->execute();
+    
+    if (empty($nids)) {
+      return '<div class="alert alert-light border text-center p-5">
+        <div style="font-size: 4rem; opacity: 0.3;">📚</div>
+        <h4 class="mt-3">No Published Topics Yet</h4>
+        <p class="text-muted mb-0">Topics will appear here once approved by Dean SA.</p>
+      </div>';
+    }
+    
+    $nodes = $node_storage->loadMultiple($nids);
+    
+    $output = '<div class="table-responsive">
+      <table class="table table-hover mb-0">
+        <thead style="background-color: #4ba3a9; color: white;">
+          <tr>
+            <th>Topic Code</th>
+            <th>Title</th>
+            <th>Academic Year</th>
+            <th>Submitted</th>
+            <th>Status</th>
+            <th>Actions</th>
+          </tr>
+        </thead>
+        <tbody>';
+    
+    foreach ($nodes as $node) {
+      $topic_code = $node->hasField('field_topic_code') && !$node->get('field_topic_code')->isEmpty() 
+        ? $node->get('field_topic_code')->value : '-';
+      $academic_year = $node->hasField('field_academic_year') && !$node->get('field_academic_year')->isEmpty()
+        ? $node->get('field_academic_year')->value : '-';
+      $status_badge = $node->isPublished() 
+        ? '<span class="badge" style="background-color: #ffc107; color: #000; padding: 5px 12px; font-size: 13px;">Published</span>' 
+        : '<span class="badge" style="background-color: #6c757d; color: #fff; padding: 5px 12px; font-size: 13px;">Unpublished</span>';
+      $created = date('M j, Y', $node->getCreatedTime());
+      
+      $output .= '<tr>
+        <td>' . htmlspecialchars($topic_code) . '</td>
+        <td>' . htmlspecialchars($node->label()) . '</td>
+        <td>' . htmlspecialchars($academic_year) . '</td>
+        <td>' . $created . '</td>
+        <td>' . $status_badge . '</td>
+        <td>-</td>
+      </tr>';
+    }
+    
+    $output .= '</tbody></table></div>';
+    return $output;
+  }
+
+  /**
+   * Get pending submissions from custom table.
+   */
+  protected function getPendingSubmissions($uid) {
+    $database = \Drupal::database();
+    
+    $query = $database->select('avt_internship_topic_submissions', 't')
+      ->fields('t')
+      ->condition('faculty_uid', $uid)
+      ->orderBy('created_at', 'DESC');
+    
+    $submissions = $query->execute()->fetchAll();
+    
+    if (empty($submissions)) {
+      return '<div class="alert alert-light border text-center p-5">
+        <div style="font-size: 4rem; opacity: 0.3;">⏳</div>
+        <h4 class="mt-3">No Pending Submissions</h4>
+        <p class="text-muted mb-0">All your submissions have been reviewed.</p>
+      </div>';
+    }
+    
+    $output = '<div class="table-responsive">
+      <table class="table table-hover mb-0">
+        <thead style="background-color: #4ba3a9; color: white;">
+          <tr>
+            <th>Topic Code</th>
+            <th>Title</th>
+            <th>Academic Year</th>
+            <th>Submitted</th>
+            <th>Status</th>
+            <th>Comments</th>
+          </tr>
+        </thead>
+        <tbody>';
+    
+    foreach ($submissions as $sub) {
+      $status_labels = [
+        'pending' => '<span class="badge" style="background-color: #ffc107; color: #000; padding: 5px 12px; font-size: 13px;">Pending</span>',
+        'approved' => '<span class="badge" style="background-color: #28a745; color: #fff; padding: 5px 12px; font-size: 13px;">Approved</span>',
+        'rejected' => '<span class="badge" style="background-color: #dc3545; color: #fff; padding: 5px 12px; font-size: 13px;">Rejected</span>',
+      ];
+      
+      $status_badge = $status_labels[$sub->status] ?? '<span class="badge" style="background-color: #6c757d; color: #fff; padding: 5px 12px; font-size: 13px;">' . ucfirst($sub->status) . '</span>';
+      $submitted = date('M j, Y', $sub->created_at);
+      $comments = !empty($sub->review_comments) ? htmlspecialchars($sub->review_comments) : '-';
+      
+      $output .= '<tr>
+        <td>' . htmlspecialchars($sub->topic_code) . '</td>
+        <td>' . htmlspecialchars($sub->topic_title) . '</td>
+        <td>' . htmlspecialchars($sub->academic_year) . '</td>
+        <td>' . $submitted . '</td>
+        <td>' . $status_badge . '</td>
+        <td>' . $comments . '</td>
+      </tr>';
+    }
+    
+    $output .= '</tbody></table></div>';
+    
+    return $output;
   }
 
   /**
@@ -468,120 +807,6 @@ class FacultyDashboardController extends ControllerBase {
     ];
 
     return $build;
-  }
-
-  /**
-   * Faculty my topics page - shows only topics created by the logged-in faculty.
-   */
-  public function facultyMyTopics() {
-    $current_user = $this->currentUser();
-    $user_name = $current_user->getDisplayName();
-    $uid = $current_user->id();
-    $build = [];
-    
-    $build['#attached']['library'][] = 'avt_internship/dashboard-styles';
-    
-    $build['header'] = [
-      '#markup' => '<div class="dashboard-header faculty-header">
-        <div class="title-block">
-          <h1>📊 Manage Summer Internship Topics</h1>
-          <p>View and manage your internship research topics</p>
-        </div>
-        <div class="dashboard-role-badge">
-          <span class="role-icon">👩‍🏫</span>
-          <span class="role-text">Faculty Portal</span>
-        </div>
-      </div>',
-    ];
-    
-    $build['actions'] = [
-      '#markup' => '<div class="dashboard-section quick-actions">
-        <div class="action-buttons">
-          <a href="/node/add/internship_topic" class="action-btn primary">➕ Create New Topic</a>
-          <a href="/faculty/internship-dashboard" class="action-btn secondary">← Back to Dashboard</a>
-        </div>
-      </div>',
-    ];
-    
-    $build['topics_list'] = [
-      '#type' => 'container',
-      '#attributes' => ['class' => ['dashboard-section', 'faculty-topics-list']],
-      'title' => ['#markup' => '<h2>🎯 Your Research Topics</h2>'],
-      'content' => ['#markup' => $this->getMyTopicsList($uid)],
-    ];
-
-    return $build;
-  }
-
-  /**
-   * Get list of topics created by the faculty member.
-   */
-  protected function getMyTopicsList($uid) {
-    $query = \Drupal::entityQuery('node')
-      ->condition('type', 'internship_topic')
-      ->condition('uid', $uid)
-      ->sort('created', 'DESC')
-      ->accessCheck(FALSE);
-    
-    $nids = $query->execute();
-    
-    if (empty($nids)) {
-      return '<div class="no-topics">
-        <p>You haven\'t created any research topics yet.</p>
-        <p><a href="/node/add/internship_topic" class="btn btn-primary">Create your first topic →</a></p>
-      </div>';
-    }
-    
-    $topics = Node::loadMultiple($nids);
-    $output = '<div class="topics-table-wrapper">';
-    $output .= '<table class="topics-table">';
-    $output .= '<thead>
-      <tr>
-        <th>Topic Title</th>
-        <th>Department</th>
-        <th>Topic Code</th>
-        <th>Created</th>
-        <th>Status</th>
-        <th>Actions</th>
-      </tr>
-    </thead>
-    <tbody>';
-    
-    foreach ($topics as $topic) {
-      $department = $topic->hasField('field_department') && !$topic->get('field_department')->isEmpty()
-        ? $topic->get('field_department')->entity->label()
-        : 'Not specified';
-      
-      $topic_code = $topic->hasField('field_topic_code') && !$topic->get('field_topic_code')->isEmpty()
-        ? $topic->get('field_topic_code')->value
-        : 'N/A';
-      
-      $status = $topic->isPublished() ? '<span class="status-badge published">Published</span>' : '<span class="status-badge unpublished">Unpublished</span>';
-      
-      $view_url = $topic->toUrl()->toString();
-      $edit_url = $topic->toUrl('edit-form')->toString();
-      $delete_url = $topic->toUrl('delete-form')->toString();
-      
-      $output .= '<tr>
-        <td><a href="' . $view_url . '">' . htmlspecialchars($topic->getTitle()) . '</a></td>
-        <td>' . htmlspecialchars($department) . '</td>
-        <td>' . htmlspecialchars($topic_code) . '</td>
-        <td>' . date('M d, Y', $topic->getCreatedTime()) . '</td>
-        <td>' . $status . '</td>
-        <td class="actions-cell">
-          <a href="' . $edit_url . '" class="action-link edit" title="Edit">✏️ Edit</a>
-        </td>
-      </tr>';
-    }
-    
-    $output .= '</tbody></table></div>';
-    
-    $total = count($topics);
-    $output .= '<div class="topics-summary">
-      <p><strong>Total Topics:</strong> ' . $total . '</p>
-    </div>';
-    
-    return $output;
   }
 
   /**

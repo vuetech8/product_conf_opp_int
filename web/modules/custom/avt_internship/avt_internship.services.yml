@@ -60,3 +60,9 @@ services:
     arguments: ['@database', '@current_user']
     tags:
       - { name: service }
+
+  avt_internship.topic_approval:
+    class: Drupal\avt_internship\Service\TopicApprovalService
+    arguments: ['@entity_type.manager', '@current_user', '@plugin.manager.mail', '@logger.factory']
+    tags:
+      - { name: service }

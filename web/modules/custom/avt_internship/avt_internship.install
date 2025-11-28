@@ -389,6 +389,127 @@ function avt_internship_schema() {
     ],
   ];
 
+  // Faculty topic submissions table (replaces webform for multi-year support)
+  $schema['avt_internship_topic_submissions'] = [
+    'description' => 'Stores faculty topic submissions awaiting Dean approval.',
+    'fields' => [
+      'id' => [
+        'type' => 'serial',
+        'unsigned' => TRUE,
+        'not null' => TRUE,
+        'description' => 'Primary Key: Unique submission ID.',
+      ],
+      'faculty_uid' => [
+        'type' => 'int',
+        'unsigned' => TRUE,
+        'not null' => TRUE,
+        'description' => 'Faculty user ID who submitted the topic.',
+      ],
+      'internship_id' => [
+        'type' => 'int',
+        'unsigned' => TRUE,
+        'not null' => FALSE,
+        'description' => 'Reference to specific internship configuration/cycle ID.',
+      ],
+      'academic_year' => [
+        'type' => 'varchar',
+        'length' => 20,
+        'not null' => TRUE,
+        'description' => 'Academic year (e.g., 2024-25).',
+      ],
+      'internship_title' => [
+        'type' => 'varchar',
+        'length' => 255,
+        'not null' => FALSE,
+        'description' => 'Internship program title (Summer Internship 2024-25).',
+      ],
+      'topic_title' => [
+        'type' => 'varchar',
+        'length' => 255,
+        'not null' => TRUE,
+        'description' => 'Topic title.',
+      ],
+      'topic_code' => [
+        'type' => 'varchar',
+        'length' => 50,
+        'not null' => TRUE,
+        'description' => 'Auto-generated topic code.',
+      ],
+      'department_tid' => [
+        'type' => 'int',
+        'unsigned' => TRUE,
+        'not null' => FALSE,
+        'default' => NULL,
+        'description' => 'Department taxonomy term ID (can be assigned by Dean if not set).',
+      ],
+      'project_description' => [
+        'type' => 'text',
+        'size' => 'big',
+        'not null' => TRUE,
+        'description' => 'Detailed project description.',
+      ],
+      'eligibility_criteria' => [
+        'type' => 'text',
+        'not null' => TRUE,
+        'description' => 'Eligibility criteria for students.',
+      ],
+      'status' => [
+        'type' => 'varchar',
+        'length' => 20,
+        'not null' => TRUE,
+        'default' => 'pending',
+        'description' => 'Status: pending, approved, rejected, revision_requested.',
+      ],
+      'reviewed_by_uid' => [
+        'type' => 'int',
+        'unsigned' => TRUE,
+        'not null' => FALSE,
+        'description' => 'Dean user ID who reviewed the submission.',
+      ],
+      'review_comments' => [
+        'type' => 'text',
+        'not null' => FALSE,
+        'description' => 'Dean review comments.',
+      ],
+      'reviewed_at' => [
+        'type' => 'int',
+        'unsigned' => TRUE,
+        'not null' => FALSE,
+        'description' => 'Unix timestamp when reviewed.',
+      ],
+      'node_id' => [
+        'type' => 'int',
+        'unsigned' => TRUE,
+        'not null' => FALSE,
+        'description' => 'Created internship_topic node ID (after approval).',
+      ],
+      'created_at' => [
+        'type' => 'int',
+        'unsigned' => TRUE,
+        'not null' => TRUE,
+        'description' => 'Unix timestamp when submitted.',
+      ],
+      'updated_at' => [
+        'type' => 'int',
+        'unsigned' => TRUE,
+        'not null' => FALSE,
+        'description' => 'Unix timestamp when last updated.',
+      ],
+    ],
+    'primary key' => ['id'],
+    'unique keys' => [
+      'topic_code_year' => ['topic_code', 'academic_year'],
+    ],
+    'indexes' => [
+      'faculty' => ['faculty_uid'],
+      'internship' => ['internship_id'],
+      'academic_year' => ['academic_year'],
+      'status' => ['status'],
+      'department' => ['department_tid'],
+      'created' => ['created_at'],
+    ],
+  ];
+
   // Activity log table for complete lifecycle tracking
   $schema['avt_internship_activity_log'] = [
     'description' => 'Tracks complete lifecycle activity history with status-specific data.',
@@ -543,4 +664,19 @@ function avt_internship_update_9004() {
   }
   
   return t('Table avt_internship_activity_log already exists.');
+}
+
+/**
+ * Update 9005: Create topic submissions table for multi-year faculty topic management.
+ */
+function avt_internship_update_9005() {
+  $schema = avt_internship_schema();
+  $schema_service = \Drupal::database()->schema();
+  
+  if (!$schema_service->tableExists('avt_internship_topic_submissions')) {
+    $schema_service->createTable('avt_internship_topic_submissions', $schema['avt_internship_topic_submissions']);
+    return t('Created avt_internship_topic_submissions table. This replaces webform submissions for better multi-year support and performance.');
+  }
+  
+  return t('Table avt_internship_topic_submissions already exists.');
 }

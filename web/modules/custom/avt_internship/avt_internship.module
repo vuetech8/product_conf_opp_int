@@ -135,6 +135,36 @@ function avt_internship_form_alter(&$form, FormStateInterface $form_state, $form
   if ($form_id == 'node_internship_topic_form' || $form_id == 'node_internship_topic_edit_form') {
     $current_user = \Drupal::currentUser();
     
+    // Display internship title from settings at the top of the form
+    $config = \Drupal::config('avt_internship.topic_settings');
+    $internship_title = $config->get('internship_title');
+    $academic_year = $config->get('current_academic_year');
+    $period_start = $config->get('period_start');
+    $period_end = $config->get('period_end');
+    
+    if ($internship_title) {
+      $display_year = $academic_year ? str_replace('_', '-', $academic_year) : '';
+      $period_info = '';
+      
+      if ($period_start && $period_end) {
+        $start = new \Drupal\Core\Datetime\DrupalDateTime($period_start);
+        $end = new \Drupal\Core\Datetime\DrupalDateTime($period_end);
+        $period_info = '<div style="font-size: 14px; color: #666; margin-top: 8px;">
+          📅 Submission Period: ' . $start->format('M j, Y') . ' - ' . $end->format('M j, Y') . '</div>';
+      }
+      
+      $form['internship_info'] = [
+        '#type' => 'markup',
+        '#markup' => '<div style="background: linear-gradient(135deg, #667eea 0%, #764ba2 100%); 
+          color: white; padding: 20px; border-radius: 8px; margin-bottom: 25px; box-shadow: 0 4px 6px rgba(0,0,0,0.1);">
+          <h2 style="margin: 0 0 8px 0; font-size: 24px; font-weight: 600;">📋 ' . htmlspecialchars($internship_title) . '</h2>
+          <div style="font-size: 16px; opacity: 0.95;">Academic Year: ' . htmlspecialchars($display_year) . '</div>
+          ' . $period_info . '
+        </div>',
+        '#weight' => -100,
+      ];
+    }
+    
     // Check if user has faculty role
     $roles = $current_user->getRoles();
     $is_faculty = in_array('faculty', $roles) || in_array('summer_faculty', $roles);
@@ -1748,6 +1778,91 @@ function avt_internship_mail($key, &$message, $params) {
         '@student_email' => $params['student_email'],
         '@submission_id' => $params['submission_id'],
         '@reason_block' => $params['reason'] ? '<p><strong>Reason:</strong> ' . $params['reason'] . '</p>' : '',
+      ]);
+      
+      $message['headers']['Content-Type'] = 'text/html; charset=UTF-8';
+      break;
+
+    case 'topic_approved':
+      $message['subject'] = $params['subject'];
+      $message['from'] = \Drupal::config('system.site')->get('mail');
+      
+      $message['body'][] = t('
+        <div style="font-family: Arial, sans-serif; max-width: 600px; margin: 0 auto; padding: 20px;">
+          <h2 style="color: #28a745;">✓ Topic Submission Approved</h2>
+          
+          <p>Dear <strong>@faculty_name</strong>,</p>
+          
+          <p>Your topic submission has been approved and is now published in the system.</p>
+          
+          <div style="background: #d4edda; padding: 20px; border-left: 4px solid #28a745; margin: 20px 0;">
+            <h3>Topic Details</h3>
+            <p><strong>Topic Code:</strong> @topic_code</p>
+            <p><strong>Title:</strong> @topic_title</p>
+          </div>
+          
+          <p>Students will now be able to see and select this topic when they apply for internships.</p>
+          
+          <p style="text-align: center; margin: 30px 0;">
+            <a href="@node_url" style="background: #28a745; color: white; padding: 15px 30px; text-decoration: none; border-radius: 5px; display: inline-block;">
+              View Published Topic
+            </a>
+          </p>
+          
+          <p>You can view and edit this topic from your faculty dashboard at any time.</p>
+          
+          <hr>
+          <p style="font-size: 12px; color: #666;">
+            Office of Dean (Student Affairs)<br>
+            Indian Institute of Space Science and Technology
+          </p>
+        </div>
+      ', [
+        '@faculty_name' => $params['faculty_name'],
+        '@topic_code' => $params['topic_code'],
+        '@topic_title' => $params['topic_title'],
+        '@node_url' => $params['node_url'],
+      ]);
+      
+      $message['headers']['Content-Type'] = 'text/html; charset=UTF-8';
+      break;
+
+    case 'topic_rejected':
+      $message['subject'] = $params['subject'];
+      $message['from'] = \Drupal::config('system.site')->get('mail');
+      
+      $message['body'][] = t('
+        <div style="font-family: Arial, sans-serif; max-width: 600px; margin: 0 auto; padding: 20px;">
+          <h2 style="color: #dc3545;">✗ Topic Submission Rejected</h2>
+          
+          <p>Dear <strong>@faculty_name</strong>,</p>
+          
+          <p>We regret to inform you that your topic submission has been rejected by the Dean (Student Affairs).</p>
+          
+          <div style="background: #f8d7da; padding: 20px; border-left: 4px solid #dc3545; margin: 20px 0;">
+            <h3>Topic Details</h3>
+            <p><strong>Topic Code:</strong> @topic_code</p>
+            <p><strong>Title:</strong> @topic_title</p>
+            
+            <h4 style="margin-top: 20px;">Reason for Rejection:</h4>
+            <p>@reason</p>
+          </div>
+          
+          <p>If you would like to revise and resubmit this topic, please make the necessary changes and submit a new topic during the submission period.</p>
+          
+          <p>If you have any questions or need clarification, please contact the Office of Dean (Student Affairs).</p>
+          
+          <hr>
+          <p style="font-size: 12px; color: #666;">
+            Office of Dean (Student Affairs)<br>
+            Indian Institute of Space Science and Technology
+          </p>
+        </div>
+      ', [
+        '@faculty_name' => $params['faculty_name'],
+        '@topic_code' => $params['topic_code'],
+        '@topic_title' => $params['topic_title'],
+        '@reason' => $params['reason'],
       ]);
       
       $message['headers']['Content-Type'] = 'text/html; charset=UTF-8';

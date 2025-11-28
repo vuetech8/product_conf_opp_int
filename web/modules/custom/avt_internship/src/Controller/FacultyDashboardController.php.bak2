@@ -1,0 +1,1264 @@
+<?php
+
+namespace Drupal\avt_internship\Controller;
+
+use Drupal\Core\Controller\ControllerBase;
+use Drupal\Core\Link;
+use Drupal\Core\Url;
+use Drupal\node\Entity\Node;
+use Drupal\user\Entity\User;
+use Drupal\webform\Entity\Webform;
+use Symfony\Component\HttpKernel\Exception\NotFoundHttpException;
+use Symfony\Component\HttpKernel\Exception\AccessDeniedHttpException;
+use Symfony\Component\HttpFoundation\RedirectResponse;
+use Symfony\Component\DependencyInjection\ContainerInterface;
+use Drupal\avt_internship\Service\FacultySubmissionAccessService;
+use Drupal\avt_internship\Service\ReferenceApprovalService;
+
+/**
+ * Enhanced controller for faculty dashboard functionality.
+ * 
+ * This controller provides all faculty-specific dashboard features including:
+ * - Faculty dashboard
+ * - Webform access and management
+ * - Application review interface
+ * - Statistics and reporting
+ */
+class FacultyDashboardController extends ControllerBase {
+
+  /**
+   * The faculty submission access service.
+   *
+   * @var \Drupal\avt_internship\Service\FacultySubmissionAccessService
+   */
+  protected $facultyAccessService;
+
+  /**
+   * The reference approval service.
+   *
+   * @var \Drupal\avt_internship\Service\ReferenceApprovalService
+   */
+  protected $referenceApprovalService;
+
+  /**
+   * Constructs a FacultyDashboardController object.
+   *
+   * @param \Drupal\avt_internship\Service\FacultySubmissionAccessService $faculty_access_service
+   *   The faculty submission access service.
+   * @param \Drupal\avt_internship\Service\ReferenceApprovalService $reference_approval_service
+   *   The reference approval service.
+   */
+  public function __construct(FacultySubmissionAccessService $faculty_access_service, ReferenceApprovalService $reference_approval_service) {
+    $this->facultyAccessService = $faculty_access_service;
+    $this->referenceApprovalService = $reference_approval_service;
+  }
+
+  /**
+   * {@inheritdoc}
+   */
+  public static function create(ContainerInterface $container) {
+    return new static(
+      $container->get('avt_internship.faculty_submission_access'),
+      $container->get('avt_internship.reference_approval')
+    );
+  }
+
+  /**
+   * Faculty dashboard showing their topics and applications.
+   */
+  public function facultyDashboard() {
+    $current_user = $this->currentUser();
+    $user_name = $current_user->getDisplayName();
+    $build = [];
+    
+    $build['#attached']['library'][] = 'avt_internship/dashboard-styles';
+    
+    // Enhanced header with role identification
+    $build['header'] = [
+      '#markup' => '<div class="dashboard-header faculty-header">
+        <div class="title-block">
+          <h1>Welcome, ' . htmlspecialchars($user_name) . '</h1>
+          <p>Faculty Dashboard - Manage your internship topics and review applications</p>
+        </div>
+        <div class="dashboard-role-badge">
+          <span class="role-icon">👩‍🏫</span>
+          <span class="role-text">Faculty Portal</span>
+        </div>
+        
+      </div>',
+    ];
+    
+    $build['quick_actions'] = [
+      '#markup' => '<div class="dashboard-section quick-actions">
+        <h2>⚡ Quick Actions</h2>
+        <div class="action-buttons action-buttons-grid">
+          <a href="/faculty/webforms" class="action-btn primary">📋 My Internship Applications</a>
+          <a href="/node/add/internship_topic" class="action-btn secondary">➕ Create Summer Internship Topic</a>
+          <a href="/faculty/my-topics" class="action-btn info">📊 Manage Summer Internship Topics</a>
+        </div>
+      </div>',
+    ];
+    
+    $build['my_topics'] = [
+      '#type' => 'container',
+      '#attributes' => ['class' => ['dashboard-section', 'faculty-topics']],
+      'title' => ['#markup' => '<h2>🎯 My Research Topics</h2>'],
+      'content' => ['#markup' => $this->getFacultyTopics($current_user->id())],
+    ];
+    
+    $build['applications_for_me'] = [
+      '#type' => 'container',
+      '#attributes' => ['class' => ['dashboard-section', 'faculty-applications']],
+      'title' => ['#markup' => '<h2>📝 Applications & Access</h2>'],
+      'content' => ['#markup' => $this->getApplicationAccessInfo($current_user->id())],
+    ];
+    
+    $build['statistics'] = [
+      '#type' => 'container',
+      '#attributes' => ['class' => ['dashboard-section', 'faculty-statistics']],
+      'title' => ['#markup' => '<h2>📊 My Statistics</h2>'],
+      'content' => ['#markup' => $this->getFacultyStatistics($current_user->id())],
+    ];
+
+    return $build;
+  }
+
+  /**
+   * Get faculty topics summary.
+   */
+  protected function getFacultyTopics($uid) {
+    // Get total count of topics
+    $query = \Drupal::entityQuery('node')
+      ->condition('type', 'internship_topic')
+      ->condition('uid', $uid)
+      ->accessCheck(FALSE);
+    
+    $total_topics = $query->count()->execute();
+    
+    if ($total_topics == 0) {
+      return '
+      <div class="research-topics-card no-topics">
+        <div class="no-topics-icon">🎯</div>
+        <h3>No Research Topics Yet</h3>
+        <p class="lead">Create your first research topic to start receiving applications.</p>
+        
+        <div class="topics-help-card">
+          <h4>💡 Why Create Research Topics?</h4>
+          <div class="help-benefits">
+            <div class="benefit-item">
+              <span class="benefit-icon">👥</span>
+              <span class="benefit-text">Students can discover and apply for your research</span>
+            </div>
+            <div class="benefit-item">
+              <span class="benefit-icon">🎓</span>
+              <span class="benefit-text">Build your research team with qualified candidates</span>
+            </div>
+            <div class="benefit-item">
+              <span class="benefit-icon">📊</span>
+              <span class="benefit-text">Track applications and manage student interest</span>
+            </div>
+          </div>
+        </div>
+        
+        <div class="topics-action">
+          <a href="/node/add/internship_topic" class="btn btn-success btn-lg">
+            <i class="fas fa-plus-circle"></i> Create Your First Topic
+          </a>
+        </div>
+      </div>';
+    }
+    
+    // Get recent topics for preview
+    $recent_query = \Drupal::entityQuery('node')
+      ->condition('type', 'internship_topic')
+      ->condition('uid', $uid)
+      ->sort('created', 'DESC')
+      ->range(0, 3)
+      ->accessCheck(FALSE);
+    
+    $recent_nids = $recent_query->execute();
+    $recent_topics = Node::loadMultiple($recent_nids);
+    
+    // Count published vs unpublished
+    $published_query = \Drupal::entityQuery('node')
+      ->condition('type', 'internship_topic')
+      ->condition('uid', $uid)
+      ->condition('status', 1)
+      ->accessCheck(FALSE);
+    $published_count = $published_query->count()->execute();
+    $unpublished_count = $total_topics - $published_count;
+    
+    $output = '
+    <div class="research-topics-card">
+      <div class="topics-summary">
+        <div class="summary-stat">
+          <div class="stat-icon">🎯</div>
+          <div class="stat-content">
+            <div class="stat-number">' . $total_topics . '</div>
+            <div class="stat-label">Total Topics</div>
+          </div>
+        </div>
+        <div class="summary-stat published">
+          <div class="stat-icon">✅</div>
+          <div class="stat-content">
+            <div class="stat-number">' . $published_count . '</div>
+            <div class="stat-label">Published</div>
+          </div>
+        </div>
+        <div class="summary-stat unpublished">
+          <div class="stat-icon">⏸️</div>
+          <div class="stat-content">
+            <div class="stat-number">' . $unpublished_count . '</div>
+            <div class="stat-label">Unpublished</div>
+          </div>
+        </div>
+      </div>
+      
+      <div class="topics-preview">
+        <h4>📝 Recent Topics</h4>
+        <div class="recent-topics-list">';
+    
+    foreach ($recent_topics as $topic) {
+      $status_badge = $topic->isPublished() 
+        ? '<span class="badge badge-success">Published</span>' 
+        : '<span class="badge badge-secondary">Draft</span>';
+      
+      $department = $topic->hasField('field_department') && !$topic->get('field_department')->isEmpty()
+        ? $topic->get('field_department')->entity->label()
+        : 'Not specified';
+      
+      $output .= '
+      <div class="recent-topic-item">
+        <div class="topic-header">
+          <h5><a href="' . $topic->toUrl()->toString() . '">' . htmlspecialchars($topic->getTitle()) . '</a></h5>
+          ' . $status_badge . '
+        </div>
+        <div class="topic-meta">
+          <span class="meta-item"><i class="fas fa-building"></i> ' . htmlspecialchars($department) . '</span>
+          <span class="meta-item"><i class="fas fa-calendar"></i> ' . date('M d, Y', $topic->getCreatedTime()) . '</span>
+        </div>
+      </div>';
+    }
+    
+    $output .= '
+        </div>
+      </div>
+      
+      <div class="topics-actions">
+        <a href="/faculty/my-topics" class="btn btn-primary btn-block">
+          View All Topics <i class="fas fa-arrow-right"></i>
+        </a>
+        <a href="/node/add/internship_topic" class="btn btn-success btn-block">
+          <i class="fas fa-plus"></i> Create New Topic
+        </a>
+      </div>
+    </div>';
+    
+    return $output;
+  }
+
+  /**
+   * Get application access information for faculty.
+   */
+  protected function getApplicationAccessInfo($uid) {
+    // Use the new service to get accessible webforms
+    $accessible_webforms = $this->facultyAccessService->getFacultyAccessibleWebforms($uid);
+    $accessible_forms = count($accessible_webforms);
+    
+    if ($accessible_forms > 0) {
+      $total_submissions = 0;
+      $pending_review = 0;
+      
+      foreach ($accessible_webforms as $info) {
+        $total_submissions += $info['total_submissions'];
+        $pending_review += $info['pending_review'];
+      }
+      
+      return '
+      <div class="application-access-card">
+        <div class="access-summary">
+          <div class="summary-stat">
+            <div class="stat-icon">📋</div>
+            <div class="stat-content">
+              <div class="stat-number">' . $accessible_forms . '</div>
+              <div class="stat-label">Available Webforms</div>
+            </div>
+          </div>
+          <div class="summary-stat">
+            <div class="stat-icon">📊</div>
+            <div class="stat-content">
+              <div class="stat-number">' . $total_submissions . '</div>
+              <div class="stat-label">Total Submissions</div>
+            </div>
+          </div>
+          <div class="summary-stat highlight">
+            <div class="stat-icon">⏳</div>
+            <div class="stat-content">
+              <div class="stat-number">' . $pending_review . '</div>
+              <div class="stat-label">Pending Review</div>
+            </div>
+          </div>
+        </div>
+        
+        <div class="access-features">
+          <h4>✨ What You Can Do</h4>
+          <div class="features-grid">
+            <div class="feature-item">
+              <span class="feature-icon">📋</span>
+              <span class="feature-text">View and review student applications</span>
+            </div>
+            <div class="feature-item">
+              <span class="feature-icon">📊</span>
+              <span class="feature-text">Access submission statistics and analytics</span>
+            </div>
+            <div class="feature-item">
+              <span class="feature-icon">💬</span>
+              <span class="feature-text">Add faculty comments and recommendations</span>
+            </div>
+            <div class="feature-item">
+              <span class="feature-icon">📈</span>
+              <span class="feature-text">Track application progress over time</span>
+            </div>
+          </div>
+        </div>
+        
+        <div class="access-action">
+          <a href="/faculty/webforms" class="btn btn-primary btn-lg btn-block">
+            View Accessible Webforms <i class="fas fa-arrow-right"></i>
+          </a>
+        </div>
+      </div>';
+    } else {
+      return '
+      <div class="application-access-card no-access">
+        <div class="no-access-icon">🔒</div>
+        <h3>No Webforms Available</h3>
+        <p class="lead">You don\'t have access to any webforms yet.</p>
+        
+        <div class="access-help-card">
+          <h4>🚀 How to Get Access</h4>
+          <div class="help-steps">
+            <div class="help-step">
+              <div class="step-number">1</div>
+              <div class="step-content">
+                <strong>Create Research Topics</strong>
+                <p>Students selecting your topics will appear in your dashboard</p>
+              </div>
+            </div>
+            <div class="help-step">
+              <div class="step-number">2</div>
+              <div class="step-content">
+                <strong>Get Assigned as Supervisor</strong>
+                <p>Applications where you\'re selected as supervisor will be accessible</p>
+              </div>
+            </div>
+            <div class="help-step">
+              <div class="step-number">3</div>
+              <div class="step-content">
+                <strong>Contact Administrator</strong>
+                <p>For additional permissions or webform access configuration</p>
+              </div>
+            </div>
+          </div>
+        </div>
+        
+        <div class="help-action">
+          <a href="/node/add/internship_topic" class="btn btn-success btn-lg">
+            <i class="fas fa-plus-circle"></i> Create Your First Topic
+          </a>
+        </div>
+      </div>';
+    }
+  }
+
+  /**
+   * Get faculty statistics.
+   */
+  protected function getFacultyStatistics($uid) {
+    $topics_count = $this->getNodeCountByAuthor('internship_topic', $uid);
+    $total_applications = $this->getNodeCount('internship_application');
+    
+    return '
+    <div class="faculty-stats">
+      <div class="stat-item">
+        <span class="stat-number">' . $topics_count . '</span>
+        <span class="stat-label">Research Topics</span>
+      </div>
+      <div class="stat-item">
+        <span class="stat-number">' . $total_applications . '</span>
+        <span class="stat-label">Total Applications</span>
+      </div>
+    </div>';
+  }
+
+  /**
+   * Faculty webforms page showing webforms they have access to.
+   */
+  public function facultyWebforms() {
+    $current_user = $this->currentUser();
+    $user_name = $current_user->getDisplayName();
+    $build = [];
+    
+    $build['#attached']['library'][] = 'avt_internship/dashboard-styles';
+    
+    $build['header'] = [
+      '#markup' => '<div class="dashboard-header faculty-header">
+        <div class="title-block">
+          <h1>📋 My Internship Applications</h1>
+          <p>Access webforms you have permission to view and manage</p>
+        </div>
+        <div class="dashboard-role-badge">
+          <span class="role-icon">👩‍🏫</span>
+          <span class="role-text">Faculty Portal</span>
+        </div>
+      </div>',
+    ];
+    
+    // Get statistics
+    $accessible_webforms = $this->facultyAccessService->getFacultyAccessibleWebforms($current_user->id());
+    $total_webforms = count($accessible_webforms);
+    $total_submissions = 0;
+    $total_pending = 0;
+    $total_reviewed = 0;
+    
+    foreach ($accessible_webforms as $info) {
+      $total_submissions += $info['total_submissions'];
+      $total_pending += $info['pending_review'];
+      $total_reviewed += $info['reviewed'];
+    }
+    
+    $build['statistics'] = [
+      '#markup' => '<div class="dashboard-section">
+        <h2>📊 Overview Statistics</h2>
+        <div class="stats-grid">
+          <div class="stat-card primary">
+            <div class="stat-number">' . $total_webforms . '</div>
+            <div class="stat-label">Available Webforms</div>
+          </div>
+          <div class="stat-card info">
+            <div class="stat-number">' . $total_submissions . '</div>
+            <div class="stat-label">Total Submissions</div>
+          </div>
+          <div class="stat-card warning">
+            <div class="stat-number">' . $total_pending . '</div>
+            <div class="stat-label">Pending Review</div>
+          </div>
+          <div class="stat-card success">
+            <div class="stat-number">' . $total_reviewed . '</div>
+            <div class="stat-label">Reviewed</div>
+          </div>
+        </div>
+      </div>',
+    ];
+    
+    $build['webforms_list'] = [
+      '#type' => 'container',
+      '#attributes' => ['class' => ['dashboard-section', 'faculty-webforms-list']],
+      'title' => ['#markup' => '<h2>📝 Available Webforms</h2>'],
+      'content' => ['#markup' => $this->getFacultyAccessibleWebforms()],
+    ];
+    
+    $build['links'] = [
+      '#markup' => '
+      <div class="dashboard-section text-center" style="margin-top: 40px; padding: 30px;">
+        <a href="/faculty/internship-dashboard" class="btn btn-lg btn-outline-primary" style="min-width: 200px;">
+          <i class="fas fa-arrow-left"></i> Back to Dashboard
+        </a>
+      </div>',
+    ];
+
+    return $build;
+  }
+
+      // Get icon based on webform title or ID
+      $icon = $this->getWebformIcon($webform_title, $webform_id);
+      
+      // Access type badge
+      $access_badge = '';
+      if ($has_direct_access) {
+        $access_badge = '<span class="access-badge direct">📌 Direct Access</span>';
+      } else {
+        $access_badge = '<span class="access-badge indirect">🔗 Topic/Supervisor Access</span>';
+      }
+      
+      $output .= '
+      <div class="faculty-webform-card">
+        <div class="webform-header">
+          <div class="header-content">
+            <h3>' . $icon . ' ' . htmlspecialchars($webform_title) . '</h3>
+            ' . $access_badge . '
+          </div>
+        </div>
+        <div class="webform-stats-grid">
+          <div class="stat-item">
+            <div class="stat-icon">📊</div>
+            <div class="stat-value">' . $submission_count . '</div>
+            <div class="stat-label">Total</div>
+          </div>
+          <div class="stat-item pending">
+            <div class="stat-icon">⏳</div>
+            <div class="stat-value">' . $pending_count . '</div>
+            <div class="stat-label">Pending</div>
+          </div>
+          <div class="stat-item reviewed">
+            <div class="stat-icon">✅</div>
+            <div class="stat-value">' . ($submission_count - $pending_count) . '</div>
+            <div class="stat-label">Reviewed</div>
+          </div>
+        </div>
+        <div class="webform-actions">
+          <a href="/faculty/webform/' . $webform_id . '/applications" class="btn btn-primary btn-block">📋 Review Applications</a>
+        </div>
+      </div>';
+    }
+    
+    if ($output === '<div class="faculty-webforms-grid">') {
+      $output = '<div class="no-webforms">
+        <p>You don\'t have access to any webforms yet.</p>
+        <p><strong>To get access:</strong></p>
+        <ul>
+          <li>Contact the administrator to configure webform permissions</li>
+          <li>Ensure you have the proper faculty role assigned</li>
+          <li>Check webform access settings for each form</li>
+          <li>Have students select your research topics in their applications</li>
+          <li>Be assigned as a supervisor in student applications</li>
+        </ul>
+      </div>';
+    } else {
+      $output .= '</div>';
+    }
+    
+    return $output;
+  }
+
+  /**
+   * Get appropriate icon for a webform based on title or ID.
+   */
+  protected function getWebformIcon($webform_title, $webform_id) {
+    $title_lower = strtolower($webform_title);
+    $id_lower = strtolower($webform_id);
+    
+    // Check for keywords in title or ID
+    if (strpos($title_lower, 'summer') !== false || strpos($id_lower, 'summer') !== false) {
+      return '☀️';
+    } elseif (strpos($title_lower, 'year round') !== false || strpos($id_lower, 'year_round') !== false) {
+      return '📅';
+    } elseif (strpos($title_lower, 'phd') !== false || strpos($id_lower, 'phd') !== false || 
+              strpos($title_lower, 'visiting') !== false || strpos($id_lower, 'visiting') !== false) {
+      return '🎓';
+    } elseif (strpos($title_lower, 'application') !== false || strpos($id_lower, 'application') !== false) {
+      return '📝';
+    } elseif (strpos($title_lower, 'evaluation') !== false || strpos($id_lower, 'evaluation') !== false) {
+      return '⭐';
+    } elseif (strpos($title_lower, 'feedback') !== false || strpos($id_lower, 'feedback') !== false) {
+      return '💬';
+    } else {
+      return '📋'; // Default icon for any webform
+    }
+  }
+
+  /**
+   * Check if a webform is internship-related and accessible to faculty.
+   */
+  protected function isInternshipRelatedWebform($webform_id, $webform) {
+    // Exclude template webforms (they start with 'template_')
+    if (strpos($webform_id, 'template_') === 0) {
+      return false;
+    }
+    
+    $current_user = $this->currentUser();
+    
+    // Check if faculty has any accessible submissions for this webform
+    $accessible_submissions = $this->facultyAccessService->getFacultyAccessibleSubmissions($current_user->id(), $webform_id);
+    
+    return !empty($accessible_submissions);
+  }
+
+  /**
+   * Redirect to native webform submissions table view.
+   */
+  public function facultyWebformSubmissionsRedirect($webform_id) {
+    $webform = Webform::load($webform_id);
+    
+    if (!$webform) {
+      throw new NotFoundHttpException();
+    }
+    
+    // Check access to this webform
+    if (!$this->isInternshipRelatedWebform($webform_id, $webform)) {
+      throw new AccessDeniedHttpException();
+    }
+    
+    // Redirect to the native webform submissions table
+    // This uses the existing webform table view functionality
+    $url = Url::fromRoute('entity.webform.results_submissions', [
+      'webform' => $webform_id,
+      'submission_view' => 'table'
+    ])->toString();
+    
+    return new RedirectResponse($url);
+  }
+
+  /**
+   * Faculty webform applications list - shows submissions for review.
+   */
+  public function facultyWebformApplications($webform_id) {
+    $webform = Webform::load($webform_id);
+    
+    if (!$webform) {
+      throw new NotFoundHttpException();
+    }
+    
+    // Check access to this webform
+    if (!$this->isInternshipRelatedWebform($webform_id, $webform)) {
+      throw new AccessDeniedHttpException();
+    }
+    
+    $build = [];
+    $build['#attached']['library'][] = 'avt_internship/dashboard-styles';
+    
+    $build['header'] = [
+      '#markup' => '<div class="dashboard-header faculty-header">
+        <div class="title-block">
+          <h1>📋 Review Applications: ' . $webform->label() . '</h1>
+          <p>Review submitted applications and add faculty comments</p>
+        </div>
+        <div class="dashboard-role-badge">
+          <span class="role-icon">👩‍🏫</span>
+          <span class="role-text">Faculty Portal</span>
+        </div>
+        
+      </div>',
+    ];
+    
+    // Statistics summary
+    $build['statistics'] = [
+      '#type' => 'container',
+      '#attributes' => ['class' => ['dashboard-section', 'applications-statistics']],
+      'title' => ['#markup' => '<h2>📈 Application Statistics</h2>'],
+      'content' => ['#markup' => $this->getApplicationsStatistics($webform_id)],
+    ];
+    
+    $build['applications_list'] = [
+      '#type' => 'container',
+      '#attributes' => ['class' => ['dashboard-section', 'faculty-applications-table']],
+      'title' => ['#markup' => '<h2>� Submitted Applications</h2>'],
+      'content' => ['#markup' => $this->getFacultyApplicationsTable($webform_id)],
+    ];
+    
+    $build['links'] = [
+      '#markup' => '
+      <div class="faculty-links">
+        <a href="/faculty/webforms" class="btn btn-secondary">← Back to My Internship Applications</a>
+      </div>',
+    ];
+
+    return $build;
+  }
+
+  /**
+   * Get faculty review status options from webform.
+   */
+  protected function getFacultyReviewStatusOptions($webform_id) {
+    $webform = \Drupal\webform\Entity\Webform::load($webform_id);
+    if (!$webform) {
+      return [];
+    }
+    
+    $elements = $webform->getElementsDecoded();
+    
+    // Try to find the faculty_review_status field
+    if (isset($elements['faculty_review_status']['#options'])) {
+      return $elements['faculty_review_status']['#options'];
+    }
+    
+    // Fallback to default statuses if field not found
+    return [
+      'pending' => 'Pending Review',
+      'accept' => 'Accept',
+      'reject' => 'Reject',
+    ];
+  }
+
+  /**
+   * Get status badge configuration.
+   */
+  protected function getStatusBadgeConfig($status) {
+    $status_lower = strtolower(str_replace(' ', '_', $status));
+    
+    $configs = [
+      'pending' => ['icon' => '⏳', 'class' => 'pending', 'color' => '#ffc107'],
+      'pending_review' => ['icon' => '⏳', 'class' => 'pending', 'color' => '#ffc107'],
+      'accept' => ['icon' => '✅', 'class' => 'accept', 'color' => '#28a745'],
+      'reject' => ['icon' => '❌', 'class' => 'reject', 'color' => '#dc3545'],
+      'under_review' => ['icon' => '🔍', 'class' => 'under-review', 'color' => '#17a2b8'],
+      'approved' => ['icon' => '✅', 'class' => 'approved', 'color' => '#28a745'],
+      'rejected' => ['icon' => '❌', 'class' => 'rejected', 'color' => '#dc3545'],
+      'on_hold' => ['icon' => '⏸️', 'class' => 'on-hold', 'color' => '#6c757d'],
+    ];
+    
+    return $configs[$status_lower] ?? ['icon' => '📋', 'class' => 'default', 'color' => '#6c757d'];
+  }
+
+  /**
+   * Get application statistics for faculty applications page.
+   */
+  protected function getApplicationsStatistics($webform_id) {
+    try {
+      $current_user = $this->currentUser();
+      
+      // Get only the submissions that this faculty member has access to
+      $submissions = $this->facultyAccessService->getFacultyAccessibleSubmissions($current_user->id(), $webform_id);
+      
+      if (empty($submissions)) {
+        return '<div class="no-statistics">
+          <p>📊 No accessible applications yet.</p>
+        </div>';
+      }
+      
+      // Get dynamic status options from webform
+      $status_options = $this->getFacultyReviewStatusOptions($webform_id);
+      
+      // Initialize stats with total and dynamic status counts
+      $stats = ['total' => count($submissions)];
+      
+      // Initialize counters for each status option
+      foreach ($status_options as $status_key => $status_label) {
+        $stats[$status_key] = 0;
+      }
+      
+      // Add pending counter if not in options
+      if (!isset($stats['pending'])) {
+        $stats['pending'] = 0;
+      }
+      
+      // Count submissions by status
+      foreach ($submissions as $submission) {
+        $data = $submission->getData();
+        $status = (isset($data['faculty_review_status']) && !empty($data['faculty_review_status'])) 
+          ? $data['faculty_review_status'] 
+          : 'pending';
+        
+        // Increment counter for this status
+        if (isset($stats[$status])) {
+          $stats[$status]++;
+        } else {
+          // If status not in predefined list, count as pending
+          $stats['pending']++;
+        }
+      }
+      
+      // Calculate reviewed applications
+      $stats['reviewed'] = $stats['total'] - $stats['pending'];
+      
+      // Build statistics cards HTML
+      $output = '<div class="applications-stats-grid">';
+      
+      // Total card
+      $output .= '
+        <div class="stat-card total">
+          <div class="stat-icon">📊</div>
+          <div class="stat-content">
+            <div class="stat-number">' . $stats['total'] . '</div>
+            <div class="stat-label">Total Applications</div>
+          </div>
+        </div>';
+      
+      // Reviewed card
+      $output .= '
+        <div class="stat-card reviewed">
+          <div class="stat-icon">📋</div>
+          <div class="stat-content">
+            <div class="stat-number">' . $stats['reviewed'] . '</div>
+            <div class="stat-label">Reviewed</div>
+          </div>
+        </div>';
+      
+      // Dynamic status cards based on webform options
+      foreach ($status_options as $status_key => $status_label) {
+        if ($status_key === 'pending') {
+          continue; // Skip pending as it's already shown
+        }
+        
+        $config = $this->getStatusBadgeConfig($status_key);
+        $count = $stats[$status_key] ?? 0;
+        
+        $output .= '
+        <div class="stat-card ' . htmlspecialchars($config['class']) . '">
+          <div class="stat-icon">' . $config['icon'] . '</div>
+          <div class="stat-content">
+            <div class="stat-number">' . $count . '</div>
+            <div class="stat-label">' . htmlspecialchars($status_label) . '</div>
+          </div>
+        </div>';
+      }
+      
+      $output .= '</div>';
+      
+      return $output;
+      
+    } catch (\Exception $e) {
+      return '<div class="error">Unable to load application statistics.</div>';
+    }
+  }
+
+  /**
+   * Get faculty applications in table format for better space efficiency.
+   */
+  protected function getFacultyApplicationsTable($webform_id) {
+    try {
+      $current_user = $this->currentUser();
+      
+      // Use the new service to get only accessible submissions for this faculty
+      $submissions = $this->facultyAccessService->getFacultyAccessibleSubmissions($current_user->id(), $webform_id);
+      
+      if (empty($submissions)) {
+        return '<div class="no-applications">
+          <p>📝 No accessible applications for this webform.</p>
+          <p>Applications will appear here when:</p>
+          <ul>
+            <li>Students submit applications and select your topics</li>
+            <li>You are assigned as a supervisor</li>
+            <li>You are granted direct access to the webform</li>
+          </ul>
+        </div>';
+      }
+      
+      // Sort by created date (descending)
+      uasort($submissions, function($a, $b) {
+        return $b->getCreatedTime() - $a->getCreatedTime();
+      });
+      
+      // Check if this webform has reference approval enabled
+      $has_reference_approval = $this->referenceApprovalService->webformHasReferenceApproval($webform_id);
+      
+      $output = '
+      <div class="applications-table-wrapper">
+        <table class="applications-table table table-striped">
+          <thead>
+            <tr>
+              <th>ID</th>
+              <th>Applicant Name</th>
+              <th>Email</th>
+              <th>Submitted</th>
+              <th>Status</th>' . 
+              ($has_reference_approval ? '<th>References</th>' : '') . '
+              <th>Last Review</th>
+              <th>Actions</th>
+            </tr>
+          </thead>
+          <tbody>';
+      
+      foreach ($submissions as $submission) {
+        $created = date('M d, Y', $submission->getCreatedTime());
+        $submission_id = $submission->id();
+        $data = $submission->getData();
+        
+        // Get applicant info
+        $applicant_name = 'Unknown Applicant';
+        $applicant_email = 'Not provided';
+        
+        if (isset($data['name'])) {
+          $applicant_name = $data['name'];
+        } elseif (isset($data['full_name'])) {
+          $applicant_name = $data['full_name'];
+        } elseif (isset($data['first_name']) && isset($data['last_name'])) {
+          $applicant_name = $data['first_name'] . ' ' . $data['last_name'];
+        }
+        //echo '<pre>';print_r($data);echo '</pre>';
+        if (isset($data['email'])) {
+          $applicant_email = $data['email'];
+        } elseif (isset($data['email_id'])) {
+          $applicant_email = $data['email_id'];
+        }elseif (isset($data['email_address'])) {
+          $applicant_email = $data['email_address'];
+        }
+        //echo '<pre>';print_r($data);echo '</pre>';
+        // Get faculty review status - check if key exists and is not blank
+        $faculty_review_status = (isset($data['faculty_review_status']) && !empty($data['faculty_review_status'])) 
+          ? $data['faculty_review_status'] 
+          : 'pending';
+        $faculty_comments = $data['faculty_comments'] ?? '';
+        $last_review = $data['faculty_review_date'] ?? 'Not reviewed';
+        
+        // Get status options to find the label
+        $status_options = $this->getFacultyReviewStatusOptions($webform_id);
+        $status_label = $status_options[$faculty_review_status] ?? ucfirst(str_replace('_', ' ', $faculty_review_status));
+        
+        // Get status badge configuration
+        $config = $this->getStatusBadgeConfig($faculty_review_status);
+        
+        $status_badge = '<span class="status-badge ' . $config['class'] . '">' . $config['icon'] . ' ' . htmlspecialchars($status_label) . '</span>';
+        $row_class = 'row-' . $config['class'];
+        
+        // Format last review date
+        if ($last_review !== 'Not reviewed' && !empty($last_review)) {
+          $last_review = date('M d, Y', strtotime($last_review));
+        }
+        
+        // Check if references are blocking review
+        $can_review = TRUE;
+        if ($has_reference_approval && $faculty_review_status === 'pending') {
+          $approval_stats = $this->referenceApprovalService->getSubmissionApprovalStats($submission_id);
+          $expected_count = $this->referenceApprovalService->countReferenceApprovalFields($webform_id);
+          
+          // Only allow review if all expected references are approved
+          // Check both: must have expected count AND all must be approved (not just some)
+          if ($approval_stats['total'] > 0 && ($approval_stats['approved'] < $approval_stats['total'] || $approval_stats['approved'] < $expected_count)) {
+            $can_review = FALSE;
+          }
+        }
+        
+        // Show appropriate button based on review status and reference approvals
+        $action_button = '';
+        if ($faculty_review_status === 'pending') {
+          if ($can_review) {
+            // All references approved - show Review button
+            $action_button = '<a href="/faculty/review/' . $submission_id . '" class="btn btn-sm btn-primary">📝 Review</a>';
+          } else {
+            // References pending/rejected - show View button to see details and resend
+            $action_button = '<a href="/faculty/review/' . $submission_id . '" class="btn btn-sm btn-secondary">👁️ View</a>';
+          }
+        } else {
+          $action_button = '<a href="/faculty/review/' . $submission_id . '" class="btn btn-sm btn-info">👁️ View</a>';
+        }
+        
+        // Get reference approval info if enabled
+        $reference_cell = '';
+        if ($has_reference_approval) {
+          $reference_cell = '<td class="reference-cell">' . $this->referenceApprovalService->getApprovalSummaryBadge($submission_id, $webform_id) . '</td>';
+        }
+        
+        $output .= '
+        <tr class="' . $row_class . '">
+          <td class="id-cell">#' . $submission_id . '</td>
+          <td class="name-cell">
+            <div class="applicant-name">' . htmlspecialchars($applicant_name) . '</div>
+          </td>
+          <td class="email-cell">' . htmlspecialchars($applicant_email) . '</td>
+          <td class="date-cell">' . $created . '</td>
+          <td class="status-cell">' . $status_badge . '</td>' .
+          $reference_cell . '
+          <td class="review-cell">' . htmlspecialchars($last_review) . '</td>
+          <td class="actions-cell">' . $action_button . '</td>
+        </tr>';
+        
+        // Add comments row if there are comments
+        $colspan = $has_reference_approval ? 8 : 7;
+        if (!empty($faculty_comments)) {
+          $output .= '
+          <tr class="comments-row ' . $row_class . '">
+            <td colspan="' . $colspan . '" class="comments-cell">
+              <div class="comments-content">
+                <strong>Comments:</strong> ' . nl2br(htmlspecialchars($faculty_comments)) . '
+              </div>
+            </td>
+          </tr>';
+        }
+      }
+      
+      $output .= '
+          </tbody>
+        </table>
+      </div>';
+      
+      return $output;
+      
+    } catch (\Exception $e) {
+      return '<div class="error">Unable to load applications table.</div>';
+    }
+  }
+
+  /**
+   * Faculty review submission page - custom review interface.
+   */
+  public function facultyReviewSubmission($submission_id) {
+    $submission = \Drupal::entityTypeManager()->getStorage('webform_submission')->load($submission_id);
+    
+    if (!$submission) {
+      throw new NotFoundHttpException();
+    }
+    
+    $current_user = $this->currentUser();
+    
+    // Check if faculty can access this submission
+    if (!$this->facultyAccessService->canFacultyAccessSubmission($current_user->id(), $submission)) {
+      throw new AccessDeniedHttpException('You do not have permission to access this submission.');
+    }
+    
+    $webform = $submission->getWebform();
+    $webform_id = $webform->id();
+    
+    $build = [];
+    $build['#attached']['library'][] = 'avt_internship/dashboard-styles';
+    $build['#attached']['library'][] = 'core/drupal.bootstrap';
+    
+    $data = $submission->getData();
+    $applicant_name = $data['name'] ?? $data['full_name'] ?? 'Unknown Applicant';
+    $faculty_review_status = (isset($data['faculty_review_status']) && !empty($data['faculty_review_status'])) 
+      ? $data['faculty_review_status'] 
+      : 'pending';
+    
+    $build['header'] = [
+      '#markup' => '<div class="dashboard-header faculty-header">
+      <div class="title-block">
+        <h1>📋 Review Application: ' . htmlspecialchars($applicant_name) . '</h1>
+        <p>' . $webform->label() . ' - Submission #' . $submission_id . '</p>
+      </div>
+        <div class="dashboard-role-badge">
+          <span class="role-icon">👩‍🏫</span>
+          <span class="role-text">Faculty Portal</span>
+        </div>
+      </div>',
+    ];
+    
+    // Application data with native webform view
+    $build['application_data'] = [
+      '#type' => 'container',
+      '#attributes' => ['class' => ['dashboard-section', 'application-data']],
+      'title' => ['#markup' => '<h2>📄 Application Details</h2>'],
+      'content' => $this->getNativeWebformView($submission),
+    ];
+    
+    // Reference Approvals section (if applicable)
+    $can_review = TRUE;
+    $reference_blocking_message = '';
+    if ($this->referenceApprovalService->webformHasReferenceApproval($webform_id)) {
+      $approval_stats = $this->referenceApprovalService->getSubmissionApprovalStats($submission_id);
+      if ($approval_stats['total'] > 0) {
+        $build['reference_approvals'] = [
+          '#type' => 'container',
+          '#attributes' => ['class' => ['dashboard-section', 'reference-approvals']],
+          'title' => ['#markup' => '<h2>📝 Reference Approvals</h2>'],
+          'content' => ['#markup' => $this->referenceApprovalService->getApprovalDetailsHtml($submission_id)],
+        ];
+        
+        // Check if all references are approved
+        $expected_count = $this->referenceApprovalService->countReferenceApprovalFields($webform_id);
+        // Must check: all references in DB approved AND matches expected count
+        if ($approval_stats['total'] > 0 && ($approval_stats['approved'] < $approval_stats['total'] || $approval_stats['approved'] < $expected_count)) {
+          $can_review = FALSE;
+          if ($approval_stats['rejected'] > 0) {
+            $reference_blocking_message = '<div class="alert alert-danger" style="margin: 20px 0;">
+              <strong>❌ Cannot Review:</strong> One or more references have been rejected. Faculty review is blocked until all references are approved.
+            </div>';
+          } else {
+            $reference_blocking_message = '<div class="alert alert-warning" style="margin: 20px 0;">
+              <strong>⏳ Waiting for References:</strong> All references must be approved before faculty can review this application. 
+              Currently ' . $approval_stats['approved'] . ' of ' . $approval_stats['total'] . ' references approved.
+            </div>';
+          }
+        }
+      }
+    }
+    
+    // Faculty review section - conditional based on review status and reference approvals
+    $review_section_content = '';
+    if ($faculty_review_status === 'pending') {
+      if ($can_review) {
+        // All references approved - show review button
+        $review_section_content = '
+          <div class="review-actions">
+            <p>✅ All references have been approved. You can now provide your review and recommendation for this internship application.</p>
+            <a href="/faculty/review/' . $submission_id . '/form" class="btn btn-primary btn-lg">
+              📝 Start Review
+            </a>
+          </div>
+          ' . $this->displayCurrentReviewStatus($data, $webform_id);
+      } else {
+        // References not all approved - show view mode with message
+        $review_section_content = $reference_blocking_message . '
+          <div class="alert alert-info" style="margin: 20px 0;">
+            <strong>👁️ View Mode:</strong> You can view the application details and reference status below. 
+            Use the "Resend" button in the reference section if needed to remind referees.
+          </div>
+          ' . $this->displayCurrentReviewStatus($data, $webform_id);
+      }
+    } else {
+      // Show only status for reviewed applications
+      $review_section_content = '
+        <div class="review-completed">
+          <p><strong>This application has been reviewed.</strong> You can view the details and status below.</p>
+        </div>
+        ' . $this->displayCurrentReviewStatus($data, $webform_id);
+    }
+    
+    $build['faculty_review'] = [
+      '#type' => 'container',
+      '#attributes' => ['class' => ['dashboard-section', 'faculty-review-container']],
+      'title' => ['#markup' => '<h2>👩‍🏫 Faculty Review</h2>'],
+      'content' => [
+        '#markup' => $review_section_content,
+      ],
+    ];
+    
+    // Conditional links based on review status and reference approvals
+    $links_content = '<a href="/faculty/webform/' . $webform_id . '/applications" class="btn btn-secondary">← Back to Applications</a>';
+    if ($faculty_review_status === 'pending' && $can_review) {
+      // All references approved - show review button
+      $links_content .= ' <a href="/faculty/review/' . $submission_id . '/form" class="btn btn-primary">📝 Review Application</a>';
+    } elseif ($faculty_review_status === 'pending' && !$can_review) {
+      // References pending - viewing only, no review button shown
+      $links_content .= ' <span class="text-muted ms-2" style="padding: 8px;">👁️ View Mode - Waiting for all references to be approved</span>';
+    }
+    
+    $build['links'] = [
+      '#markup' => '
+      <div class="review-links">
+        ' . $links_content . '
+      </div>',
+    ];
+
+    return $build;
+  }
+
+  /**
+   * Get native webform submission view excluding faculty fields.
+   */
+  protected function getNativeWebformView($submission) {
+    // Use native webform submission view builder
+    $view_builder = \Drupal::entityTypeManager()->getViewBuilder('webform_submission');
+    
+    // Render the submission in 'html' view mode
+    $build = $view_builder->view($submission, 'html');
+    
+    // Remove faculty review fields from the rendered output
+    $faculty_fields = [
+      'faculty_review_section', 
+      'faculty_review_status', 
+      'faculty_comments', 
+      'admin_processing_section', 
+      'application_status', 
+      'admin_comments'
+    ];
+    
+    // Process the build array to exclude faculty fields
+    if (isset($build['submission'])) {
+      foreach ($faculty_fields as $field) {
+        if (isset($build['submission'][$field])) {
+          unset($build['submission'][$field]);
+        }
+      }
+    }
+    
+    return $build;
+  }
+
+  /**
+   * Display current review status if any.
+   */
+  protected function displayCurrentReviewStatus($data, $webform_id = NULL) {
+    if (!isset($data['faculty_review_status']) || empty($data['faculty_review_status'])) {
+      return '<div class="alert alert-info"><strong>Status:</strong> ⏳ Pending Review</div>';
+    }
+
+    $status = $data['faculty_review_status'];
+    $comments = $data['faculty_comments'] ?? '';
+    $reviewer = $data['faculty_reviewer'] ?? 'Unknown';
+    $review_date = $data['faculty_review_date'] ?? '';
+
+    // Get dynamic status options if webform_id is provided
+    $status_label = ucfirst(str_replace('_', ' ', $status));
+    if ($webform_id) {
+      $status_options = $this->getFacultyReviewStatusOptions($webform_id);
+      $status_label = $status_options[$status] ?? $status_label;
+    }
+    
+    // Get status badge configuration
+    $config = $this->getStatusBadgeConfig($status);
+    
+    // Determine badge color based on status class
+    $badge_class = 'bg-secondary';
+    if (strpos($config['class'], 'accept') !== false || strpos($config['class'], 'approved') !== false) {
+      $badge_class = 'bg-success';
+    } elseif (strpos($config['class'], 'reject') !== false || strpos($config['class'], 'rejected') !== false) {
+      $badge_class = 'bg-danger';
+    } elseif (strpos($config['class'], 'pending') !== false) {
+      $badge_class = 'bg-info';
+    } elseif (strpos($config['class'], 'under-review') !== false) {
+      $badge_class = 'bg-primary';
+    } elseif (strpos($config['class'], 'on-hold') !== false) {
+      $badge_class = 'bg-warning';
+    }
+    
+    $badge = '<span class="badge ' . $badge_class . '">' . $config['icon'] . ' ' . htmlspecialchars($status_label) . '</span>';
+
+    $output = '<div class="alert alert-light border">
+      <h5>Current Review Status</h5>
+      <p><strong>Status:</strong> ' . $badge . '</p>';
+    
+    if ($reviewer) {
+      $output .= '<p><strong>Reviewer:</strong> ' . htmlspecialchars($reviewer) . '</p>';
+    }
+    
+    if ($review_date) {
+      $output .= '<p><strong>Review Date:</strong> ' . htmlspecialchars($review_date) . '</p>';
+    }
+    
+    if ($comments) {
+      $output .= '<p><strong>Comments:</strong></p><blockquote class="blockquote">' . nl2br(htmlspecialchars($comments)) . '</blockquote>';
+    }
+    
+    $output .= '</div>';
+
+    return $output;
+  }
+
+  /**
+   * Helper: Get node count by type.
+   */
+  protected function getNodeCount($type) {
+    try {
+      $query = \Drupal::entityQuery('node')
+        ->condition('type', $type)
+        ->accessCheck(FALSE);
+      return $query->count()->execute();
+    }
+    catch (\Exception $e) {
+      return 0;
+    }
+  }
+
+  /**
+   * Helper: Get node count by author.
+   */
+  protected function getNodeCountByAuthor($type, $uid) {
+    try {
+      $query = \Drupal::entityQuery('node')
+        ->condition('type', $type)
+        ->condition('uid', $uid)
+        ->accessCheck(FALSE);
+      return $query->count()->execute();
+    }
+    catch (\Exception $e) {
+      return 0;
+    }
+  }
+
+  /**
+   * Helper: Get webform submission count.
+   */
+  protected function getWebformSubmissionCount($webform_id) {
+    try {
+      $webform = Webform::load($webform_id);
+      if ($webform) {
+        $query = \Drupal::entityQuery('webform_submission')
+          ->condition('webform_id', $webform_id)
+          ->accessCheck(FALSE);
+        return $query->count()->execute();
+      }
+      return 0;
+    }
+    catch (\Exception $e) {
+      return 0;
+    }
+  }
+
+  /**
+   * Format field label for display.
+   */
+  protected function formatFieldLabel($key) {
+    // Convert underscores to spaces and capitalize words
+    return ucwords(str_replace('_', ' ', $key));
+  }
+}

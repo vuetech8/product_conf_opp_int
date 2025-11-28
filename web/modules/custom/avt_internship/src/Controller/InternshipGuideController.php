@@ -521,6 +521,7 @@ class InternshipGuideController extends ControllerBase
         <li><a href="#webforms">9. Enhanced Separate Webforms (RECOMMENDED)</a></li>
         <li><a href="#workflows">10. Application Workflows</a></li>
         <li><a href="#notifications">11. Email & SMS Notifications</a></li>
+        <li><a href="#topic-management">11A. Topic Management System</a></li>
         <li><a href="#dashboards">12. Dashboard Usage</a>
           <ul>
             <li><a href="#dashboards">11.1 Student Dashboard</a></li>
@@ -4074,8 +4075,724 @@ IIST Internship Team
         </div>
       </section>
 
+      <section id="topic-management" class="guide-section">
+        <h2>🎓 11A. Topic Management System</h2>
+        
+        <div class="system-overview">
+          <p><strong>A comprehensive workflow for managing internship topics from submission to student selection.</strong></p>
+          
+          <div class="overview-banner" style="background: #e3f2fd; padding: 1.5rem; border-left: 4px solid #2196f3; margin: 1.5rem 0;">
+            <h3>🎯 System Purpose</h3>
+            <p>The Topic Management System provides a structured, approval-based workflow where:</p>
+            <ul>
+              <li>Dean SA configures academic year and submission periods</li>
+              <li>Faculty submit topics via webform during active periods</li>
+              <li>Dean SA reviews and approves/rejects submissions</li>
+              <li>Approved topics become published nodes for student selection</li>
+            </ul>
+          </div>
+        </div>
+
+        <h3>11A.1 Configuration (Dean SA)</h3>
+        <div class="config-section">
+          <p><strong>URL:</strong> <code>/dean/topic-settings</code></p>
+          <p><strong>Access:</strong> Dean SA role required</p>
+          
+          <h4>⚙️ Configuration Options:</h4>
+          <div class="settings-grid">
+            <div class="setting-card">
+              <h5>📅 Current Academic Year</h5>
+              <p><strong>Options:</strong> 2024-25, 2025-26, 2026-27, 2027-28</p>
+              <p>Sets the academic year for which faculty can submit topics. This value auto-fills in the submission form.</p>
+            </div>
+            
+            <div class="setting-card">
+              <h5>🗓️ Submission Period Start</h5>
+              <p><strong>Type:</strong> Date and Time picker</p>
+              <p>Date and time when faculty can start submitting topics. Before this date, the form will show "Opens on [date]".</p>
+            </div>
+            
+            <div class="setting-card">
+              <h5>🗓️ Submission Period End</h5>
+              <p><strong>Type:</strong> Date and Time picker</p>
+              <p>Date and time when the submission period closes. After this date, faculty cannot submit new topics.</p>
+            </div>
+            
+            <div class="setting-card">
+              <h5>🔒 Submission Status</h5>
+              <p><strong>Options:</strong> Open / Closed</p>
+              <p>Manual override to open or close submissions regardless of period dates. Useful for emergency closures.</p>
+            </div>
+            
+            <div class="setting-card">
+              <h5>📧 Notification Email</h5>
+              <p><strong>Type:</strong> Email address</p>
+              <p>Email address to receive notifications when faculty submit topics (usually Dean SA email).</p>
+            </div>
+          </div>
+          
+          <h4>📊 Period Status Display</h4>
+          <p>The configuration page shows real-time status:</p>
+          <div class="status-examples" style="background: #f5f5f5; padding: 1rem; border-radius: 4px;">
+            <p><strong>✅ Currently accepting submissions (until March 31, 2025 11:59 PM)</strong></p>
+            <p><strong>⏰ Not started yet (opens January 1, 2025 12:00 AM)</strong></p>
+            <p><strong>❌ Period ended on December 31, 2024</strong></p>
+            <p><strong>🔒 Manually closed</strong></p>
+          </div>
+        </div>
+
+        <h3>11A.2 Faculty Topic Submission</h3>
+        <div class="submission-section">
+          <p><strong>URL:</strong> <code>/faculty/submit-topic</code></p>
+          <p><strong>Access:</strong> Faculty role required</p>
+          
+          <h4>📝 Submission Process:</h4>
+          <ol>
+            <li><strong>Period Check:</strong> System automatically validates if submission period is active</li>
+            <li><strong>Form Display:</strong> If active, webform displays with auto-filled fields</li>
+            <li><strong>Required Fields:</strong>
+              <ul>
+                <li>Topic Title (textfield)</li>
+                <li>Academic Year (auto-filled, readonly)</li>
+                <li>Department (taxonomy autocomplete)</li>
+                <li>Faculty Supervisor (auto-filled with current user, readonly)</li>
+                <li>Topic Code (auto-generated, readonly)</li>
+                <li>Project Description (textarea with formatting)</li>
+                <li>Eligibility Criteria (textarea)</li>
+              </ul>
+            </li>
+            <li><strong>Submission:</strong> Form validates and saves to webform_submission table</li>
+            <li><strong>Notification:</strong> Dean SA receives email with submission details</li>
+            <li><strong>Confirmation:</strong> Faculty sees success message with tracking link</li>
+          </ol>
+          
+          <h4>🔍 Period-Based Behavior:</h4>
+          <div class="behavior-grid">
+            <div class="behavior-card" style="border-left: 4px solid #ff9800;">
+              <h5>Before Period</h5>
+              <p><strong>Status:</strong> "Submission period will open on [date]"</p>
+              <p><strong>Action:</strong> Form hidden, informational message shown</p>
+            </div>
+            
+            <div class="behavior-card" style="border-left: 4px solid #4caf50;">
+              <h5>During Period</h5>
+              <p><strong>Status:</strong> "Submission period is open until [date]"</p>
+              <p><strong>Action:</strong> Full webform displayed and functional</p>
+            </div>
+            
+            <div class="behavior-card" style="border-left: 4px solid #f44336;">
+              <h5>After Period</h5>
+              <p><strong>Status:</strong> "Submission period ended on [date]"</p>
+              <p><strong>Action:</strong> Form hidden, message to contact admin</p>
+            </div>
+            
+            <div class="behavior-card" style="border-left: 4px solid #9e9e9e;">
+              <h5>Manually Closed</h5>
+              <p><strong>Status:</strong> "Topic submission is currently closed by the administrator"</p>
+              <p><strong>Action:</strong> Form disabled regardless of dates</p>
+            </div>
+          </div>
+        </div>
+
+        <h3>11A.3 Faculty Submission Tracking</h3>
+        <div class="tracking-section">
+          <p><strong>URL:</strong> <code>/faculty/my-submitted-topics</code></p>
+          <p><strong>Access:</strong> Faculty role required</p>
+          
+          <h4>📊 Submission History:</h4>
+          <p>Faculty can view all their submitted topics in a table with:</p>
+          <table class="tracking-table" style="width: 100%; border-collapse: collapse;">
+            <thead>
+              <tr style="background: #f5f5f5;">
+                <th style="padding: 0.75rem; text-align: left;">Column</th>
+                <th style="padding: 0.75rem; text-align: left;">Description</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td style="padding: 0.75rem;">Topic Code</td>
+                <td style="padding: 0.75rem;">Auto-generated unique identifier</td>
+              </tr>
+              <tr>
+                <td style="padding: 0.75rem;">Title</td>
+                <td style="padding: 0.75rem;">Topic title as submitted</td>
+              </tr>
+              <tr>
+                <td style="padding: 0.75rem;">Academic Year</td>
+                <td style="padding: 0.75rem;">Year for which topic was submitted</td>
+              </tr>
+              <tr>
+                <td style="padding: 0.75rem;">Submitted</td>
+                <td style="padding: 0.75rem;">Date and time of submission</td>
+              </tr>
+              <tr>
+                <td style="padding: 0.75rem;">Status</td>
+                <td style="padding: 0.75rem;">Pending Review / Approved / Rejected (color-coded)</td>
+              </tr>
+              <tr>
+                <td style="padding: 0.75rem;">Actions</td>
+                <td style="padding: 0.75rem;">View submission, View published topic (if approved), View rejection reason (if rejected)</td>
+              </tr>
+            </tbody>
+          </table>
+          
+          <h4>🎨 Status Color Coding:</h4>
+          <ul>
+            <li><strong style="color: #ff9800;">⏳ Pending Review:</strong> Submission awaiting Dean SA review</li>
+            <li><strong style="color: #4caf50;">✓ Approved:</strong> Topic approved and published as node</li>
+            <li><strong style="color: #f44336;">✗ Rejected:</strong> Topic rejected with reason provided</li>
+          </ul>
+        </div>
+
+        <h3>11A.4 Dean SA Review Dashboard</h3>
+        <div class="review-section">
+          <p><strong>URL:</strong> <code>/dean/topic-review</code></p>
+          <p><strong>Access:</strong> Dean SA role required</p>
+          
+          <h4>📋 Review Dashboard Features:</h4>
+          <div class="dashboard-features">
+            <div class="feature-item">
+              <h5>📊 Statistics Panel</h5>
+              <ul>
+                <li>Total Submissions</li>
+                <li>Pending Review (requires action)</li>
+                <li>Approved (published)</li>
+                <li>Rejected</li>
+              </ul>
+            </div>
+            
+            <div class="feature-item">
+              <h5>📑 Submissions Table</h5>
+              <p>All submissions displayed with columns:</p>
+              <ul>
+                <li>Topic Code</li>
+                <li>Topic Title</li>
+                <li>Faculty Name</li>
+                <li>Department</li>
+                <li>Academic Year</li>
+                <li>Submitted Date</li>
+                <li>Status</li>
+                <li>Actions (Approve / Reject / View)</li>
+              </ul>
+            </div>
+            
+            <div class="feature-item">
+              <h5>🔧 Quick Actions</h5>
+              <p>Each pending submission has:</p>
+              <ul>
+                <li><strong>Approve:</strong> Opens confirmation form → Creates published node</li>
+                <li><strong>Reject:</strong> Opens rejection form → Requires reason</li>
+                <li><strong>View:</strong> Opens full webform submission details</li>
+              </ul>
+            </div>
+          </div>
+          
+          <h4>⚡ Bulk Operations (Future Enhancement):</h4>
+          <p>Planned features for managing multiple submissions:</p>
+          <ul>
+            <li>Select multiple topics for batch approval</li>
+            <li>Filter by department, faculty, or year</li>
+            <li>Export submissions to Excel/CSV</li>
+            <li>Mass email to pending reviewers</li>
+          </ul>
+        </div>
+
+        <h3>11A.5 Approval Process</h3>
+        <div class="approval-process">
+          <p><strong>URL:</strong> <code>/dean/topic-approve/{submission_id}</code></p>
+          
+          <h4>✅ Approval Workflow:</h4>
+          <ol>
+            <li><strong>Click "Approve"</strong> from review dashboard</li>
+            <li><strong>Confirmation Page</strong> displays:
+              <ul>
+                <li>Topic Code</li>
+                <li>Topic Title</li>
+                <li>Academic Year</li>
+                <li>Warning: "This action cannot be undone"</li>
+              </ul>
+            </li>
+            <li><strong>Confirm Approval</strong> button triggers:
+              <ul>
+                <li>Creates new <code>internship_topic</code> node</li>
+                <li>Populates all fields from webform submission</li>
+                <li>Sets node status to Published (visible to students)</li>
+                <li>Updates webform submission status to "approved"</li>
+                <li>Links node ID back to submission (bidirectional)</li>
+                <li>Records approver UID and timestamp</li>
+                <li>Sends approval email to faculty</li>
+              </ul>
+            </li>
+            <li><strong>Success Message</strong>: "Topic approved successfully. Node [nid] created."</li>
+            <li><strong>Redirect</strong> back to review dashboard</li>
+          </ol>
+          
+          <h4>📧 Approval Email to Faculty:</h4>
+          <div class="email-template" style="background: #f9fbe7; padding: 1rem; border: 1px solid #c5e1a5; border-radius: 4px;">
+            <p><strong>Subject:</strong> Your Topic Submission Has Been Approved</p>
+            <p><strong>Body:</strong></p>
+            <blockquote>
+              Dear [Faculty Name],<br><br>
+              Your topic submission has been approved and is now published in the system.<br><br>
+              <strong>Topic Details:</strong><br>
+              - Topic Code: [topic_code]<br>
+              - Title: [topic_title]<br><br>
+              Students will now be able to see and select this topic when they apply for internships.<br><br>
+              [View Published Topic Button]<br><br>
+              Office of Dean (Student Affairs)<br>
+              Indian Institute of Space Science and Technology
+            </blockquote>
+          </div>
+        </div>
+
+        <h3>11A.6 Rejection Process</h3>
+        <div class="rejection-process">
+          <p><strong>URL:</strong> <code>/dean/topic-reject/{submission_id}</code></p>
+          
+          <h4>❌ Rejection Workflow:</h4>
+          <ol>
+            <li><strong>Click "Reject"</strong> from review dashboard</li>
+            <li><strong>Rejection Form</strong> displays:
+              <ul>
+                <li>Topic details (code, title, year)</li>
+                <li><strong>Reason for Rejection</strong> field (required textarea)</li>
+                <li>Submit and Cancel buttons</li>
+              </ul>
+            </li>
+            <li><strong>Submit Rejection</strong> triggers:
+              <ul>
+                <li>Updates webform submission status to "rejected"</li>
+                <li>Stores rejection reason in submission data</li>
+                <li>Records rejector UID and timestamp</li>
+                <li>Does NOT create any node</li>
+                <li>Sends rejection email to faculty with reason</li>
+              </ul>
+            </li>
+            <li><strong>Success Message</strong>: "Topic submission has been rejected. The faculty member has been notified."</li>
+            <li><strong>Redirect</strong> back to review dashboard</li>
+          </ol>
+          
+          <h4>📧 Rejection Email to Faculty:</h4>
+          <div class="email-template" style="background: #ffebee; padding: 1rem; border: 1px solid #ef9a9a; border-radius: 4px;">
+            <p><strong>Subject:</strong> Your Topic Submission Has Been Rejected</p>
+            <p><strong>Body:</strong></p>
+            <blockquote>
+              Dear [Faculty Name],<br><br>
+              We regret to inform you that your topic submission has been rejected by the Dean (Student Affairs).<br><br>
+              <strong>Topic Details:</strong><br>
+              - Topic Code: [topic_code]<br>
+              - Title: [topic_title]<br><br>
+              <strong>Reason for Rejection:</strong><br>
+              [Detailed reason provided by Dean SA]<br><br>
+              If you would like to revise and resubmit this topic, please make the necessary changes and submit a new topic during the submission period.<br><br>
+              Office of Dean (Student Affairs)<br>
+              Indian Institute of Space Science and Technology
+            </blockquote>
+          </div>
+        </div>
+
+        <h3>11A.7 Field Mapping (Webform → Content Type)</h3>
+        <div class="field-mapping">
+          <h4>📋 Data Flow from Submission to Node:</h4>
+          <table class="mapping-table" style="width: 100%; border-collapse: collapse;">
+            <thead>
+              <tr style="background: #e3f2fd;">
+                <th style="padding: 0.75rem; text-align: left;">Webform Field</th>
+                <th style="padding: 0.75rem; text-align: left;">Content Type Field</th>
+                <th style="padding: 0.75rem; text-align: left;">Type</th>
+                <th style="padding: 0.75rem; text-align: left;">Notes</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td style="padding: 0.75rem;">title</td>
+                <td style="padding: 0.75rem;">title</td>
+                <td style="padding: 0.75rem;">string</td>
+                <td style="padding: 0.75rem;">Node title (max 255 chars)</td>
+              </tr>
+              <tr>
+                <td style="padding: 0.75rem;">project_description</td>
+                <td style="padding: 0.75rem;">body</td>
+                <td style="padding: 0.75rem;">text_with_summary</td>
+                <td style="padding: 0.75rem;">Main project description</td>
+              </tr>
+              <tr>
+                <td style="padding: 0.75rem;">academic_year</td>
+                <td style="padding: 0.75rem;">field_academic_year</td>
+                <td style="padding: 0.75rem;">list_string</td>
+                <td style="padding: 0.75rem;">Values: 2024_25, 2025_26, etc.</td>
+              </tr>
+              <tr>
+                <td style="padding: 0.75rem;">department</td>
+                <td style="padding: 0.75rem;">field_department</td>
+                <td style="padding: 0.75rem;">entity_reference</td>
+                <td style="padding: 0.75rem;">Taxonomy term (department)</td>
+              </tr>
+              <tr>
+                <td style="padding: 0.75rem;">faculty_supervisor</td>
+                <td style="padding: 0.75rem;">field_faculty_supervisor</td>
+                <td style="padding: 0.75rem;">entity_reference</td>
+                <td style="padding: 0.75rem;">User entity (faculty)</td>
+              </tr>
+              <tr>
+                <td style="padding: 0.75rem;">eligibility_criteria</td>
+                <td style="padding: 0.75rem;">field_eligibility_criteria</td>
+                <td style="padding: 0.75rem;">text_long</td>
+                <td style="padding: 0.75rem;">Student requirements</td>
+              </tr>
+              <tr>
+                <td style="padding: 0.75rem;">topic_code</td>
+                <td style="padding: 0.75rem;">field_topic_code</td>
+                <td style="padding: 0.75rem;">string</td>
+                <td style="padding: 0.75rem;">Unique identifier (255 chars)</td>
+              </tr>
+            </tbody>
+          </table>
+          
+          <h4>🔒 Hidden Tracking Fields (Webform Only):</h4>
+          <ul>
+            <li><strong>approval_status:</strong> pending_review / approved / rejected</li>
+            <li><strong>approved_node_id:</strong> Node ID if approved</li>
+            <li><strong>approved_by:</strong> UID of Dean SA who approved</li>
+            <li><strong>approved_date:</strong> Timestamp of approval</li>
+            <li><strong>rejection_reason:</strong> Text reason if rejected</li>
+            <li><strong>rejected_by:</strong> UID of Dean SA who rejected</li>
+            <li><strong>rejected_date:</strong> Timestamp of rejection</li>
+          </ul>
+        </div>
+
+        <h3>11A.8 Security & Permissions</h3>
+        <div class="security-section">
+          <h4>🔐 Current State (Before Topic Management):</h4>
+          <div class="warning-box" style="background: #fff3cd; padding: 1rem; border-left: 4px solid #ffc107; margin: 1rem 0;">
+            <p><strong>⚠️ Security Issue:</strong> Faculty have direct create/edit access to <code>internship_topic</code> content type.</p>
+            <p>This allows bypassing approval workflow and creating topics without oversight.</p>
+          </div>
+          
+          <h4>✅ New State (With Topic Management):</h4>
+          <div class="success-box" style="background: #d4edda; padding: 1rem; border-left: 4px solid #28a745; margin: 1rem 0;">
+            <p><strong>✓ Secured:</strong> Faculty can ONLY submit via webform (period-controlled).</p>
+            <p><strong>✓ Approval Required:</strong> All submissions require Dean SA approval before publication.</p>
+            <p><strong>✓ Audit Trail:</strong> All actions logged with user, timestamp, and reason.</p>
+            <p><strong>✓ Email Notifications:</strong> Automatic notifications at each workflow step.</p>
+          </div>
+          
+          <h4>🔧 Required Permission Updates (TODO):</h4>
+          <div class="code-block">
+            <code>
+# Edit: config/sync/user.role.faculty.yml
+
+# REMOVE these permissions:
+permissions:
+  - \'create internship_topic content\'
+  - \'edit own internship_topic content\'
+  - \'delete own internship_topic content\'
+
+# KEEP these permissions:
+permissions:
+  - \'view own internship_topic content\'
+  - \'access webform submission\'
+  - \'create webform submission (faculty_topic_submission)\'
+            </code>
+          </div>
+          
+          <p><strong>After updating permissions:</strong></p>
+          <div class="code-block">
+            <code>
+lando drush config:export
+lando drush config:import
+lando drush cr
+            </code>
+          </div>
+        </div>
+
+        <h3>11A.9 Database Structure</h3>
+        <div class="database-section">
+          <h4>💾 Webform Submission Data:</h4>
+          <p>Stored in standard Drupal webform tables:</p>
+          <ul>
+            <li><strong>webform_submission:</strong> Base submission data (sid, webform_id, uid, created, etc.)</li>
+            <li><strong>webform_submission_data:</strong> Field values (name/value pairs)</li>
+          </ul>
+          
+          <h4>📊 Query Examples:</h4>
+          <div class="code-block">
+            <code>
+-- View all faculty topic submissions
+SELECT 
+  ws.sid,
+  ws.webform_id,
+  ws.uid,
+  ws.created,
+  u.name as faculty_name,
+  MAX(CASE WHEN wsd.name = \'title\' THEN wsd.value END) as topic_title,
+  MAX(CASE WHEN wsd.name = \'topic_code\' THEN wsd.value END) as topic_code,
+  MAX(CASE WHEN wsd.name = \'approval_status\' THEN wsd.value END) as status
+FROM webform_submission ws
+INNER JOIN users_field_data u ON ws.uid = u.uid
+LEFT JOIN webform_submission_data wsd ON ws.sid = wsd.sid
+WHERE ws.webform_id = \'faculty_topic_submission\'
+GROUP BY ws.sid
+ORDER BY ws.created DESC;
+
+-- Count submissions by status
+SELECT 
+  MAX(CASE WHEN wsd.name = \'approval_status\' THEN wsd.value END) as status,
+  COUNT(*) as count
+FROM webform_submission ws
+LEFT JOIN webform_submission_data wsd ON ws.sid = wsd.sid
+WHERE ws.webform_id = \'faculty_topic_submission\'
+GROUP BY status;
+
+-- View approved topics with node IDs
+SELECT 
+  ws.sid as submission_id,
+  MAX(CASE WHEN wsd.name = \'approved_node_id\' THEN wsd.value END) as node_id,
+  MAX(CASE WHEN wsd.name = \'topic_code\' THEN wsd.value END) as topic_code,
+  MAX(CASE WHEN wsd.name = \'approved_date\' THEN wsd.value END) as approved_date,
+  n.title as topic_title,
+  n.status as published
+FROM webform_submission ws
+LEFT JOIN webform_submission_data wsd ON ws.sid = wsd.sid
+LEFT JOIN node_field_data n ON n.nid = CAST(wsd.value AS UNSIGNED) AND wsd.name = \'approved_node_id\'
+WHERE ws.webform_id = \'faculty_topic_submission\'
+  AND MAX(CASE WHEN wsd.name = \'approval_status\' THEN wsd.value END) = \'approved\'
+GROUP BY ws.sid
+ORDER BY approved_date DESC;
+            </code>
+          </div>
+        </div>
+
+        <h3>11A.10 Troubleshooting</h3>
+        <div class="troubleshooting-section">
+          <div class="issue-solution">
+            <h5>❌ Webform Not Displaying</h5>
+            <p><strong>Issue:</strong> Faculty sees "Form not available" message</p>
+            <p><strong>Solutions:</strong></p>
+            <ul>
+              <li>Check if webform exists: <code>lando drush config:get webform.webform.faculty_topic_submission</code></li>
+              <li>Verify webform status is "open"</li>
+              <li>Clear cache: <code>lando drush cr</code></li>
+              <li>Import webform config from <code>config/install/</code></li>
+            </ul>
+          </div>
+          
+          <div class="issue-solution">
+            <h5>❌ Period Validation Not Working</h5>
+            <p><strong>Issue:</strong> Form shows even when period is closed</p>
+            <p><strong>Solutions:</strong></p>
+            <ul>
+              <li>Check config: <code>lando drush config:get avt_internship.topic_settings</code></li>
+              <li>Verify dates are in correct format: Y-m-d H:i:s</li>
+              <li>Check submission_status is \'open\' or \'closed\'</li>
+              <li>Clear cache after config changes</li>
+            </ul>
+          </div>
+          
+          <div class="issue-solution">
+            <h5>❌ Node Not Created on Approval</h5>
+            <p><strong>Issue:</strong> Approval succeeds but no node appears</p>
+            <p><strong>Solutions:</strong></p>
+            <ul>
+              <li>Check logs: <code>lando drush watchdog:show --type=avt_internship</code></li>
+              <li>Verify all required fields have values in submission</li>
+              <li>Check field machine names match content type exactly</li>
+              <li>Ensure user has permission to create nodes (via service)</li>
+              <li>Check database for node creation errors</li>
+            </ul>
+          </div>
+          
+          <div class="issue-solution">
+            <h5>❌ Email Not Sending</h5>
+            <p><strong>Issue:</strong> Notifications not received by faculty/Dean SA</p>
+            <p><strong>Solutions:</strong></p>
+            <ul>
+              <li>Check mail config: <code>lando drush config:get system.mail</code></li>
+              <li>Test mail sending: <code>lando drush php-eval \"mail(\'test@example.com\', \'Test\', \'Body\');\"</code></li>
+              <li>Verify notification email in topic settings</li>
+              <li>Check spam folder</li>
+              <li>Review mail logs: <code>lando drush watchdog:show --type=mail</code></li>
+            </ul>
+          </div>
+          
+          <div class="issue-solution">
+            <h5>❌ Faculty Can\'t Access Submission Page</h5>
+            <p><strong>Issue:</strong> Access denied error on /faculty/submit-topic</p>
+            <p><strong>Solutions:</strong></p>
+            <ul>
+              <li>Verify user has \'faculty\' role assigned</li>
+              <li>Check webform access settings (create permissions)</li>
+              <li>Clear cache after role changes: <code>lando drush cr</code></li>
+              <li>Check route requirements in avt_internship.routing.yml</li>
+            </ul>
+          </div>
+        </div>
+
+        <h3>11A.11 Testing Checklist</h3>
+        <div class="testing-checklist">
+          <h4>✅ Configuration Testing:</h4>
+          <ul>
+            <li>☐ Access <code>/dean/topic-settings</code></li>
+            <li>☐ Set academic year, period dates, status</li>
+            <li>☐ Save successfully</li>
+            <li>☐ Verify current status display updates</li>
+          </ul>
+          
+          <h4>✅ Period Validation Testing:</h4>
+          <ul>
+            <li>☐ Set period to future → Faculty sees "Opens on [date]"</li>
+            <li>☐ Set period to active → Faculty sees webform</li>
+            <li>☐ Set period to past → Faculty sees "Ended on [date]"</li>
+            <li>☐ Set status to closed → Faculty sees "Closed" message</li>
+          </ul>
+          
+          <h4>✅ Submission Testing:</h4>
+          <ul>
+            <li>☐ Faculty accesses <code>/faculty/submit-topic</code></li>
+            <li>☐ All fields auto-fill correctly (academic_year, faculty_supervisor, topic_code)</li>
+            <li>☐ Submit form successfully</li>
+            <li>☐ Dean SA receives email notification</li>
+            <li>☐ Confirmation message displays</li>
+          </ul>
+          
+          <h4>✅ Review Dashboard Testing:</h4>
+          <ul>
+            <li>☐ Access <code>/dean/topic-review</code></li>
+            <li>☐ See all submissions in table</li>
+            <li>☐ Statistics display correctly</li>
+            <li>☐ Approve/Reject/View actions available</li>
+          </ul>
+          
+          <h4>✅ Approval Testing:</h4>
+          <ul>
+            <li>☐ Click Approve on pending submission</li>
+            <li>☐ Confirm approval</li>
+            <li>☐ Node created successfully</li>
+            <li>☐ Node is published (status = 1)</li>
+            <li>☐ All fields populated correctly</li>
+            <li>☐ Submission status updated to "approved"</li>
+            <li>☐ Faculty receives approval email</li>
+            <li>☐ Email contains correct node link</li>
+          </ul>
+          
+          <h4>✅ Rejection Testing:</h4>
+          <ul>
+            <li>☐ Click Reject on pending submission</li>
+            <li>☐ Enter rejection reason</li>
+            <li>☐ Submit rejection</li>
+            <li>☐ Submission status updated to "rejected"</li>
+            <li>☐ Faculty receives rejection email</li>
+            <li>☐ Email contains rejection reason</li>
+          </ul>
+          
+          <h4>✅ Faculty Tracking Testing:</h4>
+          <ul>
+            <li>☐ Access <code>/faculty/my-submitted-topics</code></li>
+            <li>☐ See all own submissions</li>
+            <li>☐ Status displays correctly (color-coded)</li>
+            <li>☐ Approved topics show "View Topic" link</li>
+            <li>☐ Rejected topics show rejection reason</li>
+          </ul>
+        </div>
+
+        <h3>11A.12 Routes & URLs Summary</h3>
+        <div class="routes-summary">
+          <table class="routes-table" style="width: 100%; border-collapse: collapse;">
+            <thead>
+              <tr style="background: #e3f2fd;">
+                <th style="padding: 0.75rem; text-align: left;">URL</th>
+                <th style="padding: 0.75rem; text-align: left;">Access</th>
+                <th style="padding: 0.75rem; text-align: left;">Description</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td style="padding: 0.75rem;"><code>/dean/topic-settings</code></td>
+                <td style="padding: 0.75rem;">Dean SA</td>
+                <td style="padding: 0.75rem;">Configure submission period and academic year</td>
+              </tr>
+              <tr>
+                <td style="padding: 0.75rem;"><code>/dean/topic-review</code></td>
+                <td style="padding: 0.75rem;">Dean SA</td>
+                <td style="padding: 0.75rem;">Review all faculty topic submissions</td>
+              </tr>
+              <tr>
+                <td style="padding: 0.75rem;"><code>/dean/topic-approve/{id}</code></td>
+                <td style="padding: 0.75rem;">Dean SA</td>
+                <td style="padding: 0.75rem;">Approve specific submission</td>
+              </tr>
+              <tr>
+                <td style="padding: 0.75rem;"><code>/dean/topic-reject/{id}</code></td>
+                <td style="padding: 0.75rem;">Dean SA</td>
+                <td style="padding: 0.75rem;">Reject submission with reason</td>
+              </tr>
+              <tr>
+                <td style="padding: 0.75rem;"><code>/faculty/submit-topic</code></td>
+                <td style="padding: 0.75rem;">Faculty</td>
+                <td style="padding: 0.75rem;">Submit new topic (period-controlled)</td>
+              </tr>
+              <tr>
+                <td style="padding: 0.75rem;"><code>/faculty/my-submitted-topics</code></td>
+                <td style="padding: 0.75rem;">Faculty</td>
+                <td style="padding: 0.75rem;">View own submission history</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+
+        <h3>11A.13 Next Steps & Enhancements</h3>
+        <div class="next-steps">
+          <h4>🚀 Immediate Next Steps:</h4>
+          <ol>
+            <li><strong>Update Faculty Permissions:</strong> Remove direct content type access</li>
+            <li><strong>Update Faculty Dashboard:</strong> Replace <code>/node/add/internship_topic</code> links with <code>/faculty/submit-topic</code></li>
+            <li><strong>Create Topic Code Generator:</strong> Implement auto-generation service (DEPT-YEAR-###)</li>
+            <li><strong>Test Complete Workflow:</strong> End-to-end testing with all roles</li>
+            <li><strong>Configure Email Templates:</strong> Customize approval/rejection email content</li>
+          </ol>
+          
+          <h4>📈 Future Enhancements:</h4>
+          <ul>
+            <li><strong>Batch Approval:</strong> Select and approve multiple topics at once</li>
+            <li><strong>Revision System:</strong> Allow faculty to revise rejected topics</li>
+            <li><strong>Duplicate Detection:</strong> Warn if similar topic title exists</li>
+            <li><strong>Topic Analytics:</strong> Track selection rates and popularity</li>
+            <li><strong>Student Feedback:</strong> Collect ratings from completed internships</li>
+            <li><strong>API Integration:</strong> External systems can query available topics</li>
+            <li><strong>Advanced Filtering:</strong> Multi-criteria search in review dashboard</li>
+            <li><strong>Scheduled Reminders:</strong> Auto-remind faculty of approaching deadlines</li>
+          </ul>
+        </div>
+
+        <h3>11A.14 Documentation & Support</h3>
+        <div class="documentation-section">
+          <h4>📚 Related Documentation:</h4>
+          <ul>
+            <li><strong>TOPIC_MANAGEMENT_IMPLEMENTATION.md</strong> - Complete technical implementation guide</li>
+            <li><strong>TOPIC_MANAGEMENT_IMPLEMENTATION_GUIDE.md</strong> - Step-by-step setup instructions</li>
+            <li><strong>API_DOCUMENTATION.md</strong> - Service methods and endpoints</li>
+            <li><strong>PROJECT_COMPLETION_SUMMARY.md</strong> - Overall system architecture</li>
+          </ul>
+          
+          <h4>🔧 Configuration Files:</h4>
+          <ul>
+            <li><strong>avt_internship.routing.yml</strong> - Route definitions</li>
+            <li><strong>avt_internship.services.yml</strong> - Service container configuration</li>
+            <li><strong>avt_internship.schema.yml</strong> - Config schema definitions</li>
+            <li><strong>webform.webform.faculty_topic_submission.yml</strong> - Webform configuration</li>
+          </ul>
+          
+          <h4>🎓 Training Resources:</h4>
+          <ul>
+            <li><strong>Dean SA Training:</strong> How to configure periods and review submissions</li>
+            <li><strong>Faculty Training:</strong> How to submit and track topics</li>
+            <li><strong>Admin Training:</strong> System maintenance and troubleshooting</li>
+          </ul>
+        </div>
+      </section>
+
       <section id="dashboards" class="guide-section">
-        <h2>📊 11. Dashboard Usage</h2>
+        <h2>📊 12. Dashboard Usage</h2>
         
         <p>Role-based dashboards provide personalized views for managing internship workflows efficiently.</p>
 

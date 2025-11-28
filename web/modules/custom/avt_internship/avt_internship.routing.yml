@@ -68,16 +68,6 @@ avt_internship.faculty_webforms:
     _role: 'faculty'
   methods: [GET]
 
-# Faculty my topics - shows only topics created by the logged-in faculty
-avt_internship.faculty_my_topics:
-  path: '/faculty/my-topics'
-  defaults:
-    _controller: '\Drupal\avt_internship\Controller\FacultyDashboardController::facultyMyTopics'
-    _title: 'Manage My Topics'
-  requirements:
-    _role: 'faculty'
-  methods: [GET]
-
 # Faculty webform submissions view (redirects to native webform table)
 avt_internship.faculty_webform_submissions:
   path: '/faculty/webform/{webform_id}/submissions'
@@ -134,16 +124,6 @@ avt_internship.dean_webforms:
   defaults:
     _controller: '\Drupal\avt_internship\Controller\DeanDashboardController::deanWebforms'
     _title: 'All Webforms (Dean)'
-  requirements:
-    _role: 'dean_sa'
-  methods: [GET]
-
-# Dean all topics - shows all topics in the system
-avt_internship.dean_all_topics:
-  path: '/dean/all-topics'
-  defaults:
-    _controller: '\Drupal\avt_internship\Controller\DeanDashboardController::deanAllTopics'
-    _title: 'Manage All Topics'
   requirements:
     _role: 'dean_sa'
   methods: [GET]
@@ -234,15 +214,6 @@ avt_internship.admin_settings:
   defaults:
     _title: 'AVT Internship Settings'
     _form: '\Drupal\avt_internship\Form\InternshipSettingsForm'
-  requirements:
-    _permission: 'manage internship settings'
-
-# Dean Topics Dashboard Settings
-avt_internship.dean_topics_settings:
-  path: '/admin/config/system/avt-internship/dean-topics'
-  defaults:
-    _title: 'Dean Topics Dashboard Settings'
-    _form: '\Drupal\avt_internship\Form\DeanTopicsSettingsForm'
   requirements:
     _permission: 'manage internship settings'
 
@@ -598,4 +569,98 @@ avt_internship.preview_offer_token:
     _title: 'Preview Offer Letter'
   requirements:
     _access: 'TRUE'
+  methods: [GET]
+
+# ==================== TOPIC MANAGEMENT SYSTEM ROUTES ====================
+
+# Dean: Topic Management Hub (integrated dashboard)
+avt_internship.topic_management_hub:
+  path: '/dean/topic-management'
+  defaults:
+    _controller: '\Drupal\avt_internship\Controller\DeanDashboardController::topicManagementHub'
+    _title: 'Topic Management'
+  requirements:
+    _role: 'dean_sa'
+  methods: [GET]
+
+# Dean: Topic submission period settings
+avt_internship.topic_settings:
+  path: '/dean/topic-settings'
+  defaults:
+    _form: '\Drupal\avt_internship\Form\TopicSettingsForm'
+    _title: 'Topic Submission Period Settings'
+  requirements:
+    _role: 'dean_sa'
+  methods: [GET, POST]
+
+# Dean: Topic review dashboard (uses custom table)
+avt_internship.dean_topic_review:
+  path: '/dean/topic-review'
+  defaults:
+    _controller: '\Drupal\avt_internship\Controller\DeanTopicReviewController::reviewPage'
+    _title: 'Review Faculty Topic Submissions'
+  requirements:
+    _role: 'dean_sa'
+  methods: [GET]
+
+# Dean: View single topic submission
+avt_internship.dean_topic_review_single:
+  path: '/dean/topic-review/{submission_id}'
+  defaults:
+    _controller: '\Drupal\avt_internship\Controller\DeanTopicReviewController::reviewSubmission'
+    _title: 'Review Topic Submission'
+  requirements:
+    _role: 'dean_sa'
+    submission_id: \d+
+  methods: [GET, POST]
+
+# Dean: Approve topic submission
+avt_internship.dean_topic_approve:
+  path: '/dean/topic-review/{submission_id}/approve'
+  defaults:
+    _controller: '\Drupal\avt_internship\Controller\DeanTopicReviewController::approveSubmission'
+    _title: 'Approve Topic'
+  requirements:
+    _role: 'dean_sa'
+    submission_id: \d+
+  methods: [GET]
+
+# Dean: Reject topic submission
+avt_internship.dean_topic_reject:
+  path: '/dean/topic-review/{submission_id}/reject'
+  defaults:
+    _controller: '\Drupal\avt_internship\Controller\DeanTopicReviewController::rejectSubmission'
+    _title: 'Reject Topic'
+  requirements:
+    _role: 'dean_sa'
+  methods: [GET, POST]
+
+# Faculty: Submit topic form (period-controlled)
+avt_internship.faculty_submit_topic:
+  path: '/faculty/submit-topic'
+  defaults:
+    _controller: '\Drupal\avt_internship\Controller\FacultyTopicController::submitTopicPage'
+    _title: 'Submit Internship Topic'
+  requirements:
+    _role: 'faculty'
+  methods: [GET, POST]
+
+# Faculty: View my submitted topics
+avt_internship.faculty_my_submitted_topics:
+  path: '/faculty/my-submitted-topics'
+  defaults:
+    _controller: '\Drupal\avt_internship\Controller\FacultyTopicController::mySubmittedTopics'
+    _title: 'My Submitted Topics'
+  requirements:
+    _role: 'faculty'
+  methods: [GET]
+
+# Faculty: Topics management hub
+avt_internship.faculty_topics_management:
+  path: '/faculty/topics-management'
+  defaults:
+    _controller: '\Drupal\avt_internship\Controller\FacultyDashboardController::topicsManagement'
+    _title: 'Topic Management'
+  requirements:
+    _role: 'faculty'
   methods: [GET]

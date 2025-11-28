@@ -106,3 +106,10 @@ resend_modal:
   dependencies:
     - core/drupal
     - core/jquery
+
+topics-filter:
+  version: 1.x
+  js:
+    js/topics-filter.js: {}
+  dependencies:
+    - core/drupal

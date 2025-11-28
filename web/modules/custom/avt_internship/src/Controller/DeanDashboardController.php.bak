@@ -1,0 +1,3362 @@
+<?php
+
+namespace Drupal\avt_internship\Controller;
+
+use Drupal\Core\Controller\ControllerBase;
+use Drupal\Core\Link;
+use Drupal\Core\Render\Markup;
+use Drupal\Core\Url;
+use Drupal\node\Entity\Node;
+use Drupal\user\Entity\User;
+use Drupal\webform\Entity\Webform;
+use Symfony\Component\HttpKernel\Exception\NotFoundHttpException;
+use Symfony\Component\HttpKernel\Exception\AccessDeniedHttpException;
+use Symfony\Component\HttpFoundation\RedirectResponse;
+use Symfony\Component\DependencyInjection\ContainerInterface;
+use Drupal\avt_internship\Service\ReferenceApprovalService;
+
+/**
+ * Enhanced controller for dean/system administrator dashboard functionality.
+ * 
+ * This controller provides all dean-specific dashboard features including:
+ * - Dean dashboard with comprehensive overview
+ * - Administrative access to all webforms
+ * - Complete application review interface
+ * - System-wide statistics and reporting
+ * - Administrative oversight capabilities
+ */
+class DeanDashboardController extends ControllerBase {
+
+  /**
+   * The reference approval service.
+   *
+   * @var \Drupal\avt_internship\Service\ReferenceApprovalService
+   */
+  protected $referenceApprovalService;
+
+  /**
+   * Constructs a DeanDashboardController object.
+   *
+   * @param \Drupal\avt_internship\Service\ReferenceApprovalService $reference_approval_service
+   *   The reference approval service.
+   */
+  public function __construct(ReferenceApprovalService $reference_approval_service) {
+    $this->referenceApprovalService = $reference_approval_service;
+  }
+
+  /**
+   * {@inheritdoc}
+   */
+  public static function create(ContainerInterface $container) {
+    return new static(
+      $container->get('avt_internship.reference_approval')
+    );
+  }
+
+  /**
+   * Dean dashboard showing system overview and administrative functions.
+   */
+  public function deanDashboard() {
+    $current_user = $this->currentUser();
+    $user_name = $current_user->getDisplayName();
+    $build = [];
+    
+    $build['#attached']['library'][] = 'avt_internship/dashboard-styles';
+    
+    // Enhanced header with dean role identification
+    $build['header'] = [
+      '#markup' => '<div class="dashboard-header dean-header">
+        <div class="title-block">
+            <h1>Welcome, ' . htmlspecialchars($user_name) . '</h1>
+            <p>Dean Dashboard - Administrative oversight and system management</p>
+        </div>
+        <div class="dashboard-role-badge">
+          <span class="role-icon">👨‍💼</span>
+          <span class="role-text">Dean Portal</span>
+        </div>
+        
+      </div>',
+    ];
+    
+    $build['quick_actions'] = [
+      '#markup' => '<div class="dashboard-section quick-actions">
+        <h2>⚡ Administrative Actions</h2>
+        <div class="action-buttons action-buttons-grid">
+          <a href="/dean/webforms" class="action-btn primary">📋 Internship Applications</a>
+          <a href="/dean/offer-letters-overview" class="action-btn success">📄 Offer Letters</a>
+          <a href="/dean/certificates-overview" class="action-btn secondary">🎓 Certificates</a>
+          <a href="/dean/topic-management" class="action-btn info">🎯 Topic Management</a>
+          <a href="/dean/settings-overview" class="action-btn warning">⚙️ Settings</a>
+        </div>
+      </div>',
+    ];
+    
+    $build['system_overview'] = [
+      '#type' => 'container',
+      '#attributes' => ['class' => ['dashboard-section', 'dean-overview']],
+      'title' => ['#markup' => '<h2>🔍 System Overview</h2>'],
+      'content' => ['#markup' => $this->getDeanSystemOverview()],
+    ];
+    
+    $build['pending_reviews'] = [
+      '#type' => 'container',
+      '#attributes' => ['class' => ['dashboard-section', 'dean-pending']],
+      'title' => ['#markup' => '<h2>⏳ Pending Dean/SA Reviews</h2>'],
+      'content' => ['#markup' => $this->getDeanPendingReviews()],
+    ];
+    
+    $build['statistics'] = [
+      '#type' => 'container',
+      '#attributes' => ['class' => ['dashboard-section', 'dean-statistics']],
+      'title' => ['#markup' => '<h2>📈 System Statistics</h2>'],
+      'content' => ['#markup' => $this->getDeanStatistics()],
+    ];
+
+    return $build;
+  }
+
+  /**
+   * Get system overview for dean dashboard.
+   */
+  protected function getDeanSystemOverview() {
+    // Get comprehensive system statistics - exclude template webforms
+    $all_webforms = \Drupal::entityTypeManager()->getStorage('webform')->loadMultiple();
+    $total_webforms = 0;
+    foreach ($all_webforms as $webform_id => $webform) {
+      // Skip template webforms
+      if (strpos($webform_id, 'template_') !== 0) {
+        $total_webforms++;
+      }
+    }
+    $total_topics = $this->getNodeCount('internship_topic');
+    $active_faculty = $this->getActiveUserCount('faculty');
+    
+    return '
+    <div class="dean-overview-grid">
+      <div class="overview-card webforms">
+        <div class="overview-icon">📋</div>
+        <div class="overview-content">
+          <h3>' . $total_webforms . '</h3>
+          <p>Total Internship Forms</p>
+          <a href="/dean/webforms" class="overview-link">Manage →</a>
+        </div>
+      </div>
+      <div class="overview-card topics">
+        <div class="overview-icon">🎯</div>
+        <div class="overview-content">
+          <h3>' . $total_topics . '</h3>
+          <p>Research Topics</p>
+          <a href="/dean/topic-management" class="overview-link">Manage →</a>
+        </div>
+      </div>
+      <div class="overview-card faculty">
+        <div class="overview-icon">👩‍🏫</div>
+        <div class="overview-content">
+          <h3>' . $active_faculty . '</h3>
+          <p>Active Faculty</p>
+          <a href="/admin/people?role=faculty" class="overview-link">Manage →</a>
+        </div>
+      </div>
+    </div>';
+  }
+
+  /**
+   * Get pending dean/SA reviews.
+   */
+  protected function getDeanPendingReviews() {
+    // Get all webforms and count pending reviews across all of them
+    $webforms = \Drupal::entityTypeManager()->getStorage('webform')->loadMultiple();
+    $pending_by_form = [];
+    $total_pending = 0;
+    $total_faculty_pending = 0;
+    $total_dean_sa_pending = 0;
+    $total_dean_pending = 0;
+    
+    foreach ($webforms as $webform_id => $webform) {
+      // Skip template webforms
+      if (strpos($webform_id, 'template_') === 0) {
+        continue;
+      }
+      
+      $query = \Drupal::entityQuery('webform_submission')
+        ->condition('webform_id', $webform_id)
+        ->accessCheck(FALSE);
+      $submission_ids = $query->execute();
+      
+      $form_faculty_pending = 0;
+      $form_dean_sa_pending = 0;
+      $form_dean_pending = 0;
+      $pending_count = 0;
+      
+      if (!empty($submission_ids)) {
+        $submissions = \Drupal::entityTypeManager()->getStorage('webform_submission')->loadMultiple($submission_ids);
+        foreach ($submissions as $submission) {
+          $data = $submission->getData();
+          
+          // Check faculty review status
+          $faculty_status = (isset($data['faculty_review_status']) && !empty($data['faculty_review_status'])) 
+            ? $data['faculty_review_status'] 
+            : 'pending';
+          
+          // Check Dean/SA processing status - treat blank/empty as pending
+          $dean_sa_status = isset($data['application_status']) && !empty($data['application_status']) 
+            ? $data['application_status'] 
+            : 'pending';
+          
+          // Count as pending based on workflow stage
+          $needs_faculty_review = ($faculty_status === 'pending' || $faculty_status === '');
+          $needs_dean_sa_review = ($dean_sa_status === 'pending' || $dean_sa_status === 'submitted' || $dean_sa_status === '');
+          
+          // Faculty accepted applications that haven't been reviewed by dean yet
+          $faculty_accepted_pending_dean = ($faculty_status === 'accept' && $needs_dean_sa_review);
+          
+          if ($needs_faculty_review) {
+            $form_faculty_pending++;
+            $pending_count++;
+          } 
+          elseif ($faculty_accepted_pending_dean) {
+            // Faculty accepted, now needs dean review
+            $form_dean_sa_pending++;
+            $pending_count++;
+          }
+        }
+      }
+      
+      if ($pending_count > 0) {
+        $pending_by_form[$webform_id] = [
+          'title' => $webform->label(),
+          'count' => $pending_count,
+          'faculty_pending' => $form_faculty_pending,
+          'dean_sa_pending' => $form_dean_sa_pending,
+          'dean_pending' => $form_dean_pending,
+        ];
+        $total_pending += $pending_count;
+        $total_faculty_pending += $form_faculty_pending;
+        $total_dean_sa_pending += $form_dean_sa_pending;
+        $total_dean_pending += $form_dean_pending;
+      }
+    }
+    
+    if (empty($pending_by_form)) {
+      return '<div class="no-pending">
+        <p>✅ No pending applications requiring Dean SA review.</p>
+        <p>All applications are up to date.</p>
+      </div>';
+    }
+    
+    $output = '<div class="pending-reviews-list">';
+    foreach ($pending_by_form as $webform_id => $info) {
+      $breakdown = [];
+      if ($info['faculty_pending'] > 0) {
+        $breakdown[] = $info['faculty_pending'] . ' faculty review';
+      }
+      if ($info['dean_sa_pending'] > 0) {
+        $breakdown[] = $info['dean_sa_pending'] . ' dean/SA processing';
+      }
+      if ($info['dean_pending'] > 0) {
+        $breakdown[] = $info['dean_pending'] . ' dean approval';
+      }
+      $breakdown_text = !empty($breakdown) ? '(' . implode(', ', $breakdown) . ')' : '';
+      
+      $output .= '
+      <div class="pending-review-item">
+        <div class="pending-info">
+          <h4>' . htmlspecialchars($info['title']) . '</h4>
+          <p><strong>' . $info['count'] . '</strong> pending applications ' . $breakdown_text . '</p>
+        </div>
+        <div class="pending-actions">
+          <a href="/dean/webform/' . $webform_id . '/applications" class="btn btn-primary">Review Applications</a>
+        </div>
+      </div>';
+    }
+    $output .= '</div>';
+    
+    $output .= '<div class="pending-summary">
+      <p><strong>Total Pending:</strong> ' . $total_pending . ' applications across ' . count($pending_by_form) . ' webforms</p>
+      <div class="pending-breakdown">
+        <span class="faculty-pending">Faculty: ' . $total_faculty_pending . '</span> | 
+        <span class="dean-sa-pending">Dean/SA: ' . ($total_dean_sa_pending + $total_dean_pending) . '</span>
+      </div>
+    </div>';
+    
+    return $output;
+  }
+
+  /**
+   * Get comprehensive dean statistics.
+   */
+  protected function getDeanStatistics() {
+    // Get all submission statistics with dean oversight perspective
+    $total_submissions = 0;
+    $faculty_reviewed = 0;  // Total reviewed by faculty (recommended + rejected)
+    $faculty_pending = 0;   // Pending faculty review
+    $dean_sa_reviewed = 0;    // Total reviewed by dean/SA
+    $dean_sa_pending = 0;     // Pending dean/SA review
+    $dean_pending = 0;      // Specifically pending dean review
+    
+    $webforms = \Drupal::entityTypeManager()->getStorage('webform')->loadMultiple();
+    foreach ($webforms as $webform_id => $webform) {
+      if (strpos($webform_id, 'template_') === 0) {
+        continue;
+      }
+      
+      $query = \Drupal::entityQuery('webform_submission')
+        ->condition('webform_id', $webform_id)
+        ->accessCheck(FALSE);
+      $submission_ids = $query->execute();
+      
+      if (!empty($submission_ids)) {
+        $submissions = \Drupal::entityTypeManager()->getStorage('webform_submission')->loadMultiple($submission_ids);
+        foreach ($submissions as $submission) {
+          $data = $submission->getData();
+          $faculty_status = (isset($data['faculty_review_status']) && !empty($data['faculty_review_status'])) 
+            ? $data['faculty_review_status'] 
+            : 'pending';
+          $dean_sa_status = $data['application_status'] ?? 'pending';
+          $dean_status = $data['dean_review_status'] ?? 'pending';
+          
+          $total_submissions++;
+          
+          // Count faculty reviews
+          if ($faculty_status === 'pending') {
+            $faculty_pending++;
+          } else {
+            $faculty_reviewed++; // Count both recommended and not_recommended as reviewed
+          }
+          
+          // Count dean/SA reviews - based on application_status changes from default
+          if ($dean_sa_status !== 'pending' && $dean_sa_status !== 'submitted') {
+            $dean_sa_reviewed++;
+          } else {
+            $dean_sa_pending++;
+          }
+          
+          // Count dean-specific pending
+          if ($dean_sa_status === 'approved' && $dean_status === 'pending') {
+            $dean_pending++;
+          }
+        }
+      }
+    }
+    
+    // Calculate total pending
+    $total_pending = $faculty_pending + $dean_sa_pending;
+    
+    // Calculate rates
+    $faculty_review_rate = $total_submissions > 0 ? round(($faculty_reviewed / $total_submissions) * 100, 1) : 0;
+    $dean_sa_review_rate = $total_submissions > 0 ? round(($dean_sa_reviewed / $total_submissions) * 100, 1) : 0;
+    
+    return '
+    <div class="dean-stats-grid">
+      <div class="stat-card total">
+        <div class="stat-icon">📊</div>
+        <div class="stat-content">
+          <div class="stat-number">' . $total_submissions . '</div>
+          <div class="stat-label">Total Applications</div>
+        </div>
+      </div>
+      <div class="stat-card faculty-rate">
+        <div class="stat-icon">👨‍🏫</div>
+        <div class="stat-content">
+          <div class="stat-number">' . $faculty_review_rate . '%</div>
+          <div class="stat-label">Faculty Review Rate</div>
+          <small>' . $faculty_reviewed . ' / ' . $total_submissions . ' reviewed</small>
+        </div>
+      </div>
+      <div class="stat-card dean-sa-rate">
+        <div class="stat-icon">👨‍💼</div>
+        <div class="stat-content">
+          <div class="stat-number">' . $dean_sa_review_rate . '%</div>
+          <div class="stat-label">Dean/SA Review Rate</div>
+          <small>' . $dean_sa_reviewed . ' / ' . $total_submissions . ' reviewed</small>
+        </div>
+      </div>
+      <div class="stat-card pending">
+        <div class="stat-icon">⏳</div>
+        <div class="stat-content">
+          <div class="stat-number">' . $total_pending . '</div>
+          <div class="stat-label">Total Pending</div>
+          <small>Faculty: ' . $faculty_pending . ' | Dean/SA: ' . ($dean_sa_pending + $dean_pending) . '</small>
+        </div>
+      </div>
+      <div class="stat-card completion">
+        <div class="stat-icon">📈</div>
+        <div class="stat-content">
+          <div class="stat-number">' . min($faculty_review_rate, $dean_sa_review_rate) . '%</div>
+          <div class="stat-label">Overall Completion</div>
+        </div>
+      </div>
+    </div>';
+  }
+
+  /**
+   * Dean webforms page showing ALL webforms with administrative access.
+   */
+  public function deanWebforms() {
+    $current_user = $this->currentUser();
+    $user_name = $current_user->getDisplayName();
+    $build = [];
+    
+    $build['#attached']['library'][] = 'avt_internship/dashboard-styles';
+    
+    $build['header'] = [
+      '#markup' => '<div class="dashboard-header dean-header">
+        <div class="title-block">
+            <h1>📋 Internship Applications</h1>
+            <p>Administrative access to all internship application forms</p>
+        </div>
+        <div class="dashboard-role-badge">
+          <span class="role-icon">👨‍💼</span>
+          <span class="role-text">Dean Portal</span>
+        </div>
+        
+      </div>',
+    ];
+    
+    $build['webforms_list'] = [
+      '#type' => 'container',
+      '#attributes' => ['class' => ['dashboard-section', 'dean-webforms-list']],
+      'title' => ['#markup' => '<h2>🗂️ Application Forms</h2>'],
+      'content' => ['#markup' => $this->getDeanAccessibleWebforms()],
+    ];
+    
+    $build['links'] = [
+      '#markup' => '
+      <div class="dean-links">
+        <a href="/dean/internship-dashboard" class="btn btn-secondary">← Back to Dashboard</a>
+      </div>',
+    ];
+
+    return $build;
+  }
+
+  /**
+   * Get all webforms for dean administrative access.
+   */
+  protected function getDeanAccessibleWebforms() {
+    $output = '<div class="dean-webforms-grid">';
+    
+    // Load all webforms - dean has access to everything
+    $webforms = \Drupal::entityTypeManager()->getStorage('webform')->loadMultiple();
+    $form_count = 0;
+    
+    foreach ($webforms as $webform_id => $webform) {
+      // Skip template webforms unless they're relevant
+      if (strpos($webform_id, 'template_') === 0) {
+        continue;
+      }
+      
+      $webform_title = $webform->label();
+      $submission_count = $this->getWebformSubmissionCount($webform_id);
+      
+      // Get pending count for this form
+      $pending_count = 0;
+      $query = \Drupal::entityQuery('webform_submission')
+        ->condition('webform_id', $webform_id)
+        ->accessCheck(FALSE);
+      $submission_ids = $query->execute();
+      
+      if (!empty($submission_ids)) {
+        $submissions = \Drupal::entityTypeManager()->getStorage('webform_submission')->loadMultiple($submission_ids);
+        foreach ($submissions as $submission) {
+          $data = $submission->getData();
+          
+          // Check faculty review status
+          $faculty_status = isset($data['faculty_review_status']) && !empty($data['faculty_review_status']) 
+            ? $data['faculty_review_status'] 
+            : 'pending';
+          
+          // Check dean/SA review status
+          $dean_sa_status = isset($data['application_status']) && !empty($data['application_status']) 
+            ? $data['application_status'] 
+            : 'pending';
+          
+          // Count as pending ONLY if faculty accepted AND dean/SA review is pending
+          if ($faculty_status === 'accept' && in_array($dean_sa_status, ['pending', 'submitted', ''])) {
+            $pending_count++;
+          }
+        }
+      }
+      
+      // Get icon based on webform title or ID
+      $icon = $this->getWebformIcon($webform_title, $webform_id);
+      
+      $pending_badge = '';
+      if ($pending_count > 0) {
+        $pending_badge = '<div class="pending-badge">' . $pending_count . ' pending</div>';
+      }
+      
+      $output .= '
+      <div class="dean-webform-card">
+        <div class="webform-header">
+          <h3>' . $icon . ' ' . htmlspecialchars($webform_title) . '</h3>
+          ' . $pending_badge . '
+        </div>
+        <div class="webform-stats">
+          <p><strong>' . $submission_count . '</strong> total submissions</p>
+          ' . ($pending_count > 0 ? '<p class="pending-text"><strong>' . $pending_count . '</strong> need review</p>' : '<p class="up-to-date">✅ All reviewed</p>') . '
+        </div>
+        <div class="webform-actions">
+          <a href="/dean/webform/' . $webform_id . '/applications" class="btn btn-primary">📋 Review Applications</a>
+          <a href="/admin/webform/manage/' . $webform_id . '" class="btn btn-outline-secondary">⚙️ Configure</a>
+        </div>
+      </div>';
+      
+      $form_count++;
+    }
+    
+    if ($form_count === 0) {
+      $output = '<div class="no-webforms">
+        <p>No application forms found in the system.</p>
+        <a href="/admin/webform/add" class="btn btn-primary">Create First Webform</a>
+      </div>';
+    } else {
+      $output .= '</div>';
+    }
+    
+    return $output;
+  }
+
+  /**
+   * Topic Management Hub - integrated settings and approval dashboard.
+   */
+  public function topicManagementHub() {
+    $current_user = $this->currentUser();
+    $user_name = $current_user->getDisplayName();
+    $build = [];
+    
+    $build['#attached']['library'][] = 'avt_internship/dashboard-styles';
+    
+    $build['header'] = [
+      '#markup' => '<div class="dashboard-header dean-header">
+        <div class="title-block">
+          <h1>🎯 Topic Management</h1>
+          <p>Manage submission periods, review faculty topics, and oversee all research topics</p>
+        </div>
+        <div class="dashboard-role-badge">
+          <span class="role-icon">👨‍💼</span>
+          <span class="role-text">Dean Portal</span>
+        </div>
+      </div>',
+    ];
+    
+    // Topic management quick actions
+    $build['topic_actions'] = [
+      '#markup' => '<div class="dashboard-section topic-management-actions">
+        <h2>🔧 Topic Management Actions</h2>
+        <div class="action-buttons action-buttons-grid">
+          <a href="/dean/topic-settings" class="action-btn primary">⚙️ Submission Period Settings</a>
+          <a href="/dean/topic-review" class="action-btn warning">📋 Review Pending Submissions</a>
+          <a href="/dean/all-topics" class="action-btn info">📚 View All Topics</a>
+        </div>
+      </div>',
+    ];
+    
+    // Topic statistics
+    $build['topic_stats'] = [
+      '#type' => 'container',
+      '#attributes' => ['class' => ['dashboard-section', 'topic-statistics']],
+      'title' => ['#markup' => '<h2>📊 Topic Statistics</h2>'],
+      'content' => ['#markup' => $this->getTopicStatistics()],
+    ];
+    
+    // Submission period status
+    $build['period_status'] = [
+      '#type' => 'container',
+      '#attributes' => ['class' => ['dashboard-section', 'period-status']],
+      'title' => ['#markup' => '<h2>⏰ Submission Period Status</h2>'],
+      'content' => ['#markup' => $this->getSubmissionPeriodStatus()],
+    ];
+    
+    // Recent submissions preview
+    $build['recent_submissions'] = [
+      '#type' => 'container',
+      '#attributes' => ['class' => ['dashboard-section', 'recent-submissions']],
+      'title' => ['#markup' => '<h2>🆕 Recent Faculty Submissions</h2>'],
+      'content' => ['#markup' => $this->getRecentSubmissionsPreview()],
+    ];
+    
+    $build['links'] = [
+      '#markup' => '
+      <div class="dean-links">
+        <a href="/dean/internship-dashboard" class="btn btn-secondary">← Back to Dashboard</a>
+      </div>',
+    ];
+
+    return $build;
+  }
+
+  /**
+   * Get topic statistics.
+   */
+  protected function getTopicStatistics() {
+    // Count approved topics
+    $query = \Drupal::entityQuery('node')
+      ->condition('type', 'internship_topic')
+      ->condition('status', 1)
+      ->accessCheck(FALSE);
+    $approved_topics = count($query->execute());
+    
+    // Count pending submissions
+    $webform_storage = \Drupal::entityTypeManager()->getStorage('webform_submission');
+    $query = $webform_storage->getQuery()
+      ->condition('webform_id', 'faculty_topic_submission')
+      ->accessCheck(FALSE);
+    $submission_ids = $query->execute();
+    
+    $pending = 0;
+    $approved = 0;
+    $rejected = 0;
+    
+    if (!empty($submission_ids)) {
+      $submissions = $webform_storage->loadMultiple($submission_ids);
+      foreach ($submissions as $submission) {
+        $data = $submission->getData();
+        $status = $data['approval_status'] ?? 'pending_review';
+        
+        switch ($status) {
+          case 'pending_review':
+            $pending++;
+            break;
+          case 'approved':
+            $approved++;
+            break;
+          case 'rejected':
+            $rejected++;
+            break;
+        }
+      }
+    }
+    
+    return '
+    <div class="dean-stats-grid">
+      <div class="stat-card total">
+        <div class="stat-icon">📚</div>
+        <div class="stat-content">
+          <div class="stat-number">' . $approved_topics . '</div>
+          <div class="stat-label">Published Topics</div>
+        </div>
+      </div>
+      <div class="stat-card pending">
+        <div class="stat-icon">⏳</div>
+        <div class="stat-content">
+          <div class="stat-number">' . $pending . '</div>
+          <div class="stat-label">Pending Review</div>
+        </div>
+      </div>
+      <div class="stat-card approved">
+        <div class="stat-icon">✅</div>
+        <div class="stat-content">
+          <div class="stat-number">' . $approved . '</div>
+          <div class="stat-label">Approved Submissions</div>
+        </div>
+      </div>
+      <div class="stat-card rejected">
+        <div class="stat-icon">❌</div>
+        <div class="stat-content">
+          <div class="stat-number">' . $rejected . '</div>
+          <div class="stat-label">Rejected Submissions</div>
+        </div>
+      </div>
+    </div>';
+  }
+
+  /**
+   * Get submission period status.
+   */
+  protected function getSubmissionPeriodStatus() {
+    $config = \Drupal::config('avt_internship.topic_settings');
+    $period_start = $config->get('period_start');
+    $period_end = $config->get('period_end');
+    $submission_status = $config->get('submission_status') ?? 'closed';
+    $current_year = $config->get('current_academic_year') ?? 'Not Set';
+    
+    $status_class = 'closed';
+    $status_icon = '🔒';
+    $status_text = 'Closed';
+    $status_message = 'Topic submissions are currently closed.';
+    
+    if ($submission_status === 'open' && !empty($period_start) && !empty($period_end)) {
+      $now = time();
+      $start = strtotime($period_start);
+      $end = strtotime($period_end);
+      
+      if ($now >= $start && $now <= $end) {
+        $status_class = 'open';
+        $status_icon = '🟢';
+        $status_text = 'Open';
+        $days_left = ceil(($end - $now) / 86400);
+        $status_message = 'Faculty can submit topics. Period ends in ' . $days_left . ' days.';
+      } elseif ($now < $start) {
+        $status_class = 'scheduled';
+        $status_icon = '🔵';
+        $status_text = 'Scheduled';
+        $days_until = ceil(($start - $now) / 86400);
+        $status_message = 'Period will open in ' . $days_until . ' days.';
+      } else {
+        $status_class = 'expired';
+        $status_icon = '⚠️';
+        $status_text = 'Expired';
+        $status_message = 'Submission period has ended. Please configure new period.';
+      }
+    }
+    
+    $formatted_start = !empty($period_start) ? date('M j, Y g:i A', strtotime($period_start)) : 'Not configured';
+    $formatted_end = !empty($period_end) ? date('M j, Y g:i A', strtotime($period_end)) : 'Not configured';
+    
+    return '
+    <div class="period-status-card status-' . $status_class . '">
+      <div class="status-header">
+        <span class="status-icon-large">' . $status_icon . '</span>
+        <div class="status-info">
+          <h3>Status: ' . $status_text . '</h3>
+          <p>' . $status_message . '</p>
+        </div>
+      </div>
+      <div class="period-details">
+        <div class="period-row">
+          <strong>Academic Year:</strong> <span>' . htmlspecialchars($current_year) . '</span>
+        </div>
+        <div class="period-row">
+          <strong>Period Start:</strong> <span>' . $formatted_start . '</span>
+        </div>
+        <div class="period-row">
+          <strong>Period End:</strong> <span>' . $formatted_end . '</span>
+        </div>
+      </div>
+      <div class="period-actions">
+        <a href="/dean/topic-settings" class="btn btn-primary">⚙️ Configure Period</a>
+      </div>
+    </div>';
+  }
+
+  /**
+   * Get recent submissions preview.
+   */
+  protected function getRecentSubmissionsPreview() {
+    $webform_storage = \Drupal::entityTypeManager()->getStorage('webform_submission');
+    
+    $query = $webform_storage->getQuery()
+      ->condition('webform_id', 'faculty_topic_submission')
+      ->condition('entity_type', 'webform_submission')
+      ->accessCheck(FALSE)
+      ->sort('created', 'DESC')
+      ->range(0, 5);
+    
+    $submission_ids = $query->execute();
+    
+    if (empty($submission_ids)) {
+      return '<div class="no-submissions">
+        <p>📭 No faculty submissions yet.</p>
+        <p>Faculty submissions will appear here when they submit topics during an open period.</p>
+      </div>';
+    }
+    
+    $submissions = $webform_storage->loadMultiple($submission_ids);
+    
+    $output = '<div class="submissions-preview-table"><table class="table table-striped">
+      <thead>
+        <tr>
+          <th>Topic Title</th>
+          <th>Faculty</th>
+          <th>Submitted</th>
+          <th>Status</th>
+          <th>Action</th>
+        </tr>
+      </thead>
+      <tbody>';
+    
+    foreach ($submissions as $submission) {
+      $data = $submission->getData();
+      $status = $data['approval_status'] ?? 'pending_review';
+      
+      // Get faculty name
+      $faculty_uid = $data['faculty_supervisor'] ?? NULL;
+      $faculty_name = 'Unknown';
+      if ($faculty_uid) {
+        $faculty = \Drupal::entityTypeManager()->getStorage('user')->load($faculty_uid);
+        if ($faculty) {
+          $faculty_name = $faculty->getDisplayName();
+        }
+      }
+      
+      $status_badges = [
+        'pending_review' => '<span class="status-badge pending">⏳ Pending</span>',
+        'approved' => '<span class="status-badge approved">✅ Approved</span>',
+        'rejected' => '<span class="status-badge rejected">❌ Rejected</span>',
+      ];
+      
+      $action_button = '';
+      if ($status === 'pending_review') {
+        $action_button = '<a href="/dean/topic-approve/' . $submission->id() . '" class="btn btn-sm btn-success">✓ Approve</a> 
+                         <a href="/dean/topic-reject/' . $submission->id() . '" class="btn btn-sm btn-danger">✗ Reject</a>';
+      } else {
+        $action_button = '<a href="/webform/faculty_topic_submission/submissions/' . $submission->id() . '" class="btn btn-sm btn-info">👁️ View</a>';
+      }
+      
+      $output .= '<tr>
+        <td><strong>' . htmlspecialchars($data['title'] ?? 'Untitled') . '</strong></td>
+        <td>' . htmlspecialchars($faculty_name) . '</td>
+        <td>' . date('M j, Y', $submission->getCreatedTime()) . '</td>
+        <td>' . ($status_badges[$status] ?? $status) . '</td>
+        <td>' . $action_button . '</td>
+      </tr>';
+    }
+    
+    $output .= '</tbody></table></div>';
+    $output .= '<div class="view-all-link">
+      <a href="/dean/topic-review" class="btn btn-primary">View All Submissions →</a>
+    </div>';
+    
+    return $output;
+  }
+
+  /**
+   * Dean webform applications - administrative view of all applications.
+   */
+  public function deanWebformApplications($webform_id) {
+    $current_user = $this->currentUser();
+    $user_name = $current_user->getDisplayName();
+    $build = [];
+    
+    // Load configuration
+    $config = \Drupal::config('avt_internship.dean_topics_settings');
+    $view_id = $config->get('dean_topics_view_id');
+    $display_id = $config->get('dean_topics_view_display');
+    $custom_css_class = $config->get('custom_css_class') ?: '';
+    
+    $build['#attached']['library'][] = 'avt_internship/dashboard-styles';
+    
+    $build['header'] = [
+      '#markup' => '<div class="dashboard-header dean-header">
+        <div class="title-block">
+          <h1>📚 View All Published Topics</h1>
+          <p>Browse all approved and published internship research topics</p>
+        </div>
+        <div class="dashboard-role-badge">
+          <span class="role-icon">👨‍💼</span>
+          <span class="role-text">Dean Portal</span>
+        </div>
+      </div>',
+    ];
+    
+    $build['actions'] = [
+      '#markup' => '<div class="topic-actions-bar">
+          <a href="/dean/topic-management" class="btn-back">← Topic Management</a>
+          <a href="/dean/topic-review" class="btn btn-warning">📋 Review Submissions</a>
+      </div>',
+    ];
+    
+    // Check if view is configured
+    if (empty($view_id) || empty($display_id)) {
+      // Show configuration required message
+      $build['config_required'] = [
+        '#markup' => '<div class="dashboard-section dean-topics-view-wrapper">
+          <div class="messages messages--warning view-not-configured">
+            <div class="message-icon">⚠️</div>
+            <div class="message-content">
+              <h3>View Not Configured</h3>
+              <p>The Dean Topics dashboard view has not been configured yet. Please select a view to display the topics listing.</p>
+              <div class="message-actions">
+                <a href="/admin/config/system/avt-internship/dean-topics" class="btn btn-primary">
+                  ⚙️ Configure View Now
+                </a>
+                <a href="/admin/structure/views" class="btn btn-secondary">
+                  Create New View
+                </a>
+              </div>
+              <div class="help-text">
+                <strong>Quick Setup:</strong>
+                <ol>
+                  <li>Click "Configure View Now" above</li>
+                  <li>Select a view from the dropdown (e.g., "Internship Topic")</li>
+                  <li>Choose a display (e.g., "Default" or "Block")</li>
+                  <li>Adjust settings as needed</li>
+                  <li>Save configuration</li>
+                </ol>
+              </div>
+            </div>
+          </div>
+        </div>',
+      ];
+      
+      return $build;
+    }
+    
+    // Note: Custom search filters removed - using view's exposed filters instead
+    // The view's built-in exposed filters provide proper filtering functionality
+    
+    // Embed the configured view
+    $build['topics_view'] = [
+      '#type' => 'container',
+      '#attributes' => [
+        'class' => array_filter([
+          'dashboard-section',
+          'dean-topics-view-wrapper',
+          $custom_css_class,
+        ]),
+      ],
+    ];
+    
+    $view = \Drupal\views\Views::getView($view_id);
+    if ($view && $view->access($display_id)) {
+      $view->setDisplay($display_id);
+      
+      // Apply settings from configuration
+      $items_per_page = $config->get('items_per_page');
+      if ($items_per_page !== NULL) {
+        $view->setItemsPerPage($items_per_page);
+      }
+      
+      $view->preExecute();
+      $view->execute();
+      
+      $build['topics_view']['view'] = [
+        '#type' => 'view',
+        '#name' => $view_id,
+        '#display_id' => $display_id,
+        '#arguments' => [],
+        '#cache' => [
+          'max-age' => $config->get('cache_max_age') ?? 300,
+        ],
+      ];
+      
+      // Add export functionality if enabled
+      if ($config->get('enable_export') ?? FALSE) {
+        $build['topics_view']['export'] = [
+          '#markup' => '<div class="view-actions">
+            <button onclick="exportTopicsToCSV()" class="btn-export">📥 Export to CSV</button>
+          </div>',
+          '#weight' => -10,
+        ];
+      }
+    }
+    else {
+      // Fallback if view doesn't exist or user doesn't have access
+      $build['topics_view']['error'] = [
+        '#markup' => '<div class="messages messages--error">
+          <div class="message-icon">❌</div>
+          <div class="message-content">
+            <h3>View Error</h3>
+            <p>The configured view "' . htmlspecialchars($view_id) . '" (display: "' . htmlspecialchars($display_id) . '") could not be loaded or you do not have permission to access it.</p>
+            <div class="message-actions">
+              <a href="/admin/config/system/avt-internship/dean-topics" class="btn btn-primary">Configure Different View</a>
+              <a href="/admin/structure/views" class="btn btn-secondary">Manage Views</a>
+            </div>
+          </div>
+        </div>',
+      ];
+    }
+
+    return $build;
+  }
+
+  /**
+   * Get list of all topics in the system.
+   */
+  protected function getAllTopicsList() {
+    $query = \Drupal::entityQuery('node')
+      ->condition('type', 'internship_topic')
+      ->sort('created', 'DESC')
+      ->accessCheck(FALSE);
+    
+    $nids = $query->execute();
+    
+    if (empty($nids)) {
+      return '<div class="no-topics">
+        <p>No research topics have been created yet.</p>
+      </div>';
+    }
+    
+    $topics = Node::loadMultiple($nids);
+    $output = '<div class="topics-table-wrapper">';
+    $output .= '<table class="topics-table">';
+    $output .= '<thead>
+      <tr>
+        <th>Topic Code</th>
+        <th>Topic Title</th>
+        <th>Faculty Supervisor</th>
+        <th>Department</th>
+        <th>Academic Year</th>
+        <th>Eligibility</th>
+        <th>Created</th>
+        <th>Status</th>
+        <th>View</th>
+      </tr>
+    </thead>
+    <tbody>';
+    
+    foreach ($topics as $topic) {
+      $nid = $topic->id();
+      
+      // Get faculty supervisor
+      $faculty_name = 'Not assigned';
+      if ($topic->hasField('field_faculty_supervisor') && !$topic->get('field_faculty_supervisor')->isEmpty()) {
+        $faculty_user = $topic->get('field_faculty_supervisor')->entity;
+        if ($faculty_user) {
+          $faculty_name = $faculty_user->getDisplayName();
+        }
+      } else {
+        $author = $topic->getOwner();
+        if ($author) {
+          $faculty_name = $author->getDisplayName();
+        }
+      }
+      
+      $department = $topic->hasField('field_department') && !$topic->get('field_department')->isEmpty()
+        ? $topic->get('field_department')->entity->label()
+        : 'Not specified';
+      
+      $topic_code = $topic->hasField('field_topic_code') && !$topic->get('field_topic_code')->isEmpty()
+        ? $topic->get('field_topic_code')->value
+        : 'N/A';
+      
+      $academic_year = $topic->hasField('field_academic_year') && !$topic->get('field_academic_year')->isEmpty()
+        ? $topic->get('field_academic_year')->value
+        : 'N/A';
+      
+      $eligibility = $topic->hasField('field_eligibility_criteria') && !$topic->get('field_eligibility_criteria')->isEmpty()
+        ? strip_tags($topic->get('field_eligibility_criteria')->value)
+        : 'Not specified';
+      $eligibility_short = strlen($eligibility) > 50 ? substr($eligibility, 0, 50) . '...' : $eligibility;
+      
+      // Get description (body field)
+      $description = '';
+      if ($topic->hasField('body') && !$topic->get('body')->isEmpty()) {
+        $description = $topic->get('body')->value;
+      }
+      $description_short = strip_tags($description);
+      $description_short = strlen($description_short) > 60 ? substr($description_short, 0, 60) . '...' : $description_short;
+      
+      $status = $topic->isPublished() ? '<span class="status-badge published">Published</span>' : '<span class="status-badge unpublished">Unpublished</span>';
+      
+      // Prepare data for modal
+      $modal_data = [
+        'nid' => $nid,
+        'title' => htmlspecialchars($topic->getTitle()),
+        'topic_code' => htmlspecialchars($topic_code),
+        'faculty' => htmlspecialchars($faculty_name),
+        'department' => htmlspecialchars($department),
+        'academic_year' => htmlspecialchars($academic_year),
+        'eligibility' => htmlspecialchars($eligibility),
+        'description' => $description,
+        'created' => date('F d, Y', $topic->getCreatedTime()),
+        'status' => $topic->isPublished() ? 'Published' : 'Unpublished',
+      ];
+      $modal_json = htmlspecialchars(json_encode($modal_data), ENT_QUOTES, 'UTF-8');
+      
+      $output .= '<tr>
+        <td>' . htmlspecialchars($topic_code) . '</td>
+        <td><strong>' . htmlspecialchars($topic->getTitle()) . '</strong><br><small class="text-muted">' . $description_short . '</small></td>
+        <td>' . htmlspecialchars($faculty_name) . '</td>
+        <td>' . htmlspecialchars($department) . '</td>
+        <td>' . htmlspecialchars($academic_year) . '</td>
+        <td><small>' . htmlspecialchars($eligibility_short) . '</small></td>
+        <td>' . date('M d, Y', $topic->getCreatedTime()) . '</td>
+        <td>' . $status . '</td>
+        <td class="actions-cell">
+          <button class="btn-view-topic" onclick="showTopicModal(' . $modal_json . ')" title="View Full Details">
+            👁️ View
+          </button>
+        </td>
+      </tr>';
+    }
+    
+    $output .= '</tbody></table></div>';
+    
+    $total = count($topics);
+    $published = count(array_filter($topics, function($t) { return $t->isPublished(); }));
+    $unpublished = $total - $published;
+    
+    $output .= '<div class="topics-summary">
+      <p><strong>Total Topics:</strong> ' . $total . ' | '
+      . '<strong>Published:</strong> ' . $published . ' | '
+      . '<strong>Unpublished:</strong> ' . $unpublished . '</p>
+    </div>';
+    
+    // Add modal HTML
+    $output .= '
+    <div id="topicModal" class="topic-modal">
+      <div class="topic-modal-content">
+        <span class="topic-modal-close" onclick="closeTopicModal()">&times;</span>
+        <div class="topic-modal-header">
+          <h2 id="modalTitle"></h2>
+          <span id="modalStatus" class="status-badge"></span>
+        </div>
+        <div class="topic-modal-body">
+          <div class="modal-field">
+            <label>Topic Code:</label>
+            <div id="modalTopicCode"></div>
+          </div>
+          <div class="modal-field">
+            <label>Faculty Supervisor:</label>
+            <div id="modalFaculty"></div>
+          </div>
+          <div class="modal-field">
+            <label>Department:</label>
+            <div id="modalDepartment"></div>
+          </div>
+          <div class="modal-field">
+            <label>Academic Year:</label>
+            <div id="modalAcademicYear"></div>
+          </div>
+          <div class="modal-field">
+            <label>Eligibility Criteria:</label>
+            <div id="modalEligibility"></div>
+          </div>
+          <div class="modal-field">
+            <label>Description:</label>
+            <div id="modalDescription" class="description-content"></div>
+          </div>
+          <div class="modal-field">
+            <label>Created Date:</label>
+            <div id="modalCreated"></div>
+          </div>
+        </div>
+      </div>
+    </div>';
+    
+    return $output;
+  }
+
+  /**
+   * Get search and filters UI.
+   */
+  protected function getSearchFiltersUI() {
+    // Get unique departments and years for filters
+    $query = \Drupal::entityQuery('node')
+      ->condition('type', 'internship_topic')
+      ->accessCheck(FALSE);
+    $nids = $query->execute();
+    
+    $departments = [];
+    $years = [];
+    
+    if (!empty($nids)) {
+      $topics = Node::loadMultiple($nids);
+      foreach ($topics as $topic) {
+        // Collect departments
+        if ($topic->hasField('field_department') && !$topic->get('field_department')->isEmpty()) {
+          $dept = $topic->get('field_department')->entity->label();
+          $departments[$dept] = $dept;
+        }
+        
+        // Collect academic years
+        if ($topic->hasField('field_academic_year') && !$topic->get('field_academic_year')->isEmpty()) {
+          $year = $topic->get('field_academic_year')->value;
+          $years[$year] = $year;
+        }
+      }
+    }
+    
+    sort($departments);
+    rsort($years);
+    
+    $output = '
+    <div class="topics-search-filters">
+      <div class="filters-container">
+        <div class="search-box">
+          <input type="text" id="topicsSearch" class="form-control" placeholder="🔍 Search topics by title, code, faculty, or keywords...">
+        </div>
+        <div class="filters-row">
+          <div class="filter-group">
+            <label for="departmentFilter">Department:</label>
+            <select id="departmentFilter" class="form-control">
+              <option value="">All Departments</option>';
+    
+    foreach ($departments as $dept) {
+      $output .= '<option value="' . htmlspecialchars($dept) . '">' . htmlspecialchars($dept) . '</option>';
+    }
+    
+    $output .= '
+            </select>
+          </div>
+          
+          <div class="filter-group">
+            <label for="yearFilter">Academic Year:</label>
+            <select id="yearFilter" class="form-control">
+              <option value="">All Years</option>';
+    
+    foreach ($years as $year) {
+      $output .= '<option value="' . htmlspecialchars($year) . '">' . htmlspecialchars($year) . '</option>';
+    }
+    
+    $output .= '
+            </select>
+          </div>
+          
+          <div class="filter-group">
+            <label for="statusFilter">Status:</label>
+            <select id="statusFilter" class="form-control">
+              <option value="">All Status</option>
+              <option value="Published">Published</option>
+              <option value="Unpublished">Unpublished</option>
+            </select>
+          </div>
+          
+          <div class="filter-actions">
+            <button id="clearFilters" class="btn-clear-filters">🔄 Clear Filters</button>
+            <button onclick="exportTopicsToCSV()" class="btn-export">📥 Export CSV</button>
+          </div>
+        </div>
+      </div>
+    </div>';
+    
+    return $output;
+  }
+
+  /**
+   * Dean webform applications - administrative view of all applications.
+   */
+  public function deanWebformApplications($webform_id) {
+    $webform = Webform::load($webform_id);
+    
+    if (!$webform) {
+      throw new NotFoundHttpException();
+    }
+    
+    $build = [];
+    $build['#attached']['library'][] = 'avt_internship/dashboard-styles';
+    $build['#attached']['drupalSettings']['avt_internship']['filterEnabled'] = TRUE;
+    
+    $build['header'] = [
+      '#markup' => '<div class="dashboard-header dean-header">
+        <div class="title-block">
+            <h1>📋 Dean/SA Review: ' . $webform->label() . '</h1>
+            <p>Dean administrative oversight of all applications</p>
+        </div>
+        <div class="dashboard-role-badge">
+          <span class="role-icon">👨‍💼</span>
+          <span class="role-text">Dean Portal</span>
+        </div>
+        
+      </div>',
+    ];
+    
+    // Enhanced statistics for dean
+    $build['statistics'] = [
+      '#type' => 'container',
+      '#attributes' => ['class' => ['dashboard-section', 'dean-statistics']],
+      'title' => ['#markup' => '<h2>📊 Administrative Analytics</h2>'],
+      'content' => ['#markup' => $this->getDeanApplicationStatistics($webform_id)],
+    ];
+    
+    $build['applications_list'] = [
+      '#type' => 'container',
+      '#attributes' => ['class' => ['dashboard-section', 'dean-applications-table']],
+      'title' => ['#markup' => '<h2>📝 All Applications</h2>'],
+      'content' => ['#markup' => $this->getDeanApplicationsTable($webform_id)],
+    ];
+    
+    $build['admin_actions'] = [
+      '#type' => 'container',
+      '#attributes' => ['class' => ['dashboard-section', 'dean-admin-actions']],
+      'title' => ['#markup' => '<h2>⚙️ Administrative Actions</h2>'],
+      'content' => ['#markup' => $this->getDeanAdminActions($webform_id)],
+    ];
+    
+    $build['links'] = [
+      '#markup' => '
+      <div class="dean-links">
+        <a href="/dean/webforms" class="btn btn-secondary">← Back to Internship Applications</a>
+        <a href="/admin/webform/manage/' . $webform_id . '/results/submissions" class="btn btn-info">🔧 Advanced Management</a>
+      </div>',
+    ];
+
+    return $build;
+  }
+
+  /**
+   * Get enhanced application statistics for dean view.
+   */
+  protected function getDeanApplicationStatistics($webform_id) {
+    try {
+      $query = \Drupal::entityQuery('webform_submission')
+        ->condition('webform_id', $webform_id)
+        ->accessCheck(FALSE);
+      $submission_ids = $query->execute();
+      
+      if (empty($submission_ids)) {
+        return '<div class="no-statistics">
+          <p>📊 No applications submitted yet for Dean/SA review.</p>
+        </div>';
+      }
+      
+      $submissions = \Drupal::entityTypeManager()->getStorage('webform_submission')->loadMultiple($submission_ids);
+      
+      // Enhanced statistics for dean administrative perspective
+      $stats = [
+        'total' => count($submissions),
+        'faculty_pending' => 0,
+        'faculty_reviewed' => 0,
+        'dean_sa_pending' => 0,
+        'dean_sa_reviewed' => 0,
+        'dean_processing' => 0,
+        'this_week' => 0,
+        'this_month' => 0,
+      ];
+      
+      $one_week_ago = time() - (7 * 24 * 60 * 60);
+      $one_month_ago = time() - (30 * 24 * 60 * 60);
+      
+      foreach ($submissions as $submission) {
+        $data = $submission->getData();
+        $faculty_status = (isset($data['faculty_review_status']) && !empty($data['faculty_review_status'])) 
+          ? $data['faculty_review_status'] 
+          : 'pending';
+        $dean_sa_status = $data['application_status'] ?? 'pending';
+        $created = $submission->getCreatedTime();
+        
+        // Count faculty reviews
+        if ($faculty_status === 'pending') {
+          $stats['faculty_pending']++;
+        } else {
+          $stats['faculty_reviewed']++;
+        }
+        
+        // Count dean/SA reviews - based on application_status changes from default
+        if ($dean_sa_status !== 'pending' && $dean_sa_status !== 'submitted') {
+          $stats['dean_sa_reviewed']++;
+        } else {
+          $stats['dean_sa_pending']++;
+        }
+        
+        // Count by time
+        if ($created >= $one_week_ago) {
+          $stats['this_week']++;
+        }
+        if ($created >= $one_month_ago) {
+          $stats['this_month']++;
+        }
+      }
+      
+      $total_pending = $stats['faculty_pending'] + $stats['dean_sa_pending'];
+      $faculty_rate = $stats['total'] > 0 ? round(($stats['faculty_reviewed'] / $stats['total']) * 100, 1) : 0;
+      $dean_sa_rate = $stats['total'] > 0 ? round(($stats['dean_sa_reviewed'] / $stats['total']) * 100, 1) : 0;
+      
+      return '
+      <div class="dean-stats-grid">
+        <div class="stat-card total">
+          <div class="stat-icon">📊</div>
+          <div class="stat-content">
+            <div class="stat-number">' . $stats['total'] . '</div>
+            <div class="stat-label">Total Applications</div>
+          </div>
+        </div>
+        <div class="stat-card faculty-rate">
+          <div class="stat-icon">�‍🏫</div>
+          <div class="stat-content">
+            <div class="stat-number">' . $faculty_rate . '%</div>
+            <div class="stat-label">Faculty Review Rate</div>
+            <small>' . $stats['faculty_reviewed'] . ' / ' . $stats['total'] . ' reviewed</small>
+          </div>
+        </div>
+        <div class="stat-card dean-sa-rate">
+          <div class="stat-icon">👨‍💼</div>
+          <div class="stat-content">
+            <div class="stat-number">' . $dean_sa_rate . '%</div>
+            <div class="stat-label">Dean/SA Review Rate</div>
+            <small>' . $stats['dean_sa_reviewed'] . ' / ' . $stats['total'] . ' reviewed</small>
+          </div>
+        </div>
+        <div class="stat-card pending">
+          <div class="stat-icon">⏳</div>
+          <div class="stat-content">
+            <div class="stat-number">' . $total_pending . '</div>
+            <div class="stat-label">Total Pending</div>
+            <small>Faculty: ' . $stats['faculty_pending'] . ' | Dean/SA: ' . $stats['dean_sa_pending'] . '</small>
+          </div>
+        </div>
+        <div class="stat-card week">
+          <div class="stat-icon">📅</div>
+          <div class="stat-content">
+            <div class="stat-number">' . $stats['this_week'] . '</div>
+            <div class="stat-label">This Week</div>
+          </div>
+        </div>
+      </div>';
+      
+    } catch (\Exception $e) {
+      return '<div class="error">Unable to load administrative statistics.</div>';
+    }
+  }
+
+  /**
+   * Get dean applications table with administrative features.
+   */
+  protected function getDeanApplicationsTable($webform_id) {
+    try {
+      $query = \Drupal::entityQuery('webform_submission')
+        ->condition('webform_id', $webform_id)
+        ->sort('created', 'DESC')
+        ->accessCheck(FALSE);
+      
+      $submission_ids = $query->execute();
+      
+      if (empty($submission_ids)) {
+        return '<div class="no-applications">
+          <p>📝 No applications submitted yet for this webform.</p>
+          <p>Applications will appear here for Dean/SA review.</p>
+        </div>';
+      }
+      
+      $submissions = \Drupal::entityTypeManager()->getStorage('webform_submission')->loadMultiple($submission_ids);
+      
+      // Get faculty review status options directly from webform configuration
+      $webform = \Drupal::entityTypeManager()->getStorage('webform')->load('application_for_phd_visiting');
+      $webform_status_options = [];
+      $dean_sa_status_options = [];
+      
+      if ($webform) {
+        $elements = $webform->getElementsDecoded();
+        if (isset($elements['faculty_review_section']['faculty_review_status']['#options'])) {
+          $webform_status_options = $elements['faculty_review_section']['faculty_review_status']['#options'];
+        }
+        // Get Dean/SA status options from application_status field
+        if (isset($elements['admin_processing_section']['application_status']['#options'])) {
+          $dean_sa_status_options = $elements['admin_processing_section']['application_status']['#options'];
+        }
+      }
+      
+      // Count actual submissions by status
+      $faculty_statuses = [];
+      $dean_sa_statuses = [];
+      
+      foreach ($submissions as $submission) {
+        $data = $submission->getData();
+        
+        // Count faculty statuses
+        $faculty_status = (isset($data['faculty_review_status']) && !empty($data['faculty_review_status'])) 
+          ? $data['faculty_review_status'] 
+          : 'pending';
+        
+        if (!isset($faculty_statuses[$faculty_status])) {
+          $faculty_statuses[$faculty_status] = 0;
+        }
+        $faculty_statuses[$faculty_status]++;
+        
+        // Count Dean/SA statuses
+        $dean_sa_status = (isset($data['application_status']) && !empty($data['application_status'])) 
+          ? $data['application_status'] 
+          : 'pending';
+        
+        if (!isset($dean_sa_statuses[$dean_sa_status])) {
+          $dean_sa_statuses[$dean_sa_status] = 0;
+        }
+        $dean_sa_statuses[$dean_sa_status]++;
+      }
+      
+      // Build dynamic filter options using webform configuration - Show ALL options
+      $filter_options = '<option value="all">All Applications (' . count($submissions) . ')</option>';
+      $filter_options .= '<option value="accepted" selected>✅ Accepted by Faculty (Default)</option>';
+      
+      // Add ALL options from webform configuration (show even if count is 0)
+      if (!empty($webform_status_options)) {
+        foreach ($webform_status_options as $option_value => $option_label) {
+          $count = $faculty_statuses[$option_value] ?? 0;
+          
+          // Determine icon based on status value
+          $status_icon = '🔵';
+          $option_value_lower = strtolower($option_value);
+          
+          if ($option_value_lower === 'accept') {
+            $status_icon = '✅';
+          } elseif ($option_value_lower === 'reject') {
+            $status_icon = '❌';
+          } elseif (in_array($option_value_lower, ['pending', 'pending review'])) {
+            $status_icon = '⏳';
+          } elseif (strpos($option_value_lower, 'review') !== false) {
+            $status_icon = '🔍';
+          } elseif (strpos($option_value_lower, 'hold') !== false) {
+            $status_icon = '⏸️';
+          }
+          
+          // Show all options with count (even if 0)
+          $filter_options .= '<option value="' . htmlspecialchars($option_value) . '">' . 
+                            $status_icon . ' ' . htmlspecialchars($option_label) . ' (' . $count . ')</option>';
+        }
+      }
+      
+      // Add any statuses found in submissions but not in webform options
+      foreach ($faculty_statuses as $status => $count) {
+        if ($status !== 'pending' && $status !== '' && !isset($webform_status_options[$status])) {
+          $status_label = ucwords(str_replace('_', ' ', $status));
+          $filter_options .= '<option value="' . htmlspecialchars($status) . '">🔵 ' . htmlspecialchars($status_label) . ' (' . $count . ')</option>';
+        }
+      }
+      
+      // Build Dean/SA status filter options - Show ALL available options
+      $dean_sa_filter_options = '<option value="all" selected>All Statuses (' . count($submissions) . ')</option>';
+      
+      // Add ALL options from webform configuration (show even if count is 0)
+      if (!empty($dean_sa_status_options)) {
+        foreach ($dean_sa_status_options as $option_value => $option_label) {
+          $count = $dean_sa_statuses[$option_value] ?? 0;
+          
+          // Determine icon based on status value
+          $status_icon = '🔵';
+          $option_value_lower = strtolower($option_value);
+          
+          if (in_array($option_value_lower, ['approved', 'accepted'])) {
+            $status_icon = '✅';
+          } elseif (in_array($option_value_lower, ['rejected', 'denied'])) {
+            $status_icon = '❌';
+          } elseif (in_array($option_value_lower, ['pending', 'submitted'])) {
+            $status_icon = '⏳';
+          } elseif (in_array($option_value_lower, ['on_hold', 'hold'])) {
+            $status_icon = '⏸️';
+          } elseif (strpos($option_value_lower, 'review') !== false) {
+            $status_icon = '🔍';
+          } elseif (in_array($option_value_lower, ['joined', 'enrolled'])) {
+            $status_icon = '🎓';
+          } elseif (in_array($option_value_lower, ['completed', 'finished'])) {
+            $status_icon = '✔️';
+          } elseif (in_array($option_value_lower, ['discontinued', 'terminated', 'withdrawn'])) {
+            $status_icon = '🚫';
+          }
+          
+          // Show all options with count (even if 0)
+          $dean_sa_filter_options .= '<option value="' . htmlspecialchars($option_value) . '">' . 
+                            $status_icon . ' ' . htmlspecialchars($option_label) . ' (' . $count . ')</option>';
+        }
+      }
+      
+      // Add any Dean/SA statuses found in submissions but not in webform options
+      foreach ($dean_sa_statuses as $status => $count) {
+        if ($status !== 'pending' && $status !== '' && !isset($dean_sa_status_options[$status])) {
+          $status_label = ucwords(str_replace('_', ' ', $status));
+          $dean_sa_filter_options .= '<option value="' . htmlspecialchars($status) . '">🔵 ' . htmlspecialchars($status_label) . ' (' . $count . ')</option>';
+        }
+      }
+      
+      $output = '
+      <div class="card shadow-sm mb-4 applications-filter-card">
+        <div class="card-header bg-primary text-white d-flex align-items-center py-2">
+          <span class="me-2">🔍</span>
+          <h6 class="mb-0 fw-bold">Advanced Filters</h6>
+        </div>
+        <div class="card-body bg-light">
+          <div class="row g-3 align-items-end">
+            <div class="col-lg-5 col-md-6">
+              <label for="facultyStatusFilter" class="form-label fw-semibold text-secondary mb-1" style="font-size: 0.9rem;">
+                👨‍🏫 Faculty Review Status
+              </label>
+              <select id="facultyStatusFilter" class="form-select shadow-sm" onchange="filterApplications()">
+                ' . $filter_options . '
+              </select>
+              <small class="text-muted d-block mt-1">Filter by faculty acceptance/rejection</small>
+            </div>
+            <div class="col-lg-5 col-md-6">
+              <label for="deanSaStatusFilter" class="form-label fw-semibold text-secondary mb-1" style="font-size: 0.9rem;">
+                👨‍💼 Dean/SA Processing Status
+              </label>
+              <select id="deanSaStatusFilter" class="form-select shadow-sm" onchange="filterApplications()">
+                ' . $dean_sa_filter_options . '
+              </select>
+              <small class="text-muted d-block mt-1">Filter by administrative status</small>
+            </div>
+            <div class="col-lg-2 col-md-12">
+              <button class="btn btn-outline-secondary w-100 shadow-sm" onclick="resetAllFilters()" title="Reset all filters to default">
+                <span class="me-1">🔄</span> Reset Filters
+              </button>
+            </div>
+          </div>
+          <div class="row mt-3">
+            <div class="col-md-7">
+              <div class="alert alert-info mb-0 py-2 d-flex align-items-start border-0" role="alert" style="background-color: #e7f3ff;">
+                <span class="me-2" style="font-size: 1.1rem;">💡</span>
+                <small class="mb-0">
+                  <strong>Tip:</strong> Use both filters together to find specific applications. Default view shows faculty-accepted applications.
+                </small>
+              </div>
+            </div>
+            <div class="col-md-5 d-flex align-items-center justify-content-end gap-2">
+              <a href="/dean/webform/' . $webform_id . '/export" class="btn btn-success btn-sm shadow-sm" title="Export all submissions to CSV file">
+                <i class="fas fa-download me-1"></i> Export to CSV
+              </a>
+            </div>
+          </div>
+        </div>
+      </div>
+      <div class="card shadow-sm applications-table-wrapper">
+        <div class="card-body p-0">
+        <div class="table-responsive">
+        <table class="applications-table table table-striped table-hover mb-0">
+          <thead class="table-light" style="position: sticky; top: 0; z-index: 10; background-color: #f8f9fa;">
+            <tr>
+              <th class="fw-semibold" style="background-color: #31849b; color: #fff; padding: 12px 8px; font-weight: 600;">ID</th>
+              <th class="fw-semibold" style="background-color: #31849b; color: #fff; padding: 12px 8px; font-weight: 600;">Applicant Name</th>
+              <th class="fw-semibold" style="background-color: #31849b; color: #fff; padding: 12px 8px; font-weight: 600;">Email</th>
+              <th class="fw-semibold" style="background-color: #31849b; color: #fff; padding: 12px 8px; font-weight: 600;">Submitted</th>
+              <th class="fw-semibold" style="background-color: #31849b; color: #fff; padding: 12px 8px; font-weight: 600;">Faculty Review</th>';
+      
+      // Check if this webform has reference approval enabled
+      $has_reference_approval = $this->referenceApprovalService->webformHasReferenceApproval($webform_id);
+      if ($has_reference_approval) {
+        $output .= '<th class="fw-semibold" style="background-color: #31849b; color: #fff; padding: 12px 8px; font-weight: 600;">References</th>';
+      }
+      
+      $output .= '<th class="fw-semibold" style="background-color: #31849b; color: #fff; padding: 12px 8px; font-weight: 600;">Dean/SA Review</th>
+              <th class="fw-semibold" style="background-color: #31849b; color: #fff; padding: 12px 8px; font-weight: 600;">Last Updated</th>
+              <th class="fw-semibold" style="background-color: #31849b; color: #fff; padding: 12px 8px; font-weight: 600;">Actions</th>
+            </tr>
+          </thead>
+          <tbody>';
+      
+      foreach ($submissions as $submission) {
+        $created = date('M d, Y H:i', $submission->getCreatedTime());
+        $updated = date('M d, Y H:i', $submission->getChangedTime());
+        $submission_id = $submission->id();
+        $data = $submission->getData();
+        
+        // Get applicant info
+        $applicant_name = 'Unknown Applicant';
+        $applicant_email = 'Not provided';
+        
+        if (isset($data['name'])) {
+          $applicant_name = $data['name'];
+        } elseif (isset($data['full_name'])) {
+          $applicant_name = $data['full_name'];
+        } elseif (isset($data['first_name']) && isset($data['last_name'])) {
+          $applicant_name = $data['first_name'] . ' ' . $data['last_name'];
+        }
+        
+        if (isset($data['email'])) {
+          $applicant_email = $data['email'];
+        } elseif (isset($data['email_id'])) {
+          $applicant_email = $data['email_id'];
+        }elseif (isset($data['email_address'])) {
+          $applicant_email = $data['email_address'];
+        }
+        
+        // Get review status and details
+        $faculty_review_status = (isset($data['faculty_review_status']) && !empty($data['faculty_review_status'])) 
+          ? $data['faculty_review_status'] 
+          : 'pending';
+        $dean_sa_review_status = (isset($data['application_status']) && !empty($data['application_status'])) 
+          ? $data['application_status'] 
+          : 'pending';
+        $lifecycle_status = (isset($data['internship_lifecycle_status']) && !empty($data['internship_lifecycle_status']))
+          ? $data['internship_lifecycle_status']
+          : 'not_applicable';
+        $faculty_comments = $data['faculty_comments'] ?? '';
+        $faculty_reviewer = $data['faculty_reviewer'] ?? 'Not assigned';
+        $last_review = $data['faculty_review_date'] ?? 'Never';
+        
+        // Determine if faculty accepted or rejected
+        $is_faculty_accepted = ($faculty_review_status === 'accept');
+        $is_faculty_rejected = ($faculty_review_status === 'reject');
+        $is_faculty_pending = ($faculty_review_status === 'pending' || $faculty_review_status === '');
+        
+        // Create faculty status badge
+        $faculty_status_badge = '';
+        $faculty_row_class = '';
+        switch ($faculty_review_status) {
+          case 'pending':
+          case '':
+            $faculty_status_badge = '<span class="status-badge pending">⏳ Pending Review</span>';
+            $faculty_row_class = 'faculty-pending';
+            break;
+          case 'accept':
+            $faculty_status_badge = '<span class="status-badge accepted">✅ Accepted</span>';
+            $faculty_row_class = 'faculty-accepted';
+            break;
+          case 'reject':
+            $faculty_status_badge = '<span class="status-badge rejected">❌ Rejected</span>';
+            $faculty_row_class = 'faculty-rejected';
+            break;
+          case 'under_review':
+            $faculty_status_badge = '<span class="status-badge under-review">🔍 Under Review</span>';
+            $faculty_row_class = 'faculty-under-review';
+            break;
+          case 'on_hold':
+            $faculty_status_badge = '<span class="status-badge on-hold">⏸️ On Hold</span>';
+            $faculty_row_class = 'faculty-on-hold';
+            break;
+          default:
+            $faculty_status_badge = '<span class="status-badge pending">⏳ '.$faculty_status_badge.'</span>';
+            $faculty_row_class = 'faculty-pending';
+        }
+        
+        // Create dean/SA status badge - independent of faculty review
+        $dean_sa_status_badge = '';
+        $dean_sa_row_class = '';
+        switch ($dean_sa_review_status) {
+          case 'approved':
+            $dean_sa_status_badge = '<span class="status-badge approved">✅ Approved</span>';
+            $dean_sa_row_class = 'dean-sa-approved';
+            break;
+          case 'rejected':
+            $dean_sa_status_badge = '<span class="status-badge rejected">❌ Rejected</span>';
+            $dean_sa_row_class = 'dean-sa-rejected';
+            break;
+          case 'on_hold':
+            $dean_sa_status_badge = '<span class="status-badge on-hold">⏸️ On Hold</span>';
+            $dean_sa_row_class = 'dean-sa-on-hold';
+            break;
+          case 'withdrawn':
+            $dean_sa_status_badge = '<span class="status-badge withdrawn">🚫 Withdrawn</span>';
+            $dean_sa_row_class = 'dean-sa-withdrawn';
+            break;
+          case 'pending':
+          case 'submitted':
+          case '':
+            $dean_sa_status_badge = '<span class="status-badge pending">⏳ Pending Review</span>';
+            $dean_sa_row_class = 'dean-sa-pending';
+            break;
+          default:
+            $status_display = ucwords(str_replace('_', ' ', $dean_sa_review_status));
+            $dean_sa_status_badge = '<span class="status-badge pending">⏳ ' . $status_display . '</span>';
+            $dean_sa_row_class = 'dean-sa-pending';
+        }
+        
+        // Add lifecycle status badge if applicable
+        $lifecycle_badge = '';
+        if ($dean_sa_review_status === 'approved' && $lifecycle_status !== 'not_applicable') {
+          switch ($lifecycle_status) {
+            case 'offer_sent':
+              $lifecycle_badge = '<span class="status-badge lifecycle-status offer-sent">📧 Offer Sent</span>';
+              break;
+            case 'offer_accepted':
+              $lifecycle_badge = '<span class="status-badge lifecycle-status offer-accepted">✅ Offer Accepted</span>';
+              break;
+            case 'offer_rejected':
+              $lifecycle_badge = '<span class="status-badge lifecycle-status offer-rejected">❌ Offer Rejected</span>';
+              break;
+            case 'joined':
+              $lifecycle_badge = '<span class="status-badge lifecycle-status joined">🎓 Joined</span>';
+              break;
+            case 'in_progress':
+              $lifecycle_badge = '<span class="status-badge lifecycle-status in-progress">⏳ In Progress</span>';
+              break;
+            case 'completed':
+              $lifecycle_badge = '<span class="status-badge lifecycle-status completed">✔️ Completed</span>';
+              break;
+            case 'discontinued':
+              $lifecycle_badge = '<span class="status-badge lifecycle-status discontinued">⚠️ Discontinued</span>';
+              break;
+          }
+        }
+        
+        // Combine badges
+        if (!empty($lifecycle_badge)) {
+          $dean_sa_status_badge = '<div class="status-badges">' . $dean_sa_status_badge . ' ' . $lifecycle_badge . '</div>';
+        }
+        
+        // Combine row classes
+        $row_class = $faculty_row_class . ' ' . $dean_sa_row_class;
+        
+        // Format review info for faculty column
+        $faculty_info = '';
+        if ($faculty_review_status !== 'pending') {
+          if (!empty($faculty_reviewer)) {
+            $faculty_info .= '<div class="reviewer-name">' . htmlspecialchars($faculty_reviewer) . '</div>';
+          }
+          if ($last_review !== 'Never' && !empty($last_review)) {
+            $formatted_date = date('M d, Y', strtotime($last_review));
+            $faculty_info .= '<div class="review-date">' . $formatted_date . '</div>';
+          }
+        } else {
+          $faculty_info = '<div class="no-review">Not yet reviewed</div>';
+        }
+        
+        // Format dean/SA review info
+        $dean_sa_info = '';
+        if ($dean_sa_review_status === 'pending' || $dean_sa_review_status === 'submitted') {
+          $dean_sa_info = '<div class="no-review">Not yet reviewed</div>';
+        } else {
+          $dean_sa_reviewer = $data['admin_reviewer'] ?? '';
+          $dean_sa_review_date = $data['admin_review_date'] ?? '';
+          
+          if (!empty($dean_sa_reviewer)) {
+            $dean_sa_info .= '<div class="reviewer-name">' . htmlspecialchars($dean_sa_reviewer) . '</div>';
+            if (!empty($dean_sa_review_date)) {
+              $formatted_dean_sa_date = date('M d, Y', strtotime($dean_sa_review_date));
+              $dean_sa_info .= '<div class="review-date">' . $formatted_dean_sa_date . '</div>';
+            }
+          } else {
+            $dean_sa_info = '<div class="no-review">Not yet reviewed</div>';
+          }
+        }
+        
+        // Dean/SA action buttons - based on review status and faculty decision
+        $dean_sa_actions = '';
+        $pending_dean_statuses = ['pending', 'submitted', ''];
+        
+        if ($is_faculty_rejected) {
+          // Faculty rejected - Dean/SA cannot review
+          $dean_sa_actions = '<span class="text-muted" title="Cannot review applications rejected by faculty">🚫 No Action</span>';
+        } elseif (empty($dean_sa_review_status) || in_array($dean_sa_review_status, $pending_dean_statuses)) {
+          // Not yet reviewed by dean/SA - show Review button
+          $dean_sa_actions = '<a href="/dean/review/' . $submission_id . '" class="btn btn-sm btn-primary">📝 Review</a>';
+        } else {
+          // Already reviewed by dean/SA - show View button and Offer Manager link
+          $dean_sa_actions = '<a href="/dean/review/' . $submission_id . '" class="btn btn-sm btn-info">👁️ View</a>';
+          
+          // Add Offer Manager button for approved applications
+          if ($dean_sa_review_status === 'approved') {
+            $dean_sa_actions .= ' <a href="/dean/webform/' . $webform_id . '/offer_letters/' . $submission_id . '" class="btn btn-sm btn-success" title="Manage offer letters and certificates">📄 Offer Manager</a>';
+          }
+        }
+        
+        // Add data attributes for filtering (both category and specific status)
+        $filter_status = 'accepted';
+        if ($is_faculty_rejected) {
+          $filter_status = 'rejected';
+        } elseif ($is_faculty_pending) {
+          $filter_status = 'pending';
+        }
+        
+        // Get reference approval info if enabled
+        $reference_cell = '';
+        if ($has_reference_approval) {
+          $reference_cell = '<td class="reference-cell">' . $this->referenceApprovalService->getApprovalSummaryBadge($submission_id, $webform_id) . '</td>';
+        }
+        
+        $colspan = $has_reference_approval ? 9 : 8;
+        
+        $output .= '
+        <tr class="' . $row_class . '" data-faculty-filter="' . $filter_status . '" data-faculty-status="' . htmlspecialchars($faculty_review_status) . '" data-dean-sa-status="' . htmlspecialchars($dean_sa_review_status) . '">
+          <td class="id-cell">#' . $submission_id . '</td>
+          <td class="name-cell">
+            <div class="applicant-name">' . htmlspecialchars($applicant_name) . '</div>
+          </td>
+          <td class="email-cell">' . htmlspecialchars($applicant_email) . '</td>
+          <td class="date-cell">' . $created . '</td>
+          <td class="faculty-review-cell">
+            <div class="status-container">
+              ' . $faculty_status_badge . '
+              ' . $faculty_info . '
+            </div>
+          </td>' . 
+          $reference_cell . '
+          <td class="dean-sa-review-cell">
+            <div class="status-container">
+              ' . $dean_sa_status_badge . '
+              ' . $dean_sa_info . '
+            </div>
+          </td>
+          <td class="date-cell">' . $updated . '</td>
+          <td class="actions-cell">' . $dean_sa_actions . '</td>
+        </tr>';
+        
+        // Add comments row if there are comments
+        if (!empty($faculty_comments)) {
+          $output .= '
+          <tr class="comments-row ' . $row_class . '" data-faculty-filter="' . $filter_status . '" data-faculty-status="' . htmlspecialchars($faculty_review_status) . '" data-dean-sa-status="' . htmlspecialchars($dean_sa_review_status) . '">
+            <td colspan="' . $colspan . '" class="comments-cell">
+              <div class="comments-content">
+                <strong>Faculty Comments:</strong> ' . htmlspecialchars($faculty_comments) . '
+              </div>
+            </td>
+          </tr>';
+        }
+      }
+      
+      $output .= '
+          </tbody>
+        </table>
+        </div>
+        </div>
+      </div>';
+      
+      return Markup::create($output);
+      
+    } catch (\Exception $e) {
+      return Markup::create('<div class="error">Unable to load applications table for administrative review.</div>');
+    }
+  }
+
+  /**
+   * Get dean administrative actions section.
+   */
+  protected function getDeanAdminActions($webform_id) {
+    $webform = Webform::load($webform_id);
+    
+    return '
+    <div class="dean-admin-actions-grid">
+      <div class="admin-action-card">
+        <div class="action-icon">📊</div>
+        <div class="action-content">
+          <h4>Export Data</h4>
+          <p>Export all application data for analysis</p>
+          <a href="/admin/webform/manage/' . $webform_id . '/results/download" class="btn btn-outline-primary">Export CSV</a>
+        </div>
+      </div>
+      <div class="admin-action-card">
+        <div class="action-icon">🔧</div>
+        <div class="action-content">
+          <h4>Form Settings</h4>
+          <p>Modify webform configuration and settings</p>
+          <a href="/admin/webform/manage/' . $webform_id . '" class="btn btn-outline-secondary">Configure</a>
+        </div>
+      </div>
+      <div class="admin-action-card">
+        <div class="action-icon">📧</div>
+        <div class="action-content">
+          <h4>Email Settings</h4>
+          <p>Manage email handlers and notifications</p>
+          <a href="/admin/webform/manage/' . $webform_id . '/handlers" class="btn btn-outline-info">Email Config</a>
+        </div>
+      </div>
+      <div class="admin-action-card">
+        <div class="action-icon">🔒</div>
+        <div class="action-content">
+          <h4>Access Control</h4>
+          <p>Manage permissions and access settings</p>
+          <a href="/admin/webform/manage/' . $webform_id . '/access" class="btn btn-outline-warning">Permissions</a>
+        </div>
+      </div>
+    </div>';
+  }
+
+  /**
+   * Dean review submission page - administrative oversight.
+   */
+  public function deanReviewSubmission($submission_id) {
+    $submission = \Drupal::entityTypeManager()->getStorage('webform_submission')->load($submission_id);
+    
+    if (!$submission) {
+      throw new NotFoundHttpException();
+    }
+    
+    $webform = $submission->getWebform();
+    $webform_id = $webform->id();
+    
+    $build = [];
+    $build['#attached']['library'][] = 'avt_internship/dashboard-styles';
+    $build['#attached']['library'][] = 'core/drupal.bootstrap';
+    
+    $data = $submission->getData();
+    $applicant_name = $data['name'] ?? $data['full_name'] ?? 'Unknown Applicant';
+    $faculty_review_status = (isset($data['faculty_review_status']) && !empty($data['faculty_review_status'])) 
+      ? $data['faculty_review_status'] 
+      : 'pending';
+    
+    $build['header'] = [
+      '#markup' => '<div class="dashboard-header dean-header">
+        <div class="title-block">
+            <h1>🔍 Review Application: ' . htmlspecialchars($applicant_name) . '</h1>
+            <p>' . $webform->label() . ' - Submission #' . $submission_id . ' (Administrative Review)</p>
+        </div>
+        <div class="dashboard-role-badge">
+          <span class="role-icon">👨‍💼</span>
+          <span class="role-text">Dean Portal</span>
+        </div>
+        
+      </div>',
+    ];
+    
+    // Application data with native webform view - same structure as faculty
+    $build['application_data'] = [
+      '#type' => 'container',
+      '#attributes' => ['class' => ['dashboard-section', 'application-data']],
+      'title' => ['#markup' => '<h2>� Application Details</h2>'],
+      'content' => $this->getNativeWebformView($submission),
+    ];
+    
+    // Reference Approvals section (if applicable)
+    if ($this->referenceApprovalService->webformHasReferenceApproval($webform_id)) {
+      $approval_stats = $this->referenceApprovalService->getSubmissionApprovalStats($submission_id);
+      if ($approval_stats['total'] > 0) {
+        $build['reference_approvals'] = [
+          '#type' => 'container',
+          '#attributes' => ['class' => ['dashboard-section', 'reference-approvals']],
+          'title' => ['#markup' => '<h2>📝 Reference Approvals</h2>'],
+          'content' => ['#markup' => $this->referenceApprovalService->getApprovalDetailsHtml($submission_id)],
+        ];
+      }
+    }
+    
+    // Faculty review status section - similar to faculty but from dean perspective
+    $build['faculty_review'] = [
+      '#type' => 'container',
+      '#attributes' => ['class' => ['dashboard-section', 'faculty-review-container']],
+      'title' => ['#markup' => '<h2>�‍🏫 Faculty Review Status</h2>'],
+      'content' => [
+        '#markup' => $this->displayCurrentReviewStatus($data),
+      ],
+    ];
+    
+    // Dean SA Review Section - Consolidated view
+    $application_status = $data['application_status'] ?? 'pending';
+    $admin_reviewer = $data['admin_reviewer'] ?? '';
+    $admin_review_date = $data['admin_review_date'] ?? '';
+    $admin_comments = $data['admin_comments'] ?? '';
+    $is_reviewed = !empty($application_status) && $application_status !== 'pending';
+    
+    // Build consolidated review content
+    $review_content = '';
+    
+    if ($is_reviewed) {
+      // Show completed review with full details
+      $formatted_date = !empty($admin_review_date) ? date('F j, Y \a\t g:i A', strtotime($admin_review_date)) : 'Unknown date';
+      
+      $review_content = '<div class="alert alert-success" style="background-color: #d4edda; border: 1px solid #28a745; padding: 20px; margin-bottom: 20px; border-radius: 5px;">
+          <h4 style="color: #155724; margin-top: 0;">✅ Dean SA Review Completed</h4>
+          <p style="margin-bottom: 0;">This application has already been reviewed. To modify the review, please contact the system administrator.</p>
+        </div>';
+      
+      // Add detailed status display
+      $review_content .= $this->getAdminStatusDisplay($data);
+      
+    } else {
+      // Show review prompt for pending applications
+      $review_content = '<p>Use the form below to provide your Dean SA review and decision for this internship application.</p>
+        <div class="review-actions">
+          <a href="/dean/review/' . $submission_id . '/form" class="btn btn-primary">📝 Start Review</a>
+        </div>';
+    }
+    
+    $build['dean_review'] = [
+      '#type' => 'container',
+      '#attributes' => ['class' => ['dashboard-section', 'dean-review-section']],
+      'title' => ['#markup' => '<h2>👨‍💼 Dean SA Review</h2>'],
+      'content' => [
+        '#markup' => $review_content,
+      ],
+    ];
+    
+    $build['links'] = [
+      '#markup' => '
+      <div class="faculty-links">
+        <a href="/dean/webform/' . $webform_id . '/applications" class="btn btn-secondary">← Back to Applications</a>
+        <a href="/dean/review/' . $submission_id . '/form" class="btn btn-warning">📝 Review Application</a>
+      </div>',
+    ];
+
+    return $build;
+  }
+
+  /**
+   * Get native webform submission view excluding faculty fields.
+   */
+  protected function getNativeWebformView($submission) {
+    // Use native webform submission view builder
+    $view_builder = \Drupal::entityTypeManager()->getViewBuilder('webform_submission');
+    
+    // Render the submission in 'html' view mode
+    $build = $view_builder->view($submission, 'html');
+    
+    // Remove faculty review fields from the rendered output
+    $faculty_fields = [
+      'faculty_review_section', 
+      'faculty_review_status', 
+      'faculty_comments', 
+      'admin_processing_section', 
+      'application_status', 
+      'admin_comments'
+    ];
+    
+    // Process the build array to exclude faculty fields
+    if (isset($build['submission'])) {
+      foreach ($faculty_fields as $field) {
+        if (isset($build['submission'][$field])) {
+          unset($build['submission'][$field]);
+        }
+      }
+    }
+    
+    return $build;
+  }
+
+  /**
+   * Display current review status for dean view.
+   */
+  protected function displayCurrentReviewStatus($data) {
+    $faculty_review_status = (isset($data['faculty_review_status']) && !empty($data['faculty_review_status'])) 
+      ? strtolower(trim($data['faculty_review_status'])) 
+      : 'pending';
+    $faculty_comments = $data['faculty_comments'] ?? '';
+    $faculty_reviewer = $data['faculty_reviewer'] ?? 'Not assigned';
+    $faculty_review_date = $data['faculty_review_date'] ?? '';
+    
+    $status_html = '<div class="current-status">';
+    
+    switch ($faculty_review_status) {
+      case 'accept':
+        $status_html .= '
+        <div class="status-display accepted">
+          <div class="status-header">
+            <span class="status-icon">✅</span>
+            <h4>Faculty Accepted</h4>
+          </div>
+          <p>This application has been accepted by faculty for approval.</p>
+        </div>';
+        break;
+        
+      case 'reject':
+        $status_html .= '
+        <div class="status-display rejected">
+          <div class="status-header">
+            <span class="status-icon">❌</span>
+            <h4>Faculty Rejected</h4>
+          </div>
+          <p>This application was rejected by faculty.</p>
+        </div>';
+        break;
+        
+      case 'under_review':
+      case 'reviewing':
+        $status_html .= '
+        <div class="status-display under-review">
+          <div class="status-header">
+            <span class="status-icon">👀</span>
+            <h4>Under Faculty Review</h4>
+          </div>
+          <p>This application is currently being reviewed by faculty.</p>
+        </div>';
+        break;
+        
+      default:
+        $status_html .= '
+        <div class="status-display pending">
+          <div class="status-header">
+            <span class="status-icon">⏳</span>
+            <h4>Pending Faculty Review</h4>
+          </div>
+          <p>This application is waiting for faculty review.</p>
+        </div>';
+    }
+    
+    // Add review details if available
+    if ($faculty_review_status !== 'pending') {
+      $status_html .= '<div class="review-details">';
+      $status_html .= '<h5>Review Information</h5>';
+      $status_html .= '<div class="review-meta">';
+      
+      if (!empty($faculty_reviewer)) {
+        $status_html .= '<p><strong>Reviewed by:</strong> ' . htmlspecialchars($faculty_reviewer) . '</p>';
+      }
+      
+      if (!empty($faculty_review_date)) {
+        $formatted_date = date('F j, Y \a\t g:i A', strtotime($faculty_review_date));
+        $status_html .= '<p><strong>Review date:</strong> ' . $formatted_date . '</p>';
+      }
+      
+      if (!empty($faculty_comments)) {
+        $status_html .= '<div class="faculty-comments">';
+        $status_html .= '<p><strong>Faculty Comments:</strong></p>';
+        $status_html .= '<div class="comments-text">' . nl2br(htmlspecialchars($faculty_comments)) . '</div>';
+        $status_html .= '</div>';
+      }
+      
+      $status_html .= '</div></div>';
+    }
+    
+    $status_html .= '</div>';
+    
+    return $status_html;
+  }
+
+  // Helper methods (similar to faculty controller but with administrative scope)
+  
+  protected function getWebformSubmissionCount($webform_id) {
+    $query = \Drupal::entityQuery('webform_submission')
+      ->condition('webform_id', $webform_id)
+      ->accessCheck(FALSE);
+    return count($query->execute());
+  }
+  
+  protected function getWebformIcon($webform_title, $webform_id) {
+    $title_lower = strtolower($webform_title);
+    $id_lower = strtolower($webform_id);
+    
+    if (strpos($title_lower, 'summer') !== false || strpos($id_lower, 'summer') !== false) {
+      return '☀️';
+    } elseif (strpos($title_lower, 'year round') !== false || strpos($id_lower, 'year_round') !== false) {
+      return '📅';
+    } elseif (strpos($title_lower, 'phd') !== false || strpos($id_lower, 'phd') !== false || 
+              strpos($title_lower, 'visiting') !== false || strpos($id_lower, 'visiting') !== false) {
+      return '🎓';
+    } elseif (strpos($title_lower, 'application') !== false || strpos($id_lower, 'application') !== false) {
+      return '📝';
+    } elseif (strpos($title_lower, 'evaluation') !== false || strpos($id_lower, 'evaluation') !== false) {
+      return '⭐';
+    } elseif (strpos($title_lower, 'feedback') !== false || strpos($id_lower, 'feedback') !== false) {
+      return '💬';
+    } else {
+      return '📋';
+    }
+  }
+  
+  protected function getNodeCount($type) {
+    $query = \Drupal::entityQuery('node')
+      ->condition('type', $type)
+      ->accessCheck(FALSE);
+    return count($query->execute());
+  }
+  
+  protected function getActiveUserCount($role) {
+    $query = \Drupal::entityQuery('user')
+      ->condition('status', 1)
+      ->condition('roles', $role)
+      ->accessCheck(FALSE);
+    return count($query->execute());
+  }
+
+  /**
+   * Dean applications overview - system-wide applications view.
+   */
+  public function applicationsOverview() {
+    $current_user = $this->currentUser();
+    $user_name = $current_user->getDisplayName();
+    $build = [];
+    
+    $build['#attached']['library'][] = 'avt_internship/dashboard-styles';
+    
+    $build['header'] = [
+      '#markup' => '<div class="dashboard-header dean-header">
+        <div class="title-block">
+            <h1>📊 Applications Overview</h1>
+            <p>System-wide view of all internship applications</p>
+        </div>
+        <div class="dashboard-role-badge">
+          <span class="role-icon">👨‍💼</span>
+          <span class="role-text">Dean Portal</span>
+        </div>
+        
+      </div>',
+    ];
+    
+    $build['system_summary'] = [
+      '#type' => 'container',
+      '#attributes' => ['class' => ['dashboard-section', 'dean-system-summary']],
+      'title' => ['#markup' => '<h2>📈 System Summary</h2>'],
+      'content' => ['#markup' => $this->getSystemSummary()],
+    ];
+    
+    $build['webforms_overview'] = [
+      '#type' => 'container',
+      '#attributes' => ['class' => ['dashboard-section', 'dean-webforms-overview']],
+      'title' => ['#markup' => '<h2>📋 Webforms Overview</h2>'],
+      'content' => ['#markup' => $this->getWebformsOverview()],
+    ];
+    
+    $build['links'] = [
+      '#markup' => '
+      <div class="dean-links">
+        <a href="/dean/internship-dashboard" class="btn btn-secondary">← Back to Dashboard</a>
+        <a href="/dean/webforms" class="btn btn-primary">📋 Manage Webforms</a>
+      </div>',
+    ];
+
+    return $build;
+  }
+
+  /**
+   * Get system-wide summary for applications overview.
+   */
+  protected function getSystemSummary() {
+    $webforms = \Drupal::entityTypeManager()->getStorage('webform')->loadMultiple();
+    $total_applications = 0;
+    $total_pending = 0;
+    $total_approved = 0;
+    $total_rejected = 0;
+    $webform_count = 0;
+    
+    foreach ($webforms as $webform_id => $webform) {
+      if (strpos($webform_id, 'template_') === 0) {
+        continue;
+      }
+      
+      $webform_count++;
+      
+      $query = \Drupal::entityQuery('webform_submission')
+        ->condition('webform_id', $webform_id)
+        ->accessCheck(FALSE);
+      $submission_ids = $query->execute();
+      
+      if (!empty($submission_ids)) {
+        $submissions = \Drupal::entityTypeManager()->getStorage('webform_submission')->loadMultiple($submission_ids);
+        foreach ($submissions as $submission) {
+          $data = $submission->getData();
+          $status = (isset($data['faculty_review_status']) && !empty($data['faculty_review_status'])) 
+            ? $data['faculty_review_status'] 
+            : 'pending';
+          
+          $total_applications++;
+          switch ($status) {
+            case 'recommended':
+              $total_approved++;
+              break;
+            case 'not_recommended':
+              $total_rejected++;
+              break;
+            default:
+              $total_pending++;
+          }
+        }
+      }
+    }
+    
+    $completion_rate = $total_applications > 0 ? round((($total_approved + $total_rejected) / $total_applications) * 100, 1) : 0;
+    
+    return '
+    <div class="system-summary-grid">
+      <div class="summary-stat total-apps">
+        <div class="stat-icon">📊</div>
+        <div class="stat-info">
+          <h3>' . $total_applications . '</h3>
+          <p>Total Applications</p>
+          <small>Across ' . $webform_count . ' webforms</small>
+        </div>
+      </div>
+      <div class="summary-stat completion-rate">
+        <div class="stat-icon">📈</div>
+        <div class="stat-info">
+          <h3>' . $completion_rate . '%</h3>
+          <p>Completion Rate</p>
+          <small>Applications reviewed</small>
+        </div>
+      </div>
+      <div class="summary-stat approved">
+        <div class="stat-icon">✅</div>
+        <div class="stat-info">
+          <h3>' . $total_approved . '</h3>
+          <p>Approved</p>
+          <small>Faculty recommended</small>
+        </div>
+      </div>
+      <div class="summary-stat rejected">
+        <div class="stat-icon">❌</div>
+        <div class="stat-info">
+          <h3>' . $total_rejected . '</h3>
+          <p>Rejected</p>
+          <small>Not recommended</small>
+        </div>
+      </div>
+      <div class="summary-stat pending">
+        <div class="stat-icon">⏳</div>
+        <div class="stat-info">
+          <h3>' . $total_pending . '</h3>
+          <p>Pending Review</p>
+          <small>Awaiting faculty</small>
+        </div>
+      </div>
+    </div>';
+  }
+
+  /**
+   * Get webforms overview for applications overview.
+   */
+  protected function getWebformsOverview() {
+    $webforms = \Drupal::entityTypeManager()->getStorage('webform')->loadMultiple();
+    $webforms_data = [];
+    
+    foreach ($webforms as $webform_id => $webform) {
+      if (strpos($webform_id, 'template_') === 0) {
+        continue;
+      }
+      
+      $query = \Drupal::entityQuery('webform_submission')
+        ->condition('webform_id', $webform_id)
+        ->accessCheck(FALSE);
+      $submission_ids = $query->execute();
+      
+      $stats = ['total' => 0, 'pending' => 0, 'approved' => 0, 'rejected' => 0];
+      
+      if (!empty($submission_ids)) {
+        $submissions = \Drupal::entityTypeManager()->getStorage('webform_submission')->loadMultiple($submission_ids);
+        foreach ($submissions as $submission) {
+          $data = $submission->getData();
+          $status = (isset($data['faculty_review_status']) && !empty($data['faculty_review_status'])) 
+            ? $data['faculty_review_status'] 
+            : 'pending';
+          
+          $stats['total']++;
+          switch ($status) {
+            case 'recommended':
+              $stats['approved']++;
+              break;
+            case 'not_recommended':
+              $stats['rejected']++;
+              break;
+            default:
+              $stats['pending']++;
+          }
+        }
+      }
+      
+      $webforms_data[] = [
+        'id' => $webform_id,
+        'title' => $webform->label(),
+        'stats' => $stats,
+        'icon' => $this->getWebformIcon($webform->label(), $webform_id),
+      ];
+    }
+    
+    if (empty($webforms_data)) {
+      return '<div class="no-webforms">
+        <p>No webforms found in the system.</p>
+        <a href="/admin/webform/add" class="btn btn-primary">Create First Webform</a>
+      </div>';
+    }
+    
+    // Sort by total applications (most active first)
+    usort($webforms_data, function($a, $b) {
+      return $b['stats']['total'] - $a['stats']['total'];
+    });
+    
+    $output = '<div class="webforms-overview-grid">';
+    foreach ($webforms_data as $webform_data) {
+      $stats = $webform_data['stats'];
+      $completion_rate = $stats['total'] > 0 ? round((($stats['approved'] + $stats['rejected']) / $stats['total']) * 100) : 0;
+      
+      $output .= '
+      <div class="webform-overview-card">
+        <div class="webform-header">
+          <h4>' . $webform_data['icon'] . ' ' . htmlspecialchars($webform_data['title']) . '</h4>
+        </div>
+        <div class="webform-stats">
+          <div class="stat-row">
+            <span class="stat-label">Total:</span>
+            <span class="stat-value">' . $stats['total'] . '</span>
+          </div>
+          <div class="stat-row">
+            <span class="stat-label">Pending:</span>
+            <span class="stat-value pending">' . $stats['pending'] . '</span>
+          </div>
+          <div class="stat-row">
+            <span class="stat-label">Approved:</span>
+            <span class="stat-value approved">' . $stats['approved'] . '</span>
+          </div>
+          <div class="stat-row">
+            <span class="stat-label">Rejected:</span>
+            <span class="stat-value rejected">' . $stats['rejected'] . '</span>
+          </div>
+          <div class="completion-bar">
+            <div class="completion-progress" style="width: ' . $completion_rate . '%"></div>
+            <span class="completion-text">' . $completion_rate . '% complete</span>
+          </div>
+        </div>
+        <div class="webform-actions">
+          <a href="/dean/webform/' . $webform_data['id'] . '/applications" class="btn btn-primary">Review</a>
+          <a href="/admin/webform/manage/' . $webform_data['id'] . '" class="btn btn-outline-secondary">Config</a>
+        </div>
+      </div>';
+    }
+    $output .= '</div>';
+    
+    return $output;
+  }
+
+  /**
+   * Get administrative status display for dean review.
+   */
+  protected function getAdminStatusDisplay($data) {
+    $application_status = $data['application_status'] ?? 'pending';
+    $admin_comments = $data['admin_comments'] ?? '';
+    $admin_reviewer = $data['admin_reviewer'] ?? '';
+    $admin_review_date = $data['admin_review_date'] ?? '';
+    
+    $status_html = '<div class="admin-status">';
+    
+    switch ($application_status) {
+      case 'approved':
+        $status_html .= '
+        <div class="status-display approved">
+          <div class="status-header">
+            <span class="status-icon">✅</span>
+            <h4>Application Approved</h4>
+          </div>
+          <p>This application has been approved by the dean and is ready for processing.</p>
+        </div>';
+        break;
+        
+      case 'rejected':
+        $status_html .= '
+        <div class="status-display rejected">
+          <div class="status-header">
+            <span class="status-icon">❌</span>
+            <h4>Application Rejected</h4>
+          </div>
+          <p>This application has been rejected by the Dean SA review.</p>
+        </div>';
+        break;
+        
+      case 'on_hold':
+        $status_html .= '
+        <div class="status-display on-hold">
+          <div class="status-header">
+            <span class="status-icon">⏸️</span>
+            <h4>Application On Hold</h4>
+          </div>
+          <p>This application has been placed on hold pending additional information.</p>
+        </div>';
+        break;
+        
+      case 'withdrawn':
+        $status_html .= '
+        <div class="status-display withdrawn">
+          <div class="status-header">
+            <span class="status-icon">🚫</span>
+            <h4>Application Withdrawn</h4>
+          </div>
+          <p>This application has been withdrawn by the applicant or administration.</p>
+        </div>';
+        break;
+        
+      default:
+        $status_html .= '
+        <div class="status-display pending">
+          <div class="status-header">
+            <span class="status-icon">⏳</span>
+            <h4>Pending Dean SA Review</h4>
+          </div>
+          <p>This application is pending Dean SA review.</p>
+        </div>';
+    }
+    
+    // Add administrative details if available
+    if ($application_status !== 'pending') {
+      $status_html .= '<div class="admin-details">';
+      $status_html .= '<h5>Dean SA Review Information</h5>';
+      $status_html .= '<div class="admin-meta">';
+      
+      if (!empty($admin_reviewer)) {
+        $status_html .= '<p><strong>Reviewed by:</strong> ' . htmlspecialchars($admin_reviewer) . '</p>';
+      }
+      
+      if (!empty($admin_review_date)) {
+        $formatted_date = date('F j, Y \a\t g:i A', strtotime($admin_review_date));
+        $status_html .= '<p><strong>Review date:</strong> ' . $formatted_date . '</p>';
+      }
+      
+      if (!empty($admin_comments)) {
+        $status_html .= '<div class="admin-comments">';
+        $status_html .= '<p><strong>Dean SA Comments:</strong></p>';
+        $status_html .= '<div class="comments-text">' . nl2br(htmlspecialchars($admin_comments)) . '</div>';
+        $status_html .= '</div>';
+      }
+      
+      $status_html .= '</div></div>';
+    }
+    
+    $status_html .= '</div>';
+    
+    return $status_html;
+  }
+
+  /**
+   * Export webform submissions to Excel/CSV.
+   */
+  public function exportSubmissions($webform_id) {
+    $webform = Webform::load($webform_id);
+    
+    if (!$webform) {
+      throw new NotFoundHttpException();
+    }
+
+    // Get format from query parameter (default to csv)
+    $request = \Drupal::request();
+    $format = $request->query->get('format', 'csv');
+    
+    // Load all submissions for this webform
+    $query = \Drupal::entityQuery('webform_submission')
+      ->condition('webform_id', $webform_id)
+      ->sort('created', 'DESC')
+      ->accessCheck(FALSE);
+    
+    $submission_ids = $query->execute();
+    
+    if (empty($submission_ids)) {
+      \Drupal::messenger()->addWarning('No submissions found to export.');
+      return new RedirectResponse('/dean/webform/' . $webform_id . '/applications');
+    }
+
+    try {
+      $submissions = \Drupal::entityTypeManager()->getStorage('webform_submission')->loadMultiple($submission_ids);
+      
+      // Build filename
+      $filename = $webform_id . '_submissions_' . date('Y-m-d_His') . '.csv';
+      
+      // Create CSV content
+      $csv_data = [];
+      
+      // Get all possible fields from webform
+      $elements = $webform->getElementsDecoded();
+      $headers = ['Submission ID', 'Created', 'Updated'];
+      
+      // Flatten elements to get all field keys
+      $field_keys = [];
+      $this->extractFieldKeys($elements, $field_keys);
+      
+      // Add field labels to headers
+      foreach ($field_keys as $key => $label) {
+        $headers[] = $label;
+      }
+      
+      $csv_data[] = $headers;
+      
+      // Add submission data
+      foreach ($submissions as $submission) {
+        $data = $submission->getData();
+        $row = [
+          $submission->id(),
+          date('Y-m-d H:i:s', $submission->getCreatedTime()),
+          date('Y-m-d H:i:s', $submission->getChangedTime()),
+        ];
+        
+        // Add field values
+        foreach ($field_keys as $key => $label) {
+          $value = $data[$key] ?? '';
+          
+          // Handle different data types
+          if (is_array($value)) {
+            // For arrays, check if it's associative or indexed
+            if (empty($value)) {
+              $value = '';
+            } else {
+              // Handle nested arrays and objects
+              $formatted_values = [];
+              foreach ($value as $k => $v) {
+                if (is_array($v)) {
+                  // Nested array - flatten it
+                  $formatted_values[] = $this->flattenArrayValue($v);
+                } elseif (is_object($v)) {
+                  // Object - convert to string
+                  $formatted_values[] = (string) $v;
+                } else {
+                  // Simple value
+                  $formatted_values[] = $v;
+                }
+              }
+              $value = implode('; ', array_filter($formatted_values));
+            }
+          } elseif (is_object($value)) {
+            $value = (string) $value;
+          } elseif (is_bool($value)) {
+            $value = $value ? 'Yes' : 'No';
+          }
+          
+          $row[] = $value;
+        }
+        
+        $csv_data[] = $row;
+      }
+      
+      // Generate CSV
+      $output = fopen('php://temp', 'r+');
+      foreach ($csv_data as $row) {
+        fputcsv($output, $row);
+      }
+      rewind($output);
+      $csv_content = stream_get_contents($output);
+      fclose($output);
+      
+      // Create response
+      $response = new \Symfony\Component\HttpFoundation\Response($csv_content);
+      $response->headers->set('Content-Type', 'text/csv');
+      $response->headers->set('Content-Disposition', 'attachment; filename="' . $filename . '"');
+      
+      return $response;
+      
+    } catch (\Exception $e) {
+      \Drupal::logger('avt_internship')->error('Export failed: @message', ['@message' => $e->getMessage()]);
+      \Drupal::messenger()->addError('Export failed: ' . $e->getMessage());
+      return new RedirectResponse('/dean/webform/' . $webform_id . '/applications');
+    }
+  }
+  
+  /**
+   * Extract field keys and labels from webform elements recursively.
+   */
+  private function extractFieldKeys($elements, &$field_keys, $parent_label = '') {
+    foreach ($elements as $key => $element) {
+      // Skip if key starts with # (these are properties, not fields)
+      if (strpos($key, '#') === 0) {
+        continue;
+      }
+      
+      // Get label
+      $label = $element['#title'] ?? $key;
+      if ($parent_label) {
+        $label = $parent_label . ' - ' . $label;
+      }
+      
+      // Check if this is a container with children
+      $has_children = FALSE;
+      foreach ($element as $child_key => $child_value) {
+        if (strpos($child_key, '#') !== 0 && is_array($child_value)) {
+          $has_children = TRUE;
+          break;
+        }
+      }
+      
+      // If it has children, recurse
+      if ($has_children) {
+        $this->extractFieldKeys($element, $field_keys, $label);
+      } else {
+        // It's a field, add it
+        $field_keys[$key] = $label;
+      }
+    }
+  }
+  
+  /**
+   * Flatten nested array values for CSV export.
+   */
+  private function flattenArrayValue($array) {
+    if (!is_array($array)) {
+      return (string) $array;
+    }
+    
+    $flat = [];
+    foreach ($array as $key => $value) {
+      if (is_array($value)) {
+        $flat[] = $this->flattenArrayValue($value);
+      } elseif (is_object($value)) {
+        $flat[] = (string) $value;
+      } else {
+        // For associative arrays, include the key
+        if (!is_numeric($key)) {
+          $flat[] = $key . ': ' . $value;
+        } else {
+          $flat[] = $value;
+        }
+      }
+    }
+    
+    return implode(' | ', array_filter($flat));
+  }
+
+  /**
+   * Settings overview page - Unified access to all system settings.
+   */
+  public function settingsOverview() {
+    $build = [];
+    
+    $build['#attached']['library'][] = 'avt_internship/dashboard-styles';
+    $build['#attached']['html_head'][] = [
+      [
+        '#tag' => 'style',
+        '#value' => '
+          .settings-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(320px, 1fr));
+            gap: 25px;
+            margin-top: 20px;
+          }
+          
+          @media (min-width: 1400px) {
+            .settings-grid {
+              grid-template-columns: repeat(4, 1fr);
+            }
+          }
+          
+          @media (min-width: 1000px) and (max-width: 1399px) {
+            .settings-grid {
+              grid-template-columns: repeat(3, 1fr);
+            }
+          }
+          
+          @media (min-width: 700px) and (max-width: 999px) {
+            .settings-grid {
+              grid-template-columns: repeat(2, 1fr);
+            }
+          }
+          
+          .settings-card {
+            background: #fff;
+            border: 1px solid #e0e0e0;
+            border-radius: 12px;
+            padding: 24px;
+            box-shadow: 0 2px 8px rgba(0,0,0,0.08);
+            transition: all 0.3s ease;
+            display: flex;
+            flex-direction: column;
+            height: 100%;
+          }
+          
+          .settings-card:hover {
+            transform: translateY(-5px);
+            box-shadow: 0 8px 20px rgba(0,0,0,0.15);
+            border-color: #ccc;
+          }
+          
+          .settings-card-header {
+            display: flex;
+            align-items: center;
+            margin-bottom: 15px;
+          }
+          
+          .settings-card-icon {
+            font-size: 36px;
+            margin-right: 15px;
+          }
+          
+          .settings-card-title {
+            margin: 0;
+            font-size: 20px;
+            font-weight: 600;
+          }
+          
+          .settings-card-description {
+            color: #666;
+            font-size: 14px;
+            line-height: 1.6;
+            margin-bottom: 15px;
+            flex-grow: 1;
+          }
+          
+          .settings-card-features {
+            color: #777;
+            font-size: 13px;
+            margin: 0 0 20px 0;
+            padding-left: 20px;
+            line-height: 1.8;
+          }
+          
+          .settings-card-features li {
+            margin-bottom: 5px;
+          }
+          
+          .settings-card-action {
+            display: inline-block;
+            padding: 10px 20px;
+            border-radius: 6px;
+            text-decoration: none;
+            font-weight: 500;
+            text-align: center;
+            transition: all 0.2s ease;
+            margin-top: auto;
+          }
+          
+          .settings-card-action:hover {
+            transform: scale(1.05);
+            opacity: 0.9;
+          }
+          
+          .settings-note {
+            background: #f0f9ff;
+            padding: 12px;
+            border-radius: 6px;
+            font-size: 13px;
+            border-left: 4px solid #3b82f6;
+            margin-top: auto;
+          }
+          
+          .back-button-container {
+            margin-top: 40px;
+            text-align: center;
+            padding-top: 30px;
+            border-top: 1px solid #e0e0e0;
+          }
+          
+          .back-button {
+            display: inline-block;
+            background: #6c757d;
+            color: #fff;
+            padding: 12px 30px;
+            border-radius: 6px;
+            text-decoration: none;
+            font-weight: 500;
+            transition: all 0.2s ease;
+          }
+          
+          .back-button:hover {
+            background: #5a6268;
+            transform: translateX(-5px);
+          }
+        ',
+      ],
+      'settings-overview-styles',
+    ];
+    
+    $build['header'] = [
+      '#markup' => '<div class="dashboard-header" style="background: linear-gradient(135deg, #667eea 0%, #764ba2 100%); color: white; padding: 30px; border-radius: 8px; margin-bottom: 30px; box-shadow: 0 4px 6px rgba(0,0,0,0.1);">
+        <h1 style="margin: 0 0 10px 0; font-size: 32px;">⚙️ System Settings</h1>
+        <p style="margin: 0; font-size: 16px; opacity: 0.95;">Configure all aspects of the internship management system</p>
+      </div>',
+    ];
+    
+    $build['settings_cards'] = [
+      '#markup' => '
+      
+      <div class="dashboard-section">
+        <div class="settings-grid">
+          
+          <!-- Offer Letter Settings -->
+          <div class="settings-card">
+            <div class="settings-card-header">
+              <span class="settings-card-icon">📄</span>
+              <h3 class="settings-card-title" style="color: #31849b;">Offer Letters</h3>
+            </div>
+            <p class="settings-card-description">Configure offer letter generation, email templates, expiry settings, and PDF customization.</p>
+            <ul class="settings-card-features">
+              <li>Email templates</li>
+              <li>Expiry & timing</li>
+              <li>Resend limits</li>
+              <li>PDF settings</li>
+            </ul>
+            <a href="/dean/offer-settings" class="settings-card-action" style="background: #31849b; color: #fff;">Configure →</a>
+          </div>
+          
+          <!-- Certificate Settings -->
+          <div class="settings-card">
+            <div class="settings-card-header">
+              <span class="settings-card-icon">🎓</span>
+              <h3 class="settings-card-title" style="color: #28a745;">Certificates</h3>
+            </div>
+            <p class="settings-card-description">Generate completion certificates for interns after successful internship completion.</p>
+            <ul class="settings-card-features">
+              <li>Certificate templates</li>
+              <li>Signatory details</li>
+              <li>Document numbering</li>
+              <li>PDF format</li>
+            </ul>
+            <div class="settings-note">
+              <strong>Note:</strong> Generated via Offer Manager
+            </div>
+          </div>
+          
+          <!-- General Settings -->
+          <div class="settings-card">
+            <div class="settings-card-header">
+              <span class="settings-card-icon">🔧</span>
+              <h3 class="settings-card-title" style="color: #fd9226;">General</h3>
+            </div>
+            <p class="settings-card-description">Configure system-wide settings including notifications, permissions, and behavior.</p>
+            <ul class="settings-card-features">
+              <li>System preferences</li>
+              <li>Notifications</li>
+              <li>Role permissions</li>
+              <li>Module config</li>
+            </ul>
+            <a href="/dean/internship-settings" class="settings-card-action" style="background: #fd9226; color: #fff;">Configure →</a>
+          </div>
+          
+          <!-- Webform Configuration -->
+          <div class="settings-card">
+            <div class="settings-card-header">
+              <span class="settings-card-icon">📝</span>
+              <h3 class="settings-card-title" style="color: #6c757d;">Webforms</h3>
+            </div>
+            <p class="settings-card-description">Manage application forms, fields, validation rules, and submission workflows.</p>
+            <ul class="settings-card-features">
+              <li>Form fields</li>
+              <li>Validation rules</li>
+              <li>Conditional logic</li>
+              <li>Handlers</li>
+            </ul>
+            <a href="/dean/webform-config" class="settings-card-action" style="background: #6c757d; color: #fff;">Manage →</a>
+          </div>
+          
+          <!-- Reference Approvals -->
+          <div class="settings-card">
+            <div class="settings-card-header">
+              <span class="settings-card-icon">✍️</span>
+              <h3 class="settings-card-title" style="color: #17a2b8;">References</h3>
+            </div>
+            <p class="settings-card-description">Configure reference approval email templates, link expiry settings, and approval workflows.</p>
+            <ul class="settings-card-features">
+              <li>Email templates</li>
+              <li>Link expiry days</li>
+              <li>Reminder settings</li>
+              <li>Email subject/body</li>
+            </ul>
+            <a href="/dean/reference-settings" class="settings-card-action" style="background: #17a2b8; color: #fff;">Configure →</a>
+          </div>
+          
+          <!-- Email Settings -->
+          <div class="settings-card">
+            <div class="settings-card-header">
+              <span class="settings-card-icon">📧</span>
+              <h3 class="settings-card-title" style="color: #dc3545;">Email</h3>
+            </div>
+            <p class="settings-card-description">Configure SMTP settings, email templates, and notification preferences.</p>
+            <ul class="settings-card-features">
+              <li>SMTP config</li>
+              <li>Email templates</li>
+              <li>Sender addresses</li>
+              <li>Notifications</li>
+            </ul>
+            <a href="/dean/email-settings" class="settings-card-action" style="background: #dc3545; color: #fff;">Configure →</a>
+          </div>
+          
+          <!-- Applications Overview -->
+          <div class="settings-card">
+            <div class="settings-card-header">
+              <span class="settings-card-icon">📊</span>
+              <h3 class="settings-card-title" style="color: #28a745;">Applications</h3>
+            </div>
+            <p class="settings-card-description">View comprehensive overview of all internship applications and their current status.</p>
+            <ul class="settings-card-features">
+              <li>All submissions</li>
+              <li>Status overview</li>
+              <li>Filter & search</li>
+              <li>Bulk actions</li>
+            </ul>
+            <a href="/dean/applications/overview" class="settings-card-action" style="background: #28a745; color: #fff;">View Overview →</a>
+          </div>
+          
+          <!-- User Management -->
+          <div class="settings-card">
+            <div class="settings-card-header">
+              <span class="settings-card-icon">👥</span>
+              <h3 class="settings-card-title" style="color: #17a2b8;">Users</h3>
+            </div>
+            <p class="settings-card-description">Manage user accounts, roles, permissions, and access control for the system.</p>
+            <ul class="settings-card-features">
+              <li>User accounts</li>
+              <li>Role assignment</li>
+              <li>Permissions</li>
+              <li>Access control</li>
+            </ul>
+            <a href="/dean/user-management" class="settings-card-action" style="background: #17a2b8; color: #fff;">Manage Users →</a>
+          </div>
+          
+          <!-- Webform Config -->
+          <div class="settings-card">
+            <div class="settings-card-header">
+              <span class="settings-card-icon">🔧</span>
+              <h3 class="settings-card-title" style="color: #fd7e14;">Webform Config</h3>
+            </div>
+            <p class="settings-card-description">Advanced webform configuration including handlers, elements, and submission settings.</p>
+            <ul class="settings-card-features">
+              <li>Advanced settings</li>
+              <li>Custom handlers</li>
+              <li>Element types</li>
+              <li>System config</li>
+            </ul>
+            <a href="/dean/webform-config" class="settings-card-action" style="background: #fd7e14; color: #fff;">Advanced Config →</a>
+          </div>
+          
+        </div>
+        
+        <div class="back-button-container">
+          <a href="/dean/internship-dashboard" class="back-button">← Back to Dashboard</a>
+        </div>
+      </div>',
+    ];
+    
+    return $build;
+  }
+
+  /**
+   * Redirect to webform configuration (admin/webform).
+   */
+  public function webformConfigRedirect() {
+    return new \Symfony\Component\HttpFoundation\RedirectResponse('/admin/webform');
+  }
+
+  /**
+   * Redirect to email settings (SMTP configuration).
+   */
+  public function emailSettingsRedirect() {
+    return new \Symfony\Component\HttpFoundation\RedirectResponse('/admin/config/system/smtp');
+  }
+
+  /**
+   * Redirect to user management (admin/people).
+   */
+  public function userManagementRedirect() {
+    return new \Symfony\Component\HttpFoundation\RedirectResponse('/admin/people');
+  }
+
+  /**
+   * System-wide overview of all offer letters across all webforms.
+   */
+  public function offerLettersOverview() {
+    $build = [];
+    $build['#attached']['library'][] = 'avt_internship/dashboard-styles';
+    $build['#cache'] = [
+      'max-age' => 0,
+      'contexts' => ['url', 'user'],
+    ];
+    
+    $build['header'] = [
+      '#markup' => '<div class="dashboard-header dean-header">
+        <div class="title-block">
+          <h1>📄 All Offer Letters</h1>
+          <p>System-wide overview of offer letters across all internship programs</p>
+        </div>
+        <div class="dashboard-role-badge">
+          <span class="role-icon">👨‍💼</span>
+          <span class="role-text">Dean Portal</span>
+        </div>
+      </div>',
+    ];
+
+    $build['actions'] = [
+      '#markup' => '<div class="topic-actions-bar">
+        <a href="/dean/internship-dashboard" class="btn-back">← Back to Dashboard</a>
+        <a href="/dean/certificates-overview" class="btn btn-info">🎓 All Certificates</a>
+      </div>',
+    ];
+
+    // Get all webforms
+    $webform_storage = \Drupal::entityTypeManager()->getStorage('webform');
+    $webforms = $webform_storage->loadMultiple();
+    
+    $database = \Drupal::database();
+    $all_offers = [];
+
+    foreach ($webforms as $webform_id => $webform) {
+      // Skip template webforms
+      if (strpos($webform_id, 'template_') === 0) {
+        continue;
+      }
+      
+      // Get approved submissions for this webform
+      $query = \Drupal::entityQuery('webform_submission')
+        ->condition('webform_id', $webform_id)
+        ->sort('created', 'DESC')
+        ->accessCheck(FALSE);
+      $submission_ids = $query->execute();
+
+      foreach ($submission_ids as $submission_id) {
+        $submission = \Drupal\webform\Entity\WebformSubmission::load($submission_id);
+        $data = $submission->getData();
+        
+        // Only show approved applications
+        $status = $data['application_status'] ?? 'pending';
+        if ($status !== 'approved') {
+          continue;
+        }
+
+        // Check if offer letter exists
+        $document = $database->select('avt_internship_documents', 'd')
+          ->fields('d')
+          ->condition('submission_id', $submission_id)
+          ->condition('document_type', 'offer_letter')
+          ->execute()
+          ->fetchObject();
+
+        // Check offer tracking
+        $offer = $database->select('avt_internship_offer_tracking', 'o')
+          ->fields('o')
+          ->condition('submission_id', $submission_id)
+          ->execute()
+          ->fetchObject();
+
+        $all_offers[] = [
+          'webform_id' => $webform_id,
+          'webform_label' => $webform->label(),
+          'submission_id' => $submission_id,
+          'applicant_name' => ($data['first_name'] ?? '') . ' ' . ($data['last_name'] ?? ''),
+          'email' => $data['email'] ?? '',
+          'created' => date('M d, Y', $submission->getCreatedTime()),
+          'document' => $document,
+          'offer' => $offer,
+        ];
+      }
+    }
+
+    // Build cards grouped by webform
+    $cards_html = '<div class="dean-webforms-grid">';
+    
+    // Group by webform
+    $grouped_offers = [];
+    foreach ($all_offers as $item) {
+      $grouped_offers[$item['webform_id']]['label'] = $item['webform_label'];
+      $grouped_offers[$item['webform_id']]['offers'][] = $item;
+    }
+    
+    if (empty($grouped_offers)) {
+      $cards_html .= '<div class="no-webforms">
+        <p>📄 No approved applications with offer letters found.</p>
+      </div>';
+    } else {
+      foreach ($grouped_offers as $webform_id => $group) {
+        $total = count($group['offers']);
+        $generated = 0;
+        $sent = 0;
+        $accepted = 0;
+        
+        foreach ($group['offers'] as $item) {
+          if ($item['document']) {
+            $generated++;
+            if ($item['offer']) {
+              $sent++;
+              if (($item['offer']->status ?? '') === 'accepted') {
+                $accepted++;
+              }
+            }
+          }
+        }
+        
+        $pending_badge = ($total - $generated > 0) 
+          ? '<div class="pending-badge">' . ($total - $generated) . ' not generated</div>' 
+          : '';
+        
+        $cards_html .= '
+        <div class="dean-webform-card">
+          <div class="webform-header">
+            <h3>📋 ' . htmlspecialchars($group['label']) . '</h3>
+            ' . $pending_badge . '
+          </div>
+          <div class="webform-stats">
+            <p><strong>' . $total . '</strong> approved applications</p>
+            <p><strong>' . $generated . '</strong> offer letters generated</p>
+            <p><strong>' . $sent . '</strong> sent to applicants</p>
+            <p class="up-to-date"><strong>' . $accepted . '</strong> accepted</p>
+          </div>
+          <div class="webform-actions">
+            <a href="/dean/webform/' . $webform_id . '/offer_letters" class="btn btn-primary">📄 Manage Offer Letters</a>
+            <a href="/dean/webform/' . $webform_id . '/applications" class="btn btn-outline-secondary">📋 View Applications</a>
+          </div>
+        </div>';
+      }
+    }
+    
+    $cards_html .= '</div>';
+
+    $build['webforms_list'] = [
+      '#type' => 'container',
+      '#attributes' => ['class' => ['dashboard-section', 'dean-webforms-list']],
+      'title' => ['#markup' => '<h2>🗂️ Offer Letters by Program</h2>'],
+      'content' => ['#markup' => $cards_html],
+    ];
+
+    return $build;
+  }
+
+  /**
+   * System-wide overview of all certificates across all webforms.
+   */
+  public function certificatesOverview() {
+    $build = [];
+    $build['#attached']['library'][] = 'avt_internship/dashboard-styles';
+    $build['#cache'] = [
+      'max-age' => 0,
+      'contexts' => ['url', 'user'],
+    ];
+    
+    $build['header'] = [
+      '#markup' => '<div class="dashboard-header dean-header">
+        <div class="title-block">
+          <h1>🎓 All Certificates</h1>
+          <p>System-wide overview of completion certificates across all internship programs</p>
+        </div>
+        <div class="dashboard-role-badge">
+          <span class="role-icon">👨‍💼</span>
+          <span class="role-text">Dean Portal</span>
+        </div>
+      </div>',
+    ];
+
+    $build['actions'] = [
+      '#markup' => '<div class="topic-actions-bar">
+        <a href="/dean/internship-dashboard" class="btn-back">← Back to Dashboard</a>
+        <a href="/dean/offer-letters-overview" class="btn btn-info">📄 All Offer Letters</a>
+      </div>',
+    ];
+
+    // Get all webforms
+    $webform_storage = \Drupal::entityTypeManager()->getStorage('webform');
+    $webforms = $webform_storage->loadMultiple();
+    
+    $database = \Drupal::database();
+    $all_certificates = [];
+
+    foreach ($webforms as $webform_id => $webform) {
+      // Skip template webforms
+      if (strpos($webform_id, 'template_') === 0) {
+        continue;
+      }
+      
+      // Get accepted offer submissions
+      $query = \Drupal::entityQuery('webform_submission')
+        ->condition('webform_id', $webform_id)
+        ->sort('created', 'DESC')
+        ->accessCheck(FALSE);
+      $submission_ids = $query->execute();
+
+      foreach ($submission_ids as $submission_id) {
+        // Check if they accepted the offer
+        $offer = $database->select('avt_internship_offer_tracking', 'o')
+          ->fields('o')
+          ->condition('submission_id', $submission_id)
+          ->condition('status', 'accepted')
+          ->execute()
+          ->fetchObject();
+
+        if (!$offer) {
+          continue;
+        }
+
+        $submission = \Drupal\webform\Entity\WebformSubmission::load($submission_id);
+        $data = $submission->getData();
+
+        // Check if certificate exists
+        $certificate = $database->select('avt_internship_documents', 'd')
+          ->fields('d')
+          ->condition('submission_id', $submission_id)
+          ->condition('document_type', 'certificate')
+          ->execute()
+          ->fetchObject();
+
+        $all_certificates[] = [
+          'webform_id' => $webform_id,
+          'webform_label' => $webform->label(),
+          'submission_id' => $submission_id,
+          'applicant_name' => ($data['first_name'] ?? '') . ' ' . ($data['last_name'] ?? ''),
+          'email' => $data['email'] ?? '',
+          'accepted_date' => date('M d, Y', strtotime($offer->response_date)),
+          'certificate' => $certificate,
+        ];
+      }
+    }
+
+    // Build cards
+    $cards_html = '<div class="dean-webforms-grid">';
+    
+    // Group by webform
+    $grouped_certificates = [];
+    foreach ($all_certificates as $item) {
+      $grouped_certificates[$item['webform_id']]['label'] = $item['webform_label'];
+      $grouped_certificates[$item['webform_id']]['certificates'][] = $item;
+    }
+    
+    if (empty($grouped_certificates)) {
+      $cards_html .= '<div class="no-webforms">
+        <p>🎓 No accepted offers with certificates found.</p>
+      </div>';
+    } else {
+      foreach ($grouped_certificates as $webform_id => $group) {
+        $total = count($group['certificates']);
+        $generated = 0;
+        
+        foreach ($group['certificates'] as $item) {
+          if ($item['certificate']) {
+            $generated++;
+          }
+        }
+        
+        $pending_badge = ($total - $generated > 0) 
+          ? '<div class="pending-badge">' . ($total - $generated) . ' pending</div>' 
+          : '';
+        
+        $cards_html .= '
+        <div class="dean-webform-card">
+          <div class="webform-header">
+            <h3>🎓 ' . htmlspecialchars($group['label']) . '</h3>
+            ' . $pending_badge . '
+          </div>
+          <div class="webform-stats">
+            <p><strong>' . $total . '</strong> accepted interns</p>
+            <p><strong>' . $generated . '</strong> certificates generated</p>
+            ' . ($generated === $total ? '<p class="up-to-date">✅ All certificates issued</p>' : '<p class="pending-text"><strong>' . ($total - $generated) . '</strong> pending</p>') . '
+          </div>
+          <div class="webform-actions">
+            <a href="/dean/webform/' . $webform_id . '/certificates" class="btn btn-success">🎓 Manage Certificates</a>
+            <a href="/dean/webform/' . $webform_id . '/applications" class="btn btn-outline-secondary">📋 View Applications</a>
+          </div>
+        </div>';
+      }
+    }
+    
+    $cards_html .= '</div>';
+
+    $build['webforms_list'] = [
+      '#type' => 'container',
+      '#attributes' => ['class' => ['dashboard-section', 'dean-webforms-list']],
+      'title' => ['#markup' => '<h2>🗂️ Certificates by Program</h2>'],
+      'content' => ['#markup' => $cards_html],
+    ];
+
+    return $build;
+  }
+}
