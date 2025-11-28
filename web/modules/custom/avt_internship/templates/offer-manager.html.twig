@@ -14,7 +14,7 @@
  */
 #}
 
-<div class="offer-manager-dashboard">
+<div class="offer-manager-dashboard" data-submission-id="{{ submission.id() }}">
   <div class="page-header">
     <div class="header-content">
       <div class="header-left">
@@ -298,11 +298,12 @@
             <h4 style="margin: 0 0 15px 0; color: #28a745;">📝 Enter Completion Details</h4>
             <form id="completed-form">
               <div style="margin-bottom: 15px;">
-                <label style="display: block; font-weight: bold; margin-bottom: 5px;">Project Title *</label>
-                <input type="text" name="project_title" id="completed_project_title" required
-                       minlength="10"
-                       placeholder="Machine Learning Research on Climate Data"
-                       style="width: 100%; padding: 8px; border: 1px solid #ddd; border-radius: 4px;">
+                <label style="display: block; font-weight: bold; margin-bottom: 5px;">Project Title</label>
+                <input type="text" name="project_title" id="completed_project_title" readonly
+                       value="{{ data.project_title|default('') }}"
+                       placeholder="Project title from joining"
+                       style="width: 100%; padding: 8px; border: 1px solid #ddd; border-radius: 4px; background-color: #f5f5f5; color: #666;">
+                <small style="color: #666;">This is the project title entered when the student joined</small>
               </div>
               
               <div style="margin-bottom: 15px;">
@@ -573,252 +574,6 @@
     </div>
   </div>
 </div>
-
-<script>
-// Lifecycle Form Toggle Functions
-function toggleJoinedForm() {
-  const container = document.getElementById('joined-form-container');
-  container.style.display = container.style.display === 'none' ? 'block' : 'none';
-  if (container.style.display === 'block') {
-    document.getElementById('student_id').focus();
-  }
-}
-
-function toggleCompletedForm() {
-  const container = document.getElementById('completed-form-container');
-  const discontinuedContainer = document.getElementById('discontinued-form-container');
-  if (discontinuedContainer) discontinuedContainer.style.display = 'none';
-  container.style.display = container.style.display === 'none' ? 'block' : 'none';
-  if (container.style.display === 'block') {
-    document.getElementById('completed_project_title').focus();
-  }
-}
-
-function toggleDiscontinuedForm() {
-  const container = document.getElementById('discontinued-form-container');
-  const completedContainer = document.getElementById('completed-form-container');
-  if (completedContainer) completedContainer.style.display = 'none';
-  container.style.display = container.style.display === 'none' ? 'block' : 'none';
-  if (container.style.display === 'block') {
-    document.getElementById('discontinuation_date').focus();
-  }
-}
-
-// Handle Joined Form Submission
-const joinedForm = document.getElementById('joined-form');
-if (joinedForm) {
-  joinedForm.addEventListener('submit', function(e) {
-    e.preventDefault();
-    
-    const studentId = document.getElementById('student_id').value;
-    const projectTitle = document.getElementById('project_title').value;
-    
-    // Validate Student ID is not empty
-    if (!studentId || studentId.trim().length === 0) {
-      showMessage('joined-form-message', 'Student ID is required', 'error');
-      return;
-    }
-    
-    // Validate Project Title length
-    if (projectTitle.trim().length < 10) {
-      showMessage('joined-form-message', 'Project title must be at least 10 characters long', 'error');
-      return;
-    }
-    
-    const formData = new FormData(this);
-    submitLifecycleForm('joined', formData, 'joined-form-message');
-  });
-}
-
-// Handle Completed Form Submission
-const completedForm = document.getElementById('completed-form');
-if (completedForm) {
-  completedForm.addEventListener('submit', function(e) {
-    e.preventDefault();
-    
-    const projectTitle = document.getElementById('completed_project_title').value;
-    if (projectTitle.trim().length < 10) {
-      showMessage('completed-form-message', 'Project title must be at least 10 characters long', 'error');
-      return;
-    }
-    
-    const formData = new FormData(this);
-    submitLifecycleForm('completed', formData, 'completed-form-message');
-  });
-}
-
-// Handle Discontinued Form Submission
-const discontinuedForm = document.getElementById('discontinued-form');
-if (discontinuedForm) {
-  discontinuedForm.addEventListener('submit', function(e) {
-    e.preventDefault();
-    
-    const formData = new FormData(this);
-    submitLifecycleForm('discontinued', formData, 'discontinued-form-message');
-  });
-}
-
-// Generic function to submit lifecycle forms
-function submitLifecycleForm(status, formData, messageElementId) {
-  const messageEl = document.getElementById(messageElementId);
-  showMessage(messageElementId, '⏳ Updating status...', 'info');
-  
-  // Disable submit button
-  const form = messageEl.closest('form');
-  const submitBtn = form.querySelector('button[type="submit"]');
-  submitBtn.disabled = true;
-  
-  fetch('/dean/update-lifecycle/{{ submission.id() }}/' + status, {
-    method: 'POST',
-    body: formData,
-    headers: {
-      'X-Requested-With': 'XMLHttpRequest'
-    }
-  })
-  .then(response => response.json())
-  .then(data => {
-    if (data.success) {
-      showMessage(messageElementId, '✅ ' + data.message, 'success');
-      setTimeout(() => {
-        window.location.reload();
-      }, 1500);
-    } else {
-      showMessage(messageElementId, '❌ ' + (data.message || 'An error occurred'), 'error');
-      submitBtn.disabled = false;
-    }
-  })
-  .catch(error => {
-    showMessage(messageElementId, '❌ Network error. Please try again.', 'error');
-    submitBtn.disabled = false;
-  });
-}
-
-// Show message helper
-function showMessage(elementId, message, type) {
-  const el = document.getElementById(elementId);
-  el.style.display = 'block';
-  el.style.padding = '12px';
-  el.style.borderRadius = '4px';
-  el.style.marginTop = '15px';
-  
-  if (type === 'success') {
-    el.style.background = '#d4edda';
-    el.style.color = '#155724';
-    el.style.border = '1px solid #c3e6cb';
-  } else if (type === 'error') {
-    el.style.background = '#f8d7da';
-    el.style.color = '#721c24';
-    el.style.border = '1px solid #f5c6cb';
-  } else if (type === 'info') {
-    el.style.background = '#d1ecf1';
-    el.style.color = '#0c5460';
-    el.style.border = '1px solid #bee5eb';
-  }
-  
-  el.textContent = message;
-}
-
-// Resend offer modal code
-(function() {
-  const resendBtn = document.getElementById('resend-btn');
-  const resendModal = document.getElementById('resend-modal');
-  const closeButtons = document.querySelectorAll('.close-modal');
-  const resendForm = document.getElementById('resend-form');
-  const resendReasonSelect = document.getElementById('resend-reason');
-  const otherReasonGroup = document.getElementById('other-reason-group');
-  const otherReasonText = document.getElementById('other-reason-text');
-
-  if (resendBtn) {
-    resendBtn.addEventListener('click', function() {
-      resendModal.style.display = 'flex';
-    });
-  }
-
-  closeButtons.forEach(function(btn) {
-    btn.addEventListener('click', function() {
-      resendModal.style.display = 'none';
-      // Reset form
-      if (resendForm) {
-        resendForm.reset();
-        otherReasonGroup.style.display = 'none';
-        otherReasonText.removeAttribute('required');
-      }
-    });
-  });
-
-  // Show/hide other reason textarea
-  if (resendReasonSelect) {
-    resendReasonSelect.addEventListener('change', function() {
-      const selectedValue = this.value;
-      if (selectedValue.toLowerCase().includes('other reason')) {
-        otherReasonGroup.style.display = 'block';
-        otherReasonText.setAttribute('required', 'required');
-      } else {
-        otherReasonGroup.style.display = 'none';
-        otherReasonText.removeAttribute('required');
-        otherReasonText.value = '';
-      }
-    });
-  }
-
-  if (resendForm) {
-    resendForm.addEventListener('submit', function(e) {
-      e.preventDefault();
-
-      const reason = document.getElementById('resend-reason').value;
-      const expiryDays = document.getElementById('expiry-days').value;
-      const otherReasonValue = document.getElementById('other-reason-text').value;
-
-      if (!reason) {
-        alert('Please select a reason.');
-        return;
-      }
-
-      // Validate other reason text if "Other" is selected
-      if (reason.toLowerCase().includes('other reason') && !otherReasonValue.trim()) {
-        alert('Please specify the reason in the text field.');
-        return;
-      }
-
-      const loading = resendModal.querySelector('.loading');
-      const actions = resendModal.querySelector('.modal-actions');
-      actions.style.display = 'none';
-      loading.style.display = 'block';
-
-      const formData = new FormData();
-      // If "Other reason" is selected, append the custom text to the reason
-      if (reason.toLowerCase().includes('other reason') && otherReasonValue.trim()) {
-        formData.append('reason', reason + ': ' + otherReasonValue.trim());
-      } else {
-        formData.append('reason', reason);
-      }
-      if (expiryDays) {
-        formData.append('expiry_days', expiryDays);
-      }
-
-      fetch('/dean/resend-offer/{{ submission.id() }}', {
-        method: 'POST',
-        body: formData
-      })
-      .then(response => {
-        if (response.redirected) {
-          window.location.href = response.url;
-        } else {
-          return response.text();
-        }
-      })
-      .then(data => {
-        window.location.reload();
-      })
-      .catch(error => {
-        alert('Error: ' + error.message);
-        actions.style.display = 'block';
-        loading.style.display = 'none';
-      });
-    });
-  }
-})();
-</script>
 
 <style>
 .offer-manager-dashboard {

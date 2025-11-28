@@ -267,6 +267,22 @@ class AvtCommunicationService {
    *   Result array with 'success' boolean, 'message' string, and additional data.
    */
   public function sendEmail($to, $subject, $body, array $options = []) {
+    // Check if running in local development environment
+    if ($this->isLocalEnvironment()) {
+      $this->loggerFactory->get('avt_communication')->info('Email skipped in local environment. To: @to, Subject: @subject', [
+        '@to' => $to,
+        '@subject' => $subject,
+      ]);
+      return [
+        'success' => TRUE,
+        'message' => 'Email skipped (local development environment)',
+        'method' => 'local_bypass',
+        'email' => $to,
+        'subject' => $subject,
+        'environment' => 'local'
+      ];
+    }
+
     if (!$this->emailConfig['enabled']) {
       return [
         'success' => FALSE,
@@ -812,6 +828,40 @@ class AvtCommunicationService {
         'method' => 'drupal_mail_failed'
       ];
     }
+  }
+
+  /**
+   * Check if running in local development environment.
+   * 
+   * @return bool
+   *   TRUE if local environment detected, FALSE otherwise.
+   */
+  protected function isLocalEnvironment() {
+    // Get current host from request
+    $request = \Drupal::request();
+    $host = $request->getHost();
+    
+    // Check for common local development indicators
+    $local_indicators = [
+      '.lndo.site',        // Lando
+      'localhost',         // Standard localhost
+      '127.0.0.1',         // Loopback IP
+      '.local',            // Local domain
+      '.test',             // Test domain
+      '.dev',              // Dev domain (old)
+      '.ddev.site',        // DDEV
+      '.docker',           // Docker
+      '192.168.',          // Local network
+      '10.0.',             // Local network
+    ];
+    
+    foreach ($local_indicators as $indicator) {
+      if (stripos($host, $indicator) !== FALSE) {
+        return TRUE;
+      }
+    }
+    
+    return FALSE;
   }
 
   /**

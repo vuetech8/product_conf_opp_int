@@ -1211,7 +1211,7 @@ class DocumentGenerationController extends ControllerBase {
   /**
    * Update internship lifecycle status.
    */
-  public function updateLifecycleStatus($submission_id) {
+  public function updateLifecycleStatus($submission_id, $status = NULL) {
     try {
       $submission = WebformSubmission::load($submission_id);
       if (!$submission) {
@@ -1221,7 +1221,8 @@ class DocumentGenerationController extends ControllerBase {
 
       $webform_id = $submission->getWebform()->id();
       $request = \Drupal::request();
-      $new_status = $request->request->get('status');
+      // Get status from URL parameter or POST body
+      $new_status = $status ?? $request->request->get('status');
 
       // Validate status value
       $valid_statuses = [

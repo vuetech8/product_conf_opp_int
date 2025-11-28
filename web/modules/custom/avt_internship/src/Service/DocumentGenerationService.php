@@ -636,7 +636,7 @@ HTML;
 <body>
   <div class="certificate">
     <div class="header">
-      <h1>🎓 CERTIFICATE OF COMPLETION</h1>
+      <h1>CERTIFICATE OF COMPLETION</h1>
       <p class="subheading">Indian Institute of Space Science and Technology</p>
     </div>
     
