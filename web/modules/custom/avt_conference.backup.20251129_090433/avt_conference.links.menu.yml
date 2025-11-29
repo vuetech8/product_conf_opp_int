@@ -1,0 +1,69 @@
+avt_conference.admin:
+  title: 'Conference Management'
+  description: 'Manage conference system settings and content'
+  parent: system.admin_content
+  route_name: avt_conference.admin_dashboard
+  weight: -10
+
+avt_conference.guide_main:
+  title: '📚 User Guide & Docs'
+  description: 'Complete documentation and help for Conference Management System'
+  parent: avt_conference.admin
+  route_name: avt_conference.guide_overview
+  weight: -5
+
+avt_conference.guide_overview_item:
+  title: '🏠 Overview'
+  description: 'Guide overview and quick navigation'
+  parent: avt_conference.guide_main
+  route_name: avt_conference.guide_overview
+  weight: 10
+
+avt_conference.user_guide_item:
+  title: '📖 User Guide'
+  description: 'Complete user guide and documentation'
+  parent: avt_conference.guide_main
+  route_name: avt_conference.user_guide
+  weight: 20
+
+avt_conference.guide_setup_item:
+  title: '⚙️ Setup Instructions'
+  description: 'Step-by-step setup guide'
+  parent: avt_conference.guide_main
+  route_name: avt_conference.guide_setup
+  weight: 30
+
+avt_conference.guide_navigation_item:
+  title: '🧭 Navigation Help'
+  description: 'Learn how to navigate the system'
+  parent: avt_conference.guide_main
+  route_name: avt_conference.guide_navigation
+  weight: 40
+
+avt_conference.guide_features_item:
+  title: '✨ Features Overview'
+  description: 'Explore all system features'
+  parent: avt_conference.guide_main
+  route_name: avt_conference.guide_features
+  weight: 50
+
+avt_conference.guide_troubleshooting_item:
+  title: '🔧 Troubleshooting'
+  description: 'Common issues and solutions'
+  parent: avt_conference.guide_main
+  route_name: avt_conference.guide_troubleshooting
+  weight: 60
+
+avt_conference.content_types:
+  title: 'Content Type Generator'
+  description: 'Generate conference-related content types'
+  parent: avt_conference.admin
+  route_name: avt_conference.content_types
+  weight: -3
+
+avt_conference.webforms:
+  title: 'Webform Generator'
+  description: 'Generate conference registration webforms'
+  parent: avt_conference.admin
+  route_name: avt_conference.webforms
+  weight: -2

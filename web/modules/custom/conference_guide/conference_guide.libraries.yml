@@ -1,9 +1,0 @@
-guide:
-  css:
-    theme:
-      css/conference-guide.css: {}
-  js:
-    js/conference-guide.js: {}
-  dependencies:
-    - core/drupal
-    - core/jquery

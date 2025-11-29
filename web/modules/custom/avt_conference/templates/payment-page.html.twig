@@ -1,0 +1,95 @@
+<div class="payment-page">
+  <div class="payment-header">
+    <h2>{{ 'Payment for Conference Registration'|t }}</h2>
+    <div class="conference-info">
+      <h3>{{ conference.title.value }}</h3>
+      {% if conference.field_start_date.value %}
+        <p class="conference-dates">
+          {{ conference.field_start_date.value|date('F j, Y') }}
+          {% if conference.field_end_date.value %}
+            - {{ conference.field_end_date.value|date('F j, Y') }}
+          {% endif %}
+        </p>
+      {% endif %}
+    </div>
+  </div>
+
+  <div class="payment-details">
+    <div class="amount-info">
+      <h4>{{ 'Registration Fee'|t }}</h4>
+      <p class="amount">
+        <span class="currency">INR</span>
+        <span class="value">{{ registration_fee|number_format(2) }}</span>
+      </p>
+    </div>
+
+    {% if existing_transaction %}
+      <div class="transaction-status">
+        <h4>{{ 'Transaction Status'|t }}</h4>
+        <p class="status status-{{ existing_transaction.status }}">
+          {{ existing_transaction.status|capitalize }}
+        </p>
+        {% if existing_transaction.status == 'pending' %}
+          <p>{{ 'Your payment is being processed. Please wait for confirmation.'|t }}</p>
+        {% elseif existing_transaction.status == 'pending_verification' %}
+          <p>{{ 'Your payment proof has been submitted and is pending verification.'|t }}</p>
+        {% elseif existing_transaction.status == 'failed' %}
+          <p>{{ 'Your previous payment attempt failed. Please try again.'|t }}</p>
+        {% endif %}
+      </div>
+    {% endif %}
+  </div>
+
+  <div class="payment-options">
+    <h4>{{ 'Select Payment Method'|t }}</h4>
+    
+    <form action="{{ path('avt_conference.initiate_payment', {'conference': conference.id, 'submission_id': submission.id}) }}" method="post">
+      
+      {% if gateways|length > 0 %}
+        <div class="online-payment">
+          <h5>{{ 'Online Payment'|t }}</h5>
+          <div class="gateway-options">
+            {% for gateway_id, gateway in gateways %}
+              <div class="gateway-option">
+                <input type="radio" 
+                       id="gateway-{{ gateway_id }}" 
+                       name="payment_gateway" 
+                       value="{{ gateway_id }}"
+                       required>
+                <label for="gateway-{{ gateway_id }}">
+                  <span class="gateway-logo">{{ gateway.label }}</span>
+                  {% if gateway.isTestMode() %}
+                    <span class="badge badge-warning">{{ 'Test Mode'|t }}</span>
+                  {% endif %}
+                </label>
+              </div>
+            {% endfor %}
+          </div>
+          <input type="hidden" name="payment_method" value="online">
+          <button type="submit" class="button button-primary">
+            {{ 'Proceed to Payment'|t }}
+          </button>
+        </div>
+      {% endif %}
+
+      <div class="offline-payment">
+        <h5>{{ 'Offline Payment'|t }}</h5>
+        <p>{{ 'Pay via bank transfer and upload proof of payment.'|t }}</p>
+        <div class="bank-details">
+          <p><strong>{{ 'Bank Account Details:'|t }}</strong></p>
+          <p>{{ 'Account Name:'|t }} IIST Conference Account</p>
+          <p>{{ 'Account Number:'|t }} XXXX-XXXX-XXXX</p>
+          <p>{{ 'IFSC Code:'|t }} XXXXXX</p>
+        </div>
+        <button type="submit" 
+                class="button button-secondary" 
+                formaction="{{ path('avt_conference.initiate_payment', {'conference': conference.id, 'submission_id': submission.id}) }}"
+                onclick="document.querySelector('input[name=payment_method]').value='offline'">
+          {{ 'I Have Made Offline Payment'|t }}
+        </button>
+      </div>
+
+      {{ drupal_token() }}
+    </form>
+  </div>
+</div>

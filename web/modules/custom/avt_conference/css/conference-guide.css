@@ -1089,3 +1089,104 @@
   margin: 0.25rem 0;
   line-height: 1.4;
 }
+
+/* Quick Navigation Cards */
+.guide-quick-nav {
+  margin: 2rem 0;
+}
+
+.guide-quick-nav h2 {
+  color: #007cba;
+  margin-bottom: 1.5rem;
+  font-size: 1.8rem;
+}
+
+.nav-cards {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+  gap: 1.5rem;
+  margin-top: 1.5rem;
+}
+
+.nav-card {
+  background: white;
+  border: 1px solid #e9ecef;
+  border-radius: 8px;
+  padding: 1.5rem;
+  text-align: center;
+  box-shadow: 0 2px 4px rgba(0, 0, 0, 0.1);
+  transition: all 0.3s ease;
+}
+
+.nav-card:hover {
+  transform: translateY(-4px);
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.15);
+}
+
+.nav-card h3 {
+  color: #007cba;
+  margin: 0 0 0.75rem 0;
+  font-size: 1.3rem;
+}
+
+.nav-card p {
+  color: #666;
+  margin: 0 0 1rem 0;
+  font-size: 0.95rem;
+}
+
+.nav-card a {
+  display: inline-block;
+  background: #007cba;
+  color: white;
+  padding: 0.5rem 1.25rem;
+  border-radius: 4px;
+  text-decoration: none;
+  font-weight: 500;
+  transition: all 0.3s ease;
+}
+
+.nav-card a:hover {
+  background: #005a87;
+  text-decoration: none;
+  color: white;
+}
+
+/* Troubleshooting Items */
+.troubleshooting-item {
+  background: #f8f9fa;
+  border-left: 4px solid #007cba;
+  padding: 1.5rem;
+  margin-bottom: 1.5rem;
+  border-radius: 4px;
+}
+
+.troubleshooting-item h3,
+.troubleshooting-item h4 {
+  margin-top: 0;
+  color: #007cba;
+}
+
+.troubleshooting-item p {
+  margin-bottom: 0.75rem;
+}
+
+.troubleshooting-item ul,
+.troubleshooting-item ol {
+  margin-bottom: 0.5rem;
+}
+
+/* Responsive adjustments for navigation cards */
+@media (max-width: 768px) {
+  .nav-cards {
+    grid-template-columns: 1fr;
+  }
+  
+  .guide-quick-nav h2 {
+    font-size: 1.5rem;
+  }
+  
+  .nav-card h3 {
+    font-size: 1.2rem;
+  }
+}

@@ -63,6 +63,16 @@ function avt_conference_theme() {
       ],
       'template' => 'conference-committee-list',
     ],
+    'payment_page' => [
+      'variables' => [
+        'conference' => NULL,
+        'submission' => NULL,
+        'registration_fee' => NULL,
+        'gateways' => NULL,
+        'existing_transaction' => NULL,
+      ],
+      'template' => 'payment-page',
+    ],
   ];
 }
 
@@ -300,4 +310,259 @@ function avt_conference_is_abstract_submission_open($conference_id) {
   
   // Default to FALSE if no abstract submission form exists
   return FALSE;
+}
+
+/**
+ * Implements hook_mail().
+ */
+function avt_conference_mail($key, &$message, $params) {
+  $site_name = \Drupal::config('system.site')->get('name');
+  
+  switch ($key) {
+    case 'payment_confirmation':
+      $message['subject'] = $params['subject'];
+      $message['body'][] = avt_conference_payment_confirmation_body($params);
+      break;
+
+    case 'payment_pending_verification':
+      $message['subject'] = $params['subject'];
+      $message['body'][] = avt_conference_payment_pending_verification_body($params);
+      break;
+
+    case 'payment_verified':
+      $message['subject'] = $params['subject'];
+      $message['body'][] = avt_conference_payment_verified_body($params);
+      break;
+
+    case 'payment_failed':
+      $message['subject'] = $params['subject'];
+      $message['body'][] = avt_conference_payment_failed_body($params);
+      break;
+
+    case 'payment_reminder':
+      $message['subject'] = $params['subject'];
+      $message['body'][] = avt_conference_payment_reminder_body($params);
+      break;
+
+    case 'payment_receipt':
+      $message['subject'] = $params['subject'];
+      $message['body'][] = avt_conference_payment_receipt_body($params);
+      break;
+
+    case 'admin_verification_needed':
+      $message['subject'] = $params['subject'];
+      $message['body'][] = avt_conference_admin_verification_needed_body($params);
+      break;
+  }
+
+  $message['headers']['Content-Type'] = 'text/html; charset=UTF-8;';
+  $message['headers']['Content-Transfer-Encoding'] = '8Bit';
+}
+
+/**
+ * Payment confirmation email body.
+ */
+function avt_conference_payment_confirmation_body($params) {
+  $transaction = $params['transaction'];
+  $user = $params['user'];
+  $conference = $params['conference'];
+  
+  return '
+    <h2>Payment Confirmation</h2>
+    <p>Dear ' . $user->getDisplayName() . ',</p>
+    <p>Your payment for <strong>' . $conference->getTitle() . '</strong> has been successfully processed.</p>
+    
+    <h3>Payment Details:</h3>
+    <ul>
+      <li><strong>Transaction ID:</strong> ' . $transaction->id . '</li>
+      <li><strong>Amount:</strong> ' . $transaction->currency . ' ' . number_format($transaction->amount, 2) . '</li>
+      <li><strong>Payment Method:</strong> ' . ucfirst($transaction->payment_method) . '</li>
+      <li><strong>Date:</strong> ' . date('F j, Y g:i A', $transaction->payment_date ?: $transaction->created) . '</li>
+    </ul>
+    
+    <p>Your registration is now confirmed. You will receive further details about the conference closer to the event date.</p>
+    
+    <p>Thank you for your registration!</p>
+    
+    <p>Best regards,<br>
+    Conference Management Team</p>
+  ';
+}
+
+/**
+ * Payment pending verification email body.
+ */
+function avt_conference_payment_pending_verification_body($params) {
+  $transaction = $params['transaction'];
+  $user = $params['user'];
+  $conference = $params['conference'];
+  
+  return '
+    <h2>Payment Received - Pending Verification</h2>
+    <p>Dear ' . $user->getDisplayName() . ',</p>
+    <p>We have received your payment proof for <strong>' . $conference->getTitle() . '</strong>.</p>
+    
+    <h3>Payment Details:</h3>
+    <ul>
+      <li><strong>Transaction ID:</strong> ' . $transaction->id . '</li>
+      <li><strong>Amount:</strong> ' . $transaction->currency . ' ' . number_format($transaction->amount, 2) . '</li>
+      <li><strong>Status:</strong> Pending Verification</li>
+    </ul>
+    
+    <p>Your payment proof is being reviewed by our team. You will receive a confirmation email once your payment has been verified.</p>
+    
+    <p>This process typically takes 1-2 business days.</p>
+    
+    <p>Best regards,<br>
+    Conference Management Team</p>
+  ';
+}
+
+/**
+ * Payment verified email body.
+ */
+function avt_conference_payment_verified_body($params) {
+  $transaction = $params['transaction'];
+  $user = $params['user'];
+  $conference = $params['conference'];
+  
+  return '
+    <h2>Payment Verified Successfully</h2>
+    <p>Dear ' . $user->getDisplayName() . ',</p>
+    <p>Great news! Your payment for <strong>' . $conference->getTitle() . '</strong> has been verified and approved.</p>
+    
+    <h3>Payment Details:</h3>
+    <ul>
+      <li><strong>Transaction ID:</strong> ' . $transaction->id . '</li>
+      <li><strong>Amount:</strong> ' . $transaction->currency . ' ' . number_format($transaction->amount, 2) . '</li>
+      <li><strong>Verified On:</strong> ' . date('F j, Y g:i A', $transaction->verification_date) . '</li>
+    </ul>
+    
+    <p>Your registration is now confirmed. You will receive further details about the conference closer to the event date.</p>
+    
+    <p>Thank you for your participation!</p>
+    
+    <p>Best regards,<br>
+    Conference Management Team</p>
+  ';
+}
+
+/**
+ * Payment failed email body.
+ */
+function avt_conference_payment_failed_body($params) {
+  $transaction = $params['transaction'];
+  $user = $params['user'];
+  $conference = $params['conference'];
+  
+  $gateway_response = json_decode($transaction->gateway_response, TRUE);
+  $reason = isset($gateway_response['rejection_reason']) ? $gateway_response['rejection_reason'] : 'Payment could not be verified.';
+  
+  return '
+    <h2>Payment Could Not Be Processed</h2>
+    <p>Dear ' . $user->getDisplayName() . ',</p>
+    <p>Unfortunately, your payment for <strong>' . $conference->getTitle() . '</strong> could not be processed.</p>
+    
+    <h3>Payment Details:</h3>
+    <ul>
+      <li><strong>Transaction ID:</strong> ' . $transaction->id . '</li>
+      <li><strong>Amount:</strong> ' . $transaction->currency . ' ' . number_format($transaction->amount, 2) . '</li>
+      <li><strong>Reason:</strong> ' . htmlspecialchars($reason) . '</li>
+    </ul>
+    
+    <p>Please try again or contact us if you believe this is an error.</p>
+    
+    <p>Best regards,<br>
+    Conference Management Team</p>
+  ';
+}
+
+/**
+ * Payment reminder email body.
+ */
+function avt_conference_payment_reminder_body($params) {
+  $user = $params['user'];
+  $conference = $params['conference'];
+  $payment_url = $params['payment_url'];
+  
+  return '
+    <h2>Payment Reminder</h2>
+    <p>Dear ' . $user->getDisplayName() . ',</p>
+    <p>This is a friendly reminder that your payment for <strong>' . $conference->getTitle() . '</strong> is still pending.</p>
+    
+    <p>To complete your registration, please make your payment at the link below:</p>
+    
+    <p><a href="' . $payment_url . '" style="background: #007bff; color: #fff; padding: 12px 24px; text-decoration: none; border-radius: 4px; display: inline-block;">Complete Payment</a></p>
+    
+    <p>If you have already made the payment, please disregard this reminder.</p>
+    
+    <p>Best regards,<br>
+    Conference Management Team</p>
+  ';
+}
+
+/**
+ * Payment receipt email body.
+ */
+function avt_conference_payment_receipt_body($params) {
+  $transaction = $params['transaction'];
+  $user = $params['user'];
+  $conference = $params['conference'];
+  
+  return '
+    <h2>Payment Receipt</h2>
+    <p>Dear ' . $user->getDisplayName() . ',</p>
+    <p>This is your official receipt for the payment made to <strong>' . $conference->getTitle() . '</strong>.</p>
+    
+    <h3>Receipt Details:</h3>
+    <ul>
+      <li><strong>Receipt Number:</strong> RCP-' . str_pad($transaction->id, 6, '0', STR_PAD_LEFT) . '</li>
+      <li><strong>Transaction ID:</strong> ' . $transaction->id . '</li>
+      <li><strong>Conference:</strong> ' . $conference->getTitle() . '</li>
+      <li><strong>Participant:</strong> ' . $user->getDisplayName() . '</li>
+      <li><strong>Email:</strong> ' . $user->getEmail() . '</li>
+      <li><strong>Amount Paid:</strong> ' . $transaction->currency . ' ' . number_format($transaction->amount, 2) . '</li>
+      <li><strong>Payment Method:</strong> ' . ucfirst($transaction->payment_method) . '</li>
+      <li><strong>Payment Date:</strong> ' . date('F j, Y', $transaction->payment_date ?: $transaction->created) . '</li>
+      <li><strong>Status:</strong> Paid</li>
+    </ul>
+    
+    <p>Please keep this receipt for your records.</p>
+    
+    <p>Thank you!</p>
+    
+    <p>Best regards,<br>
+    Conference Management Team</p>
+  ';
+}
+
+/**
+ * Admin verification needed email body.
+ */
+function avt_conference_admin_verification_needed_body($params) {
+  $transaction = $params['transaction'];
+  $user = $params['user'];
+  $conference = $params['conference'];
+  $verification_url = $params['verification_url'];
+  
+  return '
+    <h2>New Payment Requires Verification</h2>
+    <p>A new offline payment has been submitted and requires your verification.</p>
+    
+    <h3>Transaction Details:</h3>
+    <ul>
+      <li><strong>Transaction ID:</strong> ' . $transaction->id . '</li>
+      <li><strong>User:</strong> ' . $user->getDisplayName() . ' (' . $user->getEmail() . ')</li>
+      <li><strong>Conference:</strong> ' . $conference->getTitle() . '</li>
+      <li><strong>Amount:</strong> ' . $transaction->currency . ' ' . number_format($transaction->amount, 2) . '</li>
+      <li><strong>Submitted:</strong> ' . date('F j, Y g:i A', $transaction->created) . '</li>
+    </ul>
+    
+    <p><a href="' . $verification_url . '" style="background: #007bff; color: #fff; padding: 12px 24px; text-decoration: none; border-radius: 4px; display: inline-block;">Review and Verify Payment</a></p>
+    
+    <p>Please review the payment proof and verify or reject the transaction.</p>
+    
+    <p>Best regards,<br>
+    Conference System</p>
+  ';
 }

@@ -372,7 +372,7 @@ class ConferenceAdminController extends ControllerBase {
     ];
 
     // User Management Section
-    $build['user_management'] = [
+    $build['avt_conference'] = [
       '#type' => 'container',
       '#attributes' => ['class' => ['dashboard-section', 'user-management']],
       'title' => [

@@ -19,13 +19,58 @@ avt_conference.admin_dashboard:
   methods: [GET]
 
 # User guide and documentation
-avt_conference.user_guide:
+avt_conference.guide_overview:
   path: '/admin/conference/guide'
   defaults:
-    _controller: '\Drupal\avt_conference\Controller\ConferenceGuideController::userGuide'
-    _title: 'Conference System User Guide'
+    _controller: '\Drupal\avt_conference\Controller\ConferenceGuideController::overview'
+    _title: 'Conference System Documentation'
   requirements:
-    _permission: 'access admin dashboard'
+    _permission: 'access content'
+  methods: [GET]
+
+avt_conference.user_guide:
+  path: '/admin/conference/guide/user-guide'
+  defaults:
+    _controller: '\Drupal\avt_conference\Controller\ConferenceGuideController::userGuide'
+    _title: 'User Guide & Documentation'
+  requirements:
+    _permission: 'access content'
+  methods: [GET]
+
+avt_conference.guide_setup:
+  path: '/admin/conference/guide/setup'
+  defaults:
+    _controller: '\Drupal\avt_conference\Controller\ConferenceGuideController::setup'
+    _title: 'Setup Instructions'
+  requirements:
+    _permission: 'access content'
+  methods: [GET]
+
+avt_conference.guide_navigation:
+  path: '/admin/conference/guide/navigation'
+  defaults:
+    _controller: '\Drupal\avt_conference\Controller\ConferenceGuideController::navigation'
+    _title: 'Navigation Help'
+  requirements:
+    _permission: 'access content'
+  methods: [GET]
+
+avt_conference.guide_features:
+  path: '/admin/conference/guide/features'
+  defaults:
+    _controller: '\Drupal\avt_conference\Controller\ConferenceGuideController::features'
+    _title: 'Features Overview'
+  requirements:
+    _permission: 'access content'
+  methods: [GET]
+
+avt_conference.guide_troubleshooting:
+  path: '/admin/conference/guide/troubleshooting'
+  defaults:
+    _controller: '\Drupal\avt_conference\Controller\ConferenceGuideController::troubleshooting'
+    _title: 'Troubleshooting'
+  requirements:
+    _permission: 'access content'
   methods: [GET]
 
 # General dashboard - redirects based on user role
@@ -36,86 +81,6 @@ avt_conference.dashboard:
     _title: 'Conference Dashboard'
   requirements:
     _permission: 'access conference dashboard'
-  methods: [GET]
-
-# Committee dashboard
-avt_conference.committee_dashboard:
-  path: '/committee/conference-dashboard'
-  defaults:
-    _controller: '\Drupal\avt_conference\Controller\CommitteeDashboardController::committeeDashboard'
-    _title: 'Committee Dashboard'
-  requirements:
-    _permission: 'access committee dashboard'
-  methods: [GET]
-
-# Committee webforms - shows webforms committee has access to
-avt_conference.committee_webforms:
-  path: '/committee/webforms'
-  defaults:
-    _controller: '\Drupal\avt_conference\Controller\CommitteeDashboardController::committeeWebforms'
-    _title: 'My Webforms'
-  requirements:
-    _role: 'committee'
-  methods: [GET]
-
-# Committee webform submissions list
-avt_conference.committee_webform_submissions:
-  path: '/committee/webform/{webform_id}/submissions'
-  defaults:
-    _controller: '\Drupal\avt_conference\Controller\CommitteeDashboardController::committeeWebformApplications'
-    _title: 'Review Submissions'
-  requirements:
-    _role: 'committee'
-  methods: [GET]
-
-# Committee review specific submission
-avt_conference.committee_review_submission:
-  path: '/committee/review/{submission_id}'
-  defaults:
-    _controller: '\Drupal\avt_conference\Controller\CommitteeDashboardController::committeeReviewSubmission'
-    _title: 'Review Submission'
-  requirements:
-    _role: 'committee'
-  methods: [GET]
-
-# Speaker dashboard
-avt_conference.speaker_dashboard:
-  path: '/speaker/conference-dashboard'
-  defaults:
-    _controller: '\Drupal\avt_conference\Controller\SpeakerDashboardController::speakerDashboard'
-    _title: 'Speaker Dashboard'
-  requirements:
-    _permission: 'access speaker dashboard'
-  methods: [GET]
-
-# Speaker presentations - shows speaker's presentations
-avt_conference.speaker_presentations:
-  path: '/speaker/presentations'
-  defaults:
-    _controller: '\Drupal\avt_conference\Controller\SpeakerDashboardController::speakerWebforms'
-    _title: 'My Presentations'
-  requirements:
-    _role: 'speaker'
-  methods: [GET]
-
-# Speaker webform submissions
-avt_conference.speaker_webform_submissions:
-  path: '/speaker/webform/{webform_id}/submissions'
-  defaults:
-    _controller: '\Drupal\avt_conference\Controller\SpeakerDashboardController::speakerWebformApplications'
-    _title: 'View Submissions'
-  requirements:
-    _role: 'speaker'
-  methods: [GET]
-
-# Speaker profile management
-avt_conference.speaker_profile:
-  path: '/speaker/profile/{submission_id}'
-  defaults:
-    _controller: '\Drupal\avt_conference\Controller\SpeakerDashboardController::speakerReviewSubmission'
-    _title: 'Manage Profile'
-  requirements:
-    _role: 'speaker'
   methods: [GET]
 
 # Organizer dashboard
@@ -322,3 +287,185 @@ avt_conference.conference_travel:
       node:
         type: entity:node
   methods: [GET, POST]
+
+# User Dashboard Routes
+avt_conference.user_dashboard:
+  path: '/user/dashboard'
+  defaults:
+    _controller: '\Drupal\avt_conference\Controller\UserDashboardController::dashboard'
+    _title: 'My Dashboard'
+  requirements:
+    _permission: 'access user dashboard'
+
+avt_conference.user_profile:
+  path: '/user/profile/manage'
+  defaults:
+    _controller: '\Drupal\avt_conference\Controller\UserDashboardController::profile'
+    _title: 'Manage Profile'
+  requirements:
+    _permission: 'access user dashboard'
+    _user_is_logged_in: 'TRUE'
+
+avt_conference.user_applications:
+  path: '/user/dashboard/applications'
+  defaults:
+    _controller: '\Drupal\avt_conference\Controller\UserDashboardController::applications'
+    _title: 'My Applications'
+  requirements:
+    _permission: 'access user dashboard'
+    _user_is_logged_in: 'TRUE'
+
+avt_conference.user_conference_dashboard:
+  path: '/user/conference/{node}/dashboard'
+  defaults:
+    _controller: '\Drupal\avt_conference\Controller\UserDashboardController::conferenceDashboard'
+    _title: 'Conference Dashboard'
+  requirements:
+    _permission: 'access user dashboard'
+    _user_is_logged_in: 'TRUE'
+  options:
+    parameters:
+      node:
+        type: entity:node
+
+avt_conference.test_dashboard:
+  path: '/test-dashboard'
+  defaults:
+    _controller: '\Drupal\avt_conference\Controller\UserDashboardController::test'
+    _title: 'Test Dashboard'
+  requirements:
+    _access: 'TRUE'
+
+avt_conference.user_management_settings:
+  path: '/admin/config/avt-conference/user-settings'
+  defaults:
+    _form: '\Drupal\avt_conference\Form\UserManagementSettingsForm'
+    _title: 'User Management Settings'
+  requirements:
+    _permission: 'administer site configuration'
+
+# Payment Gateway Configuration routes
+entity.payment_gateway_config.collection:
+  path: '/admin/conference/payment-gateways'
+  defaults:
+    _entity_list: 'payment_gateway_config'
+    _title: 'Payment Gateway Configurations'
+  requirements:
+    _permission: 'administer site configuration'
+
+entity.payment_gateway_config.add_form:
+  path: '/admin/conference/payment-gateways/add'
+  defaults:
+    _entity_form: 'payment_gateway_config.add'
+    _title: 'Add Payment Gateway'
+  requirements:
+    _permission: 'administer site configuration'
+
+entity.payment_gateway_config.edit_form:
+  path: '/admin/conference/payment-gateways/{payment_gateway_config}/edit'
+  defaults:
+    _entity_form: 'payment_gateway_config.edit'
+    _title: 'Edit Payment Gateway'
+  requirements:
+    _permission: 'administer site configuration'
+
+entity.payment_gateway_config.delete_form:
+  path: '/admin/conference/payment-gateways/{payment_gateway_config}/delete'
+  defaults:
+    _entity_form: 'payment_gateway_config.delete'
+    _title: 'Delete Payment Gateway'
+  requirements:
+    _permission: 'administer site configuration'
+
+# Payment processing routes
+avt_conference.payment_page:
+  path: '/conference/{conference}/registration/{submission_id}/payment'
+  defaults:
+    _controller: '\Drupal\avt_conference\Controller\PaymentController::paymentPage'
+    _title: 'Payment'
+  requirements:
+    _permission: 'access user dashboard'
+    _user_is_logged_in: 'TRUE'
+  options:
+    parameters:
+      conference:
+        type: entity:node
+
+avt_conference.initiate_payment:
+  path: '/conference/{conference}/registration/{submission_id}/payment/initiate'
+  defaults:
+    _controller: '\Drupal\avt_conference\Controller\PaymentController::initiatePayment'
+  requirements:
+    _permission: 'access user dashboard'
+    _user_is_logged_in: 'TRUE'
+  methods: [POST]
+  options:
+    parameters:
+      conference:
+        type: entity:node
+
+avt_conference.payment_callback:
+  path: '/conference/payment/callback/{gateway_type}'
+  defaults:
+    _controller: '\Drupal\avt_conference\Controller\PaymentController::paymentCallback'
+    _title: 'Payment Callback'
+  requirements:
+    _access: 'TRUE'
+  methods: [GET, POST]
+
+avt_conference.upload_payment_proof:
+  path: '/conference/payment/{transaction_id}/upload-proof'
+  defaults:
+    _controller: '\Drupal\avt_conference\Controller\PaymentController::uploadPaymentProof'
+    _title: 'Upload Payment Proof'
+  requirements:
+    _permission: 'access user dashboard'
+    _user_is_logged_in: 'TRUE'
+
+# Payment Reports and Admin Interface
+avt_conference.payment_dashboard:
+  path: '/admin/conference/payments/dashboard'
+  defaults:
+    _controller: '\Drupal\avt_conference\Controller\PaymentReportsController::dashboard'
+    _title: 'Payment Dashboard'
+  requirements:
+    _permission: 'administer site configuration'
+
+avt_conference.payment_transactions:
+  path: '/admin/conference/payments/transactions'
+  defaults:
+    _controller: '\Drupal\avt_conference\Controller\PaymentReportsController::transactionsList'
+    _title: 'Payment Transactions'
+  requirements:
+    _permission: 'administer site configuration'
+
+avt_conference.transaction_details:
+  path: '/admin/conference/payments/transaction/{transaction_id}'
+  defaults:
+    _controller: '\Drupal\avt_conference\Controller\PaymentReportsController::transactionDetails'
+    _title: 'Transaction Details'
+  requirements:
+    _permission: 'administer site configuration'
+
+avt_conference.export_transactions:
+  path: '/admin/conference/payments/export'
+  defaults:
+    _controller: '\Drupal\avt_conference\Controller\PaymentReportsController::exportTransactions'
+  requirements:
+    _permission: 'administer site configuration'
+
+avt_conference.verify_payment:
+  path: '/admin/conference/payments/transaction/{transaction_id}/verify'
+  defaults:
+    _form: '\Drupal\avt_conference\Form\VerifyPaymentForm'
+    _title: 'Verify Payment'
+  requirements:
+    _permission: 'administer site configuration'
+
+avt_conference.reject_payment:
+  path: '/admin/conference/payments/transaction/{transaction_id}/reject'
+  defaults:
+    _form: '\Drupal\avt_conference\Form\RejectPaymentForm'
+    _title: 'Reject Payment'
+  requirements:
+    _permission: 'administer site configuration'

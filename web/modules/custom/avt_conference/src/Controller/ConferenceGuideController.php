@@ -80,7 +80,7 @@ class ConferenceGuideController extends ControllerBase {
    */
   protected function getGuideContent()
   {
-    $markdown_file = DRUPAL_ROOT . '/../CONFERENCE_SYSTEM_USER_GUIDE.md';
+    $markdown_file = DRUPAL_ROOT . '/../CONFERENCE_SETUP_GUIDE.md';
     
     // Check if markdown file exists
     if (file_exists($markdown_file)) {
@@ -376,7 +376,7 @@ lando drush pm:security</code></pre>
           <li>Review module documentation</li>
           <li>Contact system administrator</li>
         </ul>
-        <p><strong>Complete documentation available in CONFERENCE_SYSTEM_USER_GUIDE.md</strong></p>
+        <p><strong>Complete documentation available in CONFERENCE_SETUP_GUIDE.md</strong></p>
       </section>
     </div>';
   }
@@ -683,7 +683,7 @@ lando drush pm:security</code></pre>
     
     $build['breadcrumb'] = [
       '#markup' => '<nav class="breadcrumb">
-        <a href="' . \Drupal\Core\Url::fromRoute('conference_system.user_guide')->toString() . '">← Back to User Guide</a>
+        <a href="' . \Drupal\Core\Url::fromRoute('avt_conference.user_guide')->toString() . '">← Back to User Guide</a>
       </nav>',
     ];
 
@@ -692,7 +692,268 @@ lando drush pm:security</code></pre>
         <p>This section is under development. Please refer to the main user guide for complete information.</p>',
     ];
 
-    $build['#attached']['library'][] = 'conference_system/guide';
+    $build['#attached']['library'][] = 'avt_conference/guide';
+
+    return $build;
+  }
+
+  /**
+   * Overview page - Quick navigation and guide index.
+   */
+  public function overview() {
+    $build = [];
+
+    $build['#attached']['library'][] = 'avt_conference/guide';
+
+    $build['header'] = [
+      '#markup' => '<div class="guide-header">
+        <h1>📚 Conference Management System - Documentation</h1>
+        <p>Complete guide, setup instructions, and navigation help</p>
+      </div>',
+    ];
+
+    $build['quick_nav'] = [
+      '#markup' => '<div class="guide-quick-nav">
+        <h2>🎯 Quick Navigation</h2>
+        <div class="nav-cards">
+          <div class="nav-card">
+            <h3>📖 User Guide</h3>
+            <p>Complete system documentation</p>
+            ' . \Drupal\Core\Link::fromTextAndUrl('View Guide', \Drupal\Core\Url::fromRoute('avt_conference.user_guide'))->toString() . '
+          </div>
+          <div class="nav-card">
+            <h3>⚙️ Setup Instructions</h3>
+            <p>Step-by-step installation</p>
+            ' . \Drupal\Core\Link::fromTextAndUrl('View Setup', \Drupal\Core\Url::fromRoute('avt_conference.guide_setup'))->toString() . '
+          </div>
+          <div class="nav-card">
+            <h3>🧭 Navigation Help</h3>
+            <p>Learn how to navigate</p>
+            ' . \Drupal\Core\Link::fromTextAndUrl('View Navigation', \Drupal\Core\Url::fromRoute('avt_conference.guide_navigation'))->toString() . '
+          </div>
+          <div class="nav-card">
+            <h3>✨ Features</h3>
+            <p>Explore all features</p>
+            ' . \Drupal\Core\Link::fromTextAndUrl('View Features', \Drupal\Core\Url::fromRoute('avt_conference.guide_features'))->toString() . '
+          </div>
+          <div class="nav-card">
+            <h3>🔧 Troubleshooting</h3>
+            <p>Common issues & solutions</p>
+            ' . \Drupal\Core\Link::fromTextAndUrl('View Troubleshooting', \Drupal\Core\Url::fromRoute('avt_conference.guide_troubleshooting'))->toString() . '
+          </div>
+        </div>
+      </div>',
+    ];
+
+    return $build;
+  }
+
+  /**
+   * Setup Instructions page.
+   */
+  public function setup() {
+    $build = [];
+
+    $build['#attached']['library'][] = 'avt_conference/guide';
+
+    $build['content'] = [
+      '#markup' => '<div class="guide-content">
+        <h1>⚙️ Setup Instructions</h1>
+        <p>Follow these steps to set up the Conference Management System:</p>
+        
+        <h2>1. Module Installation</h2>
+        <pre><code>cd /path/to/drupal
+drush en avt_conference -y
+drush cr</code></pre>
+        
+        <h2>2. Configure Permissions</h2>
+        <p>Navigate to <code>/admin/people/permissions</code> and set appropriate permissions for conference management roles.</p>
+        
+        <h2>3. Create Content Types</h2>
+        <p>Use the Content Type Generator at <code>/admin/conference/content-types</code> to create required content types.</p>
+        
+        <h2>4. Set Up Webforms</h2>
+        <p>Configure registration and abstract submission forms at <code>/admin/conference/webforms</code>.</p>
+        
+        <h2>5. Test the System</h2>
+        <p>Access the dashboard at <code>/admin/conference</code> and verify all features are working.</p>
+      </div>',
+    ];
+
+    return $build;
+  }
+
+  /**
+   * Navigation Help page.
+   */
+  public function navigation() {
+    $build = [];
+
+    $build['#attached']['library'][] = 'avt_conference/guide';
+
+    $build['content'] = [
+      '#markup' => '<div class="guide-content">
+        <h1>🧭 Navigation Help</h1>
+        <p>Learn how to navigate the Conference Management System:</p>
+        
+        <h2>Main Menu Structure</h2>
+        <ul>
+          <li><strong>🎓 Conference Management</strong> - Main section
+            <ul>
+              <li>📖 User Guide - This documentation</li>
+              <li>📋 Content Types - Content type generator</li>
+              <li>📄 Webforms - Webform configuration</li>
+              <li>🚀 AVT Settings - System settings</li>
+            </ul>
+          </li>
+        </ul>
+        
+        <h2>Quick Access URLs</h2>
+        <ul>
+          <li><code>/admin/conference</code> - Main Dashboard</li>
+          <li><code>/admin/conference/guide</code> - User Guide</li>
+          <li><code>/organizer/conference-dashboard</code> - Organizer Dashboard</li>
+          <li><code>/committee/conference-dashboard</code> - Committee Dashboard</li>
+          <li><code>/reviewer/conference-dashboard</code> - Reviewer Dashboard</li>
+          <li><code>/participant/conference-dashboard</code> - Participant Dashboard</li>
+        </ul>
+      </div>',
+    ];
+
+    return $build;
+  }
+
+  /**
+   * Features Overview page.
+   */
+  public function features() {
+    $build = [];
+
+    $build['#attached']['library'][] = 'avt_conference/guide';
+
+    $build['content'] = [
+      '#markup' => '<div class="guide-content">
+        <h1>✨ Features Overview</h1>
+        <p>Explore all features of the Conference Management System:</p>
+        
+        <h2>Core Features</h2>
+        <ul>
+          <li>Conference creation and management</li>
+          <li>Speaker and session management</li>
+          <li>Online registration system</li>
+          <li>Abstract submission workflow</li>
+          <li>Payment integration</li>
+          <li>Multi-stage approval workflows</li>
+        </ul>
+        
+        <h2>Advanced Features</h2>
+        <ul>
+          <li>Multi-conference support</li>
+          <li>Role-based dashboards for different user types</li>
+          <li>Email notifications via AVT Communication</li>
+          <li>Reports and analytics</li>
+          <li>Custom webform builder</li>
+          <li>Role-based field access control</li>
+          <li>Single webform approach for simplified management</li>
+          <li>Mobile-responsive design</li>
+        </ul>
+        
+        <h2>Dashboard Features</h2>
+        <ul>
+          <li><strong>Admin Dashboard:</strong> Complete system overview and management</li>
+          <li><strong>Organizer Dashboard:</strong> Conference organization and approvals</li>
+          <li><strong>Committee Dashboard:</strong> Registration verification</li>
+          <li><strong>Reviewer Dashboard:</strong> Abstract review and assessment</li>
+          <li><strong>Participant Dashboard:</strong> Personal registrations and submissions</li>
+        </ul>
+      </div>',
+    ];
+
+    return $build;
+  }
+
+  /**
+   * Troubleshooting page.
+   */
+  public function troubleshooting() {
+    $build = [];
+
+    $build['#attached']['library'][] = 'avt_conference/guide';
+
+    $build['content'] = [
+      '#markup' => '<div class="guide-content">
+        <h1>🔧 Troubleshooting</h1>
+        <p>Common issues and their solutions:</p>
+        
+        <h2>Installation Issues</h2>
+        <div class="troubleshooting-item">
+          <h3>Module Won\'t Enable</h3>
+          <p><strong>Cause:</strong> Missing dependencies</p>
+          <p><strong>Solution:</strong> Run <code>composer install</code> and check dependencies</p>
+        </div>
+        
+        <h2>Permission Issues</h2>
+        <div class="troubleshooting-item">
+          <h3>Users Can\'t Access Features</h3>
+          <p><strong>Cause:</strong> Insufficient permissions</p>
+          <p><strong>Solution:</strong> Configure permissions at <code>/admin/people/permissions</code></p>
+        </div>
+        
+        <h2>Form Issues</h2>
+        <div class="troubleshooting-item">
+          <h3>Webform Not Submitting</h3>
+          <p><strong>Cause:</strong> Form configuration or validation errors</p>
+          <p><strong>Solution:</strong> Check webform settings and field validations</p>
+        </div>
+        
+        <div class="troubleshooting-item">
+          <h3>Role-Based Sections Not Visible</h3>
+          <p><strong>Cause:</strong> User doesn\'t have correct role or field access not configured</p>
+          <p><strong>Solution:</strong> 
+            <ol>
+              <li>Verify user has correct role (reviewer, committee, organizer)</li>
+              <li>Check webform field access settings</li>
+              <li>Clear cache: <code>drush cr</code></li>
+            </ol>
+          </p>
+        </div>
+        
+        <h2>Email Issues</h2>
+        <div class="troubleshooting-item">
+          <h3>Email Notifications Not Sending</h3>
+          <p><strong>Cause:</strong> AVT Communication service not configured or handler not added</p>
+          <p><strong>Solution:</strong>
+            <ol>
+              <li>Check AVT Communication service status</li>
+              <li>Verify email handler is added to webform</li>
+              <li>Test email API directly</li>
+              <li>Check logs: <code>drush watchdog:show --type=avt_communication</code></li>
+            </ol>
+          </p>
+        </div>
+        
+        <h2>Dashboard Issues</h2>
+        <div class="troubleshooting-item">
+          <h3>Dashboard Access Denied</h3>
+          <p><strong>Cause:</strong> User doesn\'t have required role or permission</p>
+          <p><strong>Solution:</strong>
+            <ul>
+              <li>Verify user has appropriate role (organizer, committee, reviewer, participant)</li>
+              <li>Check permissions at <code>/admin/people/permissions</code></li>
+              <li>Ensure user is logged in</li>
+            </ul>
+          </p>
+        </div>
+        
+        <h2>Getting More Help</h2>
+        <ul>
+          <li>Check the User Guide for detailed instructions</li>
+          <li>Contact your system administrator</li>
+          <li>Review Drupal watchdog logs: <code>drush watchdog:show</code></li>
+          <li>Check module README files for specific features</li>
+        </ul>
+      </div>',
+    ];
 
     return $build;
   }

@@ -22,6 +22,18 @@ dashboard-styles:
     - core/jquery
     - core/once
 
+guide:
+  version: 1.x
+  css:
+    theme:
+      css/conference-guide.css: {}
+  js:
+    js/conference-guide.js: {}
+  dependencies:
+    - core/drupal
+    - core/jquery
+    - core/once
+
 user-guide:
   version: 1.x
   css:
@@ -65,5 +77,13 @@ frontend:
   css:
     theme:
       css/conference-frontend.css: {}
+  dependencies:
+    - core/drupal
+
+payment_reports:
+  version: 1.x
+  css:
+    theme:
+      css/payment-reports.css: {}
   dependencies:
     - core/drupal

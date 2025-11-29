@@ -1,0 +1,445 @@
+# System overview page
+avt_conference.overview:
+  path: '/admin/conference/overview'
+  defaults:
+    _controller: '\Drupal\avt_conference\Controller\ConferenceAdminController::overview'
+    _title: 'System Overview'
+  requirements:
+    _permission: 'administer content'
+  methods: [GET]
+
+# Main admin dashboard
+avt_conference.admin_dashboard:
+  path: '/admin/conference'
+  defaults:
+    _controller: '\Drupal\avt_conference\Controller\ConferenceAdminController::dashboard'
+    _title: 'Conference Management Dashboard'
+  requirements:
+    _permission: 'access admin dashboard'
+  methods: [GET]
+
+# User guide and documentation
+avt_conference.guide_overview:
+  path: '/admin/conference/guide'
+  defaults:
+    _controller: '\Drupal\avt_conference\Controller\ConferenceGuideController::overview'
+    _title: 'Conference System Documentation'
+  requirements:
+    _permission: 'access content'
+  methods: [GET]
+
+avt_conference.user_guide:
+  path: '/admin/conference/guide/user-guide'
+  defaults:
+    _controller: '\Drupal\avt_conference\Controller\ConferenceGuideController::userGuide'
+    _title: 'User Guide & Documentation'
+  requirements:
+    _permission: 'access content'
+  methods: [GET]
+
+avt_conference.guide_setup:
+  path: '/admin/conference/guide/setup'
+  defaults:
+    _controller: '\Drupal\avt_conference\Controller\ConferenceGuideController::setup'
+    _title: 'Setup Instructions'
+  requirements:
+    _permission: 'access content'
+  methods: [GET]
+
+avt_conference.guide_navigation:
+  path: '/admin/conference/guide/navigation'
+  defaults:
+    _controller: '\Drupal\avt_conference\Controller\ConferenceGuideController::navigation'
+    _title: 'Navigation Help'
+  requirements:
+    _permission: 'access content'
+  methods: [GET]
+
+avt_conference.guide_features:
+  path: '/admin/conference/guide/features'
+  defaults:
+    _controller: '\Drupal\avt_conference\Controller\ConferenceGuideController::features'
+    _title: 'Features Overview'
+  requirements:
+    _permission: 'access content'
+  methods: [GET]
+
+avt_conference.guide_troubleshooting:
+  path: '/admin/conference/guide/troubleshooting'
+  defaults:
+    _controller: '\Drupal\avt_conference\Controller\ConferenceGuideController::troubleshooting'
+    _title: 'Troubleshooting'
+  requirements:
+    _permission: 'access content'
+  methods: [GET]
+
+# General dashboard - redirects based on user role
+avt_conference.dashboard:
+  path: '/conference/dashboard'
+  defaults:
+    _controller: '\Drupal\avt_conference\Controller\ConferenceAdminController::dashboard'
+    _title: 'Conference Dashboard'
+  requirements:
+    _permission: 'access conference dashboard'
+  methods: [GET]
+
+# Committee dashboard
+avt_conference.committee_dashboard:
+  path: '/committee/conference-dashboard'
+  defaults:
+    _controller: '\Drupal\avt_conference\Controller\CommitteeDashboardController::committeeDashboard'
+    _title: 'Committee Dashboard'
+  requirements:
+    _permission: 'access committee dashboard'
+  methods: [GET]
+
+# Committee webforms - shows webforms committee has access to
+avt_conference.committee_webforms:
+  path: '/committee/webforms'
+  defaults:
+    _controller: '\Drupal\avt_conference\Controller\CommitteeDashboardController::committeeWebforms'
+    _title: 'My Webforms'
+  requirements:
+    _role: 'committee'
+  methods: [GET]
+
+# Committee webform submissions list
+avt_conference.committee_webform_submissions:
+  path: '/committee/webform/{webform_id}/submissions'
+  defaults:
+    _controller: '\Drupal\avt_conference\Controller\CommitteeDashboardController::committeeWebformApplications'
+    _title: 'Review Submissions'
+  requirements:
+    _role: 'committee'
+  methods: [GET]
+
+# Committee review specific submission
+avt_conference.committee_review_submission:
+  path: '/committee/review/{submission_id}'
+  defaults:
+    _controller: '\Drupal\avt_conference\Controller\CommitteeDashboardController::committeeReviewSubmission'
+    _title: 'Review Submission'
+  requirements:
+    _role: 'committee'
+  methods: [GET]
+
+# Speaker dashboard
+avt_conference.speaker_dashboard:
+  path: '/speaker/conference-dashboard'
+  defaults:
+    _controller: '\Drupal\avt_conference\Controller\SpeakerDashboardController::speakerDashboard'
+    _title: 'Speaker Dashboard'
+  requirements:
+    _permission: 'access speaker dashboard'
+  methods: [GET]
+
+# Speaker presentations - shows speaker's presentations
+avt_conference.speaker_presentations:
+  path: '/speaker/presentations'
+  defaults:
+    _controller: '\Drupal\avt_conference\Controller\SpeakerDashboardController::speakerWebforms'
+    _title: 'My Presentations'
+  requirements:
+    _role: 'speaker'
+  methods: [GET]
+
+# Speaker webform submissions
+avt_conference.speaker_webform_submissions:
+  path: '/speaker/webform/{webform_id}/submissions'
+  defaults:
+    _controller: '\Drupal\avt_conference\Controller\SpeakerDashboardController::speakerWebformApplications'
+    _title: 'View Submissions'
+  requirements:
+    _role: 'speaker'
+  methods: [GET]
+
+# Speaker profile management
+avt_conference.speaker_profile:
+  path: '/speaker/profile/{submission_id}'
+  defaults:
+    _controller: '\Drupal\avt_conference\Controller\SpeakerDashboardController::speakerReviewSubmission'
+    _title: 'Manage Profile'
+  requirements:
+    _role: 'speaker'
+  methods: [GET]
+
+# Organizer dashboard
+avt_conference.organizer_dashboard:
+  path: '/organizer/conference-dashboard'
+  defaults:
+    _controller: '\Drupal\avt_conference\Controller\OrganizerDashboardController::organizerDashboard'
+    _title: 'Organizer Dashboard'
+  requirements:
+    _permission: 'access organizer dashboard'
+  methods: [GET]
+
+# Organizer conferences management
+avt_conference.organizer_conferences:
+  path: '/organizer/conferences'
+  defaults:
+    _controller: '\Drupal\avt_conference\Controller\OrganizerDashboardController::organizerWebforms'
+    _title: 'Manage Conferences'
+  requirements:
+    _role: 'organizer'
+  methods: [GET]
+
+# Organizer webform submissions
+avt_conference.organizer_webform_submissions:
+  path: '/organizer/webform/{webform_id}/submissions'
+  defaults:
+    _controller: '\Drupal\avt_conference\Controller\OrganizerDashboardController::organizerWebformApplications'
+    _title: 'View Registrations'
+  requirements:
+    _role: 'organizer'
+  methods: [GET]
+
+# Organizer conference details
+avt_conference.organizer_conference_details:
+  path: '/organizer/conference/{submission_id}'
+  defaults:
+    _controller: '\Drupal\avt_conference\Controller\OrganizerDashboardController::organizerReviewSubmission'
+    _title: 'Conference Details'
+  requirements:
+    _role: 'organizer'
+  methods: [GET]
+
+# Reviewer dashboard
+avt_conference.reviewer_dashboard:
+  path: '/reviewer/conference-dashboard'
+  defaults:
+    _controller: '\Drupal\avt_conference\Controller\ReviewerDashboardController::reviewerDashboard'
+    _title: 'Reviewer Dashboard'
+  requirements:
+    _permission: 'access reviewer dashboard'
+  methods: [GET]
+
+# Reviewer abstracts - shows abstracts to review
+avt_conference.reviewer_abstracts:
+  path: '/reviewer/abstracts'
+  defaults:
+    _controller: '\Drupal\avt_conference\Controller\ReviewerDashboardController::reviewerWebforms'
+    _title: 'Abstracts to Review'
+  requirements:
+    _role: 'reviewer'
+  methods: [GET]
+
+# Reviewer webform submissions
+avt_conference.reviewer_webform_submissions:
+  path: '/reviewer/webform/{webform_id}/submissions'
+  defaults:
+    _controller: '\Drupal\avt_conference\Controller\ReviewerDashboardController::reviewerWebformApplications'
+    _title: 'Review Abstracts'
+  requirements:
+    _role: 'reviewer'
+  methods: [GET]
+
+# Reviewer abstract review
+avt_conference.reviewer_abstract_review:
+  path: '/reviewer/review/{submission_id}'
+  defaults:
+    _controller: '\Drupal\avt_conference\Controller\ReviewerDashboardController::reviewerReviewSubmission'
+    _title: 'Review Abstract'
+  requirements:
+    _role: 'reviewer'
+  methods: [GET]
+
+# Participant dashboard
+avt_conference.participant_dashboard:
+  path: '/participant/conference-dashboard'
+  defaults:
+    _controller: '\Drupal\avt_conference\Controller\ParticipantDashboardController::participantDashboard'
+    _title: 'Participant Dashboard'
+  requirements:
+    _permission: 'access participant dashboard'
+  methods: [GET]
+
+# Participant registrations
+avt_conference.participant_registrations:
+  path: '/participant/registrations'
+  defaults:
+    _controller: '\Drupal\avt_conference\Controller\ParticipantDashboardController::participantWebforms'
+    _title: 'My Registrations'
+  requirements:
+    _role: 'participant'
+  methods: [GET]
+
+# Participant registration details
+avt_conference.participant_webform_submissions:
+  path: '/participant/webform/{webform_id}/submissions'
+  defaults:
+    _controller: '\Drupal\avt_conference\Controller\ParticipantDashboardController::participantWebformApplications'
+    _title: 'Registration Details'
+  requirements:
+    _role: 'participant'
+  methods: [GET]
+
+# Participant profile
+avt_conference.participant_profile:
+  path: '/participant/profile/{submission_id}'
+  defaults:
+    _controller: '\Drupal\avt_conference\Controller\ParticipantDashboardController::participantReviewSubmission'
+    _title: 'My Profile'
+  requirements:
+    _role: 'participant'
+  methods: [GET]
+
+# Content types setup
+avt_conference.content_types:
+  path: '/admin/conference/content-types'
+  defaults:
+    _controller: '\Drupal\avt_conference\Controller\ConferenceContentTypesController::contentTypes'
+    _title: 'Content Types Setup'
+  requirements:
+    _permission: 'administer site configuration'
+
+# Webform generator
+avt_conference.webforms:
+  path: '/admin/conference/webforms'
+  defaults:
+    _controller: '\Drupal\avt_conference\Controller\ConferenceWebformsController::webforms'
+    _title: 'Conference Webform Generator'
+  requirements:
+    _permission: 'administer content'
+  methods: [GET]
+
+# Guide section
+avt_conference.guide_section:
+  path: '/admin/conference/guide/{section}'
+  defaults:
+    _controller: '\Drupal\avt_conference\Controller\ConferenceGuideController::guideSection'
+    _title: 'Conference Setup Guide'
+  requirements:
+    _permission: 'administer content'
+  methods: [GET]
+
+# Conference public dashboard
+avt_conference.conference_dashboard:
+  path: '/conference/{node}/dashboard'
+  defaults:
+    _controller: '\Drupal\avt_conference\Controller\ConferenceRegistrationController::registrationDashboard'
+    _title: 'Conference Dashboard'
+  requirements:
+    _custom_access: '\Drupal\avt_conference\Controller\ConferenceRegistrationController::access'
+  options:
+    parameters:
+      node:
+        type: entity:node
+  methods: [GET]
+
+# Conference registration
+avt_conference.conference_register:
+  path: '/conference/{node}/register'
+  defaults:
+    _controller: '\Drupal\avt_conference\Controller\ConferenceRegistrationController::conferenceRegister'
+    _title: 'Conference Registration'
+  requirements:
+    _custom_access: '\Drupal\avt_conference\Controller\ConferenceRegistrationController::access'
+  options:
+    parameters:
+      node:
+        type: entity:node
+  methods: [GET, POST]
+
+# Conference abstract submission
+avt_conference.conference_abstract:
+  path: '/conference/{node}/abstract'
+  defaults:
+    _controller: '\Drupal\avt_conference\Controller\ConferenceRegistrationController::conferenceAbstract'
+    _title: 'Submit Abstract'
+  requirements:
+    _custom_access: '\Drupal\avt_conference\Controller\ConferenceRegistrationController::access'
+  options:
+    parameters:
+      node:
+        type: entity:node
+  methods: [GET, POST]
+
+# Conference travel arrangements
+avt_conference.conference_travel:
+  path: '/conference/{node}/travel'
+  defaults:
+    _controller: '\Drupal\avt_conference\Controller\ConferenceRegistrationController::conferenceTravel'
+    _title: 'Travel Arrangements'
+  requirements:
+    _custom_access: '\Drupal\avt_conference\Controller\ConferenceRegistrationController::access'
+  options:
+    parameters:
+      node:
+        type: entity:node
+  methods: [GET, POST]
+
+# User Dashboard Routes
+avt_conference.user_dashboard:
+  path: '/user/dashboard'
+  defaults:
+    _controller: '\Drupal\avt_conference\Controller\UserDashboardController::dashboard'
+    _title: 'My Dashboard'
+  requirements:
+    _permission: 'access user dashboard'
+
+avt_conference.user_profile:
+  path: '/user/profile/manage'
+  defaults:
+    _controller: '\Drupal\avt_conference\Controller\UserDashboardController::profile'
+    _title: 'Manage Profile'
+  requirements:
+    _permission: 'access user dashboard'
+    _user_is_logged_in: 'TRUE'
+
+avt_conference.user_applications:
+  path: '/user/dashboard/applications'
+  defaults:
+    _controller: '\Drupal\avt_conference\Controller\UserDashboardController::applications'
+    _title: 'My Applications'
+  requirements:
+    _permission: 'access user dashboard'
+    _user_is_logged_in: 'TRUE'
+
+avt_conference.job_details:
+  path: '/jobs/{node_id}/apply'
+  defaults:
+    _controller: '\Drupal\avt_conference\Controller\JobApplicationController::jobDetails'
+    _title: 'Job Details'
+  requirements:
+    _permission: 'access content'
+    _user_is_logged_in: 'TRUE'
+    node_id: \d+
+
+avt_conference.apply_job:
+  path: '/jobs/{node_id}/apply/{webform_id}'
+  defaults:
+    _controller: '\Drupal\avt_conference\Controller\JobApplicationController::applyJob'
+    _title: 'Apply for Job'
+  requirements:
+    _permission: 'access webform submission user'
+    _user_is_logged_in: 'TRUE'
+    node_id: \d+
+
+avt_conference.user_conference_dashboard:
+  path: '/user/conference/{node}/dashboard'
+  defaults:
+    _controller: '\Drupal\avt_conference\Controller\UserDashboardController::conferenceDashboard'
+    _title: 'Conference Dashboard'
+  requirements:
+    _permission: 'access user dashboard'
+    _user_is_logged_in: 'TRUE'
+  options:
+    parameters:
+      node:
+        type: entity:node
+
+avt_conference.test_dashboard:
+  path: '/test-dashboard'
+  defaults:
+    _controller: '\Drupal\avt_conference\Controller\UserDashboardController::test'
+    _title: 'Test Dashboard'
+  requirements:
+    _access: 'TRUE'
+
+avt_conference.user_management_settings:
+  path: '/admin/config/avt-conference/user-settings'
+  defaults:
+    _form: '\Drupal\avt_conference\Form\UserManagementSettingsForm'
+    _title: 'User Management Settings'
+  requirements:
+    _permission: 'administer site configuration'

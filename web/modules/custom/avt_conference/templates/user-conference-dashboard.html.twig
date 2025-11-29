@@ -1,0 +1,246 @@
+{#
+/**
+ * @file
+ * Conference portal dashboard template.
+ *
+ * Available variables:
+ * - user: Current user object
+ * - conference_submissions: Array of user's conference submissions
+ * - conference_stats: Array of user statistics
+ * - available_conferences: Array of available conferences
+ */
+#}
+
+{{ attach_library('user_management/user_management') }}
+
+<div class="user-dashboard-wrapper conference-dashboard">
+  <div class="container-fluid">
+    <div class="row">
+      <div class="col-12">
+        <div class="dashboard-header mb-4">
+          <h1 class="dashboard-title">{{ 'Welcome, @name!'|t({'@name': user.getDisplayName()}) }}</h1>
+          <p class="dashboard-subtitle">{{ 'Manage your conference registrations and explore upcoming conferences'|t }}</p>
+        </div>
+      </div>
+    </div>
+
+    <div class="row">
+      <!-- Quick Stats -->
+      <div class="col-md-12 mb-4">
+        <div class="row">
+          <div class="col-md-3">
+            <div class="card dashboard-stat-card">
+              <div class="card-body text-center">
+                <h3 class="text-primary">{{ conference_stats.total_registrations }}</h3>
+                <p class="mb-0">{{ 'Conference Registrations'|t }}</p>
+              </div>
+            </div>
+          </div>
+          <div class="col-md-3">
+            <div class="card dashboard-stat-card">
+              <div class="card-body text-center">
+                <h3 class="text-success">{{ conference_stats.abstract_submissions }}</h3>
+                <p class="mb-0">{{ 'Abstract Submissions'|t }}</p>
+              </div>
+            </div>
+          </div>
+          <div class="col-md-3">
+            <div class="card dashboard-stat-card">
+              <div class="card-body text-center">
+                <h3 class="text-warning">{{ conference_stats.pending_submissions }}</h3>
+                <p class="mb-0">{{ 'Pending Submissions'|t }}</p>
+              </div>
+            </div>
+          </div>
+          <div class="col-md-3">
+            <div class="card dashboard-stat-card">
+              <div class="card-body text-center">
+                <h3 class="text-info">
+                  <a href="{{ path('user_management.profile') }}" class="btn btn-primary">
+                    {{ 'Manage Profile'|t }}
+                  </a>
+                </h3>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Recent Conference Activity -->
+      <div class="col-lg-6 mb-4">
+        <div class="card h-100">
+          <div class="card-header d-flex justify-content-between align-items-center">
+            <h4 class="mb-0">{{ 'Recent Conference Activity'|t }}</h4>
+            <a href="#" class="btn btn-sm btn-outline-primary">
+              {{ 'View All'|t }}
+            </a>
+          </div>
+          <div class="card-body">
+            {% if conference_submissions %}
+              <div class="list-group list-group-flush">
+                {% for submission in conference_submissions %}
+                  <div class="list-group-item px-0">
+                    <div class="d-flex justify-content-between align-items-start">
+                      <div>
+                        <h6 class="mb-1">
+                          <a href="{{ submission.conference_url }}">{{ submission.conference_title }}</a>
+                        </h6>
+                        <p class="mb-1 text-muted">{{ submission.webform_title }} ({{ submission.submission_type|title }})</p>
+                        <small class="text-muted">
+                          {{ 'Submitted: @date'|t({'@date': submission.created|date('M j, Y')}) }}
+                        </small>
+                      </div>
+                      <span class="badge bg-{{ submission.status == 'submitted' ? 'success' : (submission.status == 'draft' ? 'warning' : 'secondary') }}">
+                        {{ submission.status|title }}
+                      </span>
+                    </div>
+                  </div>
+                {% endfor %}
+              </div>
+            {% else %}
+              <div class="text-center py-4">
+                <i class="bi bi-calendar-event mb-3" style="font-size: 3rem; color: #6c757d;"></i>
+                <p class="text-muted mb-3">{{ 'No conference activity yet. Start by registering for a conference!'|t }}</p>
+                <a href="#available-conferences" class="btn btn-primary">{{ 'Explore Conferences'|t }}</a>
+              </div>
+            {% endif %}
+          </div>
+        </div>
+      </div>
+
+      <!-- Available Conferences -->
+      <div class="col-lg-6 mb-4">
+        <div class="card h-100">
+          <div class="card-header">
+            <h4 class="mb-0" id="available-conferences">{{ 'Available Conferences'|t }}</h4>
+          </div>
+          <div class="card-body">
+            {% if available_conferences %}
+              <div class="list-group list-group-flush">
+                {% for conference in available_conferences %}
+                  <div class="list-group-item px-0">
+                    <div class="d-flex justify-content-between align-items-start">
+                      <div class="flex-grow-1">
+                        <h6 class="mb-1">
+                          <a href="{{ conference.url }}" class="text-decoration-none">{{ conference.title }}</a>
+                        </h6>
+                        <p class="mb-1 text-muted">
+                          <i class="bi bi-calendar"></i> {{ conference.dates }}
+                        </p>
+                        <p class="mb-1 text-muted">
+                          <i class="bi bi-geo-alt"></i> {{ conference.venue }}
+                        </p>
+                        <small class="text-muted">
+                          <i class="bi bi-currency-dollar"></i> ${{ conference.registration_fee }}
+                        </small>
+                      </div>
+                      <div class="ms-3">
+                        {% if conference.registration_open %}
+                          <span class="badge bg-success mb-2">{{ 'Open'|t }}</span><br>
+                          <a href="{{ conference.url }}" class="btn btn-sm btn-primary">{{ 'Register'|t }}</a>
+                        {% else %}
+                          <span class="badge bg-secondary mb-2">{{ 'Closed'|t }}</span><br>
+                          <a href="{{ conference.url }}" class="btn btn-sm btn-outline-primary">{{ 'View Details'|t }}</a>
+                        {% endif %}
+                      </div>
+                    </div>
+                  </div>
+                {% endfor %}
+              </div>
+            {% else %}
+              <div class="text-center py-4">
+                <i class="bi bi-calendar-x mb-3" style="font-size: 3rem; color: #6c757d;"></i>
+                <p class="text-muted mb-0">{{ 'No conferences available at the moment. Check back later for upcoming events!'|t }}</p>
+              </div>
+            {% endif %}
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Quick Actions -->
+    <div class="row">
+      <div class="col-12">
+        <div class="card">
+          <div class="card-header">
+            <h4 class="mb-0">{{ 'Quick Actions'|t }}</h4>
+          </div>
+          <div class="card-body">
+            <div class="row">
+              <div class="col-md-3 mb-3">
+                <div class="d-grid">
+                  <a href="{{ path('user_management.profile') }}" class="btn btn-outline-primary">
+                    <i class="bi bi-person-circle me-2"></i>{{ 'Edit Profile'|t }}
+                  </a>
+                </div>
+              </div>
+              <div class="col-md-3 mb-3">
+                <div class="d-grid">
+                  <a href="/conference" class="btn btn-outline-success">
+                    <i class="bi bi-search me-2"></i>{{ 'Browse Conferences'|t }}
+                  </a>
+                </div>
+              </div>
+              <div class="col-md-3 mb-3">
+                <div class="d-grid">
+                  <a href="#" class="btn btn-outline-info">
+                    <i class="bi bi-file-earmark-text me-2"></i>{{ 'My Submissions'|t }}
+                  </a>
+                </div>
+              </div>
+              <div class="col-md-3 mb-3">
+                <div class="d-grid">
+                  <a href="/user/logout" class="btn btn-outline-danger">
+                    <i class="bi bi-box-arrow-right me-2"></i>{{ 'Logout'|t }}
+                  </a>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<style>
+.conference-dashboard .dashboard-stat-card {
+  border-left: 4px solid #007bff;
+  transition: all 0.3s ease;
+}
+
+.conference-dashboard .dashboard-stat-card:hover {
+  transform: translateY(-2px);
+  box-shadow: 0 4px 8px rgba(0,0,0,0.1);
+}
+
+.conference-dashboard .card-body h3 {
+  font-size: 2.5rem;
+  font-weight: bold;
+  margin-bottom: 0.5rem;
+}
+
+.conference-dashboard .list-group-item {
+  border: none;
+  border-bottom: 1px solid #e9ecef;
+  padding: 1rem 0;
+}
+
+.conference-dashboard .list-group-item:last-child {
+  border-bottom: none;
+}
+
+.conference-dashboard .badge {
+  font-size: 0.75rem;
+}
+
+.conference-dashboard .btn-sm {
+  font-size: 0.75rem;
+  padding: 0.25rem 0.5rem;
+}
+
+.conference-dashboard .card-header h4 {
+  color: #495057;
+  font-weight: 600;
+}
+</style>
