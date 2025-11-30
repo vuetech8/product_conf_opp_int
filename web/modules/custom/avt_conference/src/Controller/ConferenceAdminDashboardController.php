@@ -48,6 +48,128 @@ class ConferenceAdminDashboardController extends ControllerBase {
       </div>',
     ];
     
+    // Get statistics
+    $stats = $this->getDashboardStatistics();
+    
+    $build['statistics'] = [
+      '#markup' => '<div class="dashboard-section">
+        <h2>📊 Overview</h2>
+        <div class="stats-grid">
+          <div class="stat-card stat-card-primary">
+            <div class="stat-icon">🎪</div>
+            <div class="stat-content">
+              <div class="stat-number">' . $stats['conferences'] . '</div>
+              <div class="stat-label">My Conferences</div>
+              <div class="stat-detail">Total assigned</div>
+            </div>
+          </div>
+          <div class="stat-card stat-card-success">
+            <div class="stat-icon">🎤</div>
+            <div class="stat-content">
+              <div class="stat-number">' . $stats['speakers'] . '</div>
+              <div class="stat-label">Total Speakers</div>
+              <div class="stat-detail">Across all conferences</div>
+            </div>
+          </div>
+          <div class="stat-card stat-card-info">
+            <div class="stat-icon">👥</div>
+            <div class="stat-content">
+              <div class="stat-number">' . $stats['committee'] . '</div>
+              <div class="stat-label">Committee Members</div>
+              <div class="stat-detail">Across all conferences</div>
+            </div>
+          </div>
+          <div class="stat-card stat-card-warning">
+            <div class="stat-icon">📋</div>
+            <div class="stat-content">
+              <div class="stat-number">' . $stats['webforms'] . '</div>
+              <div class="stat-label">My Webforms</div>
+              <div class="stat-detail">Linked to my conferences</div>
+            </div>
+          </div>
+          <div class="stat-card stat-card-danger">
+            <div class="stat-icon">📝</div>
+            <div class="stat-content">
+              <div class="stat-number">' . $stats['submissions'] . '</div>
+              <div class="stat-label">Total Submissions</div>
+              <div class="stat-detail">All webform responses</div>
+            </div>
+          </div>
+          <div class="stat-card stat-card-secondary">
+            <div class="stat-icon">✅</div>
+            <div class="stat-content">
+              <div class="stat-number">' . $stats['active_conferences'] . '</div>
+              <div class="stat-label">Active Conferences</div>
+              <div class="stat-detail">Currently published</div>
+            </div>
+          </div>
+        </div>
+      </div>',
+    ];
+    
+    // Show conference breakdown
+    if (!empty($stats['conference_details'])) {
+      $conference_breakdown = '<div class="dashboard-section">
+        <h2>🎪 My Conferences Breakdown</h2>
+        <div class="conference-breakdown">';
+      
+      foreach ($stats['conference_details'] as $conf) {
+        $status_class = $conf['status'] ? 'active' : 'inactive';
+        $status_badge = $conf['status'] ? '<span class="badge bg-success">✅ Active</span>' : '<span class="badge bg-secondary">⚪ Inactive</span>';
+        
+        // Build date and venue info
+        $date_venue_info = '<div class="conference-meta">';
+        if (!empty($conf['start_date']) && !empty($conf['end_date'])) {
+          $date_venue_info .= '<div class="meta-item"><span class="meta-icon">📅</span> <span class="meta-text">' . htmlspecialchars($conf['start_date']) . ' - ' . htmlspecialchars($conf['end_date']) . '</span></div>';
+        } elseif (!empty($conf['start_date'])) {
+          $date_venue_info .= '<div class="meta-item"><span class="meta-icon">📅</span> <span class="meta-text">' . htmlspecialchars($conf['start_date']) . '</span></div>';
+        }
+        if (!empty($conf['venue'])) {
+          $date_venue_info .= '<div class="meta-item"><span class="meta-icon">📍</span> <span class="meta-text">' . htmlspecialchars($conf['venue']) . '</span></div>';
+        }
+        $date_venue_info .= '</div>';
+        
+        $conference_breakdown .= '
+          <div class="conference-item">
+            <div class="conference-header">
+              <div class="conference-title-block">
+                <h4><a href="/conference-admin/conference/' . $conf['id'] . '/edit">' . htmlspecialchars($conf['title']) . '</a></h4>
+                ' . $date_venue_info . '
+              </div>
+              ' . $status_badge . '
+            </div>
+            <div class="conference-stats">
+              <div class="mini-stat">
+                <span class="mini-stat-icon">🎤</span>
+                <span class="mini-stat-value">' . $conf['speakers'] . '</span>
+                <span class="mini-stat-label">Speakers</span>
+              </div>
+              <div class="mini-stat">
+                <span class="mini-stat-icon">👥</span>
+                <span class="mini-stat-value">' . $conf['committee'] . '</span>
+                <span class="mini-stat-label">Committee</span>
+              </div>
+              <div class="mini-stat">
+                <span class="mini-stat-icon">📋</span>
+                <span class="mini-stat-value">' . $conf['webforms'] . '</span>
+                <span class="mini-stat-label">Forms</span>
+              </div>
+              <div class="mini-stat">
+                <span class="mini-stat-icon">📝</span>
+                <span class="mini-stat-value">' . $conf['submissions'] . '</span>
+                <span class="mini-stat-label">Submissions</span>
+              </div>
+            </div>
+          </div>';
+      }
+      
+      $conference_breakdown .= '</div></div>';
+      
+      $build['conference_breakdown'] = [
+        '#markup' => $conference_breakdown,
+      ];
+    }
+    
     $build['quick_actions'] = [
       '#markup' => '<div class="dashboard-section quick-actions">
         <h2>⚡ Quick Actions</h2>
@@ -107,6 +229,7 @@ class ConferenceAdminDashboardController extends ControllerBase {
    * Get list of all conferences.
    */
   protected function getConferencesList() {
+    $current_user = \Drupal::currentUser();
     $query = \Drupal::entityQuery('node')
       ->condition('type', 'conference')
       ->sort('created', 'DESC')
@@ -119,6 +242,34 @@ class ConferenceAdminDashboardController extends ControllerBase {
     }
     
     $conferences = Node::loadMultiple($nids);
+    
+    // Filter conferences based on assigned admins
+    $accessible_conferences = [];
+    foreach ($conferences as $conference) {
+      // Admin (uid 1) sees all
+      if ($current_user->id() == 1) {
+        $accessible_conferences[] = $conference;
+        continue;
+      }
+      
+      // Check if field_assigned_conference_admins exists and has values
+      if ($conference->hasField('field_assigned_conference_admins') && !$conference->get('field_assigned_conference_admins')->isEmpty()) {
+        $assigned_admins = $conference->get('field_assigned_conference_admins')->getValue();
+        $assigned_uids = array_column($assigned_admins, 'target_id');
+        
+        // Only show if current user is assigned
+        if (in_array($current_user->id(), $assigned_uids)) {
+          $accessible_conferences[] = $conference;
+        }
+      }
+      // If no assigned admins field or empty - don't show (only show assigned conferences)
+    }
+    
+    if (empty($accessible_conferences)) {
+      return '<p>No conferences assigned to you. Contact the administrator for access.</p>';
+    }
+    
+    $conferences = $accessible_conferences;
     
     $output = '<div class="table-responsive">
       <table class="table table-striped table-hover">
@@ -158,9 +309,9 @@ class ConferenceAdminDashboardController extends ControllerBase {
         <td>' . htmlspecialchars($location) . '</td>
         <td>' . $status . '</td>
         <td>
-          <a href="/node/' . $conference->id() . '" class="btn btn-sm btn-info">View</a>
-          <a href="/node/' . $conference->id() . '/edit" class="btn btn-sm btn-primary">Edit</a>
-          <a href="/node/' . $conference->id() . '/delete" class="btn btn-sm btn-danger">Delete</a>
+          <a href="/conference-admin/conference/' . $conference->id() . '" class="btn btn-sm btn-info">View</a>
+          <a href="/conference-admin/conference/' . $conference->id() . '/edit" class="btn btn-sm btn-primary">Edit</a>
+          <a href="/conference-admin/conference/' . $conference->id() . '/delete" class="btn btn-sm btn-danger">Delete</a>
         </td>
       </tr>';
     }
@@ -765,6 +916,175 @@ class ConferenceAdminDashboardController extends ControllerBase {
     $output .= '</div>';
 
     return $output;
+  }
+
+  /**
+   * Get dashboard statistics.
+   */
+  public function getDashboardStatistics() {
+    $current_user = \Drupal::currentUser();
+    $stats = [
+      'conferences' => 0,
+      'active_conferences' => 0,
+      'speakers' => 0,
+      'committee' => 0,
+      'webforms' => 0,
+      'submissions' => 0,
+      'conference_details' => [],
+    ];
+    
+    // Get accessible conference IDs
+    $accessible_conference_ids = [];
+    $accessible_conferences = [];
+    $query = \Drupal::entityQuery('node')
+      ->condition('type', 'conference')
+      ->sort('created', 'DESC')
+      ->accessCheck(FALSE);
+    $conference_nids = $query->execute();
+    
+    if (!empty($conference_nids)) {
+      $conferences = Node::loadMultiple($conference_nids);
+      foreach ($conferences as $conference) {
+        $has_access = false;
+        
+        // Admin sees all
+        if ($current_user->id() == 1) {
+          $has_access = true;
+        }
+        // Check assigned admins
+        elseif ($conference->hasField('field_assigned_conference_admins') && !$conference->get('field_assigned_conference_admins')->isEmpty()) {
+          $assigned_admins = $conference->get('field_assigned_conference_admins')->getValue();
+          $assigned_uids = array_column($assigned_admins, 'target_id');
+          if (in_array($current_user->id(), $assigned_uids)) {
+            $has_access = true;
+          }
+        }
+        
+        if ($has_access) {
+          $accessible_conference_ids[] = $conference->id();
+          $accessible_conferences[$conference->id()] = $conference;
+        }
+      }
+    }
+    
+    $stats['conferences'] = count($accessible_conference_ids);
+    
+    // Count active conferences (published)
+    if (!empty($accessible_conference_ids)) {
+      $active_query = \Drupal::entityQuery('node')
+        ->condition('type', 'conference')
+        ->condition('nid', $accessible_conference_ids, 'IN')
+        ->condition('status', 1)
+        ->accessCheck(FALSE);
+      $stats['active_conferences'] = count($active_query->execute());
+    }
+    
+    // Get detailed stats for each conference
+    $webform_storage = \Drupal::entityTypeManager()->getStorage('webform');
+    $submission_storage = \Drupal::entityTypeManager()->getStorage('webform_submission');
+    
+    foreach ($accessible_conferences as $conf_id => $conference) {
+      $conf_stats = [
+        'id' => $conf_id,
+        'title' => $conference->getTitle(),
+        'status' => $conference->isPublished(),
+        'start_date' => '',
+        'end_date' => '',
+        'venue' => '',
+        'speakers' => 0,
+        'committee' => 0,
+        'webforms' => 0,
+        'submissions' => 0,
+      ];
+      
+      // Get conference dates
+      if ($conference->hasField('field_conference_dates') && !$conference->get('field_conference_dates')->isEmpty()) {
+        $dates = $conference->get('field_conference_dates')->first();
+        if ($dates) {
+          $start_date = $dates->get('value')->getValue();
+          $end_date = $dates->get('end_value')->getValue();
+          
+          if ($start_date) {
+            $conf_stats['start_date'] = \Drupal::service('date.formatter')->format(
+              strtotime($start_date),
+              'custom',
+              'd M Y'
+            );
+          }
+          if ($end_date) {
+            $conf_stats['end_date'] = \Drupal::service('date.formatter')->format(
+              strtotime($end_date),
+              'custom',
+              'd M Y'
+            );
+          }
+        }
+      }
+      
+      // Get venue
+      if ($conference->hasField('field_venue') && !$conference->get('field_venue')->isEmpty()) {
+        $conf_stats['venue'] = $conference->get('field_venue')->value;
+      }
+      
+      // Count speakers for this conference
+      $speaker_query = \Drupal::entityQuery('node')
+        ->condition('type', 'conference_speaker')
+        ->condition('field_speaker_conference', $conf_id)
+        ->accessCheck(FALSE);
+      $conf_stats['speakers'] = count($speaker_query->execute());
+      
+      // Count committee for this conference
+      $committee_query = \Drupal::entityQuery('node')
+        ->condition('type', 'conference_committee')
+        ->condition('field_committee_conference', $conf_id)
+        ->accessCheck(FALSE);
+      $conf_stats['committee'] = count($committee_query->execute());
+      
+      // Check webforms linked to this conference
+      // Look for webforms with field_conference_selected = this conference
+      $webforms = $webform_storage->loadMultiple();
+      $conference_webforms = [];
+      foreach ($webforms as $webform_id => $webform) {
+        // Check if webform has third party setting or element for conference selection
+        $elements = $webform->getElementsDecoded();
+        
+        // Method 1: Check if there's a conference_selected element with default value
+        if (isset($elements['conference_selected'])) {
+          $default_value = $elements['conference_selected']['#default_value'] ?? null;
+          if ($default_value == $conf_id) {
+            $conference_webforms[] = $webform_id;
+          }
+        }
+        
+        // Method 2: Check webform third party settings
+        $webform_conference = $webform->getThirdPartySetting('avt_conference', 'conference_id');
+        if ($webform_conference == $conf_id) {
+          $conference_webforms[] = $webform_id;
+        }
+      }
+      
+      $conf_stats['webforms'] = count($conference_webforms);
+      
+      // Count submissions for this conference's webforms
+      if (!empty($conference_webforms)) {
+        $submission_query = $submission_storage->getQuery()
+          ->condition('webform_id', $conference_webforms, 'IN')
+          ->accessCheck(FALSE);
+        $conf_stats['submissions'] = count($submission_query->execute());
+      }
+      
+      $stats['conference_details'][] = $conf_stats;
+    }
+    
+    // Update global totals
+    foreach ($stats['conference_details'] as $conf_detail) {
+      $stats['speakers'] += $conf_detail['speakers'];
+      $stats['committee'] += $conf_detail['committee'];
+      $stats['webforms'] += $conf_detail['webforms'];
+      $stats['submissions'] += $conf_detail['submissions'];
+    }
+    
+    return $stats;
   }
 
   /**

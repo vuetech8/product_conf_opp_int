@@ -1190,6 +1190,116 @@ html {
   margin-bottom: 0.5rem;
 }
 
+/* Webform Management Section Styles */
+.method-box {
+  background: #fff;
+  border: 2px solid #dee2e6;
+  border-radius: 8px;
+  padding: 1.5rem;
+  margin-bottom: 1.5rem;
+  box-shadow: 0 2px 4px rgba(0, 0, 0, 0.05);
+}
+
+.method-box h4 {
+  color: #28a745;
+  margin-top: 0;
+  padding-bottom: 0.5rem;
+  border-bottom: 2px solid #28a745;
+  font-size: 1.3rem;
+}
+
+.method-box h5 {
+  color: #495057;
+  margin-top: 1.5rem;
+  margin-bottom: 0.75rem;
+  font-size: 1.1rem;
+}
+
+.method-box ul,
+.method-box ol {
+  margin-left: 1.5rem;
+  margin-bottom: 1rem;
+}
+
+.method-box li {
+  margin-bottom: 0.5rem;
+  line-height: 1.6;
+}
+
+.info-box {
+  background: #e7f3ff;
+  border-left: 4px solid #007bff;
+  padding: 1.5rem;
+  border-radius: 4px;
+  margin: 1.5rem 0;
+}
+
+.info-box h4 {
+  color: #007bff;
+  margin-top: 0;
+  font-size: 1.2rem;
+}
+
+.info-box p {
+  margin-bottom: 0.75rem;
+}
+
+.code-box {
+  background: #f8f9fa;
+  border: 1px solid #dee2e6;
+  border-radius: 4px;
+  padding: 1rem;
+  margin: 1rem 0;
+  font-family: 'Courier New', monospace;
+  font-size: 0.9rem;
+}
+
+.code-box code {
+  display: block;
+  background: #fff;
+  padding: 0.5rem;
+  border-radius: 3px;
+  margin: 0.5rem 0;
+  white-space: pre-wrap;
+  word-wrap: break-word;
+}
+
+.best-practice-box {
+  background: linear-gradient(135deg, #fff5e6 0%, #ffe6cc 100%);
+  border: 2px solid #ff9800;
+  border-radius: 8px;
+  padding: 1.5rem;
+  margin: 2rem 0;
+  box-shadow: 0 4px 6px rgba(255, 152, 0, 0.15);
+}
+
+.best-practice-box h4 {
+  color: #e65100;
+  margin-top: 0;
+  font-size: 1.3rem;
+  display: flex;
+  align-items: center;
+}
+
+.best-practice-box p {
+  margin-bottom: 1rem;
+}
+
+.best-practice-box strong {
+  color: #d84315;
+  font-size: 1.05rem;
+}
+
+.best-practice-box ul {
+  margin-left: 1.5rem;
+  margin-bottom: 0.75rem;
+}
+
+.best-practice-box li {
+  margin-bottom: 0.4rem;
+  line-height: 1.5;
+}
+
 /* Responsive adjustments for navigation cards */
 @media (max-width: 768px) {
   .nav-cards {
@@ -1202,5 +1312,16 @@ html {
   
   .nav-card h3 {
     font-size: 1.2rem;
+  }
+  
+  .method-box,
+  .info-box,
+  .best-practice-box {
+    padding: 1rem;
+  }
+  
+  .method-box h4,
+  .best-practice-box h4 {
+    font-size: 1.1rem;
   }
 }

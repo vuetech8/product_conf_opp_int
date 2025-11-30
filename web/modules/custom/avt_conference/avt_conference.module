@@ -119,6 +119,90 @@ function avt_conference_preprocess_node(&$variables) {
  * Implements hook_form_alter().
  */
 function avt_conference_form_alter(&$form, FormStateInterface $form_state, $form_id) {
+  // Filter conference reference field for speakers and committee based on assigned admins
+  if (in_array($form_id, [
+    'node_conference_speaker_form',
+    'node_conference_speaker_edit_form',
+    'node_conference_committee_form',
+    'node_conference_committee_edit_form',
+  ])) {
+    if (isset($form['field_conference'])) {
+      $current_user = \Drupal::currentUser();
+      
+      // Get accessible conference IDs
+      $accessible_conference_ids = avt_conference_get_accessible_conference_ids($current_user);
+      
+      // Filter the conference field options
+      if (!empty($accessible_conference_ids) && $current_user->id() != 1) {
+        // Add custom validation to ensure selected conference is accessible
+        $form['#validate'][] = 'avt_conference_validate_conference_access';
+        
+        // Store accessible IDs in form state for validation
+        $form_state->set('accessible_conference_ids', $accessible_conference_ids);
+      }
+    }
+  }
+  
+  // Add conference selection field to webform settings
+  if (strpos($form_id, 'webform_') === 0 && strpos($form_id, '_settings_form') !== FALSE) {
+    $webform = $form_state->getFormObject()->getEntity();
+    
+    // Get current conference assignment
+    $current_conference_id = $webform->getThirdPartySetting('avt_conference', 'conference_id');
+    
+    // Load all conferences
+    $conference_options = ['' => t('- None (Not assigned to any conference) -')];
+    $query = \Drupal::entityQuery('node')
+      ->condition('type', 'conference')
+      ->condition('status', 1)
+      ->sort('title', 'ASC')
+      ->accessCheck(FALSE);
+    $conference_ids = $query->execute();
+    
+    if (!empty($conference_ids)) {
+      $conferences = Node::loadMultiple($conference_ids);
+      foreach ($conferences as $conference) {
+        $conference_options[$conference->id()] = $conference->getTitle();
+      }
+    }
+    
+    // Add conference selection field
+    $form['conference_assignment'] = [
+      '#type' => 'details',
+      '#title' => t('Conference Assignment'),
+      '#open' => TRUE,
+      '#weight' => -10,
+    ];
+    
+    $form['conference_assignment']['conference_id'] = [
+      '#type' => 'select',
+      '#title' => t('Assign to Conference'),
+      '#description' => t('Select which conference this webform belongs to. Each webform can only be assigned to one conference. This determines which conference admins can manage this form.'),
+      '#options' => $conference_options,
+      '#default_value' => $current_conference_id,
+    ];
+    
+    // Add validation and submit handlers
+    $form['#validate'][] = 'avt_conference_webform_settings_validate';
+    $form['#submit'][] = 'avt_conference_webform_settings_submit';
+  }
+  
+  // Add unique webform validation for conference forms (legacy 3-field system)
+  if (in_array($form_id, ['node_conference_form', 'node_conference_edit_form'])) {
+    $form['#validate'][] = 'avt_conference_validate_unique_webforms';
+    
+    // Add helpful descriptions to webform fields
+    if (isset($form['field_registration_form'])) {
+      $form['field_registration_form']['widget']['#description'] = t('<strong>Important:</strong> Each webform can only be assigned to one conference. If a webform is already in use by another conference, you will see an error when trying to save.');
+    }
+    if (isset($form['field_abstract_submission_form'])) {
+      $form['field_abstract_submission_form']['widget']['#description'] = t('<strong>Important:</strong> Each webform can only be assigned to one conference. If a webform is already in use by another conference, you will see an error when trying to save.');
+    }
+    if (isset($form['field_travel_form'])) {
+      $form['field_travel_form']['widget']['#description'] = t('<strong>Important:</strong> Each webform can only be assigned to one conference. If a webform is already in use by another conference, you will see an error when trying to save.');
+    }
+  }
+  
   // Enhance conference forms with custom validation and submission handling.
   if (in_array($form_id, [
     'node_conference_form',
@@ -310,6 +394,174 @@ function avt_conference_is_abstract_submission_open($conference_id) {
   
   // Default to FALSE if no abstract submission form exists
   return FALSE;
+}
+
+/**
+ * Get accessible conference IDs for current user.
+ */
+function avt_conference_get_accessible_conference_ids($current_user) {
+  $query = \Drupal::entityQuery('node')
+    ->condition('type', 'conference')
+    ->accessCheck(FALSE);
+  
+  $nids = $query->execute();
+  $conferences = Node::loadMultiple($nids);
+  
+  $accessible_ids = [];
+  
+  foreach ($conferences as $conference) {
+    // Admin sees all
+    if ($current_user->id() == 1) {
+      $accessible_ids[] = $conference->id();
+      continue;
+    }
+    
+    // Check if field_assigned_conference_admins exists and has values
+    if ($conference->hasField('field_assigned_conference_admins') && !$conference->get('field_assigned_conference_admins')->isEmpty()) {
+      $assigned_admins = $conference->get('field_assigned_conference_admins')->getValue();
+      $assigned_uids = array_column($assigned_admins, 'target_id');
+      
+      if (in_array($current_user->id(), $assigned_uids)) {
+        $accessible_ids[] = $conference->id();
+      }
+    }
+    // If no assigned admins - don't add to accessible list (only show assigned conferences)
+  }
+  
+  return $accessible_ids;
+}
+
+/**
+ * Validate conference access for speaker and committee forms.
+ */
+function avt_conference_validate_conference_access($form, FormStateInterface $form_state) {
+  $accessible_conference_ids = $form_state->get('accessible_conference_ids');
+  
+  if (!empty($accessible_conference_ids)) {
+    $conference_value = $form_state->getValue('field_conference');
+    
+    if (!empty($conference_value[0]['target_id'])) {
+      $selected_conference_id = $conference_value[0]['target_id'];
+      
+      if (!in_array($selected_conference_id, $accessible_conference_ids)) {
+        $form_state->setErrorByName('field_conference', t('You do not have permission to add content to the selected conference.'));
+      }
+    }
+  }
+}
+
+/**
+ * Validate webform conference assignment.
+ */
+function avt_conference_webform_settings_validate($form, FormStateInterface $form_state) {
+  $conference_id = $form_state->getValue('conference_id');
+  
+  // If a conference is selected, validate it's not used in the old 3-field system
+  if (!empty($conference_id)) {
+    $webform = $form_state->getFormObject()->getEntity();
+    $webform_id = $webform->id();
+    
+    // Check if this webform is referenced in any conference's 3 fields
+    $query = \Drupal::entityQuery('node')
+      ->condition('type', 'conference')
+      ->accessCheck(FALSE);
+    
+    $or_group = $query->orConditionGroup()
+      ->condition('field_registration_form.target_id', $webform_id)
+      ->condition('field_abstract_submission_form.target_id', $webform_id)
+      ->condition('field_travel_form.target_id', $webform_id);
+    
+    $query->condition($or_group);
+    $conference_ids = $query->execute();
+    
+    if (!empty($conference_ids)) {
+      $conflicting_conference = Node::load(reset($conference_ids));
+      if ($conflicting_conference && $conflicting_conference->id() != $conference_id) {
+        $form_state->setErrorByName('conference_id', t('This webform is already assigned to "@conference" through the legacy field system. Please remove it from that conference first.', [
+          '@conference' => $conflicting_conference->getTitle(),
+        ]));
+      }
+    }
+  }
+}
+
+/**
+ * Submit handler for webform conference assignment.
+ */
+function avt_conference_webform_settings_submit($form, FormStateInterface $form_state) {
+  $webform = $form_state->getFormObject()->getEntity();
+  $conference_id = $form_state->getValue('conference_id');
+  
+  if (!empty($conference_id)) {
+    $webform->setThirdPartySetting('avt_conference', 'conference_id', $conference_id);
+  } else {
+    $webform->unsetThirdPartySetting('avt_conference', 'conference_id');
+  }
+  
+  $webform->save();
+  
+  \Drupal::messenger()->addStatus(t('Conference assignment has been saved.'));
+}
+
+/**
+ * Validate that webforms are not already assigned to other conferences.
+ */
+function avt_conference_validate_unique_webforms($form, FormStateInterface $form_state) {
+  // Get the current conference ID (if editing)
+  $current_conference_id = NULL;
+  if ($form_state->getFormObject()->getEntity()->id()) {
+    $current_conference_id = $form_state->getFormObject()->getEntity()->id();
+  }
+  
+  // Fields to check
+  $webform_fields = [
+    'field_registration_form' => 'Registration Form',
+    'field_abstract_submission_form' => 'Abstract Submission Form',
+    'field_travel_form' => 'Travel Form',
+  ];
+  
+  $errors = [];
+  
+  foreach ($webform_fields as $field_name => $field_label) {
+    $field_value = $form_state->getValue($field_name);
+    
+    if (!empty($field_value[0]['target_id'])) {
+      $selected_webform_id = $field_value[0]['target_id'];
+      
+      // Check if this webform is already used by another conference
+      $query = \Drupal::entityQuery('node')
+        ->condition('type', 'conference')
+        ->accessCheck(FALSE);
+      
+      // Exclude current conference if editing
+      if ($current_conference_id) {
+        $query->condition('nid', $current_conference_id, '<>');
+      }
+      
+      $or_group = $query->orConditionGroup()
+        ->condition('field_registration_form.target_id', $selected_webform_id)
+        ->condition('field_abstract_submission_form.target_id', $selected_webform_id)
+        ->condition('field_travel_form.target_id', $selected_webform_id);
+      
+      $query->condition($or_group);
+      $conference_ids = $query->execute();
+      
+      if (!empty($conference_ids)) {
+        // Load the conference to get its title
+        $conflicting_conference = Node::load(reset($conference_ids));
+        if ($conflicting_conference) {
+          $errors[] = t('The @field_label is already being used by another conference: @conference_title. Please select a different webform or remove it from the other conference first.', [
+            '@field_label' => $field_label,
+            '@conference_title' => $conflicting_conference->getTitle(),
+          ]);
+          
+          $form_state->setErrorByName($field_name, t('This webform is already assigned to "@conference". Each webform can only be used by one conference at a time.', [
+            '@conference' => $conflicting_conference->getTitle(),
+          ]));
+        }
+      }
+    }
+  }
 }
 
 /**

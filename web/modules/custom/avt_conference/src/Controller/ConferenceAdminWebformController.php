@@ -3,9 +3,11 @@
 namespace Drupal\avt_conference\Controller;
 
 use Drupal\Core\Controller\ControllerBase;
+use Drupal\Core\Render\Markup;
 use Drupal\webform\Entity\Webform;
 use Drupal\webform\Entity\WebformSubmission;
 use Drupal\user\Entity\User;
+use Drupal\node\Entity\Node;
 use Symfony\Component\HttpKernel\Exception\NotFoundHttpException;
 use Symfony\Component\HttpKernel\Exception\AccessDeniedHttpException;
 
@@ -21,11 +23,16 @@ class ConferenceAdminWebformController extends ControllerBase {
     $build = [];
     $build['#attached']['library'][] = 'avt_conference/dashboard-styles';
     
+    // Get filter parameters
+    $conference_filter = \Drupal::request()->query->get('conference');
+    $search_name = \Drupal::request()->query->get('search_name');
+    $status_filter = \Drupal::request()->query->get('status');
+    
     $build['header'] = [
       '#markup' => '<div class="dashboard-header conference-admin-header">
         <div class="title-block">
-          <h1>📋 Registration Forms</h1>
-          <p>Manage conference registration webforms</p>
+          <h1>📋 Manage Forms</h1>
+          <p>Manage all conference webforms and submissions</p>
         </div>
         <div class="dashboard-role-badge">
           <span class="role-icon">🎯</span>
@@ -34,10 +41,16 @@ class ConferenceAdminWebformController extends ControllerBase {
       </div>',
     ];
     
+    $build['filters'] = [
+      '#type' => 'container',
+      '#attributes' => ['class' => ['dashboard-section']],
+      'content' => ['#markup' => \Drupal\Core\Render\Markup::create($this->getSearchFilters($conference_filter, $search_name, $status_filter))],
+    ];
+    
     $build['webforms'] = [
       '#type' => 'container',
       '#attributes' => ['class' => ['dashboard-section']],
-      'content' => ['#markup' => $this->getWebformsTable()],
+      'content' => ['#markup' => \Drupal\Core\Render\Markup::create($this->getWebformsTable($conference_filter, $search_name, $status_filter))],
     ];
     
     $build['links'] = [
@@ -51,10 +64,69 @@ class ConferenceAdminWebformController extends ControllerBase {
   }
 
   /**
+   * Get search filters form.
+   */
+  protected function getSearchFilters($conference_filter = NULL, $search_name = '', $status_filter = NULL) {
+    $current_user = \Drupal::currentUser();
+    $accessible_conference_ids = $this->getAccessibleConferenceIds($current_user);
+    
+    // Load accessible conferences
+    $conferences = Node::loadMultiple($accessible_conference_ids);
+    
+    $conference_options = '<option value="">All Conferences</option>';
+    foreach ($conferences as $conference) {
+      $selected = ($conference_filter == $conference->id()) ? 'selected' : '';
+      $conference_options .= '<option value="' . $conference->id() . '" ' . $selected . '>' . htmlspecialchars($conference->getTitle()) . '</option>';
+    }
+    
+    $output = '<div class="filter-section mb-4">
+      <form method="get" action="/conference-admin/webforms" class="row g-3">
+        <div class="col-md-4">
+          <label for="conference" class="form-label">🎓 Conference</label>
+          <select name="conference" id="conference" class="form-select">
+            ' . $conference_options . '
+          </select>
+        </div>
+        
+        <div class="col-md-3">
+          <label for="search_name" class="form-label">🔍 Webform Name</label>
+          <input type="text" name="search_name" id="search_name" class="form-control" 
+                 placeholder="Search by name..." value="' . htmlspecialchars($search_name) . '">
+        </div>
+        
+        <div class="col-md-3">
+          <label for="status" class="form-label">📊 Status</label>
+          <select name="status" id="status" class="form-select">
+            <option value="">All Status</option>
+            <option value="open" ' . ($status_filter === 'open' ? 'selected' : '') . '>Open</option>
+            <option value="closed" ' . ($status_filter === 'closed' ? 'selected' : '') . '>Closed</option>
+          </select>
+        </div>
+        
+        <div class="col-md-2">
+          <label class="form-label d-block">&nbsp;</label>
+          <button type="submit" class="btn btn-primary w-100 mb-2">
+            🔍 Search
+          </button>
+          <a href="/conference-admin/webforms" class="btn btn-outline-secondary w-100">
+            ✖️ Clear
+          </a>
+        </div>
+      </form>
+    </div>';
+    
+    return $output;
+  }
+
+  /**
    * Get webforms table with statistics.
    */
-  protected function getWebformsTable() {
+  protected function getWebformsTable($conference_filter = NULL, $search_name = '', $status_filter = NULL) {
     $database = \Drupal::database();
+    $current_user = \Drupal::currentUser();
+    
+    // Get accessible conference IDs
+    $accessible_conference_ids = $this->getAccessibleConferenceIds($current_user);
     
     // Load all webforms
     $webforms = Webform::loadMultiple();
@@ -63,11 +135,115 @@ class ConferenceAdminWebformController extends ControllerBase {
       return '<p>No webforms found. <a href="/admin/structure/webform/add" class="btn btn-primary">Create your first webform</a></p>';
     }
     
+    $filtered_webforms = [];
+    
+    // Build a map of webform_id => conference_id based on actual conference field references
+    $webform_conference_map = [];
+    
+    if (!empty($accessible_conference_ids)) {
+      $conferences = Node::loadMultiple($accessible_conference_ids);
+      
+      foreach ($conferences as $conference) {
+        $conf_id = $conference->id();
+        
+        // Check field_registration_form
+        if ($conference->hasField('field_registration_form') && !$conference->get('field_registration_form')->isEmpty()) {
+          $field_value = $conference->get('field_registration_form')->first();
+          if ($field_value) {
+            $webform_id = $field_value->get('target_id')->getValue();
+            if ($webform_id) {
+              $webform_conference_map[$webform_id] = $conf_id;
+            }
+          }
+        }
+        
+        // Check field_abstract_submission_form
+        if ($conference->hasField('field_abstract_submission_form') && !$conference->get('field_abstract_submission_form')->isEmpty()) {
+          $field_value = $conference->get('field_abstract_submission_form')->first();
+          if ($field_value) {
+            $webform_id = $field_value->get('target_id')->getValue();
+            if ($webform_id) {
+              $webform_conference_map[$webform_id] = $conf_id;
+            }
+          }
+        }
+        
+        // Check field_travel_form
+        if ($conference->hasField('field_travel_form') && !$conference->get('field_travel_form')->isEmpty()) {
+          $field_value = $conference->get('field_travel_form')->first();
+          if ($field_value) {
+            $webform_id = $field_value->get('target_id')->getValue();
+            if ($webform_id) {
+              $webform_conference_map[$webform_id] = $conf_id;
+            }
+          }
+        }
+      }
+    }
+    
+    // Filter webforms based on conference access and search criteria
+    foreach ($webforms as $webform_id => $webform) {
+      // Check if webform is referenced by any accessible conference
+      $webform_conference_id = isset($webform_conference_map[$webform_id]) ? $webform_conference_map[$webform_id] : NULL;
+      
+      if ($webform_conference_id) {
+        // If webform is linked to a specific conference, check access
+        if (!in_array($webform_conference_id, $accessible_conference_ids)) {
+          continue; // Skip if user doesn't have access to this conference
+        }
+        
+        // Apply conference filter
+        if ($conference_filter && $webform_conference_id != $conference_filter) {
+          continue;
+        }
+      }
+      // If no conference has this webform, skip it (unless admin and no filter)
+      elseif ($current_user->id() != 1 || $conference_filter) {
+        continue;
+      }
+      
+      // Apply name search filter
+      if (!empty($search_name) && stripos($webform->label(), $search_name) === false && stripos($webform_id, $search_name) === false) {
+        continue;
+      }
+      
+      // Apply status filter
+      if (!empty($status_filter)) {
+        if ($status_filter === 'open' && !$webform->isOpen()) {
+          continue;
+        }
+        if ($status_filter === 'closed' && $webform->isOpen()) {
+          continue;
+        }
+      }
+      
+      $filtered_webforms[$webform_id] = [
+        'webform' => $webform,
+        'conference_id' => $webform_conference_id,
+      ];
+    }
+    
+    if (empty($filtered_webforms)) {
+      return '<div class="alert alert-info">No webforms found matching your criteria.</div>';
+    }
+    
+    // Get conference names for display
+    $conference_names = [];
+    if (!empty($accessible_conference_ids)) {
+      $conferences = Node::loadMultiple($accessible_conference_ids);
+      foreach ($conferences as $conf) {
+        $conference_names[$conf->id()] = $conf->getTitle();
+      }
+    }
+    
+    $results_count = count($filtered_webforms);
     $output = '<div class="table-responsive">';
+    $output .= '<div class="mb-3"><strong>Found ' . $results_count . ' webform(s)</strong></div>';
     $output .= '<table class="table table-striped table-hover">';
-    $output .= '<thead class="thead-dark">
+    $output .= '<thead class="table-dark">
       <tr>
         <th>Webform</th>
+        <th>Conference</th>
         <th>Description</th>
         <th>Status</th>
         <th>Submissions</th>
@@ -75,7 +251,10 @@ class ConferenceAdminWebformController extends ControllerBase {
       </tr>
     </thead><tbody>';
     
-    foreach ($webforms as $webform_id => $webform) {
+    foreach ($filtered_webforms as $webform_id => $item) {
+      $webform = $item['webform'];
+      $conf_id = $item['conference_id'];
+      
       // Get submission count
       $count = $database->select('webform_submission', 'ws')
         ->condition('webform_id', $webform_id)
@@ -83,17 +262,19 @@ class ConferenceAdminWebformController extends ControllerBase {
         ->execute()
         ->fetchField();
       
-      $status = $webform->isOpen() ? '<span class="badge badge-success">Open</span>' : '<span class="badge badge-warning">Closed</span>';
+      $status = $webform->isOpen() ? '<span class="badge bg-success">Open</span>' : '<span class="badge bg-warning">Closed</span>';
       $description = $webform->get('description') ?: '-';
+      $conference_name = $conf_id && isset($conference_names[$conf_id]) ? $conference_names[$conf_id] : 'Not Assigned';
       
       $output .= '<tr>';
-      $output .= '<td><strong>' . $webform->label() . '</strong></td>';
-      $output .= '<td>' . $description . '</td>';
+      $output .= '<td><strong>' . htmlspecialchars($webform->label()) . '</strong></td>';
+      $output .= '<td>' . htmlspecialchars($conference_name) . '</td>';
+      $output .= '<td>' . htmlspecialchars($description) . '</td>';
       $output .= '<td>' . $status . '</td>';
-      $output .= '<td><span class="badge badge-info">' . $count . '</span></td>';
+      $output .= '<td><span class="badge bg-info">' . $count . '</span></td>';
       $output .= '<td>
-        <a href="/conference-admin/webforms/' . $webform_id . '" class="btn btn-sm btn-primary">📊 View Details</a>
-        <a href="/admin/structure/webform/manage/' . $webform_id . '" class="btn btn-sm btn-secondary">⚙️ Settings</a>
+        <a href="/conference-admin/webforms/' . $webform_id . '" class="btn btn-sm btn-info">View Details</a>
+        <a href="/admin/structure/webform/manage/' . $webform_id . '" class="btn btn-sm btn-secondary">Settings</a>
       </td>';
       $output .= '</tr>';
     }
@@ -102,6 +283,40 @@ class ConferenceAdminWebformController extends ControllerBase {
     $output .= '</div>';
     
     return $output;
+  }
+
+  /**
+   * Get accessible conference IDs for current user.
+   */
+  protected function getAccessibleConferenceIds($current_user) {
+    $query = \Drupal::entityQuery('node')
+      ->condition('type', 'conference')
+      ->accessCheck(FALSE);
+    
+    $nids = $query->execute();
+    $conferences = \Drupal\node\Entity\Node::loadMultiple($nids);
+    
+    $accessible_ids = [];
+    
+    foreach ($conferences as $conference) {
+      // Admin sees all
+      if ($current_user->id() == 1) {
+        $accessible_ids[] = $conference->id();
+        continue;
+      }
+      
+      // Check if field_assigned_conference_admins exists and has values
+      if ($conference->hasField('field_assigned_conference_admins') && !$conference->get('field_assigned_conference_admins')->isEmpty()) {
+        $assigned_admins = $conference->get('field_assigned_conference_admins')->getValue();
+        $assigned_uids = array_column($assigned_admins, 'target_id');
+        
+        if (in_array($current_user->id(), $assigned_uids)) {
+          $accessible_ids[] = $conference->id();
+        }
+      }
+    }
+    
+    return $accessible_ids;
   }
 
   /**

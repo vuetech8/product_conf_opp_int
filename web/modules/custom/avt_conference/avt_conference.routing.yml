@@ -130,7 +130,7 @@ avt_conference.conference_admin_create_conference:
     _controller: '\Drupal\avt_conference\Controller\ConferenceAdminContentController::addConference'
     _title: 'Create Conference'
   requirements:
-    _permission: 'create conference content'
+    _role: 'conference_admin'
   methods: [GET, POST]
 
 # Conference Admin - Edit Conference
@@ -140,7 +140,7 @@ avt_conference.conference_admin_edit_conference:
     _controller: '\Drupal\avt_conference\Controller\ConferenceAdminContentController::editConference'
     _title: 'Edit Conference'
   requirements:
-    _permission: 'edit own conference content'
+    _role: 'conference_admin'
   options:
     parameters:
       node:
@@ -154,7 +154,7 @@ avt_conference.conference_admin_delete_conference:
     _controller: '\Drupal\avt_conference\Controller\ConferenceAdminContentController::deleteConference'
     _title: 'Delete Conference'
   requirements:
-    _permission: 'delete own conference content'
+    _role: 'conference_admin'
   options:
     parameters:
       node:
@@ -168,7 +168,7 @@ avt_conference.conference_admin_view_conference:
     _controller: '\Drupal\avt_conference\Controller\ConferenceAdminContentController::viewConference'
     _title_callback: '\Drupal\avt_conference\Controller\ConferenceAdminContentController::getConferenceTitle'
   requirements:
-    _permission: 'access conference content'
+    _role: 'conference_admin'
   options:
     parameters:
       node:
@@ -192,7 +192,7 @@ avt_conference.conference_admin_create_speaker:
     _controller: '\Drupal\avt_conference\Controller\ConferenceAdminContentController::addSpeaker'
     _title: 'Add Speaker'
   requirements:
-    _permission: 'create conference content'
+    _role: 'conference_admin'
   methods: [GET, POST]
 
 # Conference Admin - Edit Speaker
@@ -202,12 +202,40 @@ avt_conference.conference_admin_edit_speaker:
     _controller: '\Drupal\avt_conference\Controller\ConferenceAdminContentController::editSpeaker'
     _title: 'Edit Speaker'
   requirements:
-    _permission: 'edit own conference content'
+    _role: 'conference_admin'
   options:
     parameters:
       node:
         type: entity:node
   methods: [GET, POST]
+
+# Conference Admin - Delete Speaker
+avt_conference.conference_admin_delete_speaker:
+  path: '/conference-admin/speaker/{node}/delete'
+  defaults:
+    _controller: '\Drupal\avt_conference\Controller\ConferenceAdminContentController::deleteSpeaker'
+    _title: 'Delete Speaker'
+  requirements:
+    _role: 'conference_admin'
+  options:
+    parameters:
+      node:
+        type: entity:node
+  methods: [GET, POST]
+
+# Conference Admin - View Speaker
+avt_conference.conference_admin_view_speaker:
+  path: '/conference-admin/speaker/{node}'
+  defaults:
+    _controller: '\Drupal\avt_conference\Controller\ConferenceAdminContentController::viewSpeaker'
+    _title_callback: '\Drupal\avt_conference\Controller\ConferenceAdminContentController::getSpeakerTitle'
+  requirements:
+    _role: 'conference_admin'
+  options:
+    parameters:
+      node:
+        type: entity:node
+  methods: [GET]
 
 # Conference Admin - Manage Committee List
 avt_conference.conference_admin_committee_list:
@@ -217,6 +245,58 @@ avt_conference.conference_admin_committee_list:
     _title: 'Manage Committee'
   requirements:
     _role: 'conference_admin'
+  methods: [GET]
+
+# Conference Admin - Add Committee Member
+avt_conference.conference_admin_create_committee:
+  path: '/conference-admin/committee/add'
+  defaults:
+    _controller: '\Drupal\avt_conference\Controller\ConferenceAdminContentController::addCommittee'
+    _title: 'Add Committee Member'
+  requirements:
+    _role: 'conference_admin'
+  methods: [GET, POST]
+
+# Conference Admin - Edit Committee Member
+avt_conference.conference_admin_edit_committee:
+  path: '/conference-admin/committee/{node}/edit'
+  defaults:
+    _controller: '\Drupal\avt_conference\Controller\ConferenceAdminContentController::editCommittee'
+    _title: 'Edit Committee Member'
+  requirements:
+    _role: 'conference_admin'
+  options:
+    parameters:
+      node:
+        type: entity:node
+  methods: [GET, POST]
+
+# Conference Admin - Delete Committee Member
+avt_conference.conference_admin_delete_committee:
+  path: '/conference-admin/committee/{node}/delete'
+  defaults:
+    _controller: '\Drupal\avt_conference\Controller\ConferenceAdminContentController::deleteCommittee'
+    _title: 'Delete Committee Member'
+  requirements:
+    _role: 'conference_admin'
+  options:
+    parameters:
+      node:
+        type: entity:node
+  methods: [GET, POST]
+
+# Conference Admin - View Committee Member
+avt_conference.conference_admin_view_committee:
+  path: '/conference-admin/committee/{node}'
+  defaults:
+    _controller: '\Drupal\avt_conference\Controller\ConferenceAdminContentController::viewCommittee'
+    _title_callback: '\Drupal\avt_conference\Controller\ConferenceAdminContentController::getCommitteeTitle'
+  requirements:
+    _role: 'conference_admin'
+  options:
+    parameters:
+      node:
+        type: entity:node
   methods: [GET]
 
 # Conference Admin - Webforms List

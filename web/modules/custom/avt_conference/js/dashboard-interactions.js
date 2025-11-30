@@ -11,11 +11,11 @@
   Drupal.behaviors.facultyReviewForm = {
     attach: function (context, settings) {
       // Simple form validation without complex interactions
-      const form = document.getElementById("reviewForm");
+      const form = once('review-form', '#reviewForm', context)[0];
       if (!form) return;
 
-      const statusSelect = document.getElementById("faculty_review_status");
-      const submitBtn = document.getElementById("submitBtn");
+      const statusSelect = form.querySelector('#faculty_review_status');
+      const submitBtn = form.querySelector('#submitBtn');
       
       if (!statusSelect || !submitBtn) return;
 
@@ -46,25 +46,41 @@
     attach: function (context, settings) {
       
       // Add loading states for action buttons
-      once('dashboard-loading', '.action-btn', context).forEach(function(element) {
+      const actionButtons = context.querySelectorAll('.action-btn');
+      actionButtons.forEach(function(element) {
+        if (!element || element.hasAttribute('data-dashboard-loading')) return;
+        element.setAttribute('data-dashboard-loading', 'true');
+        
         element.addEventListener('click', function() {
           var btn = this;
-          btn.classList.add('loading');
-          
-          // Remove loading state after navigation (in case of back button)
-          setTimeout(function() {
-            btn.classList.remove('loading');
-          }, 2000);
+          if (btn && btn.classList) {
+            btn.classList.add('loading');
+            
+            // Remove loading state after navigation (in case of back button)
+            setTimeout(function() {
+              if (btn && btn.classList) {
+                btn.classList.remove('loading');
+              }
+            }, 2000);
+          }
         });
       });
       
       // Add hover effects and tooltips
-      once('stat-hover', '.stat-card', context).forEach(function(element) {
+      const statCards = context.querySelectorAll('.stat-card');
+      statCards.forEach(function(element) {
+        if (!element || element.hasAttribute('data-stat-hover')) return;
+        element.setAttribute('data-stat-hover', 'true');
+        
         element.addEventListener('mouseenter', function() {
-          this.classList.add('hover-effect');
+          if (this && this.classList) {
+            this.classList.add('hover-effect');
+          }
         });
         element.addEventListener('mouseleave', function() {
-          this.classList.remove('hover-effect');
+          if (this && this.classList) {
+            this.classList.remove('hover-effect');
+          }
         });
       });
       
@@ -76,12 +92,16 @@
       }
       
       // Notification handling
-      once('approval-attention', '.approval-item', context).forEach(function(element) {
+      const approvalItems = context.querySelectorAll('.approval-item');
+      approvalItems.forEach(function(element) {
+        if (!element || element.hasAttribute('data-approval-attention')) return;
+        element.setAttribute('data-approval-attention', 'true');
+        
         var countElement = element.querySelector('.approval-count');
-        if (countElement) {
+        if (countElement && countElement.textContent) {
           var count = parseInt(countElement.textContent, 10);
           
-          if (count > 0) {
+          if (!isNaN(count) && count > 0) {
             element.classList.add('has-items');
             
             // Add subtle pulse animation for urgent items
@@ -93,20 +113,31 @@
       });
       
       // Quick search functionality
-      once('quick-search', '#dashboard-quick-search', context).forEach(function(element) {
-        element.addEventListener('input', function() {
-          var searchTerm = this.value.toLowerCase();
-          filterDashboardItems(searchTerm);
+      const quickSearch = context.querySelector('#dashboard-quick-search');
+      if (quickSearch && !quickSearch.hasAttribute('data-quick-search')) {
+        quickSearch.setAttribute('data-quick-search', 'true');
+        quickSearch.addEventListener('input', function() {
+          if (this && this.value !== undefined) {
+            var searchTerm = this.value.toLowerCase();
+            filterDashboardItems(searchTerm);
+          }
         });
-      });
+      }
       
       // Smooth scrolling for anchor links
-      once('smooth-scroll', 'a[href^="#"]', context).forEach(function(element) {
+      const anchorLinks = context.querySelectorAll('a[href^="#"]');
+      anchorLinks.forEach(function(element) {
+        if (!element || element.hasAttribute('data-smooth-scroll')) return;
+        element.setAttribute('data-smooth-scroll', 'true');
+        
         element.addEventListener('click', function(e) {
-          e.preventDefault();
-          var target = document.querySelector(this.getAttribute('href'));
+          var href = this.getAttribute('href');
+          if (!href || href === '#') return;
           
-          if (target) {
+          e.preventDefault();
+          var target = document.querySelector(href);
+          
+          if (target && target.offsetTop !== undefined) {
             window.scrollTo({
               top: target.offsetTop - 100,
               behavior: 'smooth'

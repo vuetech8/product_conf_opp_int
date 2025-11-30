@@ -63,14 +63,30 @@ class ConferenceGuideController extends ControllerBase {
         <li><a href="#user-roles">3. User Roles & Permissions</a></li>
         <li><a href="#single-webform">4. Single Webform Approach (RECOMMENDED)</a></li>
         <li><a href="#webform-structure">5. Webform Structure & Sections</a></li>
-        <li><a href="#role-based-sections">6. Role-Based Approval Sections</a></li>
-        <li><a href="#workflows">7. Multi-Stage Approval Workflows</a></li>
-        <li><a href="#email-notifications">8. Email Notification System</a></li>
-        <li><a href="#dashboards">9. Dashboard Usage by Role</a></li>
-        <li><a href="#conference-listing">10. Conference Listing & Landing Pages</a></li>
-        <li><a href="#production-deployment">11. Production Deployment</a></li>
-        <li><a href="#troubleshooting">12. Troubleshooting</a></li>
-        <li><a href="#faq">13. Frequently Asked Questions</a></li>
+        <li><a href="#webform-management">6. Webform Management & Conference Assignment</a>
+          <ul>
+            <li><a href="#webform-assignment-methods">6.1 Two Methods of Assignment</a></li>
+            <li><a href="#webform-filtering">6.2 Webform Filtering by Conference</a></li>
+            <li><a href="#webform-uniqueness">6.3 Uniqueness Validation</a></li>
+            <li><a href="#webform-future-forms">6.4 Adding New Form Types</a></li>
+          </ul>
+        </li>
+        <li><a href="#conference-admin-features">7. Conference Admin Dashboard Features</a>
+          <ul>
+            <li><a href="#dashboard-statistics">7.1 Dashboard Statistics</a></li>
+            <li><a href="#speaker-management">7.2 Speaker Management with Filters</a></li>
+            <li><a href="#committee-management">7.3 Committee Management</a></li>
+            <li><a href="#webform-list-page">7.4 Webform List Page</a></li>
+          </ul>
+        </li>
+        <li><a href="#role-based-sections">8. Role-Based Approval Sections</a></li>
+        <li><a href="#workflows">9. Multi-Stage Approval Workflows</a></li>
+        <li><a href="#email-notifications">10. Email Notification System</a></li>
+        <li><a href="#dashboards">11. Dashboard Usage by Role</a></li>
+        <li><a href="#conference-listing">12. Conference Listing & Landing Pages</a></li>
+        <li><a href="#production-deployment">13. Production Deployment</a></li>
+        <li><a href="#troubleshooting">14. Troubleshooting</a></li>
+        <li><a href="#faq">15. Frequently Asked Questions</a></li>
       </ul>
     </div>';
   }
@@ -253,8 +269,369 @@ class ConferenceGuideController extends ControllerBase {
         </ul>
       </section>
       
+      <section id="webform-management" class="guide-section">
+        <h2>📋 6. Webform Management & Conference Assignment</h2>
+        <p>The system provides flexible webform-to-conference assignment with two complementary methods.</p>
+        
+        <section id="webform-assignment-methods">
+          <h3>6.1 Two Methods of Assignment</h3>
+          
+          <div class="method-box">
+            <h4>✅ Method 1: Direct Webform Assignment (RECOMMENDED)</h4>
+            <p><strong>Location:</strong> Webform Settings Page (<code>/admin/structure/webform/manage/[webform-id]/settings</code>)</p>
+            
+            <h5>How to Use:</h5>
+            <ol>
+              <li>Navigate to <a href="/admin/structure/webform">/admin/structure/webform</a></li>
+              <li>Click <strong>Settings</strong> for any webform</li>
+              <li>Find the <strong>"Conference Assignment"</strong> section at the top of the settings page</li>
+              <li>Select which conference this webform belongs to from the dropdown</li>
+              <li>Click <strong>Save</strong></li>
+            </ol>
+            
+            <h5>Advantages:</h5>
+            <ul>
+              <li>✅ <strong>Unlimited forms</strong> per conference - not restricted to 3 types</li>
+              <li>✅ <strong>Easy expansion</strong> - add new form types without code changes</li>
+              <li>✅ <strong>Clear ownership</strong> - conference ID stored directly on webform</li>
+              <li>✅ <strong>Future-proof</strong> - scales with your needs</li>
+              <li>✅ <strong>Perfect for custom forms</strong> - accommodation, visa, payment, badge printing, etc.</li>
+            </ul>
+            
+            <h5>When to Use:</h5>
+            <ul>
+              <li>🎯 Creating NEW webforms</li>
+              <li>🎯 Adding CUSTOM form types beyond Registration/Abstract/Travel</li>
+              <li>🎯 Future conferences needing specialized forms</li>
+            </ul>
+          </div>
+          
+          <div class="method-box mt-4">
+            <h4>⚠️ Method 2: Conference Field References (LEGACY)</h4>
+            <p><strong>Location:</strong> Conference Edit Page (<code>/conference-admin/conference/[nid]/edit</code>)</p>
+            
+            <h5>How to Use:</h5>
+            <ol>
+              <li>Edit a conference node</li>
+              <li>Select webforms in these three fields:
+                <ul>
+                  <li><strong>Registration Form</strong> (field_registration_form)</li>
+                  <li><strong>Abstract Submission Form</strong> (field_abstract_submission_form)</li>
+                  <li><strong>Travel Form</strong> (field_travel_form)</li>
+                </ul>
+              </li>
+              <li>Save the conference</li>
+            </ol>
+            
+            <h5>Limitations:</h5>
+            <ul>
+              <li>❌ Maximum of <strong>3 forms only</strong> per conference</li>
+              <li>❌ Cannot add custom form types without code modifications</li>
+              <li>❌ Less flexible for future requirements</li>
+              <li>❌ Requires developer involvement to add new form types</li>
+            </ul>
+            
+            <h5>When to Use:</h5>
+            <ul>
+              <li>📌 Maintaining existing conferences already configured this way</li>
+              <li>📌 Standard conferences needing only Registration/Abstract/Travel forms</li>
+            </ul>
+          </div>
+          
+          <div class="info-box mt-4">
+            <h4>💡 Both Methods Work Together</h4>
+            <p>The system checks BOTH methods when displaying webforms to conference admins:</p>
+            <ul>
+              <li>Webforms assigned via Method 1 (direct assignment)</li>
+              <li>Webforms referenced via Method 2 (3-field system)</li>
+            </ul>
+            <p>This ensures backward compatibility while enabling future growth!</p>
+          </div>
+        </section>
+        
+        <section id="webform-filtering">
+          <h3>6.2 Webform Filtering by Conference</h3>
+          <p>Conference admins see a filtered webform list at <a href="/conference-admin/webforms">/conference-admin/webforms</a></p>
+          
+          <h4>Filter Options:</h4>
+          <ul>
+            <li><strong>🎓 Conference:</strong> Dropdown showing only assigned conferences</li>
+            <li><strong>🔍 Webform Name:</strong> Search by webform title or machine name</li>
+            <li><strong>📊 Status:</strong> Filter by Open or Closed webforms</li>
+          </ul>
+          
+          <h4>Features:</h4>
+          <ul>
+            <li>✅ Combined filtering - all filters work together</li>
+            <li>✅ Results counter shows matching webforms</li>
+            <li>✅ Clear button to reset filters</li>
+            <li>✅ Access control - admins only see their assigned conferences</li>
+          </ul>
+          
+          <h4>Table Displays:</h4>
+          <ul>
+            <li>Webform name (clickable to settings)</li>
+            <li>Assigned conference</li>
+            <li>Description</li>
+            <li>Status (Open/Closed with badges)</li>
+            <li>Submission count</li>
+            <li>Actions (View Details, Settings)</li>
+          </ul>
+        </section>
+        
+        <section id="webform-uniqueness">
+          <h3>6.3 Uniqueness Validation</h3>
+          <p><strong>Important Rule:</strong> Each webform can only be assigned to ONE conference at a time.</p>
+          
+          <h4>How It Works:</h4>
+          <ol>
+            <li>When saving a conference (Method 2), system checks if selected webforms are already used elsewhere</li>
+            <li>When saving a webform (Method 1), system validates against existing assignments</li>
+            <li>If duplicate detected, shows error message with conflicting conference name</li>
+            <li>User must resolve conflict before proceeding</li>
+          </ol>
+          
+          <h4>Error Messages:</h4>
+          <div class="code-box">
+            <strong>Method 1 (Webform Settings):</strong><br>
+            <code>"This webform is already assigned to [Conference Name] through the legacy field system. Please remove it from that conference first."</code>
+            
+            <br><br>
+            <strong>Method 2 (Conference Edit):</strong><br>
+            <code>"This webform is already assigned to [Conference Name]. Each webform can only be used by one conference at a time."</code>
+          </div>
+          
+          <h4>Resolving Conflicts:</h4>
+          <ol>
+            <li>Note which conference is using the webform (shown in error)</li>
+            <li>Choose one option:
+              <ul>
+                <li>Option A: Select a DIFFERENT webform for the new conference</li>
+                <li>Option B: Go to the conflicting conference and remove/change the webform</li>
+              </ul>
+            </li>
+            <li>Try saving again</li>
+          </ol>
+        </section>
+        
+        <section id="webform-future-forms">
+          <h3>6.4 Adding New Form Types</h3>
+          
+          <h4>Example: Adding an Accommodation Request Form</h4>
+          
+          <h5>Old Way (Not Possible with Method 2):</h5>
+          <ul>
+            <li>❌ Would need to add <code>field_accommodation_form</code> to conference content type</li>
+            <li>❌ Requires code changes and developer involvement</li>
+            <li>❌ Requires database schema updates</li>
+            <li>❌ Still limited to specific types</li>
+          </ul>
+          
+          <h5>New Way (Simple with Method 1):</h5>
+          <ol>
+            <li>Go to <a href="/admin/structure/webform/add">/admin/structure/webform/add</a></li>
+            <li>Create "Accommodation Request" webform</li>
+            <li>Add your form fields (hotel preferences, dates, special requests, etc.)</li>
+            <li>Click <strong>Save</strong></li>
+            <li>Go to webform <strong>Settings</strong></li>
+            <li>In <strong>"Conference Assignment"</strong> section, select your conference</li>
+            <li>Click <strong>Save</strong></li>
+            <li>✅ Done! Form now appears in conference admin\'s webform list</li>
+          </ol>
+          
+          <h4>Other Form Type Examples:</h4>
+          <ul>
+            <li>🛂 <strong>Visa Application Form</strong> - for international attendees</li>
+            <li>💳 <strong>Invoice Request Form</strong> - for institutional payments</li>
+            <li>🎫 <strong>Badge Information Form</strong> - for printing name badges</li>
+            <li>🚗 <strong>Parking Request Form</strong> - for venue parking</li>
+            <li>📋 <strong>Workshop Registration</strong> - for parallel sessions</li>
+            <li>📸 <strong>Media Consent Form</strong> - for photos/videos</li>
+            <li>🍽️ <strong>Dietary Requirements Form</strong> - for catering</li>
+          </ul>
+          
+          <p><strong>No code changes required!</strong> Just create webform → assign to conference → ready to use.</p>
+        </section>
+        
+        <div class="best-practice-box mt-4">
+          <h4>🎯 Best Practice Recommendation</h4>
+          <p><strong>For New Projects:</strong></p>
+          <ul>
+            <li>Use <strong>Method 1 (Direct Assignment)</strong> exclusively</li>
+            <li>More flexible and scalable</li>
+            <li>Easier to manage long-term</li>
+          </ul>
+          
+          <p><strong>For Existing Projects:</strong></p>
+          <ul>
+            <li>Keep existing webforms in Method 2 (avoid migration hassle)</li>
+            <li>Use Method 1 for all NEW webforms and form types</li>
+            <li>Gradually migrate to Method 1 if time permits</li>
+          </ul>
+          
+          <p><strong>For Future Expansion:</strong></p>
+          <ul>
+            <li>Plan to eventually deprecate the 3-field system (Method 2)</li>
+            <li>Move all webforms to Method 1 for cleaner architecture</li>
+            <li>Remove field_registration_form, field_abstract_submission_form, field_travel_form from conference content type</li>
+          </ul>
+        </div>
+      </section>
+      
+      <section id="conference-admin-features" class="guide-section">
+        <h2>👨‍💼 7. Conference Admin Dashboard Features</h2>
+        <p>The Conference Admin dashboard (<code>/conference-admin/dashboard</code>) provides comprehensive management tools.</p>
+        
+        <section id="dashboard-statistics">
+          <h3>7.1 Dashboard Statistics</h3>
+          <p>The main dashboard displays key metrics for each assigned conference:</p>
+          
+          <h4>Statistics Display:</h4>
+          <ul>
+            <li><strong>Conference Breakdown Cards:</strong>
+              <ul>
+                <li>Conference name and dates</li>
+                <li>Venue location</li>
+                <li>Speaker count</li>
+                <li>Committee member count</li>
+                <li>Abstract submission count</li>
+              </ul>
+            </li>
+            <li><strong>Global Totals:</strong> Total speakers, committee members, abstracts across all conferences</li>
+            <li><strong>Quick Actions:</strong> Links to manage speakers, committee, webforms</li>
+          </ul>
+          
+          <h4>Access Control:</h4>
+          <ul>
+            <li>Admin (UID 1): Sees ALL conferences</li>
+            <li>Conference Admins: See only conferences where they\'re assigned in <code>field_assigned_conference_admins</code></li>
+          </ul>
+        </section>
+        
+        <section id="speaker-management">
+          <h3>7.2 Speaker Management with Filters</h3>
+          <p>Location: <a href="/conference-admin/speakers">/conference-admin/speakers</a></p>
+          
+          <h4>Filter Options:</h4>
+          <ul>
+            <li><strong>Conference:</strong> Dropdown of accessible conferences</li>
+            <li><strong>Name:</strong> Search speaker name (case-insensitive)</li>
+            <li><strong>Email:</strong> Search speaker email (case-insensitive)</li>
+          </ul>
+          
+          <h4>Speaker List Features:</h4>
+          <ul>
+            <li>Results counter (e.g., "Found 5 speaker(s)")</li>
+            <li>Bootstrap table with columns:
+              <ul>
+                <li>Name</li>
+                <li>Conference</li>
+                <li>Organization/Affiliation</li>
+                <li>Email</li>
+                <li>Status (Published/Draft badges)</li>
+                <li>Actions (View/Edit/Delete)</li>
+              </ul>
+            </li>
+            <li>Combined filtering - all filters work together</li>
+            <li>Clear filters button</li>
+          </ul>
+          
+          <h4>Speaker Detail Page:</h4>
+          <ul>
+            <li>Two-column responsive layout</li>
+            <li><strong>Main Content:</strong>
+              <ul>
+                <li>Speaker information (conference, email, organization, category)</li>
+                <li>Session details (title, date/time, abstract)</li>
+                <li>Expertise area</li>
+                <li>Biography (HTML rendered)</li>
+              </ul>
+            </li>
+            <li><strong>Sidebar:</strong>
+              <ul>
+                <li>Speaker photo (or placeholder)</li>
+                <li>Quick info card (metadata: created, updated, author)</li>
+                <li>Status badge</li>
+              </ul>
+            </li>
+          </ul>
+        </section>
+        
+        <section id="committee-management">
+          <h3>7.3 Committee Management</h3>
+          <p>Location: <a href="/conference-admin/committee">/conference-admin/committee</a></p>
+          
+          <h4>Identical Features to Speaker Management:</h4>
+          <ul>
+            <li>Same filter system (Conference, Name, Email)</li>
+            <li>Results counter</li>
+            <li>Table with columns:
+              <ul>
+                <li>Name</li>
+                <li>Conference</li>
+                <li>Role/Position</li>
+                <li>Email</li>
+                <li>Institution</li>
+                <li>Status</li>
+                <li>Actions</li>
+              </ul>
+            </li>
+          </ul>
+          
+          <h4>Committee Detail Page:</h4>
+          <ul>
+            <li>Two-column layout matching speaker page</li>
+            <li>Displays: conference, role, email, institution, biography</li>
+            <li>Photo display with fallback</li>
+            <li>Quick info sidebar</li>
+          </ul>
+        </section>
+        
+        <section id="webform-list-page">
+          <h3>7.4 Webform List Page</h3>
+          <p>Location: <a href="/conference-admin/webforms">/conference-admin/webforms</a></p>
+          
+          <h4>Page Header:</h4>
+          <ul>
+            <li>Title: "📋 Manage Forms"</li>
+            <li>Description: "Manage all conference webforms and submissions"</li>
+          </ul>
+          
+          <h4>Filter Section:</h4>
+          <ul>
+            <li>Conference dropdown (only shows accessible conferences)</li>
+            <li>Webform name search</li>
+            <li>Status filter (Open/Closed)</li>
+            <li>Search and Clear buttons</li>
+          </ul>
+          
+          <h4>Webform Table:</h4>
+          <ul>
+            <li>Results counter</li>
+            <li>Columns:
+              <ul>
+                <li>Webform name</li>
+                <li>Conference (shows assignment)</li>
+                <li>Description</li>
+                <li>Status (Open/Closed badges)</li>
+                <li>Submissions count</li>
+                <li>Actions (View Details, Settings)</li>
+              </ul>
+            </li>
+          </ul>
+          
+          <h4>Access Logic:</h4>
+          <ol>
+            <li>Gets conferences where user is assigned admin</li>
+            <li>Checks Method 1: Webforms with matching <code>conference_id</code></li>
+            <li>Checks Method 2: Webforms referenced in conference fields</li>
+            <li>Shows union of both results</li>
+          </ol>
+        </section>
+      </section>
+      
       <section id="role-based-sections" class="guide-section">
-        <h2>🔐 6. Role-Based Approval Sections</h2>
+        <h2>🔐 8. Role-Based Approval Sections</h2>
         
         <h3>How It Works</h3>
         <p>Each section has access properties:</p>
@@ -270,7 +647,7 @@ class ConferenceGuideController extends ControllerBase {
       </section>
       
       <section id="workflows" class="guide-section">
-        <h2>🔄 7. Multi-Stage Approval Workflows</h2>
+        <h2>🔄 9. Multi-Stage Approval Workflows</h2>
         
         <h3>Abstract Submission Workflow</h3>
         <ol>
@@ -282,7 +659,7 @@ class ConferenceGuideController extends ControllerBase {
       </section>
       
       <section id="email-notifications" class="guide-section">
-        <h2>📧 8. Email Notification System</h2>
+        <h2>📧 10. Email Notification System</h2>
         
         <h3>Configuration Steps</h3>
         <ol>
@@ -298,7 +675,7 @@ class ConferenceGuideController extends ControllerBase {
       </section>
       
       <section id="dashboards" class="guide-section">
-        <h2>📊 9. Dashboard Usage by Role</h2>
+        <h2>📊 11. Dashboard Usage by Role</h2>
         <ul>
           <li><strong>Admin:</strong> <a href="/admin/conference">/admin/conference</a></li>
           <li><strong>Organizer:</strong> <a href="/organizer/conference-dashboard">/organizer/conference-dashboard</a></li>
@@ -309,13 +686,13 @@ class ConferenceGuideController extends ControllerBase {
       </section>
       
       <section id="conference-listing" class="guide-section">
-        <h2>🌐 10. Conference Listing & Landing Pages</h2>
+        <h2>🌐 12. Conference Listing & Landing Pages</h2>
         <p>Public conference listing available at <a href="/conferences">/conferences</a></p>
         <p>Create landing pages using Layout Builder with pre-built CSS/JS assets.</p>
       </section>
       
       <section id="production-deployment" class="guide-section">
-        <h2>🚀 11. Production Deployment</h2>
+        <h2>🚀 13. Production Deployment</h2>
         
         <h3>Pre-Launch Checklist</h3>
         <ul>
@@ -334,7 +711,7 @@ lando drush pm:security</code></pre>
       </section>
       
       <section id="troubleshooting" class="guide-section">
-        <h2>🔧 12. Troubleshooting</h2>
+        <h2>🔧 14. Troubleshooting</h2>
         
         <h3>Role-Based Sections Not Visible</h3>
         <ol>
@@ -353,7 +730,7 @@ lando drush pm:security</code></pre>
       </section>
       
       <section id="faq" class="guide-section">
-        <h2>❓ 13. Frequently Asked Questions</h2>
+        <h2>❓ 15. Frequently Asked Questions</h2>
         
         <h3>Q: Can participants see reviewer comments?</h3>
         <p><strong>A:</strong> No. Role-based access ensures participants only see their own sections.</p>
