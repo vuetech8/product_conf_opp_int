@@ -17,7 +17,6 @@ class OpportunityGuideController extends ControllerBase {
   public function userGuide() {
     $build = [];
 
-<<<<<<< HEAD
     // Enhanced inline styles within Drupal admin
     $build['styles'] = [
       '#type' => 'html_tag',
@@ -171,7 +170,8 @@ class OpportunityGuideController extends ControllerBase {
           </div>
         </div>
       </div>',
-=======
+    ];
+
     $build['header'] = [
       '#markup' => '<div class="guide-header">
         <h1>📖 Government Opportunity Management System - User Guide</h1>
@@ -181,7 +181,6 @@ class OpportunityGuideController extends ControllerBase {
 
     $build['container'] = [
       '#markup' => '<div class="guide-container">',
->>>>>>> 864d52c4a8c2bd905a604eba25596019bb184331
     ];
 
     $build['toc'] = [
@@ -206,81 +205,6 @@ class OpportunityGuideController extends ControllerBase {
    */
   public function guideSection($section) {
     return $this->userGuide();
-  }
-
-  /**
-   * Generate table of contents.
-   */
-<<<<<<< HEAD
-  protected function getProgressTracker() {
-    return '
-    <div class="setup-progress-container">
-      <div class="progress-header">
-        <h2><span class="progress-icon">🎯</span> Setup Progress</h2>
-        <div class="progress-subtitle">Follow these steps to configure your government opportunity system</div>
-      </div>
-      
-      <div class="progress-steps-wrapper">
-        <div class="progress-connector"></div>
-        
-        <div class="progress-step completed" data-step="1">
-          <div class="step-circle">
-            <span class="step-number">1</span>
-            <div class="step-indicator completed-indicator">✓</div>
-          </div>
-          <div class="step-content">
-            <div class="step-title">Content Types</div>
-            <div class="step-description">Set up government job opportunity structure</div>
-          </div>
-        </div>
-        
-        <div class="progress-step active" data-step="2">
-          <div class="step-circle">
-            <span class="step-number">2</span>
-            <div class="step-indicator active-indicator">⚡</div>
-          </div>
-          <div class="step-content">
-            <div class="step-title">Webforms</div>
-            <div class="step-description">Build application & registration forms</div>
-          </div>
-        </div>
-        
-        <div class="progress-step" data-step="3">
-          <div class="step-circle">
-            <span class="step-number">3</span>
-          </div>
-          <div class="step-content">
-            <div class="step-title">Permissions</div>
-            <div class="step-description">Configure user roles & access control</div>
-          </div>
-        </div>
-        
-        <div class="progress-step" data-step="4">
-          <div class="step-circle">
-            <span class="step-number">4</span>
-          </div>
-          <div class="step-content">
-            <div class="step-title">Configuration</div>
-            <div class="step-description">Finalize system settings & integrations</div>
-          </div>
-        </div>
-      </div>
-      
-      <div class="progress-stats">
-        <div class="stat-item">
-          <div class="stat-number">1</div>
-          <div class="stat-label">Completed</div>
-        </div>
-        <div class="stat-item active">
-          <div class="stat-number">1</div>
-          <div class="stat-label">In Progress</div>
-        </div>
-        <div class="stat-item">
-          <div class="stat-number">2</div>
-          <div class="stat-label">Remaining</div>
-        </div>
-      </div>
-    </div>';
   }
 
   /**
@@ -729,7 +653,66 @@ class OpportunityGuideController extends ControllerBase {
         <li>✅ Access reporting features</li>
         <li>✅ Moderate content</li>
         <li>❌ System configuration changes</li>
-=======
+      </ul>
+      
+      <h4>Administrator Role Permissions:</h4>
+      <ul>
+        <li>✅ Full system access</li>
+        <li>✅ All content operations</li>
+        <li>✅ User management</li>
+        <li>✅ System configuration</li>
+        <li>✅ Module installation</li>
+        <li>✅ Security settings</li>
+      </ul>
+    </div>';
+  }
+
+  /**
+   * Configuration section.
+   */
+  protected function getConfigurationContent() {
+    return '
+    <div class="section-description">
+      Configure system settings, email notifications, and integrations.
+    </div>
+    
+    <div class="checklist">
+      <h4>⚙️ Configuration Areas:</h4>
+      <ul class="section-steps">
+        <li><div class="step-number">1</div><div class="step-content"><strong>Email Setup</strong><p>Configure SMTP and notification templates</p></div></li>
+        <li><div class="step-number">2</div><div class="step-content"><strong>File Management</strong><p>Set up document upload and storage</p></div></li>
+        <li><div class="step-number">3</div><div class="step-content"><strong>Views & Display</strong><p>Configure listing pages and dashboards</p></div></li>
+      </ul>
+    </div>';
+  }
+
+  protected function getConfigurationActions() {
+    return '<div class="section-actions">
+      ' . Link::createFromRoute('Site Settings', 'system.site_information_settings', [], ['attributes' => ['class' => ['btn-primary']]])->toString() . '
+      ' . Link::createFromRoute('File System', 'system.file_system_settings', [], ['attributes' => ['class' => ['btn-secondary']]])->toString() . '
+    </div>';
+  }
+
+  protected function getConfigurationDetailedContent() {
+    return '
+    <h3>System Configuration</h3>
+    
+    <div class="config-setup">
+      <h4>Email Configuration</h4>
+      <p>Set up email notifications for applications and updates.</p>
+      
+      <h4>File Upload Settings</h4>
+      <ul>
+        <li>Maximum file size: 25MB</li>
+        <li>Allowed extensions: pdf, doc, docx</li>
+        <li>Storage: Private file system recommended</li>
+      </ul>
+    </div>';
+  }
+
+  /**
+   * Generate table of contents.
+   */
   protected function getTableOfContents() {
     return '<div class="guide-toc">
       <h2>📑 Table of Contents</h2>
@@ -744,7 +727,6 @@ class OpportunityGuideController extends ControllerBase {
         <li><a href="#avt-webform">8. Custom Webform System</a></li>
         <li><a href="#workflows">9. Application Workflows</a></li>
         <li><a href="#reports">10. Reports & Analytics</a></li>
->>>>>>> 864d52c4a8c2bd905a604eba25596019bb184331
       </ul>
     </div>';
   }
@@ -970,11 +952,9 @@ class OpportunityGuideController extends ControllerBase {
         <div class="terms-list">
           <h4>Sample Terms</h4>
           <ul>
-<<<<<<< HEAD
             <li>' . Link::createFromRoute('Content Types', 'entity.node_type.collection')->toString() . '</li>
             <li>' . Link::createFromRoute('Webforms', 'entity.webform.collection')->toString() . '</li>
             <li>' . Link::createFromRoute('Site Settings', 'system.site_information_settings')->toString() . '</li>
-=======
             <li>Space & Satellite Technology</li>
             <li>Defense & Security</li>
             <li>Education & Research</li>
@@ -985,7 +965,6 @@ class OpportunityGuideController extends ControllerBase {
             <li>Science & Technology</li>
             <li>Legal & Judicial Services</li>
             <li>Information & Broadcasting</li>
->>>>>>> 864d52c4a8c2bd905a604eba25596019bb184331
           </ul>
         </div>
 
