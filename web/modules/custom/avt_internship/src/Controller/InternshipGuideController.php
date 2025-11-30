@@ -641,6 +641,94 @@ drush en avt_internship -y
             <li>✅ Enable required modules (Views, Webform, etc.)</li>
           </ul>
         </div>
+        
+        <h3>⚠️ CRITICAL: Faculty Dashboard Field Configuration</h3>
+        <div class="faculty-dashboard-config" style="background: #fff3cd; border-left: 4px solid #ffc107; padding: 1.5rem; margin: 2rem 0;">
+          <p><strong>When creating or modifying webforms, you MUST configure fields for faculty dashboard visibility:</strong></p>
+          
+          <h4>🎯 Two-Layer Detection System (Simplified)</h4>
+          <div class="detection-layers">
+            <div class="layer-card" style="background: white; padding: 1rem; margin: 1rem 0; border: 1px solid #ddd; border-radius: 4px;">
+              <h5>1️⃣ Manual Checkbox Marking (RECOMMENDED)</h5>
+              <ul>
+                <li>Admin explicitly marks fields using checkboxes</li>
+                <li>Most reliable and recommended method</li>
+                <li>Overrides automatic detection</li>
+                <li>Shows as "✅ Manually Configured" in Settings tab</li>
+              </ul>
+            </div>
+            
+            <div class="layer-card" style="background: white; padding: 1rem; margin: 1rem 0; border: 1px solid #ddd; border-radius: 4px;">
+              <h5>2️⃣ Automatic Structure Detection (Fallback)</h5>
+              <ul>
+                <li>System analyzes field type and configuration</li>
+                <li>Works automatically if no checkboxes marked</li>
+                <li>May not work for non-standard configurations</li>
+                <li>Shows as "🔍 Auto-Detected" in Settings tab</li>
+              </ul>
+            </div>
+            
+            <div class="removed-layer" style="background: #f8f9fa; padding: 1rem; margin: 1rem 0; border: 1px solid #dee2e6; border-radius: 4px; opacity: 0.7;">
+              <h5>❌ REMOVED: Hardcoded Field Name Arrays</h5>
+              <ul>
+                <li><strong>No longer maintained</strong> - too complex and error-prone</li>
+                <li>System does NOT guess field names (preference_1, pref_1, etc.)</li>
+                <li>If auto-detection fails and no checkbox marked → Field won\'t work</li>
+                <li><strong>Solution:</strong> Use checkboxes to mark fields explicitly</li>
+              </ul>
+            </div>
+          </div>
+          
+          <h4>📝 How to Configure Fields</h4>
+          <div class="config-steps" style="background: white; padding: 1rem; margin: 1rem 0; border-radius: 4px;">
+            <h5>For Topic Preference Fields:</h5>
+            <ol>
+              <li>Edit the webform field (e.g., "first_preference")</li>
+              <li>Scroll to <strong>"👩‍🏫 Faculty Dashboard Access"</strong> section</li>
+              <li>☑️ Check "This is a Topic Preference field"</li>
+              <li>Select preference position (1st, 2nd, 3rd, etc.)</li>
+              <li>Save</li>
+            </ol>
+            
+            <h5>For Faculty Supervisor Fields:</h5>
+            <ol>
+              <li>Edit the webform field (e.g., "assigned_faculty")</li>
+              <li>Scroll to <strong>"👩‍🏫 Faculty Dashboard Access"</strong> section</li>
+              <li>☑️ Check "This is a Faculty Supervisor field"</li>
+              <li>Save</li>
+            </ol>
+          </div>
+          
+          <h4>✅ Verification</h4>
+          <div class="verification-steps" style="background: #d4edda; border: 1px solid #c3e6cb; padding: 1rem; margin: 1rem 0; border-radius: 4px;">
+            <p><strong>After configuration, go to Settings tab on the webform:</strong></p>
+            <ul>
+              <li>Look for the field detection panel</li>
+              <li>Verify fields show "✅ Manually Configured" or "🔍 Auto-Detected"</li>
+              <li>If "⚠️ Not Detected", mark fields manually using checkboxes</li>
+            </ul>
+          </div>
+          
+          <h4>🎓 Key Points to Remember</h4>
+          <div class="key-points" style="background: white; padding: 1rem; margin: 1rem 0; border-radius: 4px;">
+            <ul>
+              <li><strong>Machine names don\'t matter</strong> - Use ANY names (preference_1, pref_1, my_topic, etc.)</li>
+              <li><strong>Always verify</strong> - Check Settings tab shows correct detection</li>
+              <li><strong>Use checkboxes first</strong> - Most reliable method for field marking</li>
+              <li><strong>Simplified system</strong> - Only 2 layers (checkboxes + auto-detection), no hardcoded fallbacks</li>
+              <li><strong>Clean code</strong> - Removed 30+ hardcoded field names for maintainability</li>
+            </ul>
+          </div>
+          
+          <div class="documentation-link" style="text-align: center; margin-top: 1.5rem; padding: 1rem; background: #e7f3ff; border-radius: 4px;">
+            <p><strong>📚 Detailed Documentation:</strong></p>
+            <ul style="list-style: none; padding: 0;">
+              <li>📖 <code>CHECKBOX_FIELD_MARKING_GUIDE.md</code> - Complete usage guide</li>
+              <li>📖 <code>WEBFORM_CREATION_CHECKLIST.md</code> - Step-by-step checklist</li>
+              <li>📖 <code>INTELLIGENT_FIELD_DETECTION_GUIDE.md</code> - Quick reference</li>
+            </ul>
+          </div>
+        </div>
       </section>
 
       <section id="user-roles" class="guide-section">

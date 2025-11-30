@@ -131,6 +131,11 @@ function avt_internship_theme() {
  * Implements hook_form_alter().
  */
 function avt_internship_form_alter(&$form, FormStateInterface $form_state, $form_id) {
+  // Add faculty field detection info to webform build/settings pages
+  if (strpos($form_id, 'webform_') === 0 && (strpos($form_id, '_settings_form') !== FALSE || $form_id === 'webform_ui_element_form')) {
+    _avt_internship_add_field_detection_info($form, $form_state, $form_id);
+  }
+  
   // Handle internship_topic node form
   if ($form_id == 'node_internship_topic_form' || $form_id == 'node_internship_topic_edit_form') {
     $current_user = \Drupal::currentUser();
@@ -204,13 +209,18 @@ function avt_internship_webform_element_info_alter(array &$definitions) {
 /**
  * Implements hook_form_FORM_ID_alter() for webform_ui_element_form.
  * 
- * Adds reference approval settings to webform element edit form.
+ * Adds reference approval settings and faculty dashboard field marking to webform element edit form.
  */
 function avt_internship_form_webform_ui_element_form_alter(&$form, FormStateInterface $form_state, $form_id) {
   /** @var \Drupal\webform_ui\Form\WebformUiElementFormInterface $form_object */
   $form_object = $form_state->getFormObject();
   $element = $form_object->getElement();
   $element_plugin = $form_object->getWebformElementPlugin();
+  
+  // Add Faculty Dashboard Access settings for entity reference fields
+  if (in_array($element_plugin->getPluginId(), ['webform_entity_select', 'entity_autocomplete'])) {
+    _avt_internship_add_faculty_dashboard_settings($form, $form_state, $element);
+  }
   
   // Only add settings for custom composite elements
   if ($element_plugin->getPluginId() === 'webform_custom_composite') {
@@ -263,24 +273,157 @@ function avt_internship_form_webform_ui_element_form_alter(&$form, FormStateInte
 }
 
 /**
- * Submit handler to save reference approval settings.
+ * Submit handler to save reference approval and faculty dashboard settings.
  */
 function avt_internship_webform_ui_element_form_submit($form, FormStateInterface $form_state) {
-  // Get the values from our custom fields
+  $properties = $form_state->getValue('properties') ?? [];
+  
+  // Save reference approval settings
   $send_reference_approval = $form_state->getValue('send_reference_approval');
   $reference_approval_type = $form_state->getValue('reference_approval_type');
   
-  // Log for debugging
-  \Drupal::logger('avt_internship')->notice('Saving reference approval: @approval, type: @type', [
-    '@approval' => $send_reference_approval ? 'TRUE' : 'FALSE',
-    '@type' => $reference_approval_type,
-  ]);
+  if ($send_reference_approval !== NULL) {
+    $properties['#send_reference_approval'] = !empty($send_reference_approval);
+    $properties['#reference_approval_type'] = $reference_approval_type ?? 'faculty_reference';
+  }
   
-  // Save them as element properties - these will be merged into the properties array
-  $properties = $form_state->getValue('properties') ?? [];
-  $properties['#send_reference_approval'] = !empty($send_reference_approval);
-  $properties['#reference_approval_type'] = $reference_approval_type ?? 'faculty_reference';
+  // Save faculty dashboard settings
+  $faculty_topic_field = $form_state->getValue('faculty_topic_field');
+  $faculty_supervisor_field = $form_state->getValue('faculty_supervisor_field');
+  $topic_preference_position = $form_state->getValue('topic_preference_position');
+  
+  if ($faculty_topic_field !== NULL) {
+    $properties['#faculty_topic_field'] = !empty($faculty_topic_field);
+    $properties['#topic_preference_position'] = $topic_preference_position ?? '1';
+  }
+  
+  if ($faculty_supervisor_field !== NULL) {
+    $properties['#faculty_supervisor_field'] = !empty($faculty_supervisor_field);
+  }
+  
   $form_state->setValue('properties', $properties);
+}
+
+/**
+ * Helper function to add faculty dashboard field marking settings.
+ */
+function _avt_internship_add_faculty_dashboard_settings(&$form, FormStateInterface $form_state, $element) {
+  // Get current values
+  $faculty_topic_field = $element['#faculty_topic_field'] ?? FALSE;
+  $faculty_supervisor_field = $element['#faculty_supervisor_field'] ?? FALSE;
+  $topic_preference_position = $element['#topic_preference_position'] ?? '1';
+  
+  // Check element configuration to provide smart suggestions
+  $target_type = $element['#target_type'] ?? '';
+  $is_node_reference = ($target_type === 'node');
+  $is_user_reference = ($target_type === 'user');
+  
+  // Add Faculty Dashboard Access section
+  $form['faculty_dashboard_access'] = [
+    '#type' => 'details',
+    '#title' => t('👩‍🏫 Faculty Dashboard Access'),
+    '#description' => t('Mark this field to control how faculty members see submissions in their dashboard.'),
+    '#open' => ($faculty_topic_field || $faculty_supervisor_field),
+    '#weight' => 35,
+  ];
+  
+  // Info banner
+  $form['faculty_dashboard_access']['info'] = [
+    '#type' => 'markup',
+    '#markup' => '<div style="background: #e7f3ff; border-left: 4px solid #2196F3; padding: 12px; margin-bottom: 15px;">
+      <strong>ℹ️ How It Works:</strong><br>
+      Faculty members will automatically see submissions in their dashboard based on:
+      <ul style="margin: 8px 0 0 0;">
+        <li><strong>Topic Selection:</strong> If students select their research topics</li>
+        <li><strong>Supervisor Assignment:</strong> If they are assigned as supervisor</li>
+      </ul>
+    </div>',
+  ];
+  
+  // Topic Preference Field checkbox
+  if ($is_node_reference) {
+    $form['faculty_dashboard_access']['faculty_topic_field'] = [
+      '#type' => 'checkbox',
+      '#title' => t('✅ This is a Topic Preference field'),
+      '#description' => t('Check this if students use this field to select internship topics. Faculty who created those topics will see these submissions.'),
+      '#default_value' => $faculty_topic_field,
+      '#return_value' => TRUE,
+    ];
+    
+    $form['faculty_dashboard_access']['topic_preference_position'] = [
+      '#type' => 'select',
+      '#title' => t('Preference Position'),
+      '#description' => t('Which preference is this? (e.g., 1st choice, 2nd choice, 3rd choice)'),
+      '#options' => [
+        '1' => t('1st Preference'),
+        '2' => t('2nd Preference'),
+        '3' => t('3rd Preference'),
+        '4' => t('4th Preference'),
+        '5' => t('5th Preference'),
+      ],
+      '#default_value' => $topic_preference_position,
+      '#states' => [
+        'visible' => [
+          ':input[name="faculty_topic_field"]' => ['checked' => TRUE],
+        ],
+      ],
+    ];
+    
+    $form['faculty_dashboard_access']['topic_help'] = [
+      '#type' => 'markup',
+      '#markup' => '<div style="background: #d4edda; border-left: 4px solid #28a745; padding: 10px; margin-top: 10px;">
+        <strong>✅ Detected:</strong> This field references <code>node</code> entities - perfect for topic selection!
+      </div>',
+      '#states' => [
+        'visible' => [
+          ':input[name="faculty_topic_field"]' => ['checked' => TRUE],
+        ],
+      ],
+    ];
+  }
+  
+  // Supervisor Assignment Field checkbox
+  if ($is_user_reference) {
+    $form['faculty_dashboard_access']['faculty_supervisor_field'] = [
+      '#type' => 'checkbox',
+      '#title' => t('✅ This is a Faculty Supervisor field'),
+      '#description' => t('Check this if this field assigns a faculty member as supervisor. That faculty will see these submissions in their dashboard.'),
+      '#default_value' => $faculty_supervisor_field,
+      '#return_value' => TRUE,
+    ];
+    
+    $form['faculty_dashboard_access']['supervisor_help'] = [
+      '#type' => 'markup',
+      '#markup' => '<div style="background: #d4edda; border-left: 4px solid #28a745; padding: 10px; margin-top: 10px;">
+        <strong>✅ Detected:</strong> This field references <code>user</code> entities - perfect for supervisor assignment!
+      </div>',
+      '#states' => [
+        'visible' => [
+          ':input[name="faculty_supervisor_field"]' => ['checked' => TRUE],
+        ],
+      ],
+    ];
+  }
+  
+  // Warning if neither checkbox can be shown
+  if (!$is_node_reference && !$is_user_reference) {
+    $form['faculty_dashboard_access']['warning'] = [
+      '#type' => 'markup',
+      '#markup' => '<div style="background: #fff3cd; border-left: 4px solid #ffc107; padding: 10px;">
+        <strong>⚠️ Note:</strong> This field type (<code>' . htmlspecialchars($target_type) . '</code>) is not used for faculty dashboard access.<br>
+        Faculty dashboard access works with:
+        <ul style="margin: 5px 0 0 0;">
+          <li><strong>Node references</strong> (for topic selection)</li>
+          <li><strong>User references</strong> (for supervisor assignment)</li>
+        </ul>
+      </div>',
+    ];
+  }
+  
+  // Add submit handler
+  if (!in_array('avt_internship_webform_ui_element_form_submit', $form['#submit'])) {
+    array_unshift($form['#submit'], 'avt_internship_webform_ui_element_form_submit');
+  }
 }
 
 
@@ -1910,4 +2053,142 @@ function avt_internship_cron() {
       '@error' => $e->getMessage(),
     ]);
   }
+}
+
+/**
+ * Helper function to add field detection info to webform builder.
+ * 
+ * This provides visual feedback to webform builders about which fields
+ * will be automatically detected for faculty dashboard access.
+ */
+function _avt_internship_add_field_detection_info(&$form, FormStateInterface $form_state, $form_id) {
+  // Only add to settings form
+  if (strpos($form_id, '_settings_form') === FALSE) {
+    return;
+  }
+  
+  $webform = $form_state->getFormObject()->getEntity();
+  
+  // Get the faculty submission access service
+  $faculty_access_service = \Drupal::service('avt_internship.faculty_submission_access');
+  
+  // Use reflection to access protected methods
+  $reflection = new \ReflectionClass($faculty_access_service);
+  
+  $topic_method = $reflection->getMethod('getWebformTopicFields');
+  $topic_method->setAccessible(TRUE);
+  $topic_fields = $topic_method->invoke($faculty_access_service, $webform);
+  
+  $supervisor_method = $reflection->getMethod('getWebformSupervisorFields');
+  $supervisor_method->setAccessible(TRUE);
+  $supervisor_fields = $supervisor_method->invoke($faculty_access_service, $webform);
+  
+  // Check if fields are manually marked or auto-detected
+  $elements = $webform->getElementsDecoded();
+  $manually_marked_topic = _avt_internship_check_manual_markings($elements, 'faculty_topic_field');
+  $manually_marked_supervisor = _avt_internship_check_manual_markings($elements, 'faculty_supervisor_field');
+  
+  // Build the information panel
+  $topic_detection_method = $manually_marked_topic ? '✅ <strong>Manually Configured</strong>' : '🔍 Auto-Detected';
+  $supervisor_detection_method = $manually_marked_supervisor ? '✅ <strong>Manually Configured</strong>' : '🔍 Auto-Detected';
+  
+  $topic_fields_list = !empty($topic_fields) 
+    ? '<div style="background: #d4edda; padding: 8px; margin: 8px 0; border-left: 3px solid #28a745;">' . $topic_detection_method . '</div><ul style="margin: 8px 0;"><li>' . implode('</li><li>', array_map('htmlspecialchars', $topic_fields)) . '</li></ul>'
+    : '<div style="padding: 8px; background: #fff3cd; border-left: 3px solid #ffc107; margin: 8px 0;">⚠️ <strong>No topic fields configured.</strong><br>
+    Open each entity reference field (targeting internship_topic) and check the "✅ This is a Topic Preference field" checkbox.</div>';
+  
+  $supervisor_fields_list = !empty($supervisor_fields)
+    ? '<div style="background: #d4edda; padding: 8px; margin: 8px 0; border-left: 3px solid #28a745;">' . $supervisor_detection_method . '</div><ul style="margin: 8px 0;"><li>' . implode('</li><li>', array_map('htmlspecialchars', $supervisor_fields)) . '</li></ul>'
+    : '<div style="padding: 8px; background: #fff3cd; border-left: 3px solid #ffc107; margin: 8px 0;">⚠️ <strong>No supervisor fields configured.</strong><br>
+    Open each entity reference field (targeting user/faculty) and check the "✅ This is a Faculty Supervisor field" checkbox.</div>';
+  
+  $status_icon = (!empty($topic_fields) || !empty($supervisor_fields)) ? '✅' : '⚠️';
+  $status_color = (!empty($topic_fields) || !empty($supervisor_fields)) ? '#28a745' : '#ffc107';
+  
+  $markup = '<div style="background: #f8f9fa; border: 2px solid ' . $status_color . '; border-radius: 8px; padding: 20px; margin: 20px 0;">
+    <h3 style="margin-top: 0; color: ' . $status_color . ';">' . $status_icon . ' Faculty Dashboard Access - Field Detection</h3>
+    
+    <div style="background: white; padding: 15px; border-radius: 6px; margin: 15px 0;">
+      <h4 style="margin-top: 0; color: #495057;">🎯 Topic Preference Fields Detected:</h4>
+      <div style="font-size: 0.9em; color: #666; margin-bottom: 10px;">
+        Faculty will see submissions where students select their research topics in these fields:
+      </div>
+      ' . $topic_fields_list . '
+    </div>
+    
+    <div style="background: white; padding: 15px; border-radius: 6px; margin: 15px 0;">
+      <h4 style="margin-top: 0; color: #495057;">👩‍🏫 Faculty Supervisor Fields Detected:</h4>
+      <div style="font-size: 0.9em; color: #666; margin-bottom: 10px;">
+        Faculty will see submissions where they are assigned as supervisor in these fields:
+      </div>
+      ' . $supervisor_fields_list . '
+    </div>
+    
+    <div style="background: #e7f3ff; border-left: 4px solid #2196F3; padding: 12px; margin-top: 15px;">
+      <strong>ℹ️ How to Configure:</strong>
+      <ul style="margin: 8px 0 0 0; padding-left: 20px;">
+        <li><strong>Step 1:</strong> Go to <strong>Build</strong> tab</li>
+        <li><strong>Step 2:</strong> Click <strong>Edit</strong> on each entity reference field</li>
+        <li><strong>Step 3:</strong> Open <strong>"👩‍🏫 Faculty Dashboard Access"</strong> section</li>
+        <li><strong>Step 4:</strong> Check the appropriate checkbox:
+          <ul style="margin: 4px 0;">
+            <li>✅ "This is a Topic Preference field" (for topic selection)</li>
+            <li>✅ "This is a Faculty Supervisor field" (for supervisor assignment)</li>
+          </ul>
+        </li>
+        <li><strong>Step 5:</strong> Save field - it will appear in the list above!</li>
+      </ul>
+    </div>
+    
+    <div style="background: #d4edda; border-left: 4px solid #28a745; padding: 12px; margin-top: 10px;">
+      <strong>✅ Dual System - Flexible Configuration:</strong>
+      <ul style="margin: 8px 0 0 0; padding-left: 20px;">
+        <li><strong>Manual (Recommended):</strong> Check checkboxes on each field for explicit control</li>
+        <li><strong>Automatic (Fallback):</strong> If no checkboxes checked, system auto-detects by field type</li>
+        <li><strong>Benefit:</strong> Manual marking is clearer and prevents ambiguity</li>
+      </ul>
+    </div>
+  </div>';
+  
+  $form['faculty_access_detection'] = [
+    '#type' => 'details',
+    '#title' => t('🔍 Faculty Dashboard Access Configuration'),
+    '#open' => TRUE,
+    '#weight' => -5,
+    '#markup' => $markup,
+  ];
+}
+
+/**
+ * Helper function to check if any fields are manually marked.
+ *
+ * @param array $elements
+ *   The webform elements array.
+ * @param string $property
+ *   The property to check (e.g., 'faculty_topic_field').
+ *
+ * @return bool
+ *   TRUE if any field has the property set to TRUE.
+ */
+function _avt_internship_check_manual_markings(array $elements, string $property): bool {
+  foreach ($elements as $key => $element) {
+    // Skip special keys
+    if (strpos($key, '#') === 0) {
+      continue;
+    }
+    
+    // Check if this field has the property
+    if (isset($element['#' . $property]) && $element['#' . $property] === TRUE) {
+      return TRUE;
+    }
+    
+    // Recursively check nested elements
+    if (is_array($element)) {
+      if (_avt_internship_check_manual_markings($element, $property)) {
+        return TRUE;
+      }
+    }
+  }
+  
+  return FALSE;
 }

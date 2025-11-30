@@ -188,13 +188,13 @@ class FacultySubmissionAccessService {
 
     $data = $submission->getData();
 
-    // Condition 2: Check if faculty is assigned as supervisor
-    if ($this->isFacultySupervisor($faculty_uid, $data)) {
+    // Condition 2: Check if faculty is assigned as supervisor (with smart detection)
+    if ($this->isFacultySupervisor($faculty_uid, $data, $webform)) {
       return TRUE;
     }
 
-    // Condition 3: Check if student selected faculty's topics
-    if ($this->hasStudentSelectedFacultyTopics($faculty_uid, $data)) {
+    // Condition 3: Check if student selected faculty's topics (with smart detection)
+    if ($this->hasStudentSelectedFacultyTopics($faculty_uid, $data, $webform)) {
       return TRUE;
     }
 
@@ -254,50 +254,51 @@ class FacultySubmissionAccessService {
    *   The faculty user ID.
    * @param array $submission_data
    *   The submission data array.
+   * @param \Drupal\webform\Entity\Webform $webform
+   *   The webform object (optional, for smart detection).
    *
    * @return bool
    *   TRUE if faculty is the assigned supervisor.
    */
-  protected function isFacultySupervisor(int $faculty_uid, array $submission_data): bool {
-    // Check for faculty_supervisor field (machine name)
-    if (isset($submission_data['faculty_supervisor'])) {
-      $supervisor_value = $submission_data['faculty_supervisor'];
-      
-      // Handle different formats
-      if (is_array($supervisor_value)) {
-        return in_array($faculty_uid, $supervisor_value);
-      } elseif (is_numeric($supervisor_value)) {
-        return (int)$supervisor_value === $faculty_uid;
-      } elseif (is_string($supervisor_value)) {
-        // Might be email or username
-        $faculty_user = User::load($faculty_uid);
-        if ($faculty_user) {
-          return $supervisor_value === $faculty_user->getEmail() || 
-                 $supervisor_value === $faculty_user->getAccountName();
-        }
-      }
+  protected function isFacultySupervisor(int $faculty_uid, array $submission_data, Webform $webform = NULL): bool {
+    $faculty_user = User::load($faculty_uid);
+    if (!$faculty_user) {
+      return FALSE;
     }
 
-    // Also check for other possible supervisor field names
-    $supervisor_fields = [
-      'supervisor',
-      'faculty_supervisor_email',
-      'supervisor_email',
-      'assigned_supervisor',
-      'preferred_supervisor',
-    ];
+    // Get supervisor fields using smart detection (manual checkboxes + auto-detection)
+    $supervisor_fields = [];
+    if ($webform) {
+      $supervisor_fields = $this->getWebformSupervisorFields($webform);
+    }
+    
+    // If no fields detected, cannot determine supervisor assignment
+    if (empty($supervisor_fields)) {
+      return FALSE;
+    }
 
+    // Check all potential supervisor fields
     foreach ($supervisor_fields as $field) {
-      if (isset($submission_data[$field])) {
+      if (isset($submission_data[$field]) && !empty($submission_data[$field])) {
         $value = $submission_data[$field];
-        $faculty_user = User::load($faculty_uid);
         
-        if ($faculty_user) {
-          if (is_array($value) && in_array($faculty_user->getEmail(), $value)) {
+        // Handle different value formats
+        if (is_array($value)) {
+          // Array of user IDs or emails
+          if (in_array($faculty_uid, $value) || 
+              in_array($faculty_user->getEmail(), $value) ||
+              in_array($faculty_user->getAccountName(), $value)) {
             return TRUE;
-          } elseif ($value === $faculty_user->getEmail() || 
-                    $value === $faculty_user->getAccountName() ||
-                    (is_numeric($value) && (int)$value === $faculty_uid)) {
+          }
+        } elseif (is_numeric($value)) {
+          // User ID
+          if ((int)$value === $faculty_uid) {
+            return TRUE;
+          }
+        } elseif (is_string($value)) {
+          // Email or username
+          if ($value === $faculty_user->getEmail() || 
+              $value === $faculty_user->getAccountName()) {
             return TRUE;
           }
         }
@@ -314,11 +315,13 @@ class FacultySubmissionAccessService {
    *   The faculty user ID.
    * @param array $submission_data
    *   The submission data array.
+   * @param \Drupal\webform\Entity\Webform $webform
+   *   The webform object (optional, for smart detection).
    *
    * @return bool
    *   TRUE if student selected faculty's topics.
    */
-  protected function hasStudentSelectedFacultyTopics(int $faculty_uid, array $submission_data): bool {
+  protected function hasStudentSelectedFacultyTopics(int $faculty_uid, array $submission_data, Webform $webform = NULL): bool {
     // Get faculty's topics
     $faculty_topics = $this->getFacultyTopics($faculty_uid);
     
@@ -326,20 +329,16 @@ class FacultySubmissionAccessService {
       return FALSE;
     }
 
-    // Check for topic selection fields in submission
-    $topic_fields = [
-      'topic_choice_1',
-      'topic_choice_2', 
-      'topic_choice_3',
-      'preferred_topic_1',
-      'preferred_topic_2',
-      'preferred_topic_3',
-      'research_topic_1',
-      'research_topic_2',
-      'research_topic_3',
-      'selected_topics',
-      'topic_preferences',
-    ];
+    // Get topic fields using smart detection (manual checkboxes + auto-detection)
+    $topic_fields = [];
+    if ($webform) {
+      $topic_fields = $this->getWebformTopicFields($webform);
+    }
+    
+    // If no fields detected, cannot determine topic selection
+    if (empty($topic_fields)) {
+      return FALSE;
+    }
 
     foreach ($topic_fields as $field) {
       if (isset($submission_data[$field]) && !empty($submission_data[$field])) {
@@ -400,7 +399,11 @@ class FacultySubmissionAccessService {
   }
 
   /**
-   * Get all topics created by a faculty member.
+   * Get all topics created by or assigned to a faculty member.
+   *
+   * This method returns topics where faculty is either:
+   * 1. The author (uid field)
+   * 2. The assigned supervisor (field_faculty_supervisor field)
    *
    * @param int $faculty_uid
    *   The faculty user ID.
@@ -409,20 +412,34 @@ class FacultySubmissionAccessService {
    *   Array of topic node objects.
    */
   protected function getFacultyTopics(int $faculty_uid): array {
-    $query = $this->entityTypeManager->getStorage('node')
+    // Query topics where faculty is the author
+    $query1 = $this->entityTypeManager->getStorage('node')
       ->getQuery()
       ->condition('type', 'internship_topic')
       ->condition('uid', $faculty_uid)
       ->condition('status', 1) // Only published topics
       ->accessCheck(FALSE);
     
-    $nids = $query->execute();
+    $nids1 = $query1->execute();
     
-    if (empty($nids)) {
+    // Query topics where faculty is assigned via field_faculty_supervisor
+    $query2 = $this->entityTypeManager->getStorage('node')
+      ->getQuery()
+      ->condition('type', 'internship_topic')
+      ->condition('field_faculty_supervisor', $faculty_uid)
+      ->condition('status', 1) // Only published topics
+      ->accessCheck(FALSE);
+    
+    $nids2 = $query2->execute();
+    
+    // Merge and deduplicate
+    $all_nids = array_unique(array_merge($nids1, $nids2));
+    
+    if (empty($all_nids)) {
       return [];
     }
 
-    return $this->entityTypeManager->getStorage('node')->loadMultiple($nids);
+    return $this->entityTypeManager->getStorage('node')->loadMultiple($all_nids);
   }
 
   /**
@@ -461,23 +478,26 @@ class FacultySubmissionAccessService {
       $details['access_reasons'][] = 'Direct webform access (configured in Access settings)';
     }
 
-    // Check supervisor assignment
-    if ($this->isFacultySupervisor($faculty_uid, $data)) {
+    // Check supervisor assignment (with smart detection)
+    if ($this->isFacultySupervisor($faculty_uid, $data, $webform)) {
       $details['has_access'] = TRUE;
       $details['access_reasons'][] = 'Assigned as faculty supervisor';
+      
+      // Add detected supervisor field names for transparency
+      $supervisor_fields = $this->getWebformSupervisorFields($webform);
+      if (!empty($supervisor_fields)) {
+        $details['supervisor_fields_detected'] = $supervisor_fields;
+      }
     }
 
-    // Check topic selection
-    if ($this->hasStudentSelectedFacultyTopics($faculty_uid, $data)) {
+    // Check topic selection (with smart detection)
+    if ($this->hasStudentSelectedFacultyTopics($faculty_uid, $data, $webform)) {
       $details['has_access'] = TRUE;
       $details['access_reasons'][] = 'Student selected your research topic(s)';
       
       // Get matched topics
       $faculty_topics = $this->getFacultyTopics($faculty_uid);
-      $topic_fields = [
-        'topic_choice_1', 'topic_choice_2', 'topic_choice_3',
-        'preferred_topic_1', 'preferred_topic_2', 'preferred_topic_3',
-      ];
+      $topic_fields = $this->getWebformTopicFields($webform);
 
       foreach ($topic_fields as $field) {
         if (isset($data[$field])) {
@@ -492,9 +512,214 @@ class FacultySubmissionAccessService {
           }
         }
       }
+      
+      // Add detected topic field names for transparency
+      if (!empty($topic_fields)) {
+        $details['topic_fields_detected'] = $topic_fields;
+      }
     }
 
     return $details;
+  }
+
+  /**
+   * Get topic preference field names from a webform.
+   * 
+   * First checks for manually marked fields (via checkboxes in field settings),
+   * then falls back to automatic detection by analyzing field structure.
+   *
+   * @param \Drupal\webform\Entity\Webform $webform
+   *   The webform to analyze.
+   *
+   * @return array
+   *   Array of field machine names that are topic references.
+   */
+  protected function getWebformTopicFields(Webform $webform): array {
+    $topic_fields = [];
+    $elements = $webform->getElementsDecoded();
+    
+    // First: Check for manually marked fields
+    $this->findManuallyMarkedTopicFields($elements, $topic_fields);
+    
+    // Fallback: If no manual markings, use automatic detection
+    if (empty($topic_fields)) {
+      $this->findTopicFieldsRecursive($elements, $topic_fields);
+    }
+    
+    return $topic_fields;
+  }
+
+  /**
+   * Find manually marked topic preference fields.
+   *
+   * @param array $elements
+   *   The webform elements array.
+   * @param array &$topic_fields
+   *   Reference to array to collect field names.
+   * @param string $parent_key
+   *   Parent key for nested elements.
+   */
+  protected function findManuallyMarkedTopicFields(array $elements, array &$topic_fields, string $parent_key = ''): void {
+    foreach ($elements as $key => $element) {
+      // Skip special keys that start with #
+      if (strpos($key, '#') === 0) {
+        continue;
+      }
+      
+      // Check if this field is manually marked as topic field
+      if (isset($element['#faculty_topic_field']) && $element['#faculty_topic_field'] === TRUE) {
+        $topic_fields[] = $key;
+      }
+      
+      // Recursively check nested elements
+      if (is_array($element)) {
+        $field_key = $parent_key ? $parent_key . '_' . $key : $key;
+        $this->findManuallyMarkedTopicFields($element, $topic_fields, $field_key);
+      }
+    }
+  }
+
+  /**
+   * Find manually marked supervisor fields.
+   *
+   * @param array $elements
+   *   The webform elements array.
+   * @param array &$supervisor_fields
+   *   Reference to array to collect field names.
+   * @param string $parent_key
+   *   Parent key for nested elements.
+   */
+  protected function findManuallyMarkedSupervisorFields(array $elements, array &$supervisor_fields, string $parent_key = ''): void {
+    foreach ($elements as $key => $element) {
+      // Skip special keys that start with #
+      if (strpos($key, '#') === 0) {
+        continue;
+      }
+      
+      // Check if this field is manually marked as supervisor field
+      if (isset($element['#faculty_supervisor_field']) && $element['#faculty_supervisor_field'] === TRUE) {
+        $supervisor_fields[] = $key;
+      }
+      
+      // Recursively check nested elements
+      if (is_array($element)) {
+        $field_key = $parent_key ? $parent_key . '_' . $key : $key;
+        $this->findManuallyMarkedSupervisorFields($element, $supervisor_fields, $field_key);
+      }
+    }
+  }
+
+  /**
+   * Recursively find topic reference fields in webform elements (automatic detection).
+   *
+   * @param array $elements
+   *   The webform elements array.
+   * @param array &$topic_fields
+   *   Reference to array to collect field names.
+   * @param string $parent_key
+   *   Parent key for nested elements.
+   */
+  protected function findTopicFieldsRecursive(array $elements, array &$topic_fields, string $parent_key = ''): void {
+    foreach ($elements as $key => $element) {
+      // Skip special keys that start with #
+      if (strpos($key, '#') === 0) {
+        continue;
+      }
+      
+      $field_key = $parent_key ? $parent_key . '_' . $key : $key;
+      
+      // Check if this is an entity reference field targeting internship_topic
+      if (isset($element['#type'])) {
+        $type = $element['#type'];
+        
+        // Check for entity reference fields
+        if (in_array($type, ['webform_entity_select', 'entity_autocomplete', 'entity_reference'])) {
+          if (isset($element['#target_type']) && $element['#target_type'] === 'node') {
+            // Check if it's filtering for internship_topic
+            if (isset($element['#selection_settings']['target_bundles']['internship_topic']) ||
+                isset($element['#selection_settings']['view'])) {
+              $topic_fields[] = $key;
+            }
+          }
+        }
+      }
+      
+      // Recursively check nested elements
+      if (is_array($element)) {
+        $this->findTopicFieldsRecursive($element, $topic_fields, $field_key);
+      }
+    }
+  }
+
+  /**
+   * Get faculty supervisor field names from a webform.
+   * 
+   * First checks for manually marked fields (via checkboxes in field settings),
+   * then falls back to automatic detection by analyzing field structure.
+   *
+   * @param \Drupal\webform\Entity\Webform $webform
+   *   The webform to analyze.
+   *
+   * @return array
+   *   Array of field machine names that are faculty references.
+   */
+  protected function getWebformSupervisorFields(Webform $webform): array {
+    $supervisor_fields = [];
+    $elements = $webform->getElementsDecoded();
+    
+    // First: Check for manually marked fields
+    $this->findManuallyMarkedSupervisorFields($elements, $supervisor_fields);
+    
+    // Fallback: If no manual markings, use automatic detection
+    if (empty($supervisor_fields)) {
+      $this->findSupervisorFieldsRecursive($elements, $supervisor_fields);
+    }
+    
+    return $supervisor_fields;
+  }
+
+  /**
+   * Recursively find faculty supervisor reference fields in webform elements.
+   *
+   * @param array $elements
+   *   The webform elements array.
+   * @param array &$supervisor_fields
+   *   Reference to array to collect field names.
+   * @param string $parent_key
+   *   Parent key for nested elements.
+   */
+  protected function findSupervisorFieldsRecursive(array $elements, array &$supervisor_fields, string $parent_key = ''): void {
+    foreach ($elements as $key => $element) {
+      // Skip special keys that start with #
+      if (strpos($key, '#') === 0) {
+        continue;
+      }
+      
+      $field_key = $parent_key ? $parent_key . '_' . $key : $key;
+      
+      // Check if this is a user reference field
+      if (isset($element['#type'])) {
+        $type = $element['#type'];
+        
+        // Check for entity reference fields targeting users
+        if (in_array($type, ['webform_entity_select', 'entity_autocomplete', 'entity_reference'])) {
+          if (isset($element['#target_type']) && $element['#target_type'] === 'user') {
+            // Check if it's filtering for faculty role
+            if (isset($element['#selection_settings']['filter']['role']['faculty']) ||
+                isset($element['#selection_settings']['include_anonymous']) ||
+                // Also match by common field name patterns
+                preg_match('/(faculty|supervisor|assigned)/i', $key)) {
+              $supervisor_fields[] = $key;
+            }
+          }
+        }
+      }
+      
+      // Recursively check nested elements
+      if (is_array($element)) {
+        $this->findSupervisorFieldsRecursive($element, $supervisor_fields, $field_key);
+      }
+    }
   }
 
   /**

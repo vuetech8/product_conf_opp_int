@@ -63,6 +63,48 @@ drush en avt_internship -y
 drush cr
 ```
 
+### ⚠️ CRITICAL: Faculty Dashboard Field Configuration
+
+**When creating or modifying webforms, you MUST configure fields for faculty dashboard visibility:**
+
+#### Understanding the Detection System
+
+The system uses a **two-layer approach** for detecting which submissions faculty can access:
+
+1. **Manual Checkbox Marking** (Priority 1 - RECOMMENDED)
+   - Admin explicitly marks fields using checkboxes
+   - Most reliable and recommended method
+   - Overrides automatic detection
+
+2. **Automatic Structure Detection** (Fallback)
+   - System analyzes field type and configuration
+   - Works automatically if no checkboxes marked
+   - May not work for non-standard configurations
+
+#### How to Configure Fields
+
+**For Topic Preference Fields:**
+1. Edit the webform field (e.g., "first_preference")
+2. Scroll to **"👩‍🏫 Faculty Dashboard Access"** section
+3. ☑️ Check "This is a Topic Preference field"
+4. Select preference position (1st, 2nd, 3rd, etc.)
+5. Save
+
+**For Faculty Supervisor Fields:**
+1. Edit the webform field (e.g., "assigned_faculty")
+2. Scroll to **"👩‍🏫 Faculty Dashboard Access"** section
+3. ☑️ Check "This is a Faculty Supervisor field"
+4. Save
+
+#### Verification
+
+After configuration, go to **Settings** tab on the webform:
+- Look for the field detection panel
+- Verify fields show "✅ Manually Configured" or "🔍 Auto-Detected"
+- If "⚠️ Not Detected", mark fields manually using checkboxes
+
+**📚 See:** `CHECKBOX_FIELD_MARKING_GUIDE.md` for detailed instructions
+
 ### 3. Initial Configuration
 
 After installation, navigate to:
