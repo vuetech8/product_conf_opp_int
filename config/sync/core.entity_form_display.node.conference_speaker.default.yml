@@ -13,6 +13,7 @@ dependencies:
     - field.field.node.conference_speaker.field_speaker_conference
     - field.field.node.conference_speaker.field_speaker_expertise
     - field.field.node.conference_speaker.field_thumbnail
+    - field.field.node.conference_speaker.layout_builder__layout
     - node.type.conference_speaker
   module:
     - datetime
@@ -226,4 +227,5 @@ content:
     region: content
     settings: {  }
     third_party_settings: {  }
-hidden: {  }
+hidden:
+  layout_builder__layout: true

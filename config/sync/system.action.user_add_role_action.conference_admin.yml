@@ -1,0 +1,14 @@
+uuid: 4f5052a7-6bb4-4bf9-881a-1c481f0043f8
+langcode: en-gb
+status: true
+dependencies:
+  config:
+    - user.role.conference_admin
+  module:
+    - user
+id: user_add_role_action.conference_admin
+label: 'Add the Conference Admin role to the selected user(s)'
+type: user
+plugin: user_add_role_action
+configuration:
+  rid: conference_admin

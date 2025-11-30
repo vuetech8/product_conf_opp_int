@@ -1,0 +1,20 @@
+uuid: 6fe85d8e-566f-4387-8023-f187f98dac59
+langcode: en
+status: true
+dependencies:
+  theme:
+    - conference_bootstrap
+_core:
+  default_config_hash: xz_-zaDYvnWCqXeaGe4rbDe_RNMFc3olG_B7NppSTdw
+id: conference_bootstrap_page_title
+theme: conference_bootstrap
+region: content
+weight: -7
+provider: null
+plugin: page_title_block
+settings:
+  id: page_title_block
+  label: 'Page title'
+  label_display: '0'
+  provider: core
+visibility: {  }

@@ -1,41 +1,108 @@
-uuid: 05414425-65be-49cc-bb6c-239bc7de5db6
+uuid: 14d915ab-e1bb-4aae-9e28-323bc1dc63e9
 langcode: en-gb
 status: open
-dependencies: {  }
+dependencies:
+  module:
+    - avt_conference
+    - webform_entity_print
+third_party_settings:
+  webform_entity_print:
+    template:
+      header: ''
+      footer: ''
+      css: ''
+    export_types:
+      pdf:
+        enabled: false
+        link_text: ''
+        link_attributes: {  }
+  avt_conference:
+    conference_id: 451
 weight: 0
 open: null
 close: null
 uid: 1
 template: false
 archive: false
-id: job_application_for_summer_inter
-title: 'Job Application for Summer Internship'
+id: abstract
+title: 'Conference Abstract Submission'
 description: ''
 categories: {  }
 elements: |-
-  name:
-    '#type': textfield
-    '#title': Name
+  abstract_details:
+    '#type': webform_section
+    '#title': 'Abstract Details'
+    '#open': true
     '#required': true
-  email_address:
-    '#type': webform_email_confirm
-    '#title': 'Email address'
-    '#required': true
-  date_of_birth:
-    '#type': date
-    '#title': 'Date of Birth'
-    '#required': true
-  gender:
-    '#type': webform_select_other
-    '#title': Gender
-    '#options':
-      Male: Male
-      Female: Female
-    '#required': true
-  cv:
-    '#type': 'webform_entity_print_attachment:pdf'
-    '#title': CV
-    '#display_on': both
+    abstract_title:
+      '#type': textfield
+      '#title': 'Abstract Title'
+      '#required': true
+    presentation_type:
+      '#type': webform_select_other
+      '#title': 'Presentation Type'
+      '#options':
+        'Oral Presentation': 'Oral Presentation'
+        'Poster Presentation': 'Poster Presentation'
+        Workshop: Workshop
+      '#required': true
+    conference_track_topic:
+      '#type': webform_select_other
+      '#title': 'Conference Track / Topic'
+      '#options':
+        Nanotechnology: Nanotechnology
+        Bio-nanotechnology: Bio-nanotechnology
+        'Computational Nanotechnology': 'Computational Nanotechnology'
+      '#required': true
+    presenting_author:
+      '#type': webform_custom_composite
+      '#title': 'Presenting Author'
+      '#required': true
+      '#element':
+        name:
+          '#type': textfield
+          '#title': ' Name'
+        email:
+          '#type': email
+          '#title': Email
+        organization:
+          '#type': textfield
+          '#title': Organization
+    co_author:
+      '#type': webform_custom_composite
+      '#title': Co-Author(s)
+      '#required': true
+      '#element':
+        name:
+          '#type': textfield
+          '#title': ' Name'
+        email:
+          '#type': email
+          '#title': Email
+        organization:
+          '#type': textfield
+          '#title': Organization
+    keywords:
+      '#type': textfield
+      '#title': Keywords
+      '#multiple': 4
+      '#placeholder': Keywords
+      '#required': true
+      '#multiple__min_items': 4
+      '#multiple__empty_items': 4
+    abstract_description:
+      '#type': textarea
+      '#title': 'Abstract Description '
+      '#required': true
+      '#counter_type': character
+      '#counter_minimum': 100
+      '#counter_maximum': 5000
+      '#counter_maximum_message': 'Max 500 characters'
+    abstract_file_upload:
+      '#type': managed_file
+      '#title': 'Abstract File Upload'
+      '#required': true
+      '#file_extensions': pdf
 css: ''
 javascript: ''
 settings:

@@ -6,6 +6,7 @@ dependencies:
     - field.field.node.conference.body
     - field.field.node.conference.field_abstract_submission_form
     - field.field.node.conference.field_additional_information
+    - field.field.node.conference.field_assigned_conference_admins
     - field.field.node.conference.field_conference_dates
     - field.field.node.conference.field_conference_status
     - field.field.node.conference.field_conference_website
@@ -14,12 +15,15 @@ dependencies:
     - field.field.node.conference.field_program_schedule
     - field.field.node.conference.field_registration_fee
     - field.field.node.conference.field_registration_form
+    - field.field.node.conference.field_thumbnail
     - field.field.node.conference.field_travel_form
     - field.field.node.conference.field_venue
+    - field.field.node.conference.layout_builder__layout
     - node.type.conference
   module:
     - datetime_range
     - link
+    - media_library
     - path
     - text
     - webform
@@ -46,22 +50,31 @@ content:
     third_party_settings: {  }
   field_abstract_submission_form:
     type: webform_entity_reference_select
-    weight: 124
+    weight: 134
     region: content
     settings:
       default_data: true
       webforms: {  }
     third_party_settings: {  }
-
   field_additional_information:
     type: text_textarea_with_summary
-    weight: 133
+    weight: 132
     region: content
     settings:
       rows: 9
       summary_rows: 3
       placeholder: ''
       show_summary: false
+    third_party_settings: {  }
+  field_assigned_conference_admins:
+    type: entity_reference_autocomplete
+    weight: 136
+    region: content
+    settings:
+      match_operator: CONTAINS
+      match_limit: 10
+      size: 60
+      placeholder: ''
     third_party_settings: {  }
   field_conference_dates:
     type: daterange_default
@@ -71,13 +84,13 @@ content:
     third_party_settings: {  }
   field_conference_status:
     type: options_select
-    weight: 123
+    weight: 125
     region: content
     settings: {  }
     third_party_settings: {  }
   field_conference_website:
     type: link_default
-    weight: 126
+    weight: 127
     region: content
     settings:
       placeholder_url: ''
@@ -85,7 +98,7 @@ content:
     third_party_settings: {  }
   field_contact_information:
     type: text_textarea
-    weight: 129
+    weight: 130
     region: content
     settings:
       rows: 5
@@ -93,7 +106,7 @@ content:
     third_party_settings: {  }
   field_important_dates:
     type: text_textarea_with_summary
-    weight: 128
+    weight: 129
     region: content
     settings:
       rows: 9
@@ -103,7 +116,7 @@ content:
     third_party_settings: {  }
   field_program_schedule:
     type: text_textarea
-    weight: 130
+    weight: 131
     region: content
     settings:
       rows: 5
@@ -111,23 +124,29 @@ content:
     third_party_settings: {  }
   field_registration_fee:
     type: number
-    weight: 127
+    weight: 128
     region: content
     settings:
       placeholder: ''
     third_party_settings: {  }
   field_registration_form:
     type: webform_entity_reference_select
-    weight: 131
+    weight: 133
     region: content
     settings:
       default_data: true
       webforms: {  }
     third_party_settings: {  }
-
+  field_thumbnail:
+    type: media_library_widget
+    weight: 8
+    region: content
+    settings:
+      media_types: {  }
+    third_party_settings: {  }
   field_travel_form:
     type: webform_entity_reference_select
-    weight: 132
+    weight: 135
     region: content
     settings:
       default_data: true
@@ -135,7 +154,7 @@ content:
     third_party_settings: {  }
   field_venue:
     type: string_textfield
-    weight: 125
+    weight: 126
     region: content
     settings:
       size: 60
@@ -198,4 +217,5 @@ content:
     region: content
     settings: {  }
     third_party_settings: {  }
-hidden: {  }
+hidden:
+  layout_builder__layout: true

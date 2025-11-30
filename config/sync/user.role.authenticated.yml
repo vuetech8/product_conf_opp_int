@@ -1,38 +1,18 @@
-uuid: 90cd3582-cebb-40f4-ab03-842d471cf6c7
+uuid: 769f87d7-1d3c-4174-b711-9c80dc9630a9
 langcode: en-gb
 status: true
 dependencies:
-  config:
-    - filter.format.basic_html
-    - filter.format.webform_default
   module:
-    - comment
-    - contact
-    - file
-    - filter
-    - google_analytics
-    - media
-    - search
-    - shortcut
+    - avt_conference
     - system
-    - user_management
-_core:
-  default_config_hash: cFrlqjtkTfvY3RGccjJkPf1SGIfJ942IrxTLWAO4mgA
+    - toolbar
 id: authenticated
 label: 'Authenticated user'
 weight: 1
 is_admin: false
 permissions:
-  - 'access comments'
+  - 'access conference content'
   - 'access content'
-  - 'access shortcuts'
-  - 'access site-wide contact form'
+  - 'access toolbar'
   - 'access user dashboard'
-  - 'delete own files'
-  - 'opt-in or out of google analytics tracking'
-  - 'post comments'
-  - 'search content'
-  - 'skip comment approval'
-  - 'use text format basic_html'
-  - 'use text format webform_default'
-  - 'view media'
+  - 'view own conference registrations'

@@ -1,0 +1,21 @@
+uuid: 3b619399-68a6-4a9e-aa87-b22241a2f5a5
+langcode: en-gb
+status: true
+dependencies:
+  config:
+    - field.storage.node.layout_builder__layout
+    - node.type.conference_speaker
+  module:
+    - layout_builder
+id: node.conference_speaker.layout_builder__layout
+field_name: layout_builder__layout
+entity_type: node
+bundle: conference_speaker
+label: Layout
+description: ''
+required: false
+translatable: false
+default_value: {  }
+default_value_callback: ''
+settings: {  }
+field_type: layout_section

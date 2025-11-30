@@ -9,18 +9,17 @@ label: 'Default Pattern'
 type: 'canonical_entities:node'
 pattern: '[node:content-type]/[node:title]'
 selection_criteria:
-  201abfb8-60b5-4772-8ab7-2ebd55243df2:
+  15fabe40-9ae9-44a6-a159-3c119f0a8702:
     id: 'entity_bundle:node'
     negate: false
-    uuid: 201abfb8-60b5-4772-8ab7-2ebd55243df2
+    uuid: 15fabe40-9ae9-44a6-a159-3c119f0a8702
     context_mapping:
       node: node
     bundles:
-      events: events
-      forms: forms
-      mous: mous
+      conference: conference
+      conference_committee: conference_committee
+      conference_speaker: conference_speaker
       news: news
-      office_order: office_order
       page: page
 selection_logic: and
 weight: -9

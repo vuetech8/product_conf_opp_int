@@ -1,41 +1,38 @@
-uuid: e51f5e8c-513b-4eac-95db-e2f28814da69
+uuid: f67f327c-9bad-49e5-8963-0988834fc175
 langcode: en-gb
 status: open
-dependencies: {  }
+dependencies:
+  module:
+    - avt_conference
+third_party_settings:
+  avt_conference:
+    conference_id: 451
 weight: 0
 open: null
 close: null
-uid: 1
+uid: 0
 template: false
 archive: false
-id: job_application_for_all_year
-title: 'Job Application for All year'
-description: ''
+id: conference_travel_test
+title: 'Travel Arrangements Form'
+description: 'Submit travel requirements'
 categories: {  }
 elements: |-
-  name:
-    '#type': textfield
-    '#title': Name
-    '#required': true
-  email_address:
-    '#type': webform_email_confirm
-    '#title': 'Email address'
-    '#required': true
-  date_of_birth:
-    '#type': date
-    '#title': 'Date of Birth'
-    '#required': true
-  gender:
-    '#type': webform_select_other
-    '#title': Gender
-    '#options':
-      Male: Male
-      Female: Female
-    '#required': true
-  cv:
-    '#type': 'webform_entity_print_attachment:pdf'
-    '#title': CV
-    '#display_on': both
+  arrival_date:
+    "#type": date
+    "#title": "Arrival Date"
+    "#required": true
+  departure_date:
+    "#type": date
+    "#title": "Departure Date"
+    "#required": true
+  accommodation:
+    "#type": select
+    "#title": "Accommodation Needed"
+    "#options":
+      yes: "Yes"
+      no: "No"
+    "#required": true
 css: ''
 javascript: ''
 settings:

@@ -1,0 +1,19 @@
+uuid: 7d6a58e5-24d2-479d-a645-ca45b07e1e5e
+langcode: en-gb
+status: true
+dependencies:
+  module:
+    - avt_conference
+    - system
+    - toolbar
+id: reviewer
+label: Reviewer
+weight: 3
+is_admin: false
+permissions:
+  - 'access conference content'
+  - 'access content'
+  - 'access reviewer dashboard'
+  - 'access toolbar'
+  - 'access user dashboard'
+  - 'view own conference registrations'

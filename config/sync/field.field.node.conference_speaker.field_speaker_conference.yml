@@ -12,7 +12,7 @@ entity_type: node
 bundle: conference_speaker
 label: 'Speaker Conference'
 description: ''
-required: false
+required: true
 translatable: false
 default_value: {  }
 default_value_callback: ''

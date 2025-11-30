@@ -2,9 +2,14 @@ uuid: cc225125-405d-43c9-b954-592fc458e1ae
 langcode: en-gb
 status: closed
 dependencies:
+  module:
+    - avt_conference
   enforced:
     module:
       - webform_templates
+third_party_settings:
+  avt_conference:
+    conference_id: 451
 _core:
   default_config_hash: _OUzMoWhQEH6unfc20Y_658qix_LW-Fu1C9R8YeRIgo
 weight: 0

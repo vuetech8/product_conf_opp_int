@@ -4,6 +4,7 @@ status: true
 dependencies:
   config:
     - core.entity_view_mode.node.full
+    - field.field.node.page.body
     - field.field.node.page.layout_builder__layout
     - node.type.page
   module:
@@ -45,6 +46,7 @@ content:
     weight: 100
     region: content
 hidden:
+  body: true
   entity_print_view_epub: true
   entity_print_view_pdf: true
   entity_print_view_word_docx: true

@@ -1,0 +1,19 @@
+uuid: fc6a3d69-ebd6-4955-aac2-5d9c65ffcb4a
+langcode: en-gb
+status: true
+dependencies:
+  module:
+    - avt_conference
+    - system
+    - toolbar
+id: participant
+label: Participant
+weight: 2
+is_admin: false
+permissions:
+  - 'access conference content'
+  - 'access content'
+  - 'access participant dashboard'
+  - 'access toolbar'
+  - 'access user dashboard'
+  - 'view own conference registrations'

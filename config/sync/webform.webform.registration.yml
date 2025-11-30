@@ -1,41 +1,63 @@
-uuid: 22ec292b-1aa1-4475-b511-781ab7f75491
+uuid: e52d04c0-d622-4936-a09a-b53408aa131c
 langcode: en-gb
 status: open
-dependencies: {  }
+dependencies:
+  module:
+    - avt_conference
+third_party_settings:
+  avt_conference:
+    conference_id: 451
+_core:
+  default_config_hash: _OUzMoWhQEH6unfc20Y_658qix_LW-Fu1C9R8YeRIgo
 weight: 0
 open: null
 close: null
 uid: 1
 template: false
 archive: false
-id: job_application_for_other
-title: 'Job Application for Other'
+id: registration
+title: Registration
 description: ''
 categories: {  }
 elements: |-
-  name:
-    '#type': textfield
-    '#title': Name
-    '#required': true
-  email_address:
-    '#type': webform_email_confirm
-    '#title': 'Email address'
-    '#required': true
-  date_of_birth:
-    '#type': date
-    '#title': 'Date of Birth'
-    '#required': true
-  gender:
-    '#type': webform_select_other
-    '#title': Gender
-    '#options':
-      Male: Male
-      Female: Female
-    '#required': true
-  cv:
-    '#type': 'webform_entity_print_attachment:pdf'
-    '#title': CV
-    '#display_on': both
+  personal_information:
+    '#type': webform_section
+    '#title': 'Personal Information'
+    first_name:
+      '#title': 'First Name'
+      '#type': textfield
+      '#required': true
+    last_name:
+      '#title': 'Last Name'
+      '#type': textfield
+      '#required': true
+  contact_information:
+    '#type': webform_section
+    '#title': 'Contact Information'
+    contact:
+      '#type': webform_contact
+      '#title': Contact
+      '#name__access': false
+      '#company__access': false
+      '#email__required': true
+      '#phone__required': true
+      '#address__required': true
+      '#city__required': true
+      '#state_province__required': true
+      '#state_province__type': textfield
+      '#postal_code__required': true
+      '#country__required': true
+  additional_information:
+    '#title': 'Additional Information'
+    '#type': webform_section
+    '#open': true
+    notes:
+      '#title': Comments
+      '#type': textarea
+  actions:
+    '#type': webform_actions
+    '#title': 'Submit button(s)'
+    '#submit__label': Register
 css: ''
 javascript: ''
 settings:
@@ -48,7 +70,7 @@ settings:
   page_submit_path: ''
   page_confirm_path: ''
   page_theme_name: ''
-  form_title: both
+  form_title: source_entity_webform
   form_submit_once: false
   form_open_message: ''
   form_close_message: ''
@@ -143,7 +165,7 @@ settings:
   confirmation_type: page
   confirmation_url: ''
   confirmation_title: ''
-  confirmation_message: ''
+  confirmation_message: 'Thank you for registering.'
   confirmation_attributes: {  }
   confirmation_back: true
   confirmation_back_label: ''
@@ -219,5 +241,42 @@ access:
     roles: {  }
     users: {  }
     permissions: {  }
-handlers: {  }
+handlers:
+  email_notification:
+    id: email
+    handler_id: email_notification
+    label: 'Email Notification'
+    notes: ''
+    status: true
+    conditions: {  }
+    weight: 1
+    settings:
+      states:
+        - completed
+      to_mail: _default
+      to_options: {  }
+      bcc_mail: ''
+      bcc_options: {  }
+      cc_mail: ''
+      cc_options: {  }
+      from_mail: '[webform_submission:values:email:raw]'
+      from_options: {  }
+      from_name: '[webform_submission:values:first_name] [webform_submission:values:last_name]'
+      reply_to: ''
+      return_path: ''
+      sender_mail: ''
+      sender_name: ''
+      subject: _default
+      body: _default
+      excluded_elements: {  }
+      ignore_access: false
+      exclude_empty: true
+      exclude_empty_checkbox: false
+      exclude_attachments: false
+      html: true
+      attachments: false
+      twig: false
+      theme_name: ''
+      parameters: {  }
+      debug: false
 variants: {  }

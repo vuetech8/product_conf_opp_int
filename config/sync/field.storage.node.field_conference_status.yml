@@ -12,17 +12,8 @@ type: list_string
 settings:
   allowed_values:
     -
-      value: planning
-      label: Planning
-    -
-      value: upcoming
-      label: Upcoming
-    -
-      value: registration_open
-      label: 'Registration Open'
-    -
-      value: registration_closed
-      label: 'Registration Closed'
+      value: active
+      label: Active
     -
       value: ongoing
       label: Ongoing

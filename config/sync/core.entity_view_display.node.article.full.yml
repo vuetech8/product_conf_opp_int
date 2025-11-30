@@ -1,0 +1,29 @@
+uuid: 52ac0a3f-a4f7-43b2-8380-e3f16d1c403c
+langcode: en-gb
+status: true
+dependencies:
+  config:
+    - core.entity_view_mode.node.full
+    - field.field.node.article.body
+    - field.field.node.article.layout_builder__layout
+    - node.type.article
+  module:
+    - user
+id: node.article.full
+targetEntityType: node
+bundle: article
+mode: full
+content:
+  links:
+    settings: {  }
+    third_party_settings: {  }
+    weight: 100
+    region: content
+hidden:
+  body: true
+  entity_print_view_epub: true
+  entity_print_view_pdf: true
+  entity_print_view_word_docx: true
+  langcode: true
+  layout_builder__layout: true
+  search_api_excerpt: true

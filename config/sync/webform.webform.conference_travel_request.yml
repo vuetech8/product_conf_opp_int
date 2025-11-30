@@ -1,41 +1,152 @@
-uuid: 6ee92ac7-74f2-45bd-87d5-1dcf6feb82c5
+uuid: ed1295b4-c70e-4ce8-b26d-ce5cfe5a45a2
 langcode: en-gb
 status: open
-dependencies: {  }
+dependencies:
+  module:
+    - avt_conference
+third_party_settings:
+  avt_conference:
+    conference_id: 451
 weight: 0
 open: null
 close: null
 uid: 1
 template: false
 archive: false
-id: job_application_for_administrati
-title: 'Job Application for Administrative'
+id: conference_travel_request
+title: 'Conference Travel Request'
 description: ''
 categories: {  }
 elements: |-
-  name:
-    '#type': textfield
-    '#title': Name
-    '#required': true
-  email_address:
-    '#type': webform_email_confirm
-    '#title': 'Email address'
-    '#required': true
-  date_of_birth:
-    '#type': date
-    '#title': 'Date of Birth'
-    '#required': true
-  gender:
-    '#type': webform_select_other
-    '#title': Gender
-    '#options':
-      Male: Male
-      Female: Female
-    '#required': true
-  cv:
-    '#type': 'webform_entity_print_attachment:pdf'
-    '#title': CV
-    '#display_on': both
+  attendee_information:
+    '#type': webform_wizard_page
+    '#title': 'Attendee information'
+    full_name:
+      '#type': webform_name
+      '#title': 'Full Name'
+      '#required': true
+      '#title__access': false
+      '#first__required': true
+      '#middle__required': true
+      '#last__required': true
+      '#suffix__access': false
+      '#degree__access': false
+    email:
+      '#type': email
+      '#title': Email
+      '#required': true
+    organization:
+      '#type': textfield
+      '#title': Organization
+      '#required': true
+    role_title:
+      '#type': textfield
+      '#title': 'Role / Title'
+  travel_details:
+    '#type': webform_wizard_page
+    '#title': 'Travel details'
+    departure_date:
+      '#type': date
+      '#title': 'Departure Date'
+      '#required': true
+      '#unique': true
+      '#unique_entity': true
+    arrival_time_optional:
+      '#type': webform_time
+      '#title': 'Arrival Time (optional)'
+    departure_time_optional:
+      '#type': webform_time
+      '#title': 'Departure Time (optional)'
+    method_of_travel:
+      '#type': webform_select_other
+      '#title': 'Method of Travel'
+      '#options':
+        Flight: Flight
+        Train: Train
+        Car: Car
+        Bus: Bus
+      '#required': true
+    airline_carrier_name:
+      '#type': textfield
+      '#title': 'Airline/Carrier Name'
+      '#states':
+        visible:
+          ':input[name="method_of_travel[select]"]':
+            value: Flight
+    flight_train_number:
+      '#type': textfield
+      '#title': 'Flight / Train Number'
+      '#states':
+        visible-slide:
+          ':input[name="method_of_travel[select]"]':
+            value: Train
+        visible:
+          ':input[name="method_of_travel[select]"]':
+            '': ''
+    i_require_accommodation_assistance:
+      '#type': checkbox
+      '#title': 'I require accommodation assistance'
+      '#description': '<p>Check this box if you would like to book a hotel through our conference block</p>'
+      '#required': true
+    accommodation:
+      '#type': label
+      '#title': 'Accommodation Dates'
+      '#required': true
+      '#states':
+        visible:
+          ':input[name="i_require_accommodation_assistance"]':
+            checked: true
+    accommodation_dates:
+      '#type': datetime
+      '#title': 'Arrival Date'
+      '#required': true
+      '#states':
+        visible:
+          ':input[name="i_require_accommodation_assistance"]':
+            checked: true
+    arrival_date:
+      '#type': datetime
+      '#title': 'Departure Date'
+      '#required': true
+      '#states':
+        visible:
+          ':input[name="i_require_accommodation_assistance"]':
+            checked: true
+        enabled:
+          ':input[name="accommodation_dates[date]"]':
+            filled: true
+    hotel_preference:
+      '#type': select
+      '#title': 'Hotel Preference'
+      '#options':
+        'Hotel A': 'Hotel A'
+        'Hotel B': 'Hotel B'
+        'Hotel C': 'Hotel C'
+      '#required': true
+      '#unique': true
+      '#unique_entity': true
+      '#states':
+        visible:
+          ':input[name="i_require_accommodation_assistance"]':
+            checked: true
+  additional_info:
+    '#type': webform_wizard_page
+    '#title': 'Additional Information'
+    dietary_restrictions:
+      '#type': textarea
+      '#title': 'Dietary Restrictions / Special Requests'
+    emergency_contact:
+      '#type': details
+      '#title': 'Emergency Contact Information'
+      emergency_contact_name:
+        '#type': textfield
+        '#title': Name
+      emergency_contact_phone:
+        '#type': tel
+        '#title': 'Phone Number'
+    comments:
+      '#type': textarea
+      '#title': 'Additional Comments'
 css: ''
 javascript: ''
 settings:

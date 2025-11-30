@@ -1,0 +1,47 @@
+uuid: c7914098-b154-4926-91a3-b60a53ddfdf9
+langcode: en-gb
+status: true
+dependencies:
+  config:
+    - core.entity_view_mode.node.full
+    - field.field.node.conference_speaker.body
+    - field.field.node.conference_speaker.field_email
+    - field.field.node.conference_speaker.field_organization_affiliation
+    - field.field.node.conference_speaker.field_session_abstract
+    - field.field.node.conference_speaker.field_session_datetime
+    - field.field.node.conference_speaker.field_session_title
+    - field.field.node.conference_speaker.field_speaker_category
+    - field.field.node.conference_speaker.field_speaker_conference
+    - field.field.node.conference_speaker.field_speaker_expertise
+    - field.field.node.conference_speaker.field_thumbnail
+    - field.field.node.conference_speaker.layout_builder__layout
+    - node.type.conference_speaker
+  module:
+    - user
+id: node.conference_speaker.full
+targetEntityType: node
+bundle: conference_speaker
+mode: full
+content:
+  links:
+    settings: {  }
+    third_party_settings: {  }
+    weight: 100
+    region: content
+hidden:
+  body: true
+  entity_print_view_epub: true
+  entity_print_view_pdf: true
+  entity_print_view_word_docx: true
+  field_email: true
+  field_organization_affiliation: true
+  field_session_abstract: true
+  field_session_datetime: true
+  field_session_title: true
+  field_speaker_category: true
+  field_speaker_conference: true
+  field_speaker_expertise: true
+  field_thumbnail: true
+  langcode: true
+  layout_builder__layout: true
+  search_api_excerpt: true

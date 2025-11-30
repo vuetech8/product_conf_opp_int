@@ -4,7 +4,7 @@ settings:
   default_categories: {  }
   default_page: true
   default_page_base_path: /form
-  default_ajax: false
+  default_ajax: true
   default_ajax_progress_type: throbber
   default_ajax_effect: fade
   default_ajax_speed: 500
@@ -20,11 +20,11 @@ settings:
   default_form_disable_remote_addr: false
   default_form_novalidate: false
   default_form_disable_inline_errors: false
-  default_form_required: false
+  default_form_required: true
   default_form_required_label: 'Indicates required field'
-  default_form_unsaved: false
+  default_form_unsaved: true
   default_form_disable_back: false
-  default_form_submit_back: false
+  default_form_submit_back: true
   default_form_details_toggle: true
   default_form_file_limit: ''
   default_wizard_prev_button_label: '< Previous'
@@ -320,7 +320,7 @@ ui:
   support_disabled: false
   details_save: true
   description_help: true
-  toolbar_item: false
+  toolbar_item: true
 libraries:
   excluded_libraries:
     - choices
@@ -339,7 +339,7 @@ third_party_settings:
       css: ''
     export_types:
       pdf:
-        enabled: false
+        enabled: true
         link_text: 'Download PDF'
         link_attributes:
           class:

@@ -1,0 +1,25 @@
+uuid: 3ce711db-bdaf-43d3-ac8a-db8092d46699
+langcode: en-gb
+status: true
+dependencies:
+  config:
+    - node.type.conference
+  module:
+    - avt_conference
+    - node
+    - system
+    - toolbar
+id: conference_admin
+label: 'Conference Admin'
+weight: 4
+is_admin: false
+permissions:
+  - 'access conference admin dashboard'
+  - 'access conference content'
+  - 'access content'
+  - 'access toolbar'
+  - 'access user dashboard'
+  - 'create conference content'
+  - 'delete own conference content'
+  - 'edit own conference content'
+  - 'view own conference registrations'
