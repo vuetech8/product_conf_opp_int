@@ -1,0 +1,558 @@
+.event-main-calander table tr th {
+    background: rgb(0 0 0 / 0%);
+}
+
+.event-main-calander .fc-day-number {
+    color: #000;
+    display: block;
+    padding: 5px 5px 0 5px;
+    font-size: 18px;
+}
+
+.event-main-calander .event-count {
+    display: block;
+    font-size: 12px;
+    color: red;
+    padding: 0 5px 5px 5px;
+    position: absolute;
+    bottom: 0;
+    left: 0;
+}
+
+td.fc-today{
+    background: #e5e5e5 !important;
+ }
+ 
+.event-main-calander .fc-content-skeleton {
+    height: 100%;
+    min-height: 4rem;
+}
+
+.event-main-calander .fc-content-skeleton table thead {
+    height: 100%;
+    min-height: 4rem;
+}
+
+.event-main-calander .fc-content-skeleton table tbody {
+    display: none;
+}
+
+.event-main-calander .fc .fc-row .fc-content-skeleton table {
+    min-height: 4rem;
+    margin: 0;
+    padding: 0;
+    height: 100%;
+}
+
+.event-main-calander .fc .fc-row .fc-content-skeleton table tr td {
+    border: 1px solid #ddd;
+    height: 100%;
+    vertical-align: top;
+    padding: 0;
+    position: relative;
+}
+
+
+/*Right side events list item*/
+#eventDetailsContent .event-list {
+    list-style: none;
+    padding: 10px;
+    margin: 0;
+    max-height: 540px;
+    overflow-y: auto; /* only vertical scroll */
+    overflow-x: hidden; /* prevent bottom scrollbar */
+}
+
+#eventDetailsContent .event-list-item {
+    border-bottom: 1px solid #ddd;
+    padding-bottom: 8px;
+    margin-bottom: 8px;
+    width: 100%;
+    display: block; /* use block, not inline-block */
+    font-size: 14px;
+}
+
+
+#eventDetailsContent .event-list-item::before {
+    content: none !important; /* remove before icon */
+}
+
+#eventDetailsContent .event-title {
+    font-size: 20px;
+    margin-bottom: 3px;
+}
+
+#eventDetailsContent .event-title-link {
+    text-decoration: none;
+    color: #007bff;
+    font-weight: normal;
+    /* explicitly not bold */
+}
+
+#eventDetailsContent .event-title-link:hover {
+    text-decoration: underline;
+}
+
+#eventDetailsContent .event-date {
+    font-size: 16px;
+    color: #555;
+    margin-bottom: 3px;
+}
+
+#eventDetailsContent .event-description {
+    font-size: 12px;
+    color: #777;
+}
+
+#eventDetailsContent .event-icon {
+    margin-right: 5px;
+}
+
+#eventDetailsContent .event-icon-calendar {
+    color: #007bff;
+}
+
+#eventDetailsContent .event-icon-time {
+    color: #28a745;
+}
+
+/*event pop data*/
+/* Main panel */
+.custom-modal-bg {
+    background: #ffffff;
+    width: 100%;
+    position: fixed;
+    top: 0px;
+    max-width: 1500px;
+    right: 0px;
+    height: inherit;
+}
+
+.event-details-panel {
+    position: fixed;
+    right: 0;
+    top: 0px;
+    width: 100%;
+    bottom: 0px;
+    height: 100%;
+    background: #50505078;
+    border-left: 1px solid #ddd;
+    box-shadow: -2px 0 5px rgba(0, 0, 0, 0.1);
+    padding: 0;
+    display: flex;
+    flex-direction: row;
+    z-index: 9999;
+    transition: transform 0.3s ease;
+    flex-wrap: wrap;
+}
+
+.event-calander-listing .large-text{
+    margin-top: 30%;
+}
+
+.event-details-panel.closed {
+    transform: translateX(100%);
+}
+
+.event-details-panel.open {
+    transform: translateX(0);
+}
+
+/* Header */
+.event-details-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    padding: 12px 15px;
+    border-bottom: 1px solid #ddd;
+    background-color: #01060c;
+    color: #FFF;
+}
+
+.event-details-title {
+    margin: 0;
+    font-size: 16px;
+    font-weight: bold;
+}
+
+.event-details-close-btn {
+    background: none;
+    border: none;
+    line-height: 1;
+    cursor: pointer;
+    color: red;
+    font-size: 50px;
+    margin: 0px;
+    padding: 0px;
+}
+
+/* Content area */
+.event-details-content {
+    flex: 1;
+    overflow-y: auto;
+    padding: 15px;
+    height: inherit;
+}
+
+/* Optional styling for event list */
+#eventDetailsContent .event-list {
+    list-style: none;
+    padding: 0;
+    margin: 0;
+}
+
+#eventDetailsContent .event-list-item {
+    border-bottom: 1px solid #ddd;
+    padding-bottom: 8px;
+    margin-bottom: 8px;
+    width: 100%;
+}
+
+#eventDetailsContent .event-title {
+    font-size: 20px;
+    margin-bottom: 3px;
+}
+
+#eventDetailsContent .event-title-link {
+    text-decoration: none;
+    color: #007bff;
+    font-weight: normal;
+}
+
+#eventDetailsContent .event-title-link:hover {
+    text-decoration: underline;
+}
+
+#eventDetailsContent .event-date {
+    font-size: 16px;
+    color: #555;
+    margin-bottom: 3px;
+}
+
+#eventDetailsContent .event-description {
+    font-size: 12px;
+    color: #777;
+}
+
+#eventDetailsContent .event-icon {
+    margin-right: 5px;
+}
+
+#eventDetailsContent .event-icon-calendar {
+    color: #007bff;
+}
+
+#eventDetailsContent .event-icon-time {
+    color: #28a745;
+}
+
+body.no-scroll {
+    overflow: hidden;
+}
+
+
+
+
+/*radio to tab*/
+.navigation-section {
+  position: sticky;
+  top: 0;
+  z-index: 1030; /* Ensure it appears above other elements */
+}
+/* When scrolled, make it stand out */
+/* .inside-banner-title.scrolled {
+    position: fixed !important;
+    top: 49px;
+    z-index: 1020;
+    box-shadow: 0 2px 4px rgba(0, 0, 0, 0.1);
+    height: 62px;
+    display: block;
+    background: #FFF;
+    width: 100%;
+} */
+.inside-banner-title-sticky {
+    top: 50px!important;
+    background-color: #FFF;
+    position: sticky;
+    z-index: 1000;
+}
+
+/*awards*/
+.accom-details img{
+    width: 100%;
+    height: auto;
+}
+.faculty-details-profile .fac-dp-img img{
+    width: 100%;
+    height: auto;
+}
+.faculty-left-panel {
+  position: sticky;
+  top: 100px; /* adjust based on your header height */
+  z-index: 10;
+}
+.modal-dialog-scrollable .modal-content {
+    max-height: fit-content;
+    overflow: hidden;
+}
+@media (min-width: 36rem) {
+    .modal-dialog-scrollable .modal-content {
+        max-height: fit-content;
+    }
+}
+
+/* Faculty External Links Styling */
+.general-externall-links {
+    background: transparent;
+    padding: 15px 0;
+    margin-bottom: 20px;
+}
+
+.general-externall-links h3,
+.general-externall-links h4,
+.general-externall-links .field__label {
+    color: #2c3e50;
+    font-size: 16px;
+    font-weight: 600;
+    margin-bottom: 12px;
+    padding-bottom: 6px;
+    border-bottom: 1px solid #ddd;
+    display: flex;
+    align-items: center;
+}
+
+.general-externall-links h3:before,
+.general-externall-links h4:before,
+.general-externall-links .field__label:before {
+    content: "🔗";
+    margin-right: 8px;
+    font-size: 14px;
+    opacity: 0.7;
+}
+
+.general-externall-links .field__items {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 12px;
+    margin-top: 10px;
+}
+
+.general-externall-links .field__item {
+    flex: 0 0 auto;
+}
+
+.general-externall-links a {
+    display: inline-flex;
+    align-items: center;
+    padding: 0px 10px;
+    background: #f8f9fa;
+    color: #495057 !important;
+    text-decoration: none;
+    border-radius: 20px;
+    font-size: 15px;
+    font-weight: 500;
+    transition: all 0.3s ease;
+    border: 1px solid #dee2e6;
+    min-height: 32px;
+}
+
+.general-externall-links a:hover {
+    background: #e9ecef;
+    color: #212529 !important;
+    text-decoration: none;
+    border-color: #adb5bd;
+}
+
+.general-externall-links a:focus {
+    outline: 2px solid #007bff;
+    outline-offset: 2px;
+}
+
+.general-externall-links a i {
+    margin-right: 6px;
+    font-size: 14px;
+    opacity: 0.8;
+}
+
+.general-externall-links a i.bi {
+    display: inline-block;
+    width: 14px;
+    text-align: center;
+}
+
+/* Specific platform colors - subtle hover effects only */
+.general-externall-links a[href*="facebook.com"]:hover {
+    background: #e7f3ff;
+    border-color: #3b5998;
+    color: #3b5998 !important;
+}
+
+.general-externall-links a[href*="twitter.com"]:hover,
+.general-externall-links a[href*="x.com"]:hover {
+    background: #e7f3ff;
+    border-color: #1da1f2;
+    color: #1da1f2 !important;
+}
+
+.general-externall-links a[href*="linkedin.com"]:hover {
+    background: #e7f3ff;
+    border-color: #0077b5;
+    color: #0077b5 !important;
+}
+
+.general-externall-links a[href*="youtube.com"]:hover {
+    background: #ffebee;
+    border-color: #ff0000;
+    color: #ff0000 !important;
+}
+
+.general-externall-links a[href*="instagram.com"]:hover {
+    background: #fce4ec;
+    border-color: #e4405f;
+    color: #e4405f !important;
+}
+
+.general-externall-links a[href*="github.com"]:hover {
+    background: #f6f8fa;
+    border-color: #333;
+    color: #333 !important;
+}
+
+.general-externall-links a[href*="researchgate.net"]:hover {
+    background: #e8f5e8;
+    border-color: #00d4aa;
+    color: #00d4aa !important;
+}
+
+.general-externall-links a[href*="scholar.google"]:hover {
+    background: #e7f3ff;
+    border-color: #4285f4;
+    color: #4285f4 !important;
+}
+
+.general-externall-links a[href*="orcid.org"]:hover {
+    background: #f1f8e9;
+    border-color: #a6ce39;
+    color: #a6ce39 !important;
+}
+
+.general-externall-links a[href*="academia.edu"]:hover {
+    background: #f5f5f5;
+    border-color: #41454a;
+    color: #41454a !important;
+}
+
+.general-externall-links a[href*="mailto:"]:hover {
+    background: #e8f5e8;
+    border-color: #28a745;
+    color: #28a745 !important;
+}
+
+.general-externall-links a[href*="tel:"]:hover {
+    background: #e7f3ff;
+    border-color: #17a2b8;
+    color: #17a2b8 !important;
+}
+
+/* Responsive design */
+@media (max-width: 768px) {
+    .general-externall-links {
+        padding: 10px 0;
+        margin-bottom: 15px;
+    }
+    
+    .general-externall-links .field__items {
+        gap: 8px;
+    }
+    
+    .general-externall-links a {
+        padding: 6px 12px;
+        font-size: 12px;
+        min-height: 30px;
+    }
+    
+    .general-externall-links h3,
+    .general-externall-links h4,
+    .general-externall-links .field__label {
+        font-size: 14px;
+        margin-bottom: 10px;
+    }
+}
+
+@media (max-width: 480px) {
+    .general-externall-links .field__items {
+        flex-direction: column;
+        align-items: stretch;
+    }
+    
+    .general-externall-links .field__item {
+        flex: 1 1 100%;
+    }
+    
+    .general-externall-links a {
+        justify-content: center;
+        width: 100%;
+    }
+}
+
+/* Animation for links when they appear */
+.general-externall-links .field__item {
+    animation: fadeInUp 0.4s ease forwards;
+    opacity: 0;
+    transform: translateY(10px);
+}
+
+.general-externall-links .field__item:nth-child(1) { animation-delay: 0.1s; }
+.general-externall-links .field__item:nth-child(2) { animation-delay: 0.2s; }
+.general-externall-links .field__item:nth-child(3) { animation-delay: 0.3s; }
+.general-externall-links .field__item:nth-child(4) { animation-delay: 0.4s; }
+.general-externall-links .field__item:nth-child(5) { animation-delay: 0.5s; }
+.general-externall-links .field__item:nth-child(n+6) { animation-delay: 0.6s; }
+
+@keyframes fadeInUp {
+    to {
+        opacity: 1;
+        transform: translateY(0);
+    }
+}
+
+/* Loading state */
+.general-externall-links.loading {
+    position: relative;
+    min-height: 100px;
+}
+
+.general-externall-links.loading:before {
+    content: "";
+    position: absolute;
+    top: 50%;
+    left: 50%;
+    width: 30px;
+    height: 30px;
+    margin: -15px 0 0 -15px;
+    border: 3px solid #f3f3f3;
+    border-top: 3px solid #007bff;
+    border-radius: 50%;
+    animation: spin 1s linear infinite;
+}
+
+@keyframes spin {
+    0% { transform: rotate(0deg); }
+    100% { transform: rotate(360deg); }
+}
+
+/* Dark mode support */
+@media (prefers-color-scheme: dark) {
+    .general-externall-links {
+        background: #2c3e50;
+        border-color: #34495e;
+        color: #ecf0f1;
+    }
+    
+    .general-externall-links h3,
+    .general-externall-links h4,
+    .general-externall-links .field__label {
+        color: #ecf0f1;
+        border-bottom-color: #3498db;
+    }
+}

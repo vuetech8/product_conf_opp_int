@@ -1,0 +1,14 @@
+{#
+/**
+ * @file
+ * Theme override for blocks in footer first region (Contact Info).
+ */
+#}
+<div{{ attributes.addClass('footer-contact-block') }}>
+  {% if label %}
+    <h5{{ title_attributes }}>{{ label }}</h5>
+  {% endif %}
+  {% block content %}
+    {{ content }}
+  {% endblock %}
+</div>

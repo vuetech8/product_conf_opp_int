@@ -1,0 +1,104 @@
+{#
+/**
+* @file
+* Default theme implementation to display a block.
+*
+* Available variables:
+* - plugin_id: The ID of the block implementation.
+* - label: The configured label of the block if visible.
+* - configuration: A list of the block's configuration values.
+* - label: The configured label for the block.
+* - label_display: The display settings for the label.
+* - provider: The module or other provider that provided this block plugin.
+* - Block plugin specific settings will also be stored here.
+* - content: The content of this block.
+* - attributes: array of HTML attributes populated by modules, intended to
+* be added to the main container tag of this template.
+* - id: A valid HTML ID and guaranteed unique.
+* - title_attributes: Same as attributes, except applied to the main title
+* tag that appears in the template.
+* - content_attributes: Same as attributes, except applied to the main content
+* tag that appears in the template.
+* - title_prefix: Additional output populated by modules, intended to be
+* displayed in front of the main title tag that appears in the template.
+* - title_suffix: Additional output populated by modules, intended to be
+* displayed after the main title tag that appears in the template.
+*
+* @see template_preprocess_block()
+*
+* @ingroup themeable
+*/
+#}
+{% set current_language = drupal_config('system.site', 'default_langcode') %}
+{% set langcode = language.getId() %}
+{%
+  set classes = [
+  'block',
+  'block-' ~ configuration.provider|clean_class,
+  'block-' ~ plugin_id|clean_class,
+  'hero-slider',
+  ]
+  %}
+<div{{ attributes.addClass(classes) }}>
+  {{ title_prefix }}
+  {#{% if label %}
+    <h2{{ title_attributes }}>{{ label }}</h2>
+  {% endif %}#}
+  {{ title_suffix }}
+  {% block content %}
+  {% if content.field_slider and content.field_slider['#items'] %}
+    <div id="carouselExampleCaptions" class="carousel slide carousel-fade" data-bs-ride="carousel">
+      <div class="carousel-indicators">
+        {% for slide in content.field_slider['#items'] %}
+          <button type="button" data-bs-target="#carouselExampleCaptions" data-bs-slide-to="{{ loop.index0 }}"
+            class="{{ loop.first ? 'active' : '' }}" aria-label="Slide {{ loop.index }}"></button>
+        {% endfor %}
+      </div>
+      <div class="carousel-inner">
+        {% for slide in content.field_slider['#items'] %}
+          <div class="carousel-item {{ loop.first ? 'active' : '' }}">
+            {% if slide.entity.hasTranslation(langcode) %}
+              {% set slide_entity = slide.entity.getTranslation(langcode) %}
+            {% else %}
+              {% set slide_entity = slide.entity %}
+            {% endif %}
+            
+            {% if slide_entity.field_image.entity %}
+              {% set media_entity = slide_entity.field_image.entity %}
+              {% if media_entity.hasField('field_media_image') and media_entity.field_media_image.entity %}
+                {% set image_url = media_entity.field_media_image.entity.uri.value | file_url %}
+              {% endif %}
+            {% endif %}
+            
+            {% set description = slide_entity.field_description.value %}
+            
+            {% if image_url is defined %}
+              <img src="{{ image_url }}" class="d-block w-100" alt="{{ 'Slide ' ~ loop.index }}">
+            {% endif %}
+            
+            {% if description %}
+              <div class="carousel-caption">
+                
+                <div class="desc">{{ description|raw }}</div>
+              </div>
+            {% endif %}
+          </div>
+        {% endfor %}
+      </div>
+      {#
+      <button class="carousel-control-prev" type="button" data-bs-target="#carouselExampleCaptions" data-bs-slide="prev">
+        <span class="carousel-control-prev-icon" aria-hidden="true"></span>
+        <span class="visually-hidden">Previous</span>
+      </button>
+      <button class="carousel-control-next" type="button" data-bs-target="#carouselExampleCaptions" data-bs-slide="next">
+        <span class="carousel-control-next-icon" aria-hidden="true"></span>
+        <span class="visually-hidden">Next</span>
+      </button>
+      #}
+    </div>
+  {% else %}
+    <!-- DEBUG: Rendering default content -->
+    {{ content }}
+  {% endif %}
+  {% endblock %}
+</div>

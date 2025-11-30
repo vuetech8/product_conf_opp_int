@@ -216,7 +216,7 @@
 
 .code-block code {
   background: transparent;
-  color: inherit;
+  color: #000000;
   font-family: 'Courier New', monospace;
   font-size: 0.9rem;
   line-height: 1.4;

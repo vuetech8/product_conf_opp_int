@@ -1,0 +1,18 @@
+{#
+/**
+ * @file
+ * Custom menu rendering for footer quick links.
+ * Items are pre-sorted by weight in the preprocess function.
+ */
+#}
+{% if items %}
+  <ul class="clearfix nav">
+    {% for item in items %}
+      <li class="nav-item" data-weight="{{ item.weight|default(0) }}">
+        <a href="{{ item.url }}" class="nav-link">{{ item.title }}</a>
+        {# Debug: show weight #}
+        <!-- {{ item.title }}: weight {{ item.weight|default(0) }} -->
+      </li>
+    {% endfor %}
+  </ul>
+{% endif %}

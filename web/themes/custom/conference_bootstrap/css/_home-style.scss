@@ -1,0 +1,197 @@
+.hero-slider {
+    .carousel-caption {
+        top: 0;
+        bottom: 0;
+        display: flex;
+        align-items: center;
+        .desc {
+            font-family: f.$lato-bold;
+            font-size: 1.5rem;
+
+            @include mymedia(768px) {
+                font-size: 2.5rem;
+            }
+        }
+    }
+}
+.welcome-section {
+    @include all-section-padding-top-bttom();
+    .col-12 {
+        @include mymedia(768px) {
+            display: flex;
+        }
+        .block-layout-builder {
+            flex: 1;
+            margin: 0px;
+            .field--name-field-block-image {
+                margin: 0px;
+            }
+            &:first-child {
+                border-top-left-radius: 20px;
+                border-bottom-left-radius: 20px;
+                overflow: hidden;
+            }
+            &:last-child {
+                background-color: #ededed;
+                border-top-right-radius: 20px;
+                border-bottom-right-radius: 20px;
+                overflow: hidden;
+                display: flex;
+                flex-direction: column;
+                justify-content: center;
+                padding: 40px;
+
+                h2 {
+                    color: c.$iist-secondary-color;
+                    font-size: 2.5rem;
+                    font-family: f.$lato-bold;
+                }
+                .btn-primary {
+                    background-color: c.$iist-secondary-color;
+                    border-color: c.$iist-secondary-color;
+                    border-radius: 50px;
+                    padding: 8px 50px;
+                }
+            }
+        }
+    }
+}
+.upcoming-conference-section {
+    @include all-section-padding-top-bttom();
+    h2 {
+        color: c.$iist-secondary-color;
+        font-size: 2.5rem;
+        font-family: f.$lato-bold;
+        text-align: center;
+        margin-bottom: 25px;
+    }
+    .view-content {
+        display: grid;
+
+        row-gap: 30px;
+        @include mymedia(768px) {
+            grid-template-columns: repeat(2, 1fr);
+        }
+        .conference-card {
+            background-color: #eeeeee !important;
+            .conference-thumbnail {
+                border-bottom-left-radius: 1rem;
+                border-bottom-right-radius: 1rem;
+                overflow: hidden;
+
+                align-items: flex-start;
+                display: flex;
+                @include mymedia(768px) {
+                    height: 310px;
+                }
+                img {
+                    width: 100%;
+                    height: auto;
+                    object-fit: cover;
+                }
+            }
+            .conference-info {
+                .conference-title {
+                    a {
+                        color: c.$iist-secondary-color;
+                    }
+                }
+            }
+        }
+    }
+}
+
+.why-work-head-section {
+    @include margin-left-right();
+    @include all-section-padding-top-bttom();
+    padding-bottom: 0px !important;
+
+    h2 {
+        @include section-heading(c.$iist-primary-color, center, 25px);
+    }
+}
+.home-page-why-block-grid {
+    @include margin-left-right();
+    @include all-section-padding-top-bttom();
+    padding-top: 0px !important;
+    margin: 0px;
+    .col-lg-4 {
+        display: flex;
+        background-color: #ebebeb;
+        padding: 50px;
+
+        gap: 20px;
+
+        .block-inline-blockimage {
+            width: 44px;
+        }
+        .item {
+            flex: 1;
+            margin-bottom: 0px;
+            h2 {
+                font-size: 1.3rem;
+                font-family: f.$lato-bold;
+            }
+        }
+    }
+}
+
+.home-page-job-list-section {
+    @include margin-left-right();
+    @include all-section-padding-top-bttom();
+
+    h2 {
+        @include section-heading(c.$iist-primary-color, left, 25px);
+    }
+
+    .home-latest-job-list {
+        .views-view-responsive-grid {
+            row-gap: 25px;
+        }
+        .card {
+            box-shadow: 0 0.5rem 1rem rgba(0, 0, 0, 0.15) !important;
+            .card-title {
+                margin-bottom: 15px;
+                a {
+                    color: #000;
+                    font-size: 1.4rem;
+                }
+            }
+            .card-body {
+                padding: 20px;
+            }
+            .bottom-block {
+                display: flex;
+                justify-content: space-between;
+                color: #666666;
+                gap: 15px;
+                flex-direction: column;
+
+                @include mymedia(1024px) {
+                    flex-direction: row;
+                }
+                .left-block {
+                    display: flex;
+                    gap: 15px;
+                    flex-direction: column;
+                    @include mymedia(1024px) {
+                        flex-direction: row;
+                    }
+
+                    .date {
+                        display: flex;
+                        gap: 8px;
+                    }
+                }
+                .right-block {
+                    a {
+                        background-color: c.$iist-secondary-color;
+                        color: #fff;
+                        padding: 4px 12px 6px 12px;
+                        border-radius: 50px;
+                    }
+                }
+            }
+        }
+    }
+}

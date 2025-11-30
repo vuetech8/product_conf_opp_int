@@ -678,7 +678,7 @@ class ReviewerDashboardController extends ControllerBase {
         <h1>📋 Review Application: ' . htmlspecialchars($applicant_name) . '</h1>
         <p>' . $webform->label() . ' - Submission #' . $submission_id . '</p>
       </div>
-        <div class="dashboard-role-badge">
+      <div class="dashboard-role-badge">
           <span class="role-icon">👩‍🏫</span>
           <span class="role-text">Reviewer Portal</span>
         </div>

@@ -1,0 +1,832 @@
+<?php
+
+/**
+ * @file
+ * Functions to support theming in the SASS Starterkit subtheme.
+ */
+
+use Drupal\Core\Form\FormStateInterface;
+use Drupal\Core\Template\TwigEnvironment;
+use Drupal\Core\Url;
+use Drupal\file\Entity\File;
+use Drupal\file\Entity\Media;
+use Drupal\node\Entity\Node;
+use Drupal\taxonomy\Entity\Term;
+
+/**
+ * Helper function to get default banner image path.
+ */
+function _conference_bootstrap_get_default_banner() {
+  $theme_path = \Drupal::service('extension.list.theme')->getPath('conference_bootstrap');
+  $default_banner_path = '/' . $theme_path . '/images/inside-banner.jpg';
+  $absolute_path = \Drupal::root() . $default_banner_path;
+  
+  if (file_exists($absolute_path)) {
+    return $default_banner_path;
+  }
+  
+  return NULL;
+}
+
+/**
+ * Implements hook_form_system_theme_settings_alter() for settings form.
+ *
+ * Replace Barrio setting options with subtheme ones.
+ */
+function conference_bootstrap_form_system_theme_settings_alter(&$form, FormStateInterface $form_state)
+{
+  $form['components']['navbar']['bootstrap_barrio_navbar_top_background']['#options'] = array(
+    'bg-primary' => t('Primary'),
+    'bg-secondary' => t('Secondary'),
+    'bg-light' => t('Light'),
+    'bg-dark' => t('Dark'),
+    'bg-white' => t('White'),
+    'bg-transparent' => t('Transparent'),
+  );
+  $form['components']['navbar']['bootstrap_barrio_navbar_background']['#options'] = array(
+    'bg-primary' => t('Primary'),
+    'bg-secondary' => t('Secondary'),
+    'bg-light' => t('Light'),
+    'bg-dark' => t('Dark'),
+    'bg-white' => t('White'),
+    'bg-transparent' => t('Transparent'),
+  );
+}
+/**
+ * Global preprocess function for pages with deep navigation sections.
+ */
+function conference_bootstrap_preprocess_page(&$variables) {
+  // Existing code...
+  $sidebar_navigation = \Drupal::entityTypeManager()->getStorage('block')->load('conference_bootstrap_sidebarnavigation');
+  //$footer_block = \Drupal::entityTypeManager()->getStorage('block')->load('conference_bootstrap_footerquicklinks');
+  $social_block = \Drupal::entityTypeManager()->getStorage('block')->load('conference_bootstrap_socialmedialinks');
+  $footer_bottom = \Drupal::entityTypeManager()->getStorage('block')->load('conference_bootstrap_footer');
+  $footer_govlogo = \Drupal::entityTypeManager()->getStorage('block')->load('conference_bootstrap_footergovlogo');
+  $language_switch = \Drupal::entityTypeManager()->getStorage('block')->load('conference_bootstrap_languageswitcher');
+  
+  // Check if current page should have section navigation
+  // Use active trail approach to find the correct sidebar navigation
+  $sidebar_nav_items = conference_bootstrap_get_current_page_sidebar_navigation();
+  
+  if (!empty($sidebar_nav_items)) {
+    // Get a more descriptive title for the sidebar based on the parent menu item
+    $sidebar_title = conference_bootstrap_get_sidebar_title();
+    $variables['current_section'] = !empty($sidebar_title) ? $sidebar_title : 'Navigation';
+    $variables['section_nav_items'] = $sidebar_nav_items;
+    
+    // Add section-specific CSS
+    $variables['#attached']['library'][] = 'conference_bootstrap/section-styles';
+    
+    // Set a flag to use the section template
+    $variables['use_section_template'] = true;
+  }
+  // Add dynamic footer quick link boxes
+  $menu_ids = ['footer-quick-links-box-1', 'footer-quick-links-box-2', 'footer-quick-links-box-3', 'footer-quick-links-box-4'];
+  $footer_quick_link_boxes = [];
+
+  foreach ($menu_ids as $menu_id) {
+    $menu_tree = \Drupal::menuTree();
+    $parameters = $menu_tree->getCurrentRouteMenuTreeParameters($menu_id);
+    $tree = $menu_tree->load($menu_id, $parameters);
+    $manipulated = $menu_tree->transform($tree, []);
+    $footer_quick_link_boxes[] = $menu_tree->build($manipulated);
+  }
+
+  $variables['footer_quick_link_boxes'] = $footer_quick_link_boxes;
+
+
+  
+  if ($sidebar_navigation) {
+    $variables['sidebar_navigation'] = \Drupal::service('entity_type.manager')->getViewBuilder('block')->view($sidebar_navigation);
+  }
+  // if ($footer_block) {
+  //   $variables['footer_menu_block'] = \Drupal::service('entity_type.manager')->getViewBuilder('block')->view($footer_block);
+  // }
+  if ($social_block) {
+    $variables['social_block'] = \Drupal::service('entity_type.manager')->getViewBuilder('block')->view($social_block);
+  }
+  if ($footer_bottom) {
+    $variables['footer_bottom'] = \Drupal::service('entity_type.manager')->getViewBuilder('block')->view($footer_bottom);
+  }
+  if ($footer_govlogo) {
+    $variables['footer_govlogo'] = \Drupal::service('entity_type.manager')->getViewBuilder('block')->view($footer_govlogo);
+  }
+  if ($language_switch) {
+    $variables['language_switch'] = \Drupal::service('entity_type.manager')->getViewBuilder('block')->view($language_switch);
+  }
+  if ($node = \Drupal::routeMatch()->getParameter('node')) {
+    // Optional: check content type.
+    if ($node instanceof \Drupal\node\NodeInterface) {
+      // Example: Get a title field value.
+      $variables['container_included'] = 1;
+      if ($node->hasField('field_container_included') && !$node->get('field_container_included')->isEmpty()) {
+        $variables['container_included'] = $node->get('field_container_included')->value;
+      }
+      if ($node->hasField('field_banner_image') && !$node->get('field_banner_image')->isEmpty()) {
+        $media = $node->get('field_banner_image')->entity;
+        if ($media && $media->hasField('field_media_image')) {
+          $image = $media->get('field_media_image')->entity;
+          if ($image) {
+            $uri = $image->getFileUri();
+            $url = \Drupal::service('file_url_generator')->generateAbsoluteString($uri);
+            $variables['banner_image_url'] = $url;
+          }
+        }
+      } else {
+        // Set default banner image if no banner is available
+        $default_banner = _conference_bootstrap_get_default_banner();
+        if ($default_banner) {
+          $variables['banner_image_url'] = $default_banner;
+          $variables['is_default_banner'] = TRUE;
+        }
+      }
+    }
+  }
+  if ($node = \Drupal::routeMatch()->getParameter('node')) {
+    $variables['content_type'] = $node->bundle();
+    if ($node instanceof \Drupal\node\NodeInterface && $node->bundle() === 'department') {
+      // Only pass field_slider to the template
+      if ($node->hasField('field_slider') && !$node->get('field_slider')->isEmpty()) {
+        $variables['field_slider'] = $node->get('field_slider')->referencedEntities();
+      }
+    }
+    // Check if the current page is a node.
+    if ($node instanceof \Drupal\node\NodeInterface) {
+
+      // Set the page title to the node title.
+      $variables['page']['title'] = $node->getTitle();
+    }
+  }
+  page_title_change($variables);
+  if (\Drupal::routeMatch()->getRouteName() == 'entity.taxonomy_term.canonical') {
+    $term_id = \Drupal::routeMatch()->getRawParameter('taxonomy_term');
+    $term = Term::load($term_id);
+    
+    // Add support for general_forms vocabulary banner
+    if ($term && $term->bundle() != ""/*"general_forms"*/) {
+      // Pass the term object to the template
+      $variables['term'] = $term;
+      
+      // Get banner image
+      if ($term->hasField('field_banner_image') && !$term->get('field_banner_image')->isEmpty()) {
+        $media = $term->get('field_banner_image')->entity;
+        if ($media && $media->hasField('field_media_image') && !$media->get('field_media_image')->isEmpty()) {
+          $image_file = $media->get('field_media_image')->entity;
+          if ($image_file) {
+            $path = \Drupal::service('file_url_generator')->generateAbsoluteString($image_file->getFileUri());
+            $variables['term_banner_image'] = $path;
+          }
+        }
+      } else {
+        // Set default banner image if no banner is available for taxonomy terms
+        $default_banner = _conference_bootstrap_get_default_banner();
+        if ($default_banner) {
+          $variables['term_banner_image'] = $default_banner;
+          $variables['is_default_banner'] = TRUE;
+        }
+      }
+      
+      // Get banner title (use custom title if set, otherwise use term name)
+      if ($term->hasField('field_banner_title') && !$term->get('field_banner_title')->isEmpty()) {
+        $variables['term_banner_title'] = $term->get('field_banner_title')->value;
+      } else {
+        $variables['term_banner_title'] = $term->name->value;
+      }
+      
+      // Get department name
+      if ($term->hasField('field_department_name') && !$term->get('field_department_name')->isEmpty()) {
+        $variables['term_department_name'] = $term->get('field_department_name')->value;
+      }
+    }
+  }
+}
+
+/**
+ * Implements hook_preprocess_region().
+ */
+function conference_bootstrap_preprocess_region(&$variables) {
+  // Remove row class from homepage_hero region.
+  if ($variables['region'] == 'homepage_hero') {
+    $classes = $variables['attributes']['class'] ?? [];
+    $variables['attributes']['class'] = array_filter($classes, function($class) {
+      return $class !== 'row';
+    });
+  }
+}
+
+function page_title_change(array &$variables): void
+{
+  $route_match = \Drupal::routeMatch();
+  $node = $route_match->getParameter('node');
+
+  // Default values
+  $variables['banner_title'] = $variables['title'] ?? '';
+  $variables['body_title'] = '';
+  $variables['head_title'] = $variables['title'] ?? '';
+  $content_types_for_banner = ['news', 'events', 'tender', 'announcements', 'laboratory'];
+
+  if ($node instanceof \Drupal\node\NodeInterface) {
+    // Check Show Heading field (default: show heading if field not present)
+    $show_heading = TRUE;
+    if ($node->hasField('field_show_heading') && !$node->get('field_show_heading')->isEmpty()) {
+      $show_heading = (bool) $node->get('field_show_heading')->value;
+    }
+
+    // If Show Heading is checked
+    if ($show_heading) {
+      if ($node->hasField('field_page_heading') && !$node->get('field_page_heading')->isEmpty()) {
+        $page_heading = $node->get('field_page_heading')->value;
+        $variables['title'] = $page_heading;
+      } else {
+        $variables['title'] = $node->label();
+      }
+    } else {
+      $variables['title'] = '';
+    }
+
+    // For specific content types, show content type label in banner, node title in body
+    $bundle = $node->bundle();
+    if (in_array($bundle, $content_types_for_banner)) {
+      $type_label = \Drupal::entityTypeManager()
+        ->getStorage('node_type')
+        ->load($bundle)
+        ->label();
+      $variables['banner_title'] = $type_label;
+      $variables['body_title'] = $node->label();
+    } else {
+      $variables['banner_title'] = $variables['title'];
+      $variables['body_title'] = ''; // Not in allowed content types, so empty
+    }
+
+    // Set browser <title>
+    $site_name = \Drupal::config('system.site')->get('name');
+    $variables['head_title'] = trim($variables['title'] . ' | ' . $site_name, ' |');
+
+    // Set breadcrumb last link to page heading if available
+    if (isset($variables['breadcrumb']) && is_array($variables['breadcrumb'])) {
+      if (!empty($variables['title'])) {
+        $breadcrumb_links = $variables['breadcrumb'];
+        $last_index = count($breadcrumb_links) - 1;
+        $breadcrumb_links[$last_index]['text'] = $variables['title'];
+        $breadcrumb_links[$last_index]['url'] = NULL;
+        $variables['breadcrumb'] = $breadcrumb_links;
+      }
+    }
+  }
+  // Else: non-node pages → keep default $variables['title'], etc.
+}
+
+/**
+ * Implements hook_preprocess_page() for department-pages content type.
+ * 
+ * Provides department name variable for department pages banner.
+ */
+function conference_bootstrap_preprocess_page__node__department_pages(&$variables) {
+  $node = \Drupal::routeMatch()->getParameter('node');
+  
+  if ($node instanceof \Drupal\node\NodeInterface && $node->bundle() === 'department_pages') {
+    // Get the department name from the field_department_name reference field
+    if ($node->hasField('field_department_name') && !$node->get('field_department_name')->isEmpty()) {
+      $department_node = $node->get('field_department_name')->entity;
+      if ($department_node) {
+        $variables['department_name'] = $department_node->label();
+      }
+    }
+    
+    // Ensure the page title is properly set for department pages
+    if (empty($variables['title'])) {
+      $variables['title'] = $node->label();
+    }
+  }
+}
+
+function conference_bootstrap_preprocess_node(&$variables)
+{
+  // Only for full view mode and news content type.
+  page_title_change($variables);
+}
+
+//page top <title> override
+function conference_bootstrap_preprocess_html(array &$variables): void
+{
+  $route_match = \Drupal::routeMatch();
+  $node = $route_match->getParameter('node');
+
+  if ($node instanceof \Drupal\node\NodeInterface) {
+    if ($node->hasField('field_page_heading') && !$node->get('field_page_heading')->isEmpty()) {
+      $custom_title = $node->get('field_page_heading')->value;
+
+      // Set browser <title>
+      $variables['head_title'] = $custom_title . ' | ' . \Drupal::config('system.site')->get('name');
+
+      // Set breadcrumb title → requires altering the breadcrumb object if needed (advanced).
+    }
+  }
+}
+function conference_bootstrap_preprocess_breadcrumb(array &$variables): void
+{
+  $route_match = \Drupal::routeMatch();
+  $node = $route_match->getParameter('node');
+
+  if ($node instanceof \Drupal\node\NodeInterface) {
+    if ($node->hasField('field_page_heading') && !$node->get('field_page_heading')->isEmpty()) {
+      $custom_title = $node->get('field_page_heading')->value;
+
+      // The last breadcrumb link → set to our custom title.
+      $breadcrumb_links = $variables['breadcrumb'];
+
+      if (!empty($breadcrumb_links)) {
+        // The last breadcrumb is the current page.
+        $last_index = count($breadcrumb_links) - 1;
+        $breadcrumb_links[$last_index]['text'] = $custom_title;
+        $breadcrumb_links[$last_index]['url'] = NULL; // No link on current page.
+
+        // Apply back.
+        $variables['breadcrumb'] = $breadcrumb_links;
+      }
+    }
+  }
+}
+
+
+function conference_bootstrap_form_views_exposed_form_alter(&$form, \Drupal\Core\Form\FormStateInterface $form_state, $form_id)
+{
+  if (($form_id == 'views_exposed_form' && $form_state->get('view')->id() == "laboratory" && $form_state->get('view')->current_display == "block_1") ||
+    ($form_id == 'views_exposed_form' && $form_state->get('view')->id() == "course_listing" || $form_state->get('view')->id() == "courses") || ($form_id == 'views_exposed_form' && $form_state->get('view')->id() == "academic_programmes") || ($form_id == 'views_exposed_form' && $form_state->get('view')->id() == "event_listing")
+  ) {
+    // $query = \Drupal::entityTypeManager()->getStorage('node')->getQuery();
+    // $nids = $query
+    //   ->condition('type', 'department')
+    //   ->condition('status', 1)
+    //   ->sort('title', 'ASC')
+    //   ->accessCheck(TRUE)
+    //   ->execute();
+    // if ($nids) {
+    //   $departments = \Drupal\node\Entity\Node::loadMultiple($nids);
+    //   // Build options list
+    //   $options = ['' => t('- Department -')];
+    //   foreach ($departments as $department) {
+    //     $options[$department->id()] = $department->label();
+    //   }
+    //   // Replace the textfield with a select dropdown
+    //   if (isset($form['field_department_name_target_id'])) {
+    //     $form['field_department_name_target_id']['#type'] = 'select';
+    //     $form['field_department_name_target_id']['#options'] = $options;
+    //     $form['field_department_name_target_id']['#size'] = 1;
+    //   }
+    // }
+  }
+  if (isset($form['department'])) {
+    $query = \Drupal::entityTypeManager()->getStorage('node')->getQuery();
+    $nids = $query
+      ->condition('type', 'department')
+      ->condition('status', 1)
+      ->sort('title', 'ASC')
+      ->accessCheck(TRUE)
+      ->execute();
+    if ($nids) {
+      $departments = \Drupal\node\Entity\Node::loadMultiple($nids);
+      // Build options list
+      $options = ['' => t('Department')];
+      foreach ($departments as $department) {
+        $options[$department->id()] = $department->label();
+      }
+      // Replace the textfield with a select dropdown
+      if (isset($form['department'])) {
+        $form['department']['#type'] = 'select';
+        $form['department']['#options'] = $options;
+        $form['department']['#size'] = 1;
+      }
+    }
+  }
+  // Check if the form has 'department' select element with options.
+  // if (isset($form['department']['#options']) && is_array($form['department']['#options'])) {
+
+  //   // The key 'All' depends on how Views is configured.
+  //   // It could be '' (empty string), '- All -', 'All', etc.
+  //   // Safer way → take first key.
+
+  //   // Get first key.
+  //   $first_key = array_key_first($form['department']['#options']);
+
+  //   // Change label of first option.
+  //   $form['department']['#options'][$first_key] = 'Department';
+  // }
+  if (isset($form['status']['#options']) && is_array($form['status']['#options'])) {
+
+    // The key 'All' depends on how Views is configured.
+    // It could be '' (empty string), '- All -', 'All', etc.
+    // Safer way → take first key.
+
+    // Get first key.
+    $first_key = array_key_first($form['status']['#options']);
+
+    // Change label of first option.
+    $form['status']['#options'][$first_key] = 'Status';
+  }
+}
+
+/**
+ * Implements hook_theme_registry_alter().
+ */
+function conference_bootstrap_theme_registry_alter(&$theme_registry)
+{
+  /** @var \Drupal\Core\Theme\ThemeManagerInterface $theme_manager */
+  $theme_manager = \Drupal::service('theme.manager');
+  $theme = $theme_manager->getActiveTheme();
+
+  // Add Twig namespace.
+  $path = $theme->getPath() . '/templates/components';
+  /** @var TwigEnvironment $twig */
+  $twig = \Drupal::service('twig');
+  $loader = $twig->getLoader();
+  if ($loader instanceof \Twig\Loader\FilesystemLoader) {
+    $loader->addPath($path, 'conference_bootstrap');
+  }
+}
+
+function conference_bootstrap_preprocess_block(&$variables) {
+  // if ($variables['plugin_id'] == 'block_homepage_hero_slider') {
+  //   $variables['current_timestamp'] = \Drupal::time()->getRequestTime();
+  // }
+  $variables['current_timestamp'] = \Drupal::time()->getRequestTime();
+  
+  // Add language variable to make it available in block templates
+  $variables['language'] = \Drupal::languageManager()->getCurrentLanguage();
+}
+
+/**
+ * Helper function to get sidebar navigation items for the current page.
+ * Shows sidebar navigation based on "Show as expanded" checkbox settings:
+ * - If a menu item has "Show as expanded" checked and has children, show those children in sidebar
+ * - When on a child page, check if parent has "Show as expanded" checked to determine sidebar display
+ * - Recursively handles multiple levels of menu hierarchy
+ */
+function conference_bootstrap_get_current_page_sidebar_navigation() {
+  $menu_tree = \Drupal::menuTree();
+  $parameters = $menu_tree->getCurrentRouteMenuTreeParameters('main');
+  $parameters->setMaxDepth(8);
+  $tree = $menu_tree->load('main', $parameters);
+  $manipulators = [
+    ['callable' => 'menu.default_tree_manipulators:checkAccess'],
+    ['callable' => 'menu.default_tree_manipulators:generateIndexAndSort'],
+  ];
+  $tree = $menu_tree->transform($tree, $manipulators);
+  
+  // Find current menu item and determine if we need sidebar
+  $sidebar_items = [];
+  
+  // Search through menu tree to find current position
+  foreach ($tree as $level1_item) {
+    if ($level1_item->inActiveTrail && $level1_item->subtree) {
+      // Check level 1 for expanded setting
+      $result = conference_bootstrap_check_level_for_sidebar($level1_item, 1);
+      if (!empty($result)) {
+        return $result;
+      }
+      
+      foreach ($level1_item->subtree as $level2_item) {
+        if ($level2_item->inActiveTrail && $level2_item->subtree) {
+          // Check level 2 for expanded setting
+          $result = conference_bootstrap_check_level_for_sidebar($level2_item, 2);
+          if (!empty($result)) {
+            return $result;
+          }
+          
+          foreach ($level2_item->subtree as $level3_item) {
+            // Check level 3 for expanded setting
+            $result = conference_bootstrap_check_level_for_sidebar($level3_item, 3);
+            if (!empty($result)) {
+              return $result;
+            }
+            
+            // Check deeper levels recursively
+            if ($level3_item->subtree) {
+              $result = conference_bootstrap_check_deeper_levels($level3_item->subtree, 4);
+              if (!empty($result)) {
+                return $result;
+              }
+            }
+          }
+        }
+      }
+    }
+  }
+  
+  return $sidebar_items;
+}
+
+/**
+ * Helper function to check if a menu item is set to "Show as expanded".
+ */
+function conference_bootstrap_check_menu_item_expanded($menu_item) {
+  // Get the menu link entity
+  $menu_link = $menu_item->link;
+  
+  if ($menu_link) {
+    // Check if the menu link has the expanded option set
+    $expanded = $menu_link->isExpanded();
+    return $expanded;
+  }
+  
+  return false;
+}
+
+/**
+ * Helper function to check a specific level for sidebar navigation requirements.
+ * 
+ * @param object $menu_item The menu item to check
+ * @param int $level The current level being checked
+ * @return array Sidebar items if conditions are met, empty array otherwise
+ */
+function conference_bootstrap_check_level_for_sidebar($menu_item, $level) {
+  // Case 1: We're currently on this menu item and it has children
+  if ($menu_item->inActiveTrail && $menu_item->subtree) {
+    $is_expanded = conference_bootstrap_check_menu_item_expanded($menu_item);
+    
+    if ($is_expanded) {
+      // Item is set to "Show as expanded" and has children, show them in sidebar
+      return conference_bootstrap_convert_menu_tree_to_array($menu_item->subtree);
+    }
+  }
+  
+  // Case 2: We're on a child page, check if current item has children with active trail
+  if ($menu_item->subtree) {
+    foreach ($menu_item->subtree as $child_item) {
+      if ($child_item->inActiveTrail) {
+        // Check if this parent item is set to "Show as expanded"
+        $is_expanded = conference_bootstrap_check_menu_item_expanded($menu_item);
+        
+        if ($is_expanded) {
+          // Parent is expanded, show all children in sidebar
+          return conference_bootstrap_convert_menu_tree_to_array($menu_item->subtree);
+        }
+        break; // Found the active child, no need to continue
+      }
+    }
+  }
+  
+  return [];
+}
+
+/**
+ * Helper function to recursively check deeper menu levels.
+ * 
+ * @param array $tree_items The menu tree items to check
+ * @param int $level The current level being checked
+ * @return array Sidebar items if conditions are met, empty array otherwise
+ */
+function conference_bootstrap_check_deeper_levels($tree_items, $level) {
+  foreach ($tree_items as $item) {
+    // Check this level
+    $result = conference_bootstrap_check_level_for_sidebar($item, $level);
+    if (!empty($result)) {
+      return $result;
+    }
+    
+    // Check even deeper levels if they exist
+    if ($item->subtree) {
+      $deeper_result = conference_bootstrap_check_deeper_levels($item->subtree, $level + 1);
+      if (!empty($deeper_result)) {
+        return $deeper_result;
+      }
+    }
+  }
+  
+  return [];
+}
+
+/**
+ * Helper function to check for active trail in deeper menu levels (5+).
+ * @deprecated Use conference_bootstrap_check_deeper_levels() instead
+ */
+function conference_bootstrap_check_deep_active_trail($tree_items) {
+  return conference_bootstrap_check_deeper_levels($tree_items, 5);
+}
+
+/**
+ * Helper function to get a descriptive title for the sidebar navigation.
+ * 
+ * @return string The title for the sidebar section
+ */
+function conference_bootstrap_get_sidebar_title() {
+  $menu_tree = \Drupal::menuTree();
+  $parameters = $menu_tree->getCurrentRouteMenuTreeParameters('main');
+  $parameters->setMaxDepth(8);
+  $tree = $menu_tree->load('main', $parameters);
+  $manipulators = [
+    ['callable' => 'menu.default_tree_manipulators:checkAccess'],
+    ['callable' => 'menu.default_tree_manipulators:generateIndexAndSort'],
+  ];
+  $tree = $menu_tree->transform($tree, $manipulators);
+  
+  // Find the parent menu item that has "Show as expanded" checked
+  foreach ($tree as $level1_item) {
+    if ($level1_item->inActiveTrail && $level1_item->subtree) {
+      // Check if level 1 is expanded and has active children
+      if (conference_bootstrap_check_menu_item_expanded($level1_item) && conference_bootstrap_has_active_child($level1_item->subtree)) {
+        return $level1_item->link->getTitle();
+      }
+      
+      foreach ($level1_item->subtree as $level2_item) {
+        if ($level2_item->inActiveTrail && $level2_item->subtree) {
+          // Check if level 2 is expanded and has active children
+          if (conference_bootstrap_check_menu_item_expanded($level2_item) && conference_bootstrap_has_active_child($level2_item->subtree)) {
+            return $level2_item->link->getTitle();
+          }
+          
+          foreach ($level2_item->subtree as $level3_item) {
+            if (conference_bootstrap_check_menu_item_expanded($level3_item) && conference_bootstrap_has_active_child($level3_item->subtree)) {
+              return $level3_item->link->getTitle();
+            }
+            
+            // Check deeper levels
+            $title = conference_bootstrap_get_expanded_parent_title($level3_item->subtree);
+            if (!empty($title)) {
+              return $title;
+            }
+          }
+        }
+      }
+    }
+  }
+  
+  return 'Navigation';
+}
+
+/**
+ * Helper function to check if any child item is in active trail.
+ * 
+ * @param array $children Array of menu items
+ * @return bool TRUE if any child is in active trail
+ */
+function conference_bootstrap_has_active_child($children) {
+  foreach ($children as $child) {
+    if ($child->inActiveTrail) {
+      return true;
+    }
+    if ($child->subtree && conference_bootstrap_has_active_child($child->subtree)) {
+      return true;
+    }
+  }
+  return false;
+}
+
+/**
+ * Helper function to recursively find expanded parent title in deeper levels.
+ * 
+ * @param array $tree_items Menu tree items
+ * @return string Title if found, empty string otherwise
+ */
+function conference_bootstrap_get_expanded_parent_title($tree_items) {
+  foreach ($tree_items as $item) {
+    if (conference_bootstrap_check_menu_item_expanded($item) && conference_bootstrap_has_active_child($item->subtree)) {
+      return $item->link->getTitle();
+    }
+    
+    if ($item->subtree) {
+      $title = conference_bootstrap_get_expanded_parent_title($item->subtree);
+      if (!empty($title)) {
+        return $title;
+      }
+    }
+  }
+  
+  return '';
+}
+
+/**
+ * Helper function to convert menu tree items to array format for sidebar template.
+ */
+function conference_bootstrap_convert_menu_tree_to_array($tree_items) {
+  $items = [];
+  
+  foreach ($tree_items as $item) {
+    $menu_item = [
+      'title' => $item->link->getTitle(),
+      'url' => $item->link->getUrlObject()->toString(),
+      'in_active_trail' => $item->inActiveTrail,
+      'below' => []
+    ];
+    
+    if ($item->subtree) {
+      $menu_item['below'] = conference_bootstrap_convert_menu_tree_to_array($item->subtree);
+    }
+    
+    $items[] = $menu_item;
+  }
+  
+  return $items;
+}
+
+/**
+ * Implements hook_preprocess_HOOK() for TB Megamenu items.
+ */
+function conference_bootstrap_preprocess_tb_megamenu_item(&$variables) {
+  // Ensure we have proper level information for depth limiting
+  if (isset($variables['item_config']['level'])) {
+    $variables['current_level'] = $variables['item_config']['level'];
+  }
+  
+  // Add additional debugging info if needed
+  if (isset($variables['attributes']['class'])) {
+    foreach ($variables['attributes']['class'] as $class) {
+      if (strpos($class, 'level-') === 0) {
+        $variables['current_level'] = str_replace('level-', '', $class);
+        break;
+      }
+    }
+  }
+  
+  // Allow raw HTML in menu link titles (for icons)
+  if (isset($variables['link']['title_translate'])) {
+    // Create a markup object that allows raw HTML
+    $variables['link']['title_translate'] = \Drupal\Core\Render\Markup::create($variables['link']['title_translate']);
+  }
+}
+
+/**
+ * Implements hook_preprocess_HOOK() for TB Megamenu nav.
+ */
+function conference_bootstrap_preprocess_tb_megamenu_nav(&$variables) {
+  // Ensure Bootstrap classes are properly applied
+  if (isset($variables['attributes']['class'])) {
+    $variables['attributes']['class'][] = 'top-navbar-nav';
+    $variables['attributes']['class'][] = 'me-auto';
+    $variables['attributes']['class'][] = 'mb-2';
+    $variables['attributes']['class'][] = 'mb-lg-0';
+  }
+}
+
+/**
+ * Implements hook_preprocess_menu() for ALL menus.
+ * 
+ * Ensures menu items are sorted by weight properly for any menu.
+ * This is a global solution that works for all menus in the site.
+ * Also allows raw HTML in menu titles for icons.
+ */
+function conference_bootstrap_preprocess_menu(&$variables) {
+  if (!empty($variables['items'])) {
+    // Get the menu link entities to access weight values
+    $menu_links = [];
+    foreach ($variables['items'] as $key => $item) {
+      if (isset($item['original_link'])) {
+        $menu_link = $item['original_link'];
+        $weight = $menu_link->getWeight();
+        $menu_links[] = [
+          'weight' => $weight,
+          'key' => $key,
+          'item' => $item
+        ];
+      }
+    }
+    
+    // Only sort if we have menu links with weights
+    if (!empty($menu_links)) {
+      // Sort by weight
+      usort($menu_links, function($a, $b) {
+        return $a['weight'] <=> $b['weight'];
+      });
+      
+      // Rebuild the items array in the correct order
+      $sorted_items = [];
+      foreach ($menu_links as $menu_link) {
+        $sorted_items[$menu_link['key']] = $menu_link['item'];
+        // Add weight to the item for template access
+        $sorted_items[$menu_link['key']]['weight'] = $menu_link['weight'];
+      }
+      
+      $variables['items'] = $sorted_items;
+    }
+    
+    // Allow raw HTML in menu titles (for icons)
+    foreach ($variables['items'] as &$item) {
+      if (isset($item['title'])) {
+        // Create a markup object that allows raw HTML
+        $item['title'] = \Drupal\Core\Render\Markup::create($item['title']);
+      }
+      
+      // Also process any sub-items recursively
+      if (!empty($item['below'])) {
+        _conference_bootstrap_process_menu_items_recursive($item['below']);
+      }
+    }
+  }
+}
+
+/**
+ * Helper function to recursively process menu items for raw HTML titles.
+ */
+function _conference_bootstrap_process_menu_items_recursive(&$items) {
+  foreach ($items as &$item) {
+    if (isset($item['title'])) {
+      // Create a markup object that allows raw HTML
+      $item['title'] = \Drupal\Core\Render\Markup::create($item['title']);
+    }
+    
+    if (!empty($item['below'])) {
+      _conference_bootstrap_process_menu_items_recursive($item['below']);
+    }
+  }
+}
+

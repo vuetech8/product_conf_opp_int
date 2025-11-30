@@ -1,0 +1,11 @@
+{% set category = paragraph.field_category.value %}
+{% set descriptions = paragraph.field_description %}
+
+<div class="item">
+  <h5>{{ category }}</h5>
+  <ul>
+    {% for person in descriptions %}
+      <li>{{ person.value }}</li>
+    {% endfor %}
+  </ul>
+</div>

@@ -83,45 +83,197 @@ avt_conference.dashboard:
     _permission: 'access conference dashboard'
   methods: [GET]
 
-# Organizer dashboard
-avt_conference.organizer_dashboard:
-  path: '/organizer/conference-dashboard'
+# Conference Admin dashboard
+avt_conference.conference_admin_dashboard:
+  path: '/conference-admin/dashboard'
   defaults:
-    _controller: '\Drupal\avt_conference\Controller\OrganizerDashboardController::organizerDashboard'
-    _title: 'Organizer Dashboard'
+    _controller: '\Drupal\avt_conference\Controller\ConferenceAdminDashboardController::dashboard'
+    _title: 'Conference Admin Dashboard'
   requirements:
-    _permission: 'access organizer dashboard'
+    _permission: 'access conference admin dashboard'
   methods: [GET]
 
-# Organizer conferences management
-avt_conference.organizer_conferences:
-  path: '/organizer/conferences'
+# Conference Admin conferences management
+avt_conference.conference_admin_conferences:
+  path: '/conference-admin/conferences'
   defaults:
-    _controller: '\Drupal\avt_conference\Controller\OrganizerDashboardController::organizerWebforms'
+    _controller: '\Drupal\avt_conference\Controller\ConferenceAdminDashboardController::conferences'
     _title: 'Manage Conferences'
   requirements:
-    _role: 'organizer'
+    _role: 'conference_admin'
   methods: [GET]
 
-# Organizer webform submissions
-avt_conference.organizer_webform_submissions:
-  path: '/organizer/webform/{webform_id}/submissions'
+# Conference Admin webform submissions
+avt_conference.conference_admin_webform_submissions:
+  path: '/conference-admin/webform/{webform_id}/submissions'
   defaults:
-    _controller: '\Drupal\avt_conference\Controller\OrganizerDashboardController::organizerWebformApplications'
+    _controller: '\Drupal\avt_conference\Controller\ConferenceAdminDashboardController::webformSubmissions'
     _title: 'View Registrations'
   requirements:
-    _role: 'organizer'
+    _role: 'conference_admin'
   methods: [GET]
 
-# Organizer conference details
-avt_conference.organizer_conference_details:
-  path: '/organizer/conference/{submission_id}'
+# Conference Admin conference details
+avt_conference.conference_admin_conference_details:
+  path: '/conference-admin/conference/{submission_id}'
   defaults:
-    _controller: '\Drupal\avt_conference\Controller\OrganizerDashboardController::organizerReviewSubmission'
+    _controller: '\Drupal\avt_conference\Controller\ConferenceAdminDashboardController::conferenceDetails'
     _title: 'Conference Details'
   requirements:
-    _role: 'organizer'
+    _role: 'conference_admin'
   methods: [GET]
+
+# Conference Admin - Create Conference
+avt_conference.conference_admin_create_conference:
+  path: '/conference-admin/conference/add'
+  defaults:
+    _controller: '\Drupal\avt_conference\Controller\ConferenceAdminContentController::addConference'
+    _title: 'Create Conference'
+  requirements:
+    _permission: 'create conference content'
+  methods: [GET, POST]
+
+# Conference Admin - Edit Conference
+avt_conference.conference_admin_edit_conference:
+  path: '/conference-admin/conference/{node}/edit'
+  defaults:
+    _controller: '\Drupal\avt_conference\Controller\ConferenceAdminContentController::editConference'
+    _title: 'Edit Conference'
+  requirements:
+    _permission: 'edit own conference content'
+  options:
+    parameters:
+      node:
+        type: entity:node
+  methods: [GET, POST]
+
+# Conference Admin - Delete Conference
+avt_conference.conference_admin_delete_conference:
+  path: '/conference-admin/conference/{node}/delete'
+  defaults:
+    _controller: '\Drupal\avt_conference\Controller\ConferenceAdminContentController::deleteConference'
+    _title: 'Delete Conference'
+  requirements:
+    _permission: 'delete own conference content'
+  options:
+    parameters:
+      node:
+        type: entity:node
+  methods: [GET, POST]
+
+# Conference Admin - View Conference
+avt_conference.conference_admin_view_conference:
+  path: '/conference-admin/conference/{node}'
+  defaults:
+    _controller: '\Drupal\avt_conference\Controller\ConferenceAdminContentController::viewConference'
+    _title_callback: '\Drupal\avt_conference\Controller\ConferenceAdminContentController::getConferenceTitle'
+  requirements:
+    _permission: 'access conference content'
+  options:
+    parameters:
+      node:
+        type: entity:node
+  methods: [GET]
+
+# Conference Admin - Manage Speakers List
+avt_conference.conference_admin_speakers_list:
+  path: '/conference-admin/speakers'
+  defaults:
+    _controller: '\Drupal\avt_conference\Controller\ConferenceAdminSpeakerController::speakersList'
+    _title: 'Manage Speakers'
+  requirements:
+    _role: 'conference_admin'
+  methods: [GET]
+
+# Conference Admin - Add Speaker
+avt_conference.conference_admin_create_speaker:
+  path: '/conference-admin/speaker/add'
+  defaults:
+    _controller: '\Drupal\avt_conference\Controller\ConferenceAdminContentController::addSpeaker'
+    _title: 'Add Speaker'
+  requirements:
+    _permission: 'create conference content'
+  methods: [GET, POST]
+
+# Conference Admin - Edit Speaker
+avt_conference.conference_admin_edit_speaker:
+  path: '/conference-admin/speaker/{node}/edit'
+  defaults:
+    _controller: '\Drupal\avt_conference\Controller\ConferenceAdminContentController::editSpeaker'
+    _title: 'Edit Speaker'
+  requirements:
+    _permission: 'edit own conference content'
+  options:
+    parameters:
+      node:
+        type: entity:node
+  methods: [GET, POST]
+
+# Conference Admin - Manage Committee List
+avt_conference.conference_admin_committee_list:
+  path: '/conference-admin/committee'
+  defaults:
+    _controller: '\Drupal\avt_conference\Controller\ConferenceAdminCommitteeController::committeeList'
+    _title: 'Manage Committee'
+  requirements:
+    _role: 'conference_admin'
+  methods: [GET]
+
+# Conference Admin - Webforms List
+avt_conference.conference_admin_webforms:
+  path: '/conference-admin/webforms'
+  defaults:
+    _controller: '\Drupal\avt_conference\Controller\ConferenceAdminWebformController::webformsList'
+    _title: 'Manage Webforms'
+  requirements:
+    _permission: 'access conference admin dashboard'
+  methods: [GET]
+
+# Conference Admin - Webform Details with Statistics
+avt_conference.conference_admin_webform_details:
+  path: '/conference-admin/webforms/{webform}'
+  defaults:
+    _controller: '\Drupal\avt_conference\Controller\ConferenceAdminWebformController::webformDetails'
+    _title_callback: '\Drupal\avt_conference\Controller\ConferenceAdminWebformController::getWebformTitle'
+  requirements:
+    _permission: 'access conference admin dashboard'
+  options:
+    parameters:
+      webform:
+        type: entity:webform
+  methods: [GET]
+
+# Conference Admin - Webform Submission View
+avt_conference.conference_admin_submission_view:
+  path: '/conference-admin/webforms/{webform}/submission/{webform_submission}'
+  defaults:
+    _controller: '\Drupal\avt_conference\Controller\ConferenceAdminWebformController::viewSubmission'
+    _title: 'View Submission'
+  requirements:
+    _permission: 'access conference admin dashboard'
+  options:
+    parameters:
+      webform:
+        type: entity:webform
+      webform_submission:
+        type: entity:webform_submission
+  methods: [GET]
+
+# Conference Admin - Webform Submission Edit
+avt_conference.conference_admin_submission_edit:
+  path: '/conference-admin/webforms/{webform}/submission/{webform_submission}/edit'
+  defaults:
+    _controller: '\Drupal\avt_conference\Controller\ConferenceAdminWebformController::editSubmission'
+    _title: 'Edit Submission'
+  requirements:
+    _permission: 'access conference admin dashboard'
+  options:
+    parameters:
+      webform:
+        type: entity:webform
+      webform_submission:
+        type: entity:webform_submission
+  methods: [GET, POST]
 
 # Reviewer dashboard
 avt_conference.reviewer_dashboard:

@@ -56,7 +56,7 @@ avt_conference/
 │   │   ├── PaymentController.php (Payment processing)
 │   │   ├── PaymentReportsController.php (Reports & analytics)
 │   │   ├── UserDashboardController.php (User interface)
-│   │   └── OrganizerDashboardController.php (Organizer tools)
+│   │   └── ConferenceAdminDashboardController.php (Conference admin tools)
 │   ├── Service/
 │   │   ├── ConferenceService.php (Conference operations)
 │   │   ├── PaymentService.php (Payment handling)
@@ -113,11 +113,11 @@ Database Tables:
 - Export reports
 - Manage conferences
 
-**Organizer**
+**Conference Admin**
 - Create conferences
 - Manage conference content
 - View registrations
-- Access organizer dashboard
+- Access conference admin dashboard
 
 **Reviewer**
 - Review abstracts/papers
@@ -133,7 +133,7 @@ Database Tables:
 ### Permission Structure
 ```yaml
 access admin dashboard
-access organizer dashboard
+access conference admin dashboard
 access reviewer dashboard
 access participant dashboard
 access user dashboard
@@ -475,7 +475,7 @@ Includes:
 - Abstract Submission Form (webform reference)
 - Featured Image (image)
 - Conference Logo (image)
-- Organizers (entity reference to users)
+- Conference Admins (entity reference to users)
 
 **Status Options:**
 - Planning

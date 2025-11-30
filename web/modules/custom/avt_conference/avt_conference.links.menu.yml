@@ -1,9 +1,38 @@
 avt_conference.admin:
-  title: 'Conference Management'
+  title: '🎪 Conference Management'
   description: 'Manage conference system settings and content'
   parent: system.admin_content
   route_name: avt_conference.admin_dashboard
   weight: -10
+
+# Dashboard menu links in toolbar for quick access
+avt_conference.dashboard_menu:
+  title: '📊 Conference Dashboard'
+  description: 'Access your conference dashboard'
+  route_name: avt_conference.dashboard
+  parent: system.admin
+  weight: -15
+
+avt_conference.conference_admin_menu:
+  title: '🎯 Conference Admin Dashboard'
+  description: 'Conference administrator management dashboard'
+  route_name: avt_conference.conference_admin_dashboard
+  parent: system.admin
+  weight: -14
+
+avt_conference.reviewer_menu:
+  title: '👨‍🏫 Reviewer Dashboard'
+  description: 'Review and evaluate conference submissions'
+  route_name: avt_conference.reviewer_dashboard
+  parent: system.admin
+  weight: -13
+
+avt_conference.participant_menu:
+  title: '🎓 Participant Dashboard'
+  description: 'Manage your conference participation'
+  route_name: avt_conference.participant_dashboard
+  parent: system.admin
+  weight: -12
 
 avt_conference.guide_main:
   title: '📚 User Guide & Docs'

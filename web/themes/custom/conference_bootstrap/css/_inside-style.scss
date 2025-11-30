@@ -1,0 +1,538 @@
+.page-breadcum {
+    background: none !important;
+
+    nav {
+        padding: 0px 12px;
+
+        @include mymedia(1200px) {
+            padding: 0px 30px;
+        }
+
+        .breadcrumb {
+            margin: 0px;
+            justify-content: end;
+
+            .breadcrumb-item {
+                a {
+                    color: c.$iist-primary-color;
+                }
+
+                &.active {
+                    color: c.$iist-primary-color;
+                }
+            }
+        }
+    }
+}
+
+.page-body {
+    @include margin-left-right();
+    padding-top: 40px;
+    padding-bottom: 40px;
+}
+
+.inside-margin-left-right {
+    @include margin-left-right();
+}
+
+.user-manuals-block {
+    .item {
+        border-bottom: 1px solid #ccc;
+        margin-bottom: 0px !important;
+        padding: 15px 0px;
+
+        &:last-child {
+            border-bottom: 0px;
+            padding-bottom: 0px;
+        }
+
+        .content {
+            display: flex;
+            gap: 40px;
+            flex-direction: row-reverse;
+
+            .field--name-field-body {
+                flex: 1;
+
+                ul {
+                    @include unorder-list();
+                }
+
+                h4 {
+                    color: c.$iist-primary-color;
+                    font-family: f.$lato-bold;
+                }
+
+                a {
+                    background-color: c.$iist-secondary-color;
+                    color: #fff;
+                    text-decoration: none;
+                    padding: 5px 25px;
+                    border-radius: 50px;
+                }
+                p {
+                    display: flex;
+                    flex-direction: column;
+                    @include mymedia(600px) {
+                        flex-direction: row;
+                    }
+                }
+            }
+
+            .field--name-field-icon {
+                width: 12%;
+            }
+        }
+    }
+}
+
+.home-main-content-body {
+    @include margin-left-right();
+}
+
+.about-the-conference-section {
+    @include all-section-padding-top-bttom();
+    h2 {
+        color: c.$iist-secondary-color;
+        font-size: 2.5rem;
+        font-family: f.$lato-bold;
+        margin-bottom: 25px;
+    }
+    .field--name-field-thumbnail {
+        border-radius: 20px;
+        overflow: hidden;
+    }
+}
+.three-block {
+    @include all-section-padding-top-bttom();
+    .block {
+        background-color: #31849b;
+        padding: 25px;
+        color: #fff;
+        border-radius: 10px;
+        text-align: center;
+        display: flex;
+        flex-direction: column;
+        justify-content: center;
+        align-items: center;
+        margin-bottom: 50px;
+        @include mymedia(1024px) {
+            margin-bottom: 0px;
+        }
+        h2 {
+            background-color: #fff;
+            border-radius: 50px;
+            color: #fd9226;
+            margin-top: -50px;
+            padding: 7px 50px;
+            border: 1px solid #31849b;
+            font-size: 1.3rem;
+            font-family: f.$lato-bold;
+        }
+    }
+}
+.speaker-section {
+    @include all-section-padding-top-bttom();
+
+    h2 {
+        color: c.$iist-secondary-color;
+        font-size: 2.5rem;
+        font-family: f.$lato-bold;
+        margin-bottom: 25px;
+        text-align: center;
+    }
+    .view-content {
+        display: grid;
+        grid-template-columns: repeat(1, 1fr);
+        grid-gap: 20px;
+        @include mymedia(600px) {
+            grid-template-columns: repeat(2, 1fr);
+        }
+
+        @include mymedia(768px) {
+            grid-template-columns: repeat(3, 1fr);
+        }
+
+        @include mymedia(1024px) {
+            grid-template-columns: repeat(4, 1fr);
+        }
+
+        @include mymedia(1024px) {
+            grid-template-columns: repeat(5, 1fr);
+        }
+        .speaker-card {
+            overflow: hidden;
+            border-radius: 10px;
+            .image-wrapper {
+                @include mymedia(768px) {
+                    height: 240px;
+                }
+                img {
+                    width: 100%;
+                    height: 100%;
+                    object-fit: cover;
+                }
+            }
+            .card-body {
+                .card-title {
+                    font-family: f.$lato-bold;
+                }
+                .card-text {
+                    color: c.$iist-primary-color;
+                }
+            }
+        }
+    }
+}
+
+.committee-section {
+    @include all-section-padding-top-bttom();
+
+    h2 {
+        color: c.$iist-secondary-color;
+        font-size: 2.5rem;
+        font-family: f.$lato-bold;
+        margin-bottom: 25px;
+        text-align: center;
+    }
+    .view-content {
+        display: grid;
+        grid-template-columns: repeat(1, 1fr);
+        grid-gap: 20px;
+        @include mymedia(600px) {
+            grid-template-columns: repeat(2, 1fr);
+        }
+
+        @include mymedia(768px) {
+            grid-template-columns: repeat(3, 1fr);
+        }
+
+        @include mymedia(1024px) {
+            grid-template-columns: repeat(4, 1fr);
+        }
+
+        @include mymedia(1024px) {
+            grid-template-columns: repeat(5, 1fr);
+        }
+
+        .committe-card {
+            overflow: hidden;
+            border-radius: 10px;
+            .image-wrapper {
+                @include mymedia(768px) {
+                    height: 240px;
+                }
+                img {
+                    width: 100%;
+                    height: 100%;
+                    object-fit: cover;
+                }
+            }
+            .card-body {
+                .card-title {
+                    font-family: f.$lato-bold;
+                }
+                .card-text {
+                    color: c.$iist-primary-color;
+                }
+            }
+        }
+    }
+}
+
+.important-dates-section {
+    section {
+        background-image: url("https://conference.iist.ac.in/sites/default/files/2025-11/important-bg.png") !important;
+        background-repeat: no-repeat;
+        background-size: cover;
+
+        h2 {
+            color: #fff;
+            font-family: f.$lato-bold;
+            font-weight: normal;
+            text-align: left;
+            font-size: 2.5rem;
+        }
+        hr {
+            border-width: 3px;
+            opacity: 100;
+            width: 150px;
+            margin-left: 0;
+            margin-bottom: 50px;
+        }
+
+        .col-md-3 {
+            text-align: center;
+            .fw-semibold {
+                font-family: f.$lato-bold;
+                font-weight: normal !important;
+                color: #ffe389;
+                text-align: center;
+            }
+            p {
+                text-align: center;
+            }
+        }
+    }
+}
+
+.opportunity-mou-block {
+    .col-12 {
+        display: grid;
+        grid-template-columns: repeat(4, 1fr);
+        grid-gap: 40px;
+
+        .item {
+            text-align: center;
+            background-color: #f6b59a;
+            padding: 15px;
+            margin: 0px;
+            border-radius: 15px;
+
+            .content {
+                display: flex;
+                flex-direction: column-reverse;
+                align-items: center;
+
+                .field--name-field-icon {
+                    width: 150px;
+                    height: 150px;
+                    border: 3px solid c.$iist-primary-color;
+                    padding: 24px;
+                    border-radius: 100px;
+                    background: #fff;
+                    order: 1;
+                }
+
+                p {
+                    text-align: center;
+
+                    &:first-child {
+                        margin-bottom: 3px;
+                    }
+
+                    &:last-child {
+                        margin-bottom: 0px;
+                    }
+                }
+
+                a {
+                    text-decoration: none;
+                    font-size: 1.3rem;
+                    color: #000;
+                }
+            }
+        }
+    }
+}
+
+.opportunity-isro-vent-block {
+    .views-view-responsive-grid {
+        grid-gap: 20px;
+        row-gap: 25px;
+        display: grid;
+        grid-template-columns: repeat(1, 1fr);
+        @include mymedia(1024px) {
+            grid-template-columns: repeat(2, 1fr);
+        }
+        .views-view-responsive-grid__item {
+            background: #e7e7e7;
+            border-radius: 15px;
+            overflow: hidden;
+            .event-card {
+                .event-thumbnail {
+                    height: 436px;
+                    border-bottom-left-radius: 15px;
+                    border-bottom-right-radius: 15px;
+                    overflow: hidden;
+                    img {
+                        width: 100%;
+                        height: 100%;
+                        object-fit: cover;
+                    }
+                }
+                .event-info {
+                    padding: 15px;
+                    .event-title {
+                        font-size: 1.5rem;
+                        a {
+                            color: c.$iist-secondary-color;
+                            &:hover {
+                                color: c.$iist-primary-color;
+                            }
+                        }
+                    }
+                }
+            }
+        }
+    }
+}
+
+.general-forms-section {
+    .view-content {
+        display: grid;
+
+        grid-gap: 20px;
+        @include mymedia(768px) {
+            grid-template-columns: repeat(2, 1fr);
+        }
+        @include mymedia(1024px) {
+            grid-template-columns: repeat(3, 1fr);
+        }
+
+        @include mymedia(1200px) {
+            grid-template-columns: repeat(4, 1fr);
+        }
+
+        .views-row {
+            background-color: #f3f3f3;
+            padding: 25px;
+            margin: 0px;
+
+            .card {
+                border: 0px;
+                background-color: transparent;
+
+                text-align: center;
+                box-shadow: none !important;
+                .card-body {
+                    padding: 0px;
+
+                    .icon {
+                        width: 100px;
+                        background: #fff;
+                        border: 2px solid c.$iist-secondary-color;
+                        height: 100px;
+                        border-radius: 100%;
+                        padding: 20px;
+                        margin: 0px auto;
+                        img {
+                            width: 100%;
+                            height: 100%;
+                            object-fit: contain;
+                        }
+                    }
+                    .card-title {
+                        margin-top: 15px;
+                        a {
+                            color: c.$iist-secondary-color;
+                            &:hover {
+                                color: c.$iist-primary-color;
+                            }
+                        }
+                    }
+
+                    .card-text {
+                        text-align: center;
+                    }
+                }
+            }
+        }
+    }
+}
+.office-order {
+    .view-content {
+        .views-row {
+            background-color: #ffedda;
+            padding: 25px;
+            margin: 0px;
+            .card {
+                .card-body {
+                    .icon {
+                        border: 2px solid c.$iist-primary-color;
+                    }
+                    .card-title {
+                        a {
+                            color: c.$iist-primary-color;
+                        }
+                    }
+                }
+            }
+        }
+    }
+}
+
+.taxonomy-term-details {
+    .taxonomy-term {
+        table {
+            .list-group {
+                flex-direction: row;
+                margin: 0px;
+                gap: 10px;
+            }
+            .list-group-item {
+                padding: 0px;
+                border: 0px;
+                .btn {
+                    background-color: c.$iist-primary-color;
+                    border-color: c.$iist-primary-color;
+                    color: #fff !important;
+                    &:hover {
+                        background-color: c.$iist-secondary-color;
+                    }
+                }
+            }
+        }
+    }
+}
+
+.deputy-register-contact-block {
+    h2 {
+        color: c.$iist-primary-color;
+        font-family: f.$lato-bold;
+        margin-bottom: 25px;
+    }
+
+    ul {
+        @include unorder-list();
+        display: flex;
+        flex-wrap: wrap;
+        gap: 25px;
+
+        li {
+            display: flex;
+            align-items: center;
+
+            &::before {
+                font-family: bootstrap-icons !important;
+                width: 70px;
+                height: 70px;
+                border: 1px solid c.$iist-primary-color;
+                border-radius: 100%;
+                display: flex;
+                align-items: center;
+                justify-content: center;
+                font-size: 2rem;
+            }
+
+            &.email {
+                &::before {
+                    content: "\f32f";
+                }
+            }
+
+            &.phone {
+                &::before {
+                    content: "\f5c1";
+                }
+            }
+
+            &.fax {
+                &::before {
+                    content: "\f501";
+                }
+            }
+        }
+    }
+}
+.taxonomy-term {
+    h2 {
+        color: c.$iist-primary-color;
+    }
+}
+.general-form-detail,
+.office-order {
+    .view-header {
+        text-align: right;
+    }
+}

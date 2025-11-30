@@ -1,0 +1,10 @@
+@use "partial/color" as c;
+@use "partial/fonts" as f;
+@import "global-style";
+@import "partial/header-style";
+@import "partial/menu-styles";
+@import "partial/calendar-style";
+@import "home-style";
+@import 'inside-style';
+@import 'partial/card-grid-style';
+@import "partial/footer-style";

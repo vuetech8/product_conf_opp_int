@@ -1,0 +1,29 @@
+{#
+/**
+ * @file
+ * Custom menu rendering to hide child (submenu) labels.
+ */
+#}
+{% if items %}
+  <div class="top-secondary-menu">
+  <button type="button" class="secondary-mobile-menu"><i class="bi bi-list"></i></button>
+   <div class="secondary-menu-box">
+    <button type="button" class="secondary-mobile-menu-close"><i class="bi bi-x-lg"></i></button>
+     <ul class="clearfix nav">
+      {% for item in items %}
+        <li class="nav-item">
+          {% set link_attributes = item.url.getOption('attributes') ?: {} %}
+          {% set link_options = item.url.getOptions() %}
+          {% set open_in_new_tab = link_attributes.target == '_blank' or link_options.attributes.target == '_blank' or item.url.getOption('external') %}
+          
+          {% if open_in_new_tab %}
+            <a href="{{ item.url }}" class="nav-link" target="_blank" rel="noopener noreferrer">{{ item.title|raw }}</a>
+          {% else %}
+            <a href="{{ item.url }}" class="nav-link">{{ item.title|raw }}</a>
+          {% endif %}
+        </li>
+      {% endfor %}
+    </ul>
+   </div>
+  </div>
+{% endif %}

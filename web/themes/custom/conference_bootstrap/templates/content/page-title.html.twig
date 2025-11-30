@@ -1,0 +1,23 @@
+{#
+/**
+ * @file
+ * Theme override for page titles.
+ *
+ * Available variables:
+ * - title_attributes: HTML attributes for the page title element.
+ * - title_prefix: Additional output populated by modules, intended to be
+ *   displayed in front of the main title tag that appears in the template.
+ * - title: The page title, for use in the actual content.
+ * - title_suffix: Additional output populated by modules, intended to be
+ *   displayed after the main title tag that appears in the template.
+ *
+ * @see template_preprocess_page_title()
+ * Hide header title
+ */
+#}
+{{ title_prefix }}
+{% set current_path = path('<current>') %}
+{% if title and not (current_path starts with '/conference-admin' or current_path starts with '/reviewer' or current_path starts with '/participant') %}
+  <h1{{ title_attributes.addClass('title') }}>{{ title }}</h1>
+{% endif %}
+{{ title_suffix }}

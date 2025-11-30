@@ -15,7 +15,8 @@
  */
 #}
 {{ title_prefix }}
-{% if title %}
+{% set current_path = path('<current>') %}
+{% if title and not (current_path starts with '/conference-admin' or current_path starts with '/reviewer' or current_path starts with '/participant') %}
   <h1{{ title_attributes.addClass('title') }}>{{ title }}</h1>
 {% endif %}
 {{ title_suffix }}

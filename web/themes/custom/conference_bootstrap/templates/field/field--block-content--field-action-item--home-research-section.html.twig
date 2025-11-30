@@ -1,0 +1,50 @@
+  {% for item in items %}
+    {% set paragraph = item.content['#paragraph'] %}
+    {% if paragraph is not empty %}
+      {% set title = paragraph.get('field_title').value %}
+      {% set link = paragraph.get('field_link').uri %}
+      {% set images = paragraph.get('field_images') %}
+
+      <div class="research-card" data-aos="fade-up">
+        {# Wrap content with link if available #}
+        {% if link %}
+          <a href="{{ link }}" target="_blank" rel="noopener noreferrer">
+        {% endif %}
+
+        {# Render multiple images #}
+        {% if images is not empty %}
+        
+          <div class="research-slider home-research-slider">
+            <div class="item">
+              {% for image_item in images %}
+                {% set media = image_item.entity %}
+                {% if media %}
+                  {% set img = media.field_media_image %}
+                  {% if img is not empty %}
+                    <img src="{{ file_url(img.entity.fileuri) }}" alt="{{ img.alt }}" class="img-fluid" />
+                  {% endif %}
+                {% endif %}
+              {% endfor %}
+            </div>
+          </div>
+
+        {% endif %}
+
+        {% if link %}
+          </a>
+        {% endif %}
+
+        {% if title %}
+          <div class="research-title small text-dark fw-semibold mt-2">
+          {% if link %}
+            <a href="{{ link }}" target="_blank" rel="noopener noreferrer">
+          {% endif %}
+            {{ title }}
+          {% if link %}
+            </a>
+          {% endif %}
+          </div>
+        {% endif %}
+      </div>
+    {% endif %}
+  {% endfor %}

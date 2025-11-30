@@ -1,31 +1,27 @@
 access admin dashboard:
   title: 'Access admin dashboard'
-  description: 'Allows access to the conference admin dashboard'
+  description: 'Full system access for administrators'
 
-access organizer dashboard:
-  title: 'Access organizer dashboard'
-  description: 'Allows access to the conference organizer dashboard'
+access conference admin dashboard:
+  title: 'Access conference admin dashboard'
+  description: 'Allows conference admins to create and manage conferences, view registrations'
 
 access reviewer dashboard:
   title: 'Access reviewer dashboard'
-  description: 'Allows access to the reviewer dashboard for evaluating abstracts'
+  description: 'Allows reviewers to evaluate abstracts and papers'
 
 access participant dashboard:
   title: 'Access participant dashboard'
-  description: 'Allows access to the participant dashboard for viewing registration details'
-
-access conference dashboard:
-  title: 'Access conference dashboard'
-  description: 'Allows access to general conference features and information'
+  description: 'Allows participants to register, make payments, and view registration status'
 
 access user dashboard:
   title: 'Access user dashboard'
-  description: 'Allows access to the user dashboard and conference management features.'
+  description: 'Allows users to access their personal dashboard'
 
-track conference submissions:
-  title: 'Track conference submissions'
-  description: 'Allows users to track their conference registration and submission status.'
+view own conference registrations:
+  title: 'View own conference registrations'
+  description: 'View your own conference registrations and submissions'
 
-manage own profile:
-  title: 'Manage own profile'
-  description: 'Allows users to manage their own profile information.'
+access conference content:
+  title: 'Access conference content'
+  description: 'View published conference listings and details'

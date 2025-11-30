@@ -1,5 +1,10 @@
 /* AVT Internship Management System - User Guide Styles */
 
+/* Smooth scrolling for anchor links */
+html {
+  scroll-behavior: smooth;
+}
+
 .guide-header {
   background: linear-gradient(135deg, #28a745 0%, #155724 100%);
   color: white;
@@ -99,6 +104,12 @@
   text-decoration: none;
 }
 
+.toc-list a.active {
+  background: #0056b3;
+  color: white;
+  font-weight: 600;
+}
+
 /* Guide Layout */
 .guide-container {
   display: grid;
@@ -154,11 +165,14 @@
   padding-bottom: 0;
 }
 
-.guide-section h2 {
+.guide-section h2,
+.guide-content h2 {
   color: #2c5aa0;
   border-left: 4px solid #007bff;
   padding-left: 1rem;
   margin-bottom: 1.5rem;
+  padding-top: 2rem;
+  scroll-margin-top: 2rem;
 }
 
 .guide-section h3 {
@@ -216,7 +230,7 @@
 
 .code-block code {
   background: transparent;
-  color: inherit;
+  color: #000000;
   font-family: 'Courier New', monospace;
   font-size: 0.9rem;
   line-height: 1.4;
