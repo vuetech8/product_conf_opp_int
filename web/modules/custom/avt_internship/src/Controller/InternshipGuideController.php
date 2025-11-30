@@ -680,23 +680,131 @@ drush en avt_internship -y
           </div>
           
           <h4>📝 How to Configure Fields</h4>
+          
+          <div class="important-note" style="background: #e3f2fd; border-left: 4px solid #2196F3; padding: 1rem; margin: 1rem 0;">
+            <h5>🎯 Understanding Smart Checkbox Detection</h5>
+            <p><strong>The system automatically shows the appropriate checkbox based on the field type:</strong></p>
+            <ul style="margin: 0.5rem 0;">
+              <li><strong>Node Reference Fields</strong> (targeting internship_topic) → Shows <strong>"Topic Preference"</strong> checkbox</li>
+              <li><strong>User Reference Fields</strong> (targeting users/faculty) → Shows <strong>"Faculty Supervisor"</strong> checkbox</li>
+            </ul>
+            <p style="margin-top: 1rem;"><strong>⚠️ Important:</strong> You won\'t see both checkboxes on the same field. The system shows only the relevant checkbox based on what the field references!</p>
+          </div>
+          
           <div class="config-steps" style="background: white; padding: 1rem; margin: 1rem 0; border-radius: 4px;">
-            <h5>For Topic Preference Fields:</h5>
+            <h5>For Topic Preference Fields (Node References):</h5>
+            <div style="background: #f8f9fa; padding: 1rem; margin: 0.5rem 0; border-radius: 4px;">
+              <p><strong>Field Configuration Requirements:</strong></p>
+              <ul>
+                <li><strong>Field Type:</strong> Entity select OR Entity autocomplete</li>
+                <li><strong>Target Type:</strong> Content (node)</li>
+                <li><strong>Target Bundle:</strong> internship_topic</li>
+              </ul>
+            </div>
+            
+            <p><strong>Steps:</strong></p>
             <ol>
-              <li>Edit the webform field (e.g., "first_preference")</li>
+              <li>Edit the webform field (e.g., "first_preference", "second_preference", "topic_choice_1")</li>
               <li>Scroll to <strong>"👩‍🏫 Faculty Dashboard Access"</strong> section</li>
-              <li>☑️ Check "This is a Topic Preference field"</li>
-              <li>Select preference position (1st, 2nd, 3rd, etc.)</li>
-              <li>Save</li>
+              <li>You\'ll see: <strong>"✅ This is a Topic Preference field"</strong> checkbox</li>
+              <li>☑️ Check the checkbox</li>
+              <li>Select preference position from dropdown (1st, 2nd, 3rd, 4th, or 5th)</li>
+              <li>Click <strong>Save</strong></li>
             </ol>
             
-            <h5>For Faculty Supervisor Fields:</h5>
+            <div style="background: #d4edda; padding: 0.5rem 1rem; margin: 0.5rem 0; border-radius: 4px;">
+              <strong>✅ Result:</strong> Faculty will see submissions where students selected their topics in this field
+            </div>
+            
+            <h5 style="margin-top: 2rem;">For Faculty Supervisor Fields (User References):</h5>
+            <div style="background: #f8f9fa; padding: 1rem; margin: 0.5rem 0; border-radius: 4px;">
+              <p><strong>Field Configuration Requirements:</strong></p>
+              <ul>
+                <li><strong>Field Type:</strong> Entity select OR Entity autocomplete</li>
+                <li><strong>Target Type:</strong> User</li>
+                <li><strong>Role Filter:</strong> Faculty (recommended)</li>
+              </ul>
+            </div>
+            
+            <p><strong>Steps:</strong></p>
             <ol>
-              <li>Edit the webform field (e.g., "assigned_faculty")</li>
+              <li>Edit the webform field (e.g., "assigned_faculty", "faculty_supervisor", "supervisor")</li>
               <li>Scroll to <strong>"👩‍🏫 Faculty Dashboard Access"</strong> section</li>
-              <li>☑️ Check "This is a Faculty Supervisor field"</li>
-              <li>Save</li>
+              <li>You\'ll see: <strong>"✅ This is a Faculty Supervisor field"</strong> checkbox</li>
+              <li>☑️ Check the checkbox</li>
+              <li>Click <strong>Save</strong></li>
             </ol>
+            
+            <div style="background: #d4edda; padding: 0.5rem 1rem; margin: 0.5rem 0; border-radius: 4px;">
+              <strong>✅ Result:</strong> Faculty will see submissions where they are assigned as supervisor
+            </div>
+          </div>
+          
+          <div class="visual-example" style="background: #fff3e0; border: 1px solid #ff9800; padding: 1rem; margin: 1.5rem 0; border-radius: 4px;">
+            <h5>📸 Visual Example: What You\'ll See</h5>
+            
+            <div style="margin: 1rem 0;">
+              <strong>When editing "First preference" field (node reference):</strong>
+              <div style="background: white; padding: 1rem; margin: 0.5rem 0; border: 1px solid #ddd; border-radius: 4px; font-family: monospace; font-size: 0.9em;">
+                ┌─────────────────────────────────────────┐<br>
+                │ 👩‍🏫 Faculty Dashboard Access           │<br>
+                ├─────────────────────────────────────────┤<br>
+                │                                         │<br>
+                │ ☑️ ✅ This is a Topic Preference field  │<br>
+                │                                         │<br>
+                │ Preference Position: [1st Preference ▼] │<br>
+                │                                         │<br>
+                │ ✅ Detected: This field references      │<br>
+                │    node entities - perfect for topics!  │<br>
+                └─────────────────────────────────────────┘
+              </div>
+            </div>
+            
+            <div style="margin: 1rem 0;">
+              <strong>When editing "Assigned Faculty" field (user reference):</strong>
+              <div style="background: white; padding: 1rem; margin: 0.5rem 0; border: 1px solid #ddd; border-radius: 4px; font-family: monospace; font-size: 0.9em;">
+                ┌─────────────────────────────────────────┐<br>
+                │ 👩‍🏫 Faculty Dashboard Access           │<br>
+                ├─────────────────────────────────────────┤<br>
+                │                                         │<br>
+                │ ☑️ ✅ This is a Faculty Supervisor field│<br>
+                │                                         │<br>
+                │ ✅ Detected: This field references      │<br>
+                │    user entities - perfect for faculty! │<br>
+                └─────────────────────────────────────────┘
+              </div>
+            </div>
+          </div>
+          
+          <div class="workflow-scenario" style="background: #f3e5f5; border-left: 4px solid #9c27b0; padding: 1rem; margin: 1.5rem 0;">
+            <h5>🔄 Common Scenarios</h5>
+            
+            <div style="margin: 1rem 0;">
+              <strong>Scenario 1: Form with ONLY Topic Selection (Summer Internship)</strong>
+              <ul>
+                <li>Field: "first_preference" → Shows Topic checkbox ✅</li>
+                <li>Field: "second_preference" → Shows Topic checkbox ✅</li>
+                <li>Field: "third_preference" → Shows Topic checkbox ✅</li>
+                <li><strong>Result:</strong> Faculty see submissions based on topic selection</li>
+              </ul>
+            </div>
+            
+            <div style="margin: 1rem 0;">
+              <strong>Scenario 2: Form with ONLY Supervisor Assignment (Year Round)</strong>
+              <ul>
+                <li>Field: "assigned_faculty" → Shows Supervisor checkbox ✅</li>
+                <li><strong>Result:</strong> Faculty see submissions where they\'re assigned</li>
+              </ul>
+            </div>
+            
+            <div style="margin: 1rem 0;">
+              <strong>Scenario 3: Form with BOTH Topic + Supervisor (PhD Visiting)</strong>
+              <ul>
+                <li>Field: "preferred_topic" → Shows Topic checkbox ✅</li>
+                <li>Field: "assigned_faculty" → Shows Supervisor checkbox ✅</li>
+                <li><strong>Result:</strong> Faculty see submissions if EITHER condition matches</li>
+              </ul>
+            </div>
           </div>
           
           <h4>✅ Verification</h4>
