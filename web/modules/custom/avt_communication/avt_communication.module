@@ -226,3 +226,107 @@ function avt_send_bulk_sms(array $recipients, array $template_vars = [], array $
 function avt_send_bulk_email(array $recipients, $subject, $body, array $options = []) {
   return AvtCommunicationHelper::sendBulkEmail($recipients, $subject, $body, $options);
 }
+
+/**
+ * Implements hook_mail_alter().
+ * 
+ * Intercepts ALL Drupal mail sending (including webform emails)
+ * and routes them through AVT Communication Email API.
+ * 
+ * This provides a global mail handler that works with:
+ * - Webform email handlers
+ * - Drupal core mail system
+ * - Contributed modules using mail API
+ * - Custom mail sending
+ */
+function avt_communication_mail_alter(&$message) {
+  // Skip if already processed by our mail plugin
+  if (isset($message['avt_processed'])) {
+    return;
+  }
+  
+  // Check if AVT Communication email is available
+  if (!avt_email_available()) {
+    \Drupal::logger('avt_communication')->warning('AVT Communication email not available, using default mail system for message to @to', [
+      '@to' => $message['to'],
+    ]);
+    return;
+  }
+  
+  // Mark as processed to avoid loops
+  $message['avt_processed'] = TRUE;
+  
+  // Extract message components
+  $to = $message['to'];
+  $subject = $message['subject'];
+  $body = $message['body'];
+  
+  // Convert body array to string if needed
+  if (is_array($body)) {
+    $body = implode("\n\n", $body);
+  }
+  
+  // Prepare options from message headers
+  $options = [];
+  
+  // Extract From address and name
+  if (!empty($message['headers']['From'])) {
+    if (preg_match('/^(.+?)\s*<(.+?)>$/', $message['headers']['From'], $matches)) {
+      $options['from'] = $matches[2];
+      $options['from_name'] = trim($matches[1]);
+    } else {
+      $options['from'] = $message['headers']['From'];
+    }
+  }
+  
+  // Extract BCC
+  if (!empty($message['headers']['Bcc'])) {
+    $options['bcc_id'] = $message['headers']['Bcc'];
+  }
+  
+  // Extract CC
+  if (!empty($message['headers']['Cc'])) {
+    $options['cc'] = $message['headers']['Cc'];
+  }
+  
+  // Extract recipient name if available
+  $to_email = $to;
+  if (preg_match('/^(.+?)\s*<(.+?)>$/', $to, $matches)) {
+    $options['to_name'] = trim($matches[1]);
+    $to_email = $matches[2];
+  }
+  
+  // Check if HTML email
+  if (!empty($message['headers']['Content-Type']) && 
+      strpos($message['headers']['Content-Type'], 'text/html') !== FALSE) {
+    $options['format_html'] = TRUE;
+  }
+  
+  // Attempt to send via AVT Communication API
+  try {
+    $result = avt_send_email($to_email, $subject, $body, $options);
+    
+    if ($result['success']) {
+      \Drupal::logger('avt_communication')->info('Email sent via AVT Communication API (hook_mail_alter) to @to', [
+        '@to' => $to_email,
+      ]);
+      
+      // Mark as successfully sent
+      $message['result'] = TRUE;
+      $message['avt_result'] = $result;
+      $message['send'] = FALSE; // Prevent Drupal from sending again
+    } else {
+      // Log API failure - let Drupal send it normally
+      \Drupal::logger('avt_communication')->warning('AVT Communication API failed for @to: @error. Using standard Drupal mail.', [
+        '@to' => $to_email,
+        '@error' => $result['message'],
+      ]);
+    }
+  } catch (\Exception $e) {
+    // Log exception - let Drupal send it normally
+    \Drupal::logger('avt_communication')->error('AVT Communication API exception for @to: @error. Using standard Drupal mail.', [
+      '@to' => $to_email,
+      '@error' => $e->getMessage(),
+    ]);
+  }
+}

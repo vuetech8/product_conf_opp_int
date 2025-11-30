@@ -6,6 +6,8 @@ A universal Drupal module for SMS and Email communication across all projects us
 
 - **Universal SMS Service** - Send SMS via BSNL API with JWT authentication
 - **Universal Email Service** - Send emails via custom Email API  
+- **Automatic Mail Interception** - Hooks into Drupal mail system to route ALL emails through AVT API
+- **Webform Integration** - Automatically handles webform email handlers without configuration
 - **Global Helper Functions** - Easy-to-use functions accessible anywhere
 - **Drupal Service Integration** - Full dependency injection support
 - **Professional Templates** - Auto-formatted HTML emails with branding
@@ -361,9 +363,67 @@ if (!$result['success'] && $result['method'] !== 'drupal_mail_fallback') {
 }
 ```
 
+## Automatic Mail Interception
+
+The module automatically intercepts **ALL emails** sent through Drupal's mail system using `hook_mail_alter()`. This means:
+
+### ✅ Automatic Coverage
+
+- **Webform Email Handlers** - All webform emails automatically use AVT Communication API
+- **Drupal Core Emails** - User registration, password reset, notifications
+- **Contrib Module Emails** - Any module using `\Drupal::service('plugin.manager.mail')->mail()`
+- **Custom Code** - Your own `drupal_mail()` or `MailManager` calls
+
+### 🎯 How It Works
+
+```php
+// Webform email handler in UI
+// Settings → Emails/Handlers → Email
+// - To: [webform_submission:values:email]
+// - Subject: Application Received
+// - Message: Thank you for applying!
+// 
+// ✅ Automatically sent via AVT Communication API
+// ✅ No code changes needed
+// ✅ Professional HTML formatting applied
+// ✅ Falls back to Drupal mail if API unavailable
+```
+
+### 🔍 Verification
+
+Check your Drupal logs to see emails being sent:
+
+```bash
+# View AVT Communication logs
+drush watchdog:show --type=avt_communication
+
+# Look for messages like:
+# "Email sent via AVT Communication API (hook_mail_alter) to user@example.com"
+```
+
+### ⚙️ Configuration Priority
+
+The mail system checks in this order:
+1. **AVT Communication API** (if configured and available)
+2. **Drupal Default Mail** (fallback if API fails)
+
+This ensures emails are always delivered even if the API is temporarily unavailable.
+
 ## Integration with Other Modules
 
 ### Webform Integration
+
+**Automatic (Recommended):**
+
+Simply configure your webform email handlers in the UI:
+1. Go to your webform → **Settings** → **Emails/Handlers**
+2. Add an **Email** handler
+3. Configure recipient, subject, message as normal
+4. Save
+
+**✅ Done!** The module automatically intercepts and sends via AVT Communication API.
+
+**Manual (For Custom Logic):**
 
 ```php
 /**
