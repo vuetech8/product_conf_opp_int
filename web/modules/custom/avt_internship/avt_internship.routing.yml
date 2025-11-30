@@ -8,15 +8,15 @@ avt_internship.supervisor_recommendation:
     _access: 'TRUE'
   methods: [GET, POST]
 
-# System overview page
-avt_internship.overview:
-  path: '/admin/internship/overview'
-  defaults:
-    _controller: '\Drupal\avt_internship\Controller\InternshipAdminController::overview'
-    _title: 'System Overview'
-  requirements:
-    _permission: 'administer content'
-  methods: [GET]
+# System overview page - DISABLED (method removed from controller)
+# avt_internship.overview:
+#   path: '/admin/internship/overview'
+#   defaults:
+#     _controller: '\Drupal\avt_internship\Controller\InternshipAdminController::overview'
+#     _title: 'System Overview'
+#   requirements:
+#     _permission: 'administer content'
+#   methods: [GET]
 
 # Main admin dashboard
 avt_internship.admin_dashboard:
@@ -653,6 +653,16 @@ avt_internship.faculty_my_submitted_topics:
     _title: 'My Submitted Topics'
   requirements:
     _role: 'faculty'
+  methods: [GET]
+
+# Faculty: Get topic details via AJAX for modal
+avt_internship.faculty_topic_details:
+  path: '/faculty/topic-details/{submission_id}'
+  defaults:
+    _controller: '\Drupal\avt_internship\Controller\FacultyTopicController::getTopicDetails'
+  requirements:
+    _role: 'faculty'
+    submission_id: \d+
   methods: [GET]
 
 # Faculty: Topics management hub

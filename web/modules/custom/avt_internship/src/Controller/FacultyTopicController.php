@@ -163,14 +163,14 @@ class FacultyTopicController extends ControllerBase {
       </div>',
     ];
 
-    // Link to submit new topic
-    $build['actions'] = [
-      '#markup' => '<div class="mb-3">
-        <a href="/faculty/submit-topic" class="btn btn-success">
-          <i class="fas fa-plus-circle"></i> Submit New Topic
-        </a>
-      </div>',
-    ];
+    // Link to submit new topic - HIDDEN as per requirement
+    // $build['actions'] = [
+    //   '#markup' => '<div class="mb-3">
+    //     <a href="/faculty/submit-topic" class="btn btn-success">
+    //       <i class="fas fa-plus-circle"></i> Submit New Topic
+    //     </a>
+    //   </div>',
+    // ];
 
     // Load submissions from custom table by current user
     $database = \Drupal::database();
@@ -218,19 +218,20 @@ class FacultyTopicController extends ControllerBase {
         'revision_requested' => 'badge bg-info',
       ];
 
-      $actions = [];
+      // Build action button - show view button for all topics
+      $action_markup = '<button type="button" class="btn btn-sm btn-info view-topic-btn" 
+        data-submission-id="' . $submission->id . '"
+        data-node-id="' . ($submission->node_id ?? '0') . '"
+        data-status="' . $status . '"
+        data-bs-toggle="modal"
+        data-bs-target="#topicModal"
+        title="View topic details">
+        View
+      </button>';
       
-      // If approved and node created, link to the node
-      if ($status === 'approved' && !empty($submission->node_id)) {
-        $node_url = Url::fromRoute('entity.node.canonical', [
-          'node' => $submission->node_id,
-        ]);
-        $actions[] = Link::fromTextAndUrl($this->t('View Topic'), $node_url)->toString();
-      }
-
-      // If rejected, show comments
+      // Add rejection reason if rejected
       if ($status === 'rejected' && !empty($submission->review_comments)) {
-        $actions[] = '<small class="text-danger">' . htmlspecialchars($submission->review_comments) . '</small>';
+        $action_markup .= '<br><small class="text-danger mt-1" style="display:block;">' . htmlspecialchars($submission->review_comments) . '</small>';
       }
 
       $rows[] = [
@@ -245,7 +246,7 @@ class FacultyTopicController extends ControllerBase {
         ],
         [
           'data' => [
-            '#markup' => !empty($actions) ? implode('<br>', $actions) : '-',
+            '#markup' => $action_markup,
           ],
         ],
       ];
@@ -263,6 +264,158 @@ class FacultyTopicController extends ControllerBase {
       '#attributes' => ['class' => ['table', 'table-striped', 'table-hover']],
       '#empty' => $this->t('No submissions found.'),
     ];
+
+    // Add custom CSS for modal and view buttons
+    $build['#attached']['html_head'][] = [
+      [
+        '#tag' => 'style',
+        '#value' => '
+        .view-topic-btn {
+          transition: all 0.2s ease;
+        }
+        .view-topic-btn:hover {
+          transform: scale(1.1);
+          box-shadow: 0 2px 8px rgba(0,123,255,0.4);
+        }
+        .topic-details .card {
+          border: 1px solid #dee2e6;
+          box-shadow: 0 1px 3px rgba(0,0,0,0.1);
+        }
+        .topic-details .card-header {
+          font-weight: 600;
+        }
+        .topic-details .row {
+          margin-bottom: 0.5rem;
+        }
+        ',
+      ],
+      'faculty-topic-modal-style',
+    ];
+
+    // Add Bootstrap Modal
+    $build['modal'] = [
+      '#markup' => '
+      <!-- Topic Details Modal -->
+      <div class="modal fade" id="topicModal" tabindex="-1" aria-labelledby="topicModalLabel" aria-hidden="true">
+        <div class="modal-dialog modal-lg modal-dialog-scrollable">
+          <div class="modal-content">
+            <div class="modal-header bg-primary text-white">
+              <h5 class="modal-title" id="topicModalLabel">
+                Topic Details
+              </h5>
+              <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal" aria-label="Close"></button>
+            </div>
+            <div class="modal-body" id="topicModalBody">
+              <div class="text-center py-5">
+                <div class="spinner-border text-primary" role="status">
+                  <span class="visually-hidden">Loading...</span>
+                </div>
+                <p class="mt-3">Loading topic details...</p>
+              </div>
+            </div>
+            <div class="modal-footer">
+              <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">
+                Close
+              </button>
+            </div>
+          </div>
+        </div>
+      </div>
+      ',
+    ];
+
+    // Add JavaScript for AJAX loading and button click handling
+    $build['#attached']['html_head'][] = [
+      [
+        '#tag' => 'script',
+        '#value' => "
+        document.addEventListener('DOMContentLoaded', function() {
+          // Handle view topic button clicks
+          document.querySelectorAll('.view-topic-btn').forEach(function(btn) {
+            btn.addEventListener('click', function() {
+              var submissionId = this.getAttribute('data-submission-id');
+              var topicStatus = this.getAttribute('data-status');
+              
+              if (!submissionId) return;
+              
+              var modalBody = document.getElementById('topicModalBody');
+              
+              // Show loading state immediately
+              modalBody.innerHTML = '<div class=\"text-center py-5\"><div class=\"spinner-border text-primary\" role=\"status\"><span class=\"visually-hidden\">Loading...</span></div><p class=\"mt-3\">Loading topic details...</p></div>';
+              
+              // Fetch topic details via AJAX
+              fetch('/faculty/topic-details/' + submissionId)
+                .then(response => response.json())
+                .then(data => {
+                  if (data.error) {
+                    modalBody.innerHTML = '<div class=\"alert alert-danger\">Error: ' + data.error + '</div>';
+                    return;
+                  }
+                  
+                  // Determine status badge color
+                  var statusBadge = '';
+                  if (data.status === 'approved') {
+                    statusBadge = '<span class=\"badge bg-success\">Approved</span>';
+                  } else if (data.status === 'rejected') {
+                    statusBadge = '<span class=\"badge bg-danger\">Rejected</span>';
+                  } else if (data.status === 'pending') {
+                    statusBadge = '<span class=\"badge bg-warning\">Pending Review</span>';
+                  } else {
+                    statusBadge = '<span class=\"badge bg-info\">' + data.status_label + '</span>';
+                  }
+                  
+                  // Build the content with better styling
+                  var content = '<div class=\"topic-details\">';
+                  content += '<div class=\"card mb-3\">';
+                  content += '<div class=\"card-header bg-light d-flex justify-content-between align-items-center\">';
+                  content += '<h5 class=\"mb-0\">Topic Code: ' + data.topic_code + '</h5>';
+                  content += statusBadge;
+                  content += '</div>';
+                  content += '<div class=\"card-body\">';
+                  content += '<h4 class=\"text-primary mb-3\">' + data.title + '</h4>';
+                  content += '<div class=\"row mb-2\"><div class=\"col-md-4 text-muted\">Department:</div><div class=\"col-md-8\"><strong>' + data.department + '</strong></div></div>';
+                  content += '<div class=\"row mb-2\"><div class=\"col-md-4 text-muted\">Academic Year:</div><div class=\"col-md-8\"><strong>' + data.academic_year + '</strong></div></div>';
+                  content += '<div class=\"row mb-2\"><div class=\"col-md-4 text-muted\">Duration:</div><div class=\"col-md-8\"><strong>' + data.duration + '</strong></div></div>';
+                  content += '<div class=\"row mb-2\"><div class=\"col-md-4 text-muted\">Positions:</div><div class=\"col-md-8\"><strong>' + data.positions + '</strong></div></div>';
+                  content += '<div class=\"row mb-2\"><div class=\"col-md-4 text-muted\">Submitted:</div><div class=\"col-md-8\"><strong>' + data.created + '</strong></div></div>';
+                  content += '</div></div>';
+                  
+                  content += '<div class=\"card mb-3\">';
+                  content += '<div class=\"card-header bg-light\"><strong>Project Description</strong></div>';
+                  content += '<div class=\"card-body\">' + data.description + '</div>';
+                  content += '</div>';
+                  
+                  content += '<div class=\"card mb-3\">';
+                  content += '<div class=\"card-header bg-light\"><strong>Prerequisites</strong></div>';
+                  content += '<div class=\"card-body\">' + data.prerequisites + '</div>';
+                  content += '</div>';
+                  
+                  // Show review comments if rejected
+                  if (data.status === 'rejected' && data.review_comments) {
+                    content += '<div class=\"card border-danger\">';
+                    content += '<div class=\"card-header bg-danger text-white\"><strong>Rejection Reason</strong></div>';
+                    content += '<div class=\"card-body text-danger\">' + data.review_comments + '</div>';
+                    content += '</div>';
+                  }
+                  
+                  content += '</div>';
+                  
+                  modalBody.innerHTML = content;
+                })
+                .catch(error => {
+                  modalBody.innerHTML = '<div class=\"alert alert-danger\">Error loading topic details. Please try again.</div>';
+                  console.error('Error:', error);
+                });
+            });
+          });
+        });
+        ",
+      ],
+      'faculty-topic-modal-script',
+    ];
+
+    // Attach Bootstrap if not already loaded
+    $build['#attached']['library'][] = 'core/drupal.dialog.ajax';
 
     return $build;
   }
@@ -327,6 +480,54 @@ class FacultyTopicController extends ControllerBase {
     return $this->t('Submission period is open until @date', [
       '@date' => $end_time->format('F j, Y g:i A'),
     ]);
+  }
+
+  /**
+   * Get topic details via AJAX for modal display.
+   */
+  public function getTopicDetails($submission_id) {
+    $database = \Drupal::database();
+    
+    // Load submission from custom table
+    $query = $database->select('avt_internship_topic_submissions', 't')
+      ->fields('t')
+      ->condition('id', $submission_id)
+      ->condition('faculty_uid', $this->currentUser->id());
+    
+    $submission = $query->execute()->fetchObject();
+    
+    if (!$submission) {
+      return new \Symfony\Component\HttpFoundation\JsonResponse([
+        'error' => 'Topic not found or access denied',
+      ], 404);
+    }
+
+    // Build response data
+    $data = [
+      'title' => $submission->topic_title,
+      'topic_code' => $submission->topic_code,
+      'department' => $submission->department,
+      'description' => $submission->description ?? 'No description available',
+      'prerequisites' => $submission->prerequisites ?? 'None specified',
+      'duration' => $submission->duration ?? 'N/A',
+      'positions' => $submission->positions ?? 1,
+      'created' => date('F j, Y', $submission->created_at),
+      'status' => $submission->status,
+      'academic_year' => $submission->academic_year,
+      'review_comments' => $submission->review_comments ?? '',
+    ];
+
+    // Add status-specific information
+    $status_labels = [
+      'pending' => 'Pending Review',
+      'approved' => 'Approved',
+      'rejected' => 'Rejected',
+      'revision_requested' => 'Revision Requested',
+    ];
+    
+    $data['status_label'] = $status_labels[$submission->status] ?? $submission->status;
+
+    return new \Symfony\Component\HttpFoundation\JsonResponse($data);
   }
 
 }
