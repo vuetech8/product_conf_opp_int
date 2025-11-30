@@ -2574,28 +2574,38 @@ faculty_review_status:
           <div class="step-section">
             <h4>Step 3.5: Configure Reference Approval (Year Round Internship)</h4>
             <div class="step-content">
-              <div class="feature-banner">
-                <strong>🎯 New Feature:</strong> Automatic Reference Approval Workflow for Custom Composite Fields
+              <div class="feature-banner" style="background: #d4edda; border-left: 4px solid #28a745; padding: 1rem; margin-bottom: 1.5rem;">
+                <strong>🎯 Simplified Feature:</strong> Automatic Reference Approval Workflow - Now Easier to Configure!
               </div>
 
               <div class="reference-approval-overview">
                 <h5>📋 What is Reference Approval?</h5>
-                <p>The Reference Approval system allows you to automatically send approval request emails to references (faculty, HoD, etc.) listed in custom composite fields. Each reference receives a secure link to submit their approval, comments, and upload supporting documents without needing to log in.</p>
+                <p>The Reference Approval system automatically sends approval request emails to references listed in custom composite fields. Each reference receives a secure link to submit their approval with comments and upload a recommendation letter (PDF, max 4 MB) - no login required!</p>
+                
+                <div style="background: #e7f3ff; border-left: 4px solid #2196F3; padding: 1rem; margin-top: 1rem;">
+                  <strong>✨ What\'s New:</strong>
+                  <ul style="margin: 0.5rem 0;">
+                    <li><strong>Simpler Setup:</strong> Just one checkbox in the Conditions tab</li>
+                    <li><strong>Consistent Behavior:</strong> All references require comments + PDF file upload</li>
+                    <li><strong>Better Visibility:</strong> Configuration moved to Conditions tab where you expect conditional logic</li>
+                    <li><strong>No Type Selection:</strong> Removed confusing dropdown - all approvals work the same way</li>
+                  </ul>
+                </div>
               </div>
 
               <div class="how-it-works">
                 <h5>🔄 How It Works</h5>
                 <ol>
                   <li><strong>Student Submits Form:</strong> Application includes reference details in composite fields</li>
-                  <li><strong>System Detects:</strong> Fields marked with "Send reference approval email" flag</li>
+                  <li><strong>System Detects:</strong> Fields with reference approval enabled in Conditions tab</li>
                   <li><strong>Emails Sent:</strong> Secure approval links sent to each reference email</li>
-                  <li><strong>References Respond:</strong> Submit approval via secure token-based form (no login required)</li>
+                  <li><strong>References Respond:</strong> Submit approval with comments + PDF via secure token-based form</li>
                   <li><strong>Data Tracked:</strong> All approvals stored and linked to original submission</li>
                 </ol>
               </div>
 
               <div class="configuration-steps">
-                <h5>⚙️ Configuration Steps</h5>
+                <h5>⚙️ Configuration Steps (Simplified)</h5>
                 
                 <div class="config-step">
                   <h6>Step 1: Create Custom Composite Field</h6>
@@ -2626,22 +2636,26 @@ details_of_two_faculty:
       &quot;#required&quot;: true
                     </code></pre>
                   </div>
+                  <div style="background: #fff3cd; padding: 0.75rem; margin-top: 0.5rem; border-left: 3px solid #ffc107;">
+                    <strong>⚠️ Required:</strong> Composite field MUST have <code>email</code> and <code>name</code> subfields
+                  </div>
                 </div>
 
                 <div class="config-step">
-                  <h6>Step 2: Enable Reference Approval</h6>
+                  <h6>Step 2: Enable Reference Approval (New Location!)</h6>
+                  <div style="background: #e3f2fd; padding: 1rem; margin: 1rem 0; border-radius: 4px;">
+                    <strong>📍 New Location:</strong> Configuration is now in the <strong>Conditions</strong> tab!
+                  </div>
                   <ol>
                     <li>Edit your custom composite field in webform builder</li>
-                    <li>Look for the <strong>"Reference Approval"</strong> accordion section</li>
-                    <li>Check ✅ <strong>"Send reference approval email"</strong></li>
-                    <li>Select approval type:
-                      <ul>
-                        <li><strong>Faculty Reference:</strong> Requires comments + file upload</li>
-                        <li><strong>HoD/Functionary:</strong> Requires authentication comments only</li>
-                      </ul>
-                    </li>
+                    <li>Click on the <strong>"Conditions"</strong> tab</li>
+                    <li>Look for <strong>"📧 Reference Approval"</strong> section</li>
+                    <li>Check ✅ <strong>"Send reference approval emails"</strong></li>
                     <li>Save the field configuration</li>
                   </ol>
+                  <div style="background: #d4edda; padding: 0.75rem; margin-top: 0.5rem; border-left: 3px solid #28a745;">
+                    <strong>✅ That\'s it!</strong> No need to select approval type - all references now require file upload
+                  </div>
                 </div>
 
                 <div class="config-step">
@@ -2651,35 +2665,29 @@ details_of_two_faculty:
                     <li>Check that approval emails are sent to reference email addresses</li>
                     <li>Click the secure link in the email</li>
                     <li>Verify the approval form displays student information correctly</li>
-                    <li>Submit the approval form</li>
+                    <li><strong>New:</strong> Verify file upload field is present and required</li>
+                    <li>Submit the approval with comments + PDF file</li>
                     <li>Check database table <code>avt_internship_reference_approvals</code> for stored record</li>
                   </ol>
                 </div>
               </div>
 
-              <div class="approval-types">
-                <h5>📝 Reference Approval Types</h5>
+              <div class="approval-requirements" style="background: white; border: 2px solid #28a745; border-radius: 8px; padding: 1.5rem; margin: 1.5rem 0;">
+                <h5>📝 What References Must Provide</h5>
                 
-                <div class="approval-type-card">
-                  <h6>👨‍🏫 Faculty Reference</h6>
-                  <p><strong>Use Case:</strong> Faculty members who can provide academic references</p>
-                  <p><strong>Required Fields:</strong></p>
+                <div class="requirement-card">
+                  <h6>📄 All References Now Require:</h6>
                   <ul>
-                    <li>Comments about student\'s academic performance</li>
-                    <li>File upload (recommendation letter PDF, max 4 MB)</li>
+                    <li>✅ <strong>Comments:</strong> Detailed feedback about the student\'s academic performance and suitability</li>
+                    <li>✅ <strong>PDF Upload:</strong> Recommendation letter (max 4 MB, PDF format only)</li>
+                    <li>✅ <strong>Secure Access:</strong> No login needed - token-based form access</li>
+                    <li>✅ <strong>30-Day Validity:</strong> Links expire after 30 days for security</li>
                   </ul>
-                  <p><strong>Typical For:</strong> Year Round Internship, PhD applications</p>
-                </div>
-
-                <div class="approval-type-card">
-                  <h6>🏢 HoD/Functionary Authentication</h6>
-                  <p><strong>Use Case:</strong> Department heads or officials who authenticate student records</p>
-                  <p><strong>Required Fields:</strong></p>
-                  <ul>
-                    <li>Authentication comments</li>
-                    <li>Verification of academic performance</li>
-                  </ul>
-                  <p><strong>Typical For:</strong> Official authentication of student statements</p>
+                  
+                  <div style="background: #f8f9fa; padding: 1rem; margin-top: 1rem; border-radius: 4px;">
+                    <strong>💡 Simplified Approach:</strong> Previously there were two types (Faculty Reference with file upload, and HoD without). 
+                    Now all references work the same way - everyone provides comments and uploads a PDF. This makes it easier to understand and configure.
+                  </div>
                 </div>
               </div>
 
@@ -2698,7 +2706,7 @@ details_of_two_faculty:
                     <li>✅ SHA-256 token hashing with secret key</li>
                     <li>✅ Token expiration (30 days)</li>
                     <li>✅ One submission per token (prevents duplicates)</li>
-                    <li>✅ File upload validation (PDF only, 4 MB max)</li>
+                    <li>✅ File upload validation (PDF only, 4 MB max) - <strong>Now required for all approvals</strong></li>
                     <li>✅ No authentication required (token-based access)</li>
                   </ul>
                 </div>
@@ -2719,6 +2727,20 @@ details_of_two_faculty:
                   <p><strong>Approval Form:</strong> <code>/internship/reference-approval/{token}</code></p>
                   <p><strong>Controller:</strong> <code>ReferenceApprovalController.php</code></p>
                   <p><strong>Form Class:</strong> <code>ReferenceApprovalForm.php</code></p>
+                  <p><strong>Settings:</strong> <code>/dean/reference-settings</code> (Dean SA only)</p>
+                </div>
+                
+                <div class="tech-detail">
+                  <h6>Simplified Configuration System</h6>
+                  <div style="background: #e7f3ff; padding: 1rem; border-radius: 4px;">
+                    <p><strong>Property System:</strong></p>
+                    <ul>
+                      <li><code>#send_reference_approval</code> - Boolean flag (true/false)</li>
+                      <li><strong>Removed:</strong> <code>#reference_approval_type</code> - No longer needed!</li>
+                      <li><strong>Location:</strong> Configured in Conditions tab via checkbox</li>
+                      <li><strong>Behavior:</strong> All approvals treated as \'faculty_reference\' type internally</li>
+                    </ul>
+                  </div>
                 </div>
               </div>
 
@@ -2726,11 +2748,23 @@ details_of_two_faculty:
                 <h5>✅ Best Practices</h5>
                 <ul>
                   <li><strong>Field Names:</strong> Ensure composite field includes <code>name</code> and <code>email</code> sub-fields</li>
-                  <li><strong>Multiple References:</strong> Set <code>#multiple</code> for fields requiring multiple references</li>
-                  <li><strong>Clear Instructions:</strong> Add help text explaining what references need to provide</li>
+                  <li><strong>Multiple References:</strong> Set <code>#multiple</code> for fields requiring multiple references (e.g., 2-3)</li>
+                  <li><strong>Clear Instructions:</strong> Add help text explaining that references must provide comments AND upload PDF</li>
                   <li><strong>Email Validation:</strong> Use email field type to ensure valid email addresses</li>
-                  <li><strong>File Requirements:</strong> Clearly state file format and size limits in field description</li>
+                  <li><strong>File Requirements:</strong> Clearly state "PDF format, max 4 MB" in field description</li>
                   <li><strong>Token Expiry:</strong> Inform students that reference links expire in 30 days</li>
+                  <li><strong>Configuration Location:</strong> Remember to check the <strong>Conditions</strong> tab, not Additional Settings!</li>
+                </ul>
+              </div>
+              
+              <div class="migration-note" style="background: #fff3cd; border-left: 4px solid #ffc107; padding: 1rem; margin-top: 1.5rem;">
+                <h5>🔄 Migration from Old System</h5>
+                <p><strong>If you have existing webforms with reference approval:</strong></p>
+                <ul>
+                  <li>✅ <strong>No action required</strong> - existing configurations continue to work</li>
+                  <li>✅ All existing approvals now require file upload (previously optional for HoD type)</li>
+                  <li>✅ Edit any field to see the new simplified checkbox in Conditions tab</li>
+                  <li>✅ Database records remain unchanged - full backward compatibility</li>
                 </ul>
               </div>
 

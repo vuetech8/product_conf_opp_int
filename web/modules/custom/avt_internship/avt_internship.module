@@ -202,7 +202,6 @@ function avt_internship_webform_element_info_alter(array &$definitions) {
   // Add our custom property to all composite elements
   if (isset($definitions['webform_custom_composite'])) {
     $definitions['webform_custom_composite']['#send_reference_approval'] = FALSE;
-    $definitions['webform_custom_composite']['#reference_approval_type'] = '';
   }
 }
 
@@ -226,40 +225,60 @@ function avt_internship_form_webform_ui_element_form_alter(&$form, FormStateInte
   if ($element_plugin->getPluginId() === 'webform_custom_composite') {
     // Get current values
     $send_reference_approval = $element['#send_reference_approval'] ?? FALSE;
-    $reference_approval_type = $element['#reference_approval_type'] ?? 'faculty_reference';
     
-    // Add to Additional Settings section
-    $form['additional_settings'] = [
+    // Add to Conditions tab
+    $form['conditions']['reference_approval'] = [
       '#type' => 'details',
-      '#title' => t('Additional Settings'),
+      '#title' => t('📧 Reference Approval'),
       '#open' => !empty($send_reference_approval),
-      '#weight' => 100,
+      '#weight' => 20,
     ];
     
-    $form['additional_settings']['reference_approval_header'] = [
+    $form['conditions']['reference_approval']['info_banner'] = [
       '#type' => 'markup',
-      '#markup' => '<h4 style="margin-top: 0;">Reference Approval</h4><div style="background: #e7f3ff; border-left: 4px solid #2196F3; padding: 12px; margin: 0 0 15px 0; font-size: 0.9em;">
-        <strong>ℹ️ Info:</strong> Enable this to send secure approval emails to the email addresses in this field when the form is submitted.
+      '#markup' => '<div style="background: #e7f3ff; border-left: 4px solid #2196F3; padding: 12px; margin: 0 0 15px 0; font-size: 0.9em;">
+        <strong>ℹ️ Info:</strong> Enable this to send secure approval emails to the references listed in this field when the form is submitted.
       </div>',
     ];
     
-    $form['additional_settings']['send_reference_approval'] = [
+    $form['conditions']['reference_approval']['send_reference_approval'] = [
       '#type' => 'checkbox',
-      '#title' => t('Send reference approval email'),
-      '#description' => t('When checked, approval request emails will be sent to the email addresses in this field when the form is submitted.'),
+      '#title' => t('✅ Send reference approval emails'),
+      '#description' => t('When enabled, approval request emails will be sent to email addresses in this field upon form submission. References will receive a secure link to submit their approval with comments and upload a recommendation letter (PDF, max 4 MB).'),
       '#default_value' => $send_reference_approval,
       '#return_value' => TRUE,
     ];
     
-    $form['additional_settings']['reference_approval_type'] = [
-      '#type' => 'select',
-      '#title' => t('Reference approval type'),
-      '#description' => t('Select the type of approval required from these references.'),
-      '#options' => [
-        'faculty_reference' => t('Faculty Reference (requires comments + file upload)'),
-        'hod_functionary' => t('HoD/Functionary Authentication (requires authentication comments only)'),
+    $form['conditions']['reference_approval']['how_it_works'] = [
+      '#type' => 'markup',
+      '#markup' => '<div style="background: #d4edda; border-left: 4px solid #28a745; padding: 12px; margin-top: 15px; font-size: 0.9em;">
+        <strong>✅ How Reference Approval Works:</strong>
+        <ul style="margin: 8px 0 0 0; padding-left: 20px;">
+          <li><strong>Auto-Detection:</strong> System extracts email addresses from this composite field</li>
+          <li><strong>Secure Links:</strong> Each reference receives a unique token-based approval link</li>
+          <li><strong>No Login Required:</strong> References submit approval via secure form (no account needed)</li>
+          <li><strong>Required Info:</strong> Comments + PDF recommendation letter (max 4 MB)</li>
+          <li><strong>Tracking:</strong> All approvals stored and linked to the original submission</li>
+          <li><strong>Expiry:</strong> Links expire after 30 days for security</li>
+        </ul>
+      </div>',
+      '#states' => [
+        'visible' => [
+          ':input[name="send_reference_approval"]' => ['checked' => TRUE],
+        ],
       ],
-      '#default_value' => $reference_approval_type,
+    ];
+    
+    $form['conditions']['reference_approval']['requirements'] = [
+      '#type' => 'markup',
+      '#markup' => '<div style="background: #fff3cd; border-left: 4px solid #ffc107; padding: 12px; margin-top: 10px; font-size: 0.9em;">
+        <strong>⚠️ Field Requirements:</strong>
+        <ul style="margin: 8px 0 0 0; padding-left: 20px;">
+          <li>Composite field must include <code>email</code> and <code>name</code> subfields</li>
+          <li>Email subfield should be of type "Email" for validation</li>
+          <li>Supports multiple items (e.g., 2-3 references per submission)</li>
+        </ul>
+      </div>',
       '#states' => [
         'visible' => [
           ':input[name="send_reference_approval"]' => ['checked' => TRUE],
@@ -280,11 +299,9 @@ function avt_internship_webform_ui_element_form_submit($form, FormStateInterface
   
   // Save reference approval settings
   $send_reference_approval = $form_state->getValue('send_reference_approval');
-  $reference_approval_type = $form_state->getValue('reference_approval_type');
   
   if ($send_reference_approval !== NULL) {
     $properties['#send_reference_approval'] = !empty($send_reference_approval);
-    $properties['#reference_approval_type'] = $reference_approval_type ?? 'faculty_reference';
   }
   
   // Save faculty dashboard settings
@@ -492,7 +509,7 @@ function _avt_internship_add_faculty_dashboard_settings(&$form, FormStateInterfa
  * 
  * 4. src/Form/ReferenceApprovalForm.php
  *    - Approval form for references
- *    - Different forms for faculty_reference vs hod_functionary
+ *    - All approvals require comments + PDF file upload
  * 
  * 5. avt_internship.install
  *    - Database schema: avt_internship_reference_approvals
@@ -1402,7 +1419,7 @@ function avt_internship_get_student_email($data) {
  *   Array of reference approvals with structure:
  *   [
  *     [
- *       'type' => 'faculty_reference' or 'hod_functionary',
+ *       'type' => 'faculty_reference',
  *       'field_name' => 'details_of_two_faculty',
  *       'name' => 'Dr. John Doe',
  *       'email' => 'john@example.com',
@@ -1422,7 +1439,8 @@ function avt_internship_extract_reference_fields($webform, $data) {
   foreach ($elements as $field_name => $element_config) {
     // Check if this element has reference approval enabled
     if (!empty($element_config['#send_reference_approval'])) {
-      $approval_type = $element_config['#reference_approval_type'] ?? 'faculty_reference';
+      // All approvals are now 'faculty_reference' type (requires file upload)
+      $approval_type = 'faculty_reference';
       
       // Check if this field has data in the submission
       if (!empty($data[$field_name])) {
@@ -1484,10 +1502,7 @@ function avt_internship_extract_reference_fields($webform, $data) {
  *    - Type: faculty_reference
  *    - Purpose: Provide comments + upload recommendation letter
  * 
- * 3. HoD/Functionary Authentication (1 email)
- *    - Field: "Details of a functionary (like HoD or Head of Academic Office)"
- *    - Type: hod_functionary
- *    - Purpose: Authenticate student's academic performance statement
+ * Note: All references now use the same approval type with file upload requirement.
  * 
  * EMAIL CONTENT FOR EACH:
  *   - Student information (name, email, institution)
@@ -1624,7 +1639,7 @@ function avt_internship_send_reference_approval_emails($references, $data, $webf
     $result = [
       'email' => $approver_email,
       'name' => $approver_name,
-      'type' => $approver_type === 'faculty_reference' ? 'Faculty Reference' : 'HoD/Functionary Authentication',
+      'type' => 'Reference Approval',
       'field' => $field_label,
       'status' => 'failed',
     ];
@@ -1664,7 +1679,7 @@ function avt_internship_send_reference_approval_emails($references, $data, $webf
  * @param string $approver_email
  *   The approver's email address.
  * @param string $approval_type
- *   The type of approval (faculty_reference or hod_functionary).
+ *   The type of approval (always 'faculty_reference').
  * 
  * @return string
  *   The generated token.
