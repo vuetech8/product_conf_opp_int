@@ -112,12 +112,6 @@ class OpportunityAdminController extends ControllerBase {
           <div class="govt-stat-number">' . $this->getApplicationCount() . '</div>
           <div class="govt-stat-desc">Job applications received from candidates</div>
         </div>
-        <div class="govt-stat-card">
-          <div class="govt-stat-icon">📂</div>
-          <div class="govt-stat-title">Job Categories</div>
-          <div class="govt-stat-number">' . $this->getCategoryCount() . '</div>
-          <div class="govt-stat-desc">Different government opportunity categories</div>
-        </div>
       </div>',
     ];
 
@@ -194,8 +188,7 @@ class OpportunityAdminController extends ControllerBase {
             'query' => ['type' => 'opportunity'],
           ]),
           Link::createFromRoute('📋 View All Applications', 'entity.webform.results_submissions', ['webform' => 'job_application', 'submission_view' => 'default']),
-          Link::createFromRoute('🗂️ Manage Categories', 'entity.taxonomy_vocabulary.overview_form', ['taxonomy_vocabulary' => 'job_categories']),
-          Link::createFromRoute('👥 User Management', 'entity.user.collection'),
+          Link::createFromRoute(' User Management', 'entity.user.collection'),
         ],
       ],
     ];
@@ -233,22 +226,6 @@ class OpportunityAdminController extends ControllerBase {
     try {
       $count = $this->entityTypeManager()->getStorage('webform_submission')->getQuery()
         ->condition('webform_id', 'job_application')
-        ->accessCheck(FALSE)
-        ->count()
-        ->execute();
-      return $count;
-    } catch (\Exception $e) {
-      return 0;
-    }
-  }
-
-  /**
-   * Get category count.
-   */
-  protected function getCategoryCount() {
-    try {
-      $count = $this->entityTypeManager()->getStorage('taxonomy_term')->getQuery()
-        ->condition('vid', 'job_categories')
         ->accessCheck(FALSE)
         ->count()
         ->execute();
@@ -299,14 +276,6 @@ class OpportunityAdminController extends ControllerBase {
       }
     } catch (\Exception $e) {
       $status_items[] = '<li class="warning">❌ <strong>Job Application Forms:</strong> 0 configured</li>';
-    }
-    
-    // Check taxonomy
-    $job_categories_exists = $this->vocabularyExists('job_categories');
-    if ($job_categories_exists) {
-      $status_items[] = '<li class="success">✅ <strong>Job Categories Vocabulary:</strong> Created</li>';
-    } else {
-      $status_items[] = '<li class="warning">❌ <strong>Job Categories Vocabulary:</strong> Not Created</li>';
     }
 
     return '<ul class="govt-status-list">' . implode('', $status_items) . '</ul>';
@@ -361,18 +330,6 @@ class OpportunityAdminController extends ControllerBase {
     try {
       $node_type = $this->entityTypeManager()->getStorage('node_type')->load($type);
       return !empty($node_type);
-    } catch (\Exception $e) {
-      return FALSE;
-    }
-  }
-
-  /**
-   * Check if a vocabulary exists.
-   */
-  protected function vocabularyExists($vid) {
-    try {
-      $vocabulary = $this->entityTypeManager()->getStorage('taxonomy_vocabulary')->load($vid);
-      return !empty($vocabulary);
     } catch (\Exception $e) {
       return FALSE;
     }

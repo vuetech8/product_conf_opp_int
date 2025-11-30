@@ -210,7 +210,6 @@ class OpportunityContentTypesController extends ControllerBase {
       
       <h5>🏷️ Classification & Requirements</h5>
       <ul>
-        <li><strong>Government Sector</strong> <span style="color: #64748b;">(Entity reference - Government Sectors vocabulary)</span> - Sector classification</li>
         <li><strong>Service Category</strong> <span style="color: #64748b;">(List - select)</span> - Administrative | Technical | Scientific | Defense | Education | Healthcare</li>
         <li><strong>Educational Qualification</strong> <span style="color: #64748b;">(Text - formatted, long, required)</span> - Required educational background</li>
         <li><strong>Age Limit</strong> <span style="color: #64748b;">(Text - single line)</span> - Age eligibility criteria (e.g., "21-35 years")</li>
@@ -243,7 +242,6 @@ class OpportunityContentTypesController extends ControllerBase {
       <ul style="margin: 0; color: #064e3b;">
         <li>Enable content moderation for approval workflow</li>
         <li>Set up automatic email notifications for new opportunities</li>
-        <li>Configure taxonomy terms before creating content</li>
         <li>Test the content type with sample data before going live</li>
       </ul>
     </div>';

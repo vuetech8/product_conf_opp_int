@@ -75,11 +75,43 @@ class OpportunityGuideController extends ControllerBase {
         .govt-btn-secondary { background: white; color: #374151 !important; border: 2px solid #e5e7eb; }
         .govt-btn-secondary:hover { background: #f9fafb; text-decoration: none; }
         
+        /* Reference Verification Specific Styles */
+        .reference-verification-complete-guide { background: #fafbfc; border-radius: 15px; padding: 25px; margin-top: 20px; }
+        .reference-verification-complete-guide .guide-header { text-align: center; margin-bottom: 30px; padding-bottom: 20px; border-bottom: 2px solid #e2e8f0; }
+        .reference-verification-complete-guide .guide-subtitle { color: #64748b; font-size: 1.1rem; margin: 10px 0 20px 0; }
+        .reference-verification-complete-guide .guide-badges { display: flex; justify-content: center; gap: 10px; flex-wrap: wrap; }
+        .reference-verification-complete-guide .badge { padding: 6px 12px; border-radius: 20px; font-size: 0.85rem; font-weight: 500; }
+        .reference-verification-complete-guide .badge-success { background: #dcfce7; color: #166534; }
+        .reference-verification-complete-guide .badge-info { background: #dbeafe; color: #1e40af; }
+        .reference-verification-complete-guide .badge-primary { background: #e0e7ff; color: #3730a3; }
+        .reference-verification-complete-guide .badge-warning { background: #fef3c7; color: #92400e; }
+        .reference-verification-complete-guide .guide-content-wrapper { background: white; border-radius: 12px; padding: 30px; margin: 20px 0; box-shadow: 0 4px 15px rgba(0,0,0,0.05); }
+        .reference-verification-complete-guide .guide-footer { margin-top: 30px; padding-top: 20px; border-top: 2px solid #e2e8f0; }
+        .reference-verification-complete-guide .quick-links-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(250px, 1fr)); gap: 15px; margin-top: 15px; }
+        .reference-verification-complete-guide .quick-link-card { display: block; background: white; border: 2px solid #e5e7eb; border-radius: 10px; padding: 20px; text-decoration: none; color: inherit; transition: all 0.3s ease; }
+        .reference-verification-complete-guide .quick-link-card:hover { border-color: #3b82f6; transform: translateY(-2px); box-shadow: 0 4px 15px rgba(59, 130, 246, 0.1); text-decoration: none; }
+        .reference-verification-complete-guide .quick-link-card h5 { margin: 0 0 8px 0; color: #1e293b; font-size: 1.1rem; }
+        .reference-verification-complete-guide .quick-link-card p { margin: 0; color: #64748b; font-size: 0.9rem; line-height: 1.4; }
+        .reference-verification-complete-guide .reference-toc { background: #eff6ff; border: 1px solid #c7d2fe; border-radius: 10px; padding: 20px; margin: 20px 0; }
+        .reference-verification-complete-guide .reference-toc h3 { margin-top: 0; color: #1e40af; }
+        .reference-verification-complete-guide .reference-section { margin: 30px 0; }
+        .reference-verification-complete-guide .reference-section h2 { color: #1e293b; border-bottom: 2px solid #3b82f6; padding-bottom: 8px; margin-bottom: 20px; }
+        .reference-verification-complete-guide .reference-section h3 { color: #374151; margin-top: 25px; margin-bottom: 12px; }
+        .reference-verification-complete-guide .reference-section h4 { color: #4b5563; margin-top: 20px; margin-bottom: 10px; }
+        .reference-verification-complete-guide pre { background: #f8fafc; border: 1px solid #e2e8f0; border-radius: 6px; padding: 16px; overflow-x: auto; font-size: 0.9rem; }
+        .reference-verification-complete-guide code { background: #f1f5f9; padding: 2px 6px; border-radius: 4px; font-size: 0.85em; color: #374151; }
+        .reference-verification-complete-guide blockquote { background: #fefce8; border-left: 4px solid #facc15; padding: 15px 20px; margin: 15px 0; border-radius: 0 6px 6px 0; }
+        .reference-verification-complete-guide ul, .reference-verification-complete-guide ol { padding-left: 20px; }
+        .reference-verification-complete-guide li { margin-bottom: 6px; line-height: 1.5; }
+        .reference-verification-complete-guide .alert { padding: 15px 20px; border-radius: 8px; margin: 15px 0; }
+        .reference-verification-complete-guide .alert-info { background: #eff6ff; border: 1px solid #c7d2fe; color: #1e40af; }
+        
         @media (max-width: 768px) {
             .govt-guide-container { padding: 10px; }
             .govt-hero-card { padding: 25px; }
             .govt-hero-title { font-size: 2.2rem; }
             .govt-steps-grid { grid-template-columns: 1fr; }
+            .reference-verification-complete-guide .quick-links-grid { grid-template-columns: 1fr; }
         }
       ',
     ];
@@ -119,13 +151,13 @@ class OpportunityGuideController extends ControllerBase {
           </div>
           <div class="govt-step-card active">
             <div class="govt-step-number">2</div>
-            <div class="govt-step-title">Taxonomy</div>
-            <div class="govt-step-desc">Create government sectors & classifications</div>
+            <div class="govt-step-title">Webforms</div>
+            <div class="govt-step-desc">Build application & registration forms</div>
           </div>
           <div class="govt-step-card">
             <div class="govt-step-number">3</div>
-            <div class="govt-step-title">Webforms</div>
-            <div class="govt-step-desc">Build application & registration forms</div>
+            <div class="govt-step-title">Reference System</div>
+            <div class="govt-step-desc">Configure automated reference verification</div>
           </div>
           <div class="govt-step-card">
             <div class="govt-step-number">4</div>
@@ -239,8 +271,8 @@ class OpportunityGuideController extends ControllerBase {
             <div class="step-indicator active-indicator">⚡</div>
           </div>
           <div class="step-content">
-            <div class="step-title">Taxonomy</div>
-            <div class="step-description">Create government sectors & classifications</div>
+            <div class="step-title">Webforms</div>
+            <div class="step-description">Build application & registration forms</div>
           </div>
         </div>
         
@@ -249,24 +281,14 @@ class OpportunityGuideController extends ControllerBase {
             <span class="step-number">3</span>
           </div>
           <div class="step-content">
-            <div class="step-title">Webforms</div>
-            <div class="step-description">Build application & registration forms</div>
+            <div class="step-title">Permissions</div>
+            <div class="step-description">Configure user roles & access control</div>
           </div>
         </div>
         
         <div class="progress-step" data-step="4">
           <div class="step-circle">
             <span class="step-number">4</span>
-          </div>
-          <div class="step-content">
-            <div class="step-title">Permissions</div>
-            <div class="step-description">Configure user roles & access control</div>
-          </div>
-        </div>
-        
-        <div class="progress-step" data-step="5">
-          <div class="step-circle">
-            <span class="step-number">5</span>
           </div>
           <div class="step-content">
             <div class="step-title">Configuration</div>
@@ -285,7 +307,7 @@ class OpportunityGuideController extends ControllerBase {
           <div class="stat-label">In Progress</div>
         </div>
         <div class="stat-item">
-          <div class="stat-number">3</div>
+          <div class="stat-number">2</div>
           <div class="stat-label">Remaining</div>
         </div>
       </div>
@@ -304,19 +326,19 @@ class OpportunityGuideController extends ControllerBase {
         'actions' => $this->getContentTypesActions(),
         'detailed_content' => $this->getContentTypesDetailedContent(),
       ],
-      'taxonomy' => [
-        'title' => '🗂️ Step 2: Set up Taxonomy',
-        'description' => 'Create categories and classification systems for opportunities.',
-        'content' => $this->getTaxonomyContent(),
-        'actions' => $this->getTaxonomyActions(),
-        'detailed_content' => $this->getTaxonomyDetailedContent(),
-      ],
       'webforms' => [
-        'title' => '📝 Step 3: Create Application Forms',
+        'title' => '📝 Step 2: Create Application Forms',
         'description' => 'Set up job application and registration forms.',
         'content' => $this->getWebformsContent(),
         'actions' => $this->getWebformsActions(),
         'detailed_content' => $this->getWebformsDetailedContent(),
+      ],
+      'reference_verification' => [
+        'title' => '🔄 Step 3: Reference Verification System',
+        'description' => 'Complete setup guide for IIST automated reference verification.',
+        'content' => $this->getReferenceVerificationContent(),
+        'actions' => $this->getReferenceVerificationActions(),
+        'detailed_content' => $this->getReferenceVerificationDetailedContent(),
       ],
       'permissions' => [
         'title' => '🔐 Step 4: Configure Permissions',
@@ -387,7 +409,6 @@ class OpportunityGuideController extends ControllerBase {
           <li><strong>Location</strong> (Text - single line, required)</li>
           <li><strong>Pay Scale/Grade</strong> (Text - single line)</li>
           <li><strong>Application Deadline</strong> (Date, required)</li>
-          <li><strong>Job Category</strong> (Term reference to Government Sectors vocabulary)</li>
           <li><strong>Experience Required</strong> (Text - single line)</li>
           <li><strong>Qualifications Required</strong> (Text - formatted, long, required)</li>
           <li><strong>Benefits</strong> (Text - formatted, long)</li>
@@ -401,80 +422,214 @@ class OpportunityGuideController extends ControllerBase {
   }
 
   /**
-   * Taxonomy section.
+   * Reference verification section.
    */
-  protected function getTaxonomyContent() {
+  protected function getReferenceVerificationContent() {
     return '
     <div class="section-description">
-      Set up classification systems to organize government opportunities by sectors, services, and qualifications.
+      Set up automated reference verification for IIST job applications with email-based verification system.
     </div>
     
     <div class="checklist">
-      <h4>📂 Required Vocabularies:</h4>
+      <h4>🔄 Reference System Components:</h4>
       <ul class="section-steps">
-        <li><div class="step-number">1</div><div class="step-content"><strong>Government Sectors</strong><p>Defense, Space, Education, Healthcare, Administration, etc.</p></div></li>
-        <li><div class="step-number">2</div><div class="step-content"><strong>Service Categories</strong><p>Administrative, Technical, Scientific, Defense, Judicial, etc.</p></div></li>
-        <li><div class="step-number">3</div><div class="step-content"><strong>Qualifications</strong><p>Educational qualifications, technical skills, certifications</p></div></li>
-        <li><div class="step-number">4</div><div class="step-content"><strong>Locations</strong><p>Cities, states, regions, duty stations</p></div></li>
+        <li><div class="step-number">1</div><div class="step-content"><strong>Installation & Setup</strong><p>Complete system installation and basic configuration</p></div></li>
+        <li><div class="step-number">2</div><div class="step-content"><strong>User Roles & Permissions</strong><p>Configure HR staff, candidates, and reference provider access</p></div></li>
+        <li><div class="step-number">3</div><div class="step-content"><strong>Webform Integration</strong><p>Add reference verification to job application forms</p></div></li>
+        <li><div class="step-number">4</div><div class="step-content"><strong>Email Configuration</strong><p>Set up SMTP and customize email templates</p></div></li>
+        <li><div class="step-number">5</div><div class="step-content"><strong>Admin Dashboard</strong><p>Configure management interface for HR staff</p></div></li>
       </ul>
     </div>';
   }
 
-  protected function getTaxonomyActions() {
+  protected function getReferenceVerificationActions() {
     return '<div class="section-actions">
-      ' . Link::createFromRoute('Add Vocabulary', 'entity.taxonomy_vocabulary.add_form', [], ['attributes' => ['class' => ['btn-primary']]])->toString() . '
-      ' . Link::createFromRoute('Manage Vocabularies', 'entity.taxonomy_vocabulary.collection', [], ['attributes' => ['class' => ['btn-secondary']]])->toString() . '
+      ' . Link::createFromRoute('Reference Dashboard', 'avt_custom_webform.dashboard', [], ['attributes' => ['class' => ['govt-btn', 'govt-btn-primary'], 'target' => '_blank']])->toString() . '
+      ' . Link::createFromRoute('AVT Settings', 'avt_custom_webform.settings', [], ['attributes' => ['class' => ['govt-btn', 'govt-btn-secondary']]])->toString() . '
+      ' . Link::createFromRoute('Manage Applications', 'avt_custom_webform.applications', [], ['attributes' => ['class' => ['govt-btn', 'govt-btn-secondary']]])->toString() . '
     </div>';
   }
 
-  protected function getTaxonomyDetailedContent() {
-    return '
-    <h3>Setting Up Taxonomy for Government Opportunity Classification</h3>
+  protected function getReferenceVerificationDetailedContent() {
+    // Read the complete user manual from the file and display it directly
+    $module_path = \Drupal::service('extension.list.module')->getPath('avt_custom_webform');
+    $manual_path = DRUPAL_ROOT . '/' . $module_path . '/USER_MANUAL.md';
     
-    <div class="taxonomy-setup">
-      <h4>1. Government Sectors Vocabulary</h4>
-      <p><strong>Path:</strong> Structure > Taxonomy > Add vocabulary</p>
+    if (file_exists($manual_path)) {
+      $manual_content = file_get_contents($manual_path);
       
-      <div class="vocabulary-settings">
-        <h5>Basic Settings:</h5>
-        <ul>
-          <li><strong>Name:</strong> Government Sectors</li>
-          <li><strong>Machine name:</strong> government_sectors</li>
-          <li><strong>Description:</strong> Different government sectors and departments</li>
-        </ul>
+      // Convert Markdown to HTML for better display
+      $html_content = $this->convertMarkdownToHtml($manual_content);
+      
+      return '
+      <div class="reference-verification-complete-guide">
+        <div class="guide-header">
+          <h2>📋 IIST Reference Verification System - Complete User Guide</h2>
+          <p class="guide-subtitle">Complete setup and usage instructions for managing IIST job application reference verification system.</p>
+          <div class="guide-badges">
+            <span class="badge badge-success">✅ IIST Ready</span>
+            <span class="badge badge-info">📧 Automated</span>
+            <span class="badge badge-primary">🔒 Secure</span>
+            <span class="badge badge-warning">📊 Dashboard Included</span>
+          </div>
+        </div>
         
-        <h5>Sample Terms:</h5>
-        <ul>
-          <li>Space & Satellite Technology</li>
-          <li>Defense & Security</li>
-          <li>Education & Research</li>
-          <li>Healthcare & Medical Services</li>
-          <li>Administration & Governance</li>
-          <li>Finance & Revenue</li>
-          <li>Infrastructure & Development</li>
-          <li>Science & Technology</li>
-          <li>Legal & Judicial Services</li>
-          <li>Information & Broadcasting</li>
-        </ul>
+        <div class="guide-content-wrapper">
+          ' . $html_content . '
+        </div>
+        
+        <div class="guide-footer">
+          <h4>🚀 Quick Access Links</h4>
+          <div class="quick-links-grid">
+            <a href="/admin/avt-reference/dashboard" class="quick-link-card" target="_blank">
+              <h5>📊 Reference Dashboard</h5>
+              <p>Main management interface for HR staff</p>
+            </a>
+            <a href="/admin/avt-reference/applications" class="quick-link-card" target="_blank">
+              <h5>📝 Applications Management</h5>
+              <p>View and manage job applications</p>
+            </a>
+            <a href="/admin/config/avt-custom-webform/settings" class="quick-link-card" target="_blank">
+              <h5>⚙️ System Settings</h5>
+              <p>Configure reference verification system</p>
+            </a>
+            <a href="/admin/avt-reference/queue" class="quick-link-card" target="_blank">
+              <h5>📧 Email Queue</h5>
+              <p>Monitor email processing status</p>
+            </a>
+          </div>
+        </div>
+      </div>';
+    }
+    
+    return $this->getFallbackReferenceContent();
+  }
+
+  /**
+   * Get fallback reference content if manual file is not available.
+   */
+  protected function getFallbackReferenceContent() {
+    return '
+    <div class="reference-verification-summary">
+      <h3>📋 IIST Reference Verification System</h3>
+      
+      <div class="system-overview">
+        <h4>🎯 System Overview</h4>
+        <p>The IIST Reference Verification System automates the reference checking process for IIST job applications, handling three distinct workflows:</p>
+        
+        <div class="workflow-grid">
+          <div class="workflow-card">
+            <h5>🏢 IIST Faculty Positions</h5>
+            <ul>
+              <li>Academic and professional references required</li>
+              <li>Extended verification periods</li>
+              <li>Automated email-based verification</li>
+            </ul>
+          </div>
+          
+          <div class="workflow-card">
+            <h5>💼 IIST Staff Positions</h5>
+            <ul>
+              <li>Professional references from employers</li>
+              <li>Streamlined verification process</li>
+              <li>Standard verification timelines</li>
+            </ul>
+          </div>
+          
+          <div class="workflow-card">
+            <h5>🎓 IIST Research Positions</h5>
+            <ul>
+              <li>Academic supervisors and collaborators</li>
+              <li>Research-focused verification</li>
+              <li>Extended evaluation periods</li>
+            </ul>
+          </div>
+        </div>
       </div>
       
-      <h4>2. Service Categories Vocabulary</h4>
-      <div class="vocabulary-settings">
-        <h5>Sample Terms:</h5>
-        <ul>
-          <li>Administrative Service</li>
-          <li>Technical Service</li>
-          <li>Scientific Service</li>
-          <li>Defense Service</li>
-          <li>Judicial Service</li>
-          <li>Educational Service</li>
-          <li>Medical Service</li>
-          <li>Engineering Service</li>
-          <li>Research & Development</li>
-          <li>Support & Allied Services</li>
-        </ul>
+      <div class="alert alert-info">
+        <h4>📄 Complete User Manual</h4>
+        <p>The detailed user manual is available in the module directory. For complete setup instructions, configuration details, and troubleshooting guides, please refer to the USER_MANUAL.md file.</p>
       </div>
     </div>';
+  }
+
+  /**
+   * Convert basic Markdown to HTML for display.
+   */
+  protected function convertMarkdownToHtml($markdown) {
+    // Enhanced markdown conversion for better display
+    $html = $markdown;
+    
+    // Convert headers with proper hierarchy
+    $html = preg_replace('/^#### (.+)$/m', '<h4>$1</h4>', $html);
+    $html = preg_replace('/^### (.+)$/m', '<h3>$1</h3>', $html);
+    $html = preg_replace('/^## (.+)$/m', '<h2>$1</h2>', $html);
+    $html = preg_replace('/^# (.+)$/m', '<h1>$1</h1>', $html);
+    
+    // Convert code blocks with language detection
+    $html = preg_replace('/```(\w+)?\n?(.*?)\n?```/s', '<div class="code-block"><pre><code class="language-$1">$2</code></pre></div>', $html);
+    $html = preg_replace('/`([^`\n]+)`/', '<code>$1</code>', $html);
+    
+    // Convert blockquotes
+    $html = preg_replace('/^> (.+)$/m', '<blockquote>$1</blockquote>', $html);
+    
+    // Convert tables (basic support)
+    $html = preg_replace('/\|(.+)\|/m', '<tr><td>' . str_replace('|', '</td><td>', '$1') . '</td></tr>', $html);
+    
+    // Convert links
+    $html = preg_replace('/\[([^\]]+)\]\(([^\)]+)\)/', '<a href="$2" target="_blank">$1</a>', $html);
+    
+    // Convert lists with better nesting
+    $html = preg_replace('/^\s*[-\*\+] (.+)$/m', '<li>$1</li>', $html);
+    $html = preg_replace('/^\s*(\d+)\. (.+)$/m', '<li>$2</li>', $html);
+    
+    // Wrap consecutive list items in ul/ol tags
+    $html = preg_replace('/(<li>.*?<\/li>)(\s*\n\s*<li>.*?<\/li>)*/s', '<ul>$0</ul>', $html);
+    
+    // Convert bold and italic with better patterns
+    $html = preg_replace('/\*\*(.+?)\*\*/', '<strong>$1</strong>', $html);
+    $html = preg_replace('/\*([^\*\n]+?)\*/', '<em>$1</em>', $html);
+    
+    // Convert horizontal rules
+    $html = preg_replace('/^---$/m', '<hr>', $html);
+    
+    // Add section dividers for major sections
+    $html = preg_replace('/<h2>([^<]+)<\/h2>/', '<div class="reference-section"><h2>$1</h2>', $html);
+    $html = preg_replace('/<div class="reference-section">([^<]*<\/h2>.*?)(?=<div class="reference-section">|$)/s', '$1</div>', $html);
+    
+    // Convert line breaks to paragraphs
+    $html = preg_replace('/\n\n+/', '</p><p>', $html);
+    $html = '<p>' . $html . '</p>';
+    
+    // Clean up empty paragraphs and fix malformed HTML
+    $html = preg_replace('/<p><\/p>/', '', $html);
+    $html = preg_replace('/<p>(<h[1-6]>.*?<\/h[1-6]>)<\/p>/', '$1', $html);
+    $html = preg_replace('/<p>(<div.*?>)<\/p>/', '$1', $html);
+    $html = preg_replace('/<p>(<\/div>)<\/p>/', '$1', $html);
+    $html = preg_replace('/<p>(<ul>.*?<\/ul>)<\/p>/s', '$1', $html);
+    $html = preg_replace('/<p>(<ol>.*?<\/ol>)<\/p>/s', '$1', $html);
+    $html = preg_replace('/<p>(<blockquote>.*?<\/blockquote>)<\/p>/s', '$1', $html);
+    $html = preg_replace('/<p>(<pre>.*?<\/pre>)<\/p>/s', '$1', $html);
+    $html = preg_replace('/<p>(<hr>)<\/p>/', '$1', $html);
+    
+    // Add table of contents
+    preg_match_all('/<h([2-3])>([^<]+)<\/h[2-3]>/', $html, $matches, PREG_SET_ORDER);
+    $toc = '<div class="reference-toc"><h3>📚 Table of Contents</h3><ul>';
+    foreach ($matches as $match) {
+      $level = $match[1];
+      $title = strip_tags($match[2]);
+      $anchor = strtolower(preg_replace('/[^a-z0-9]+/', '-', $title));
+      $html = str_replace($match[0], '<h' . $level . ' id="' . $anchor . '">' . $match[2] . '</h' . $level . '>', $html);
+      $indent = $level == 3 ? 'style="margin-left: 20px;"' : '';
+      $toc .= '<li ' . $indent . '><a href="#' . $anchor . '">' . $title . '</a></li>';
+    }
+    $toc .= '</ul></div>';
+    
+    // Insert TOC after the first h1
+    $html = preg_replace('/(<h1>.*?<\/h1>)/', '$1' . $toc, $html, 1);
+    
+    return $html;
   }
 
   /**
@@ -703,7 +858,6 @@ class OpportunityGuideController extends ControllerBase {
           <h4>⚙️ Configuration</h4>
           <ul>
             <li>' . Link::createFromRoute('Content Types', 'entity.node_type.collection')->toString() . '</li>
-            <li>' . Link::createFromRoute('Taxonomies', 'entity.taxonomy_vocabulary.collection')->toString() . '</li>
             <li>' . Link::createFromRoute('Webforms', 'entity.webform.collection')->toString() . '</li>
             <li>' . Link::createFromRoute('Site Settings', 'system.site_information_settings')->toString() . '</li>
           </ul>
