@@ -73,6 +73,14 @@ function avt_conference_theme() {
       ],
       'template' => 'payment-page',
     ],
+    'user_auth_banner' => [
+      'variables' => [
+        'title' => NULL,
+        'subtitle' => NULL,
+        'banner_url' => NULL,
+      ],
+      'template' => 'user-auth-banner',
+    ],
   ];
 }
 
@@ -560,6 +568,27 @@ function avt_conference_validate_unique_webforms($form, FormStateInterface $form
           ]));
         }
       }
+    }
+  }
+}
+
+/**
+ * Implements hook_user_insert().
+ * 
+ * Automatically assigns the "Participant" role to newly registered users.
+ */
+function avt_conference_user_insert($account) {
+  // Only assign role to non-admin users (UID > 1)
+  if ($account->id() > 1) {
+    // Check if the user doesn't already have the participant role
+    if (!$account->hasRole('participant')) {
+      $account->addRole('participant');
+      $account->save();
+      
+      \Drupal::logger('avt_conference')->notice('Participant role assigned to user @username (UID: @uid)', [
+        '@username' => $account->getAccountName(),
+        '@uid' => $account->id(),
+      ]);
     }
   }
 }

@@ -1,0 +1,18 @@
+{#
+/**
+ * @file
+ * Template for User Authentication Banner.
+ *
+ * Available variables:
+ * - title: Main heading text
+ * - subtitle: Subtitle text
+ * - banner_url: URL of the banner background image
+ */
+#}
+<section class="user-auth-banner" style="background-image: url('{{ banner_url }}'); background-size: cover; background-position: center; position: relative; min-height: 300px; display: flex; align-items: center; justify-content: center;">
+  <div class="banner-overlay" style="position: absolute; top: 0; left: 0; right: 0; bottom: 0; background: rgba(0, 0, 0, 0.5);"></div>
+  <div class="banner-content" style="position: relative; z-index: 2; text-align: center; color: white; padding: 40px 20px;">
+    <h1 class="display-4 fw-bold mb-3">{{ title }}</h1>
+    <p class="lead mb-0">{{ subtitle }}</p>
+  </div>
+</section>

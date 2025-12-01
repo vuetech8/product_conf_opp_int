@@ -83,10 +83,11 @@ class ConferenceGuideController extends ControllerBase {
         <li><a href="#workflows">9. Multi-Stage Approval Workflows</a></li>
         <li><a href="#email-notifications">10. Email Notification System</a></li>
         <li><a href="#dashboards">11. Dashboard Usage by Role</a></li>
-        <li><a href="#conference-listing">12. Conference Listing & Landing Pages</a></li>
-        <li><a href="#production-deployment">13. Production Deployment</a></li>
-        <li><a href="#troubleshooting">14. Troubleshooting</a></li>
-        <li><a href="#faq">15. Frequently Asked Questions</a></li>
+        <li><a href="#user-auth-banner">12. User Authentication Banner Configuration</a></li>
+        <li><a href="#conference-listing">13. Conference Listing & Landing Pages</a></li>
+        <li><a href="#production-deployment">14. Production Deployment</a></li>
+        <li><a href="#troubleshooting">15. Troubleshooting</a></li>
+        <li><a href="#faq">16. Frequently Asked Questions</a></li>
       </ul>
     </div>';
   }
@@ -685,14 +686,212 @@ class ConferenceGuideController extends ControllerBase {
         </ul>
       </section>
       
+      <section id="user-auth-banner" class="guide-section">
+        <h2>🎨 12. User Authentication Banner Configuration</h2>
+        <p>The system includes a dynamic banner system for user authentication pages (Login, Registration, Password Reset) that can be fully managed from the admin panel.</p>
+        
+        <h3>12.1 Overview</h3>
+        <p>The User Authentication Banner allows you to:</p>
+        <ul>
+          <li>✅ Upload custom banner images for auth pages</li>
+          <li>✅ Set different titles and subtitles for each page type</li>
+          <li>✅ Update content without touching code</li>
+          <li>✅ Provide a professional, branded experience</li>
+        </ul>
+        
+        <h3>12.2 Configuration Steps</h3>
+        
+        <h4>Step 1: Access Block Layout</h4>
+        <ol>
+          <li>Navigate to <strong>Structure → Block layout</strong></li>
+          <li>Or go directly to: <a href="/admin/structure/block">/admin/structure/block</a></li>
+        </ol>
+        
+        <h4>Step 2: Locate User Authentication Banner Region</h4>
+        <p>Scroll down the page to find the <strong>"User Authentication Banner"</strong> region</p>
+        
+        <h4>Step 3: Place the Block</h4>
+        <ol>
+          <li>Click <strong>"Place block"</strong> next to "User Authentication Banner" region</li>
+          <li>In the popup, search for <strong>"User Authentication Banner"</strong></li>
+          <li>Click <strong>"Place block"</strong> next to it</li>
+        </ol>
+        
+        <h4>Step 4: Configure Banner Settings</h4>
+        
+        <h5>Banner Image Section:</h5>
+        <ul>
+          <li><strong>Banner Image:</strong> Upload an image (JPG, PNG, GIF, WebP)</li>
+          <li><strong>Recommended Size:</strong> 1920x400 pixels</li>
+          <li><strong>Max Size:</strong> 5MB</li>
+          <li><strong>Note:</strong> One image is used for all auth pages</li>
+        </ul>
+        
+        <h5>Login Page Settings:</h5>
+        <ul>
+          <li><strong>Title:</strong> Main heading (default: "Welcome Back")</li>
+          <li><strong>Subtitle:</strong> Description text (default: "Login to access your conference account")</li>
+        </ul>
+        
+        <h5>Registration Page Settings:</h5>
+        <ul>
+          <li><strong>Title:</strong> Main heading (default: "Join Our Community")</li>
+          <li><strong>Subtitle:</strong> Description text (default: "Create an account to participate in conferences")</li>
+        </ul>
+        
+        <h5>Password Reset Page Settings:</h5>
+        <ul>
+          <li><strong>Title:</strong> Main heading (default: "Reset Password")</li>
+          <li><strong>Subtitle:</strong> Description text (default: "Recover access to your account")</li>
+        </ul>
+        
+        <h4>Step 5: Configure Visibility (Optional)</h4>
+        <p>Click on the <strong>"Visibility"</strong> tab to further restrict where the banner appears. By default, it automatically shows only on:</p>
+        <ul>
+          <li><code>/user/login</code> - Login page</li>
+          <li><code>/user/register</code> - Registration page</li>
+          <li><code>/user/password</code> - Password reset page</li>
+        </ul>
+        
+        <h4>Step 6: Save Configuration</h4>
+        <ol>
+          <li>Review all settings</li>
+          <li>Click <strong>"Save block"</strong></li>
+          <li>The banner will now appear on all authentication pages</li>
+        </ol>
+        
+        <h3>12.3 Updating Banner Content</h3>
+        <p>To update the banner at any time:</p>
+        <ol>
+          <li>Go to <a href="/admin/structure/block">/admin/structure/block</a></li>
+          <li>Find "User Authentication Banner" in the "User Authentication Banner" region</li>
+          <li>Click <strong>"Configure"</strong></li>
+          <li>Update image, titles, or subtitles as needed</li>
+          <li>Click <strong>"Save block"</strong></li>
+          <li>Changes appear immediately (no cache clear needed)</li>
+        </ol>
+        
+        <h3>12.4 Content Guidelines</h3>
+        
+        <h4>Title Best Practices:</h4>
+        <ul>
+          <li>Keep it short and welcoming (3-5 words)</li>
+          <li>Use action-oriented language</li>
+          <li>Be consistent with your brand voice</li>
+        </ul>
+        
+        <h4>Subtitle Best Practices:</h4>
+        <ul>
+          <li>Provide clear context (what users should do)</li>
+          <li>Keep under 60 characters</li>
+          <li>Use simple, professional language</li>
+        </ul>
+        
+        <h4>Image Guidelines:</h4>
+        <ul>
+          <li><strong>Resolution:</strong> 1920x400px (or similar aspect ratio)</li>
+          <li><strong>Content:</strong> Campus, conference, or branded imagery</li>
+          <li><strong>Text Overlay:</strong> Avoid - text is added dynamically</li>
+          <li><strong>Contrast:</strong> Use images that work well with white text overlay</li>
+          <li><strong>File Size:</strong> Optimize for web (under 500KB recommended)</li>
+        </ul>
+        
+        <h3>12.5 Example Configurations</h3>
+        
+        <div class="example-box">
+          <h4>Example 1: Academic Conference</h4>
+          <ul>
+            <li><strong>Image:</strong> Campus building or conference hall</li>
+            <li><strong>Login Title:</strong> "Welcome Back"</li>
+            <li><strong>Login Subtitle:</strong> "Access your conference account"</li>
+            <li><strong>Register Title:</strong> "Join Our Community"</li>
+            <li><strong>Register Subtitle:</strong> "Register for upcoming conferences"</li>
+          </ul>
+        </div>
+        
+        <div class="example-box">
+          <h4>Example 2: Research Institute</h4>
+          <ul>
+            <li><strong>Image:</strong> Laboratory or research facility</li>
+            <li><strong>Login Title:</strong> "Researcher Portal"</li>
+            <li><strong>Login Subtitle:</strong> "Login to manage your submissions"</li>
+            <li><strong>Register Title:</strong> "Join IIST Research Network"</li>
+            <li><strong>Register Subtitle:</strong> "Create account to submit abstracts"</li>
+          </ul>
+        </div>
+        
+        <h3>12.6 Fallback Behavior</h3>
+        <p>If the block is not configured or disabled:</p>
+        <ul>
+          <li>System uses default banner with preset text</li>
+          <li>Default image: <code>/sites/default/files/2025-11/Banner7.jpg</code></li>
+          <li>Default titles and subtitles are displayed</li>
+          <li>Pages remain functional and styled</li>
+        </ul>
+        
+        <h3>12.7 Troubleshooting</h3>
+        
+        <div class="troubleshooting-item">
+          <h4>❌ Banner not appearing</h4>
+          <p><strong>Solutions:</strong></p>
+          <ul>
+            <li>Verify block is placed in "User Authentication Banner" region</li>
+            <li>Check block is enabled (not disabled)</li>
+            <li>Clear all caches: <code>drush cr</code></li>
+            <li>Verify you\'re on <code>/user/login</code>, <code>/user/register</code>, or <code>/user/password</code></li>
+          </ul>
+        </div>
+        
+        <div class="troubleshooting-item">
+          <h4>❌ Image not displaying</h4>
+          <p><strong>Solutions:</strong></p>
+          <ul>
+            <li>Check image was successfully uploaded</li>
+            <li>Verify image file exists in <code>public://user-auth-banners/</code></li>
+            <li>Check file permissions on server</li>
+            <li>Try a different image format (JPG instead of PNG)</li>
+            <li>Ensure image is under 5MB</li>
+          </ul>
+        </div>
+        
+        <div class="troubleshooting-item">
+          <h4>❌ Text changes not showing</h4>
+          <p><strong>Solutions:</strong></p>
+          <ul>
+            <li>Click "Save block" after making changes</li>
+            <li>Hard refresh browser (Ctrl+Shift+R or Cmd+Shift+R)</li>
+            <li>Clear browser cache</li>
+            <li>Try in incognito/private window</li>
+          </ul>
+        </div>
+        
+        <h3>12.8 Technical Details</h3>
+        <ul>
+          <li><strong>Block ID:</strong> <code>user_auth_banner_block</code></li>
+          <li><strong>Region:</strong> <code>user_banner</code></li>
+          <li><strong>Module:</strong> <code>avt_conference</code></li>
+          <li><strong>Template:</strong> <code>user-auth-banner.html.twig</code></li>
+          <li><strong>Upload Location:</strong> <code>public://user-auth-banners/</code></li>
+          <li><strong>Cache Context:</strong> <code>url.path</code> (changes per page)</li>
+        </ul>
+        
+        <h3>12.9 Quick Access Links</h3>
+        <ul>
+          <li><strong>Block Configuration:</strong> <a href="/admin/structure/block">/admin/structure/block</a></li>
+          <li><strong>Preview Login Page:</strong> <a href="/user/login">/user/login</a> (logout first)</li>
+          <li><strong>Preview Register Page:</strong> <a href="/user/register">/user/register</a></li>
+          <li><strong>Preview Password Page:</strong> <a href="/user/password">/user/password</a></li>
+        </ul>
+      </section>
+      
       <section id="conference-listing" class="guide-section">
-        <h2>🌐 12. Conference Listing & Landing Pages</h2>
+        <h2>🌐 13. Conference Listing & Landing Pages</h2>
         <p>Public conference listing available at <a href="/conferences">/conferences</a></p>
         <p>Create landing pages using Layout Builder with pre-built CSS/JS assets.</p>
       </section>
       
       <section id="production-deployment" class="guide-section">
-        <h2>🚀 13. Production Deployment</h2>
+        <h2>🚀 14. Production Deployment</h2>
         
         <h3>Pre-Launch Checklist</h3>
         <ul>
@@ -711,7 +910,7 @@ lando drush pm:security</code></pre>
       </section>
       
       <section id="troubleshooting" class="guide-section">
-        <h2>🔧 14. Troubleshooting</h2>
+        <h2>🔧 15. Troubleshooting</h2>
         
         <h3>Role-Based Sections Not Visible</h3>
         <ol>
@@ -730,7 +929,7 @@ lando drush pm:security</code></pre>
       </section>
       
       <section id="faq" class="guide-section">
-        <h2>❓ 15. Frequently Asked Questions</h2>
+        <h2>❓ 16. Frequently Asked Questions</h2>
         
         <h3>Q: Can participants see reviewer comments?</h3>
         <p><strong>A:</strong> No. Role-based access ensures participants only see their own sections.</p>

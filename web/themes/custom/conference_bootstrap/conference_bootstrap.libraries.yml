@@ -71,4 +71,14 @@ section-styles:
     - core/drupal
     - conference_bootstrap/bootstrap-components
 
+# User authentication pages (login, register, password reset)
+user-auth:
+  version: VERSION
+  css:
+    component:
+      css/user-auth.css: {}
+  dependencies:
+    - core/drupal
+    - conference_bootstrap/bootstrap-components
+
 
