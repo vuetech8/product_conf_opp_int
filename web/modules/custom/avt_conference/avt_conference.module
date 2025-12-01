@@ -81,6 +81,19 @@ function avt_conference_theme() {
       ],
       'template' => 'user-auth-banner',
     ],
+    'conference_registration_widget' => [
+      'variables' => [
+        'is_authenticated' => FALSE,
+        'has_registered' => FALSE,
+        'user_name' => NULL,
+        'conference_title' => NULL,
+        'conference_id' => NULL,
+        'registration_url' => NULL,
+        'registration_open' => FALSE,
+        'conference_status' => NULL,
+      ],
+      'template' => 'conference-registration-widget',
+    ],
   ];
 }
 

@@ -1,0 +1,133 @@
+{#
+/**
+ * @file
+ * Template for Conference Registration Widget Block.
+ *
+ * Available variables:
+ * - is_authenticated: Boolean indicating if user is logged in
+ * - has_registered: Boolean indicating if user has registered for this conference
+ * - user_name: Current user's display name
+ * - conference_title: Title of the conference
+ * - conference_id: Node ID of the conference
+ * - registration_url: URL to the registration form
+ * - registration_open: Boolean indicating if registration is open
+ * - conference_status: Conference status (active, upcoming, completed, etc.)
+ */
+#}
+
+<div class="conference-registration-widget">
+  
+  {% if not is_authenticated %}
+    {# Anonymous User - Show Login & Register Buttons #}
+    <div class="widget-anonymous">
+      <div class="widget-card">
+        <div class="widget-icon">
+          <i class="bi bi-calendar-check"></i>
+        </div>
+        <h3 class="widget-title">{{ 'Join This Conference'|t }}</h3>
+        <p class="widget-description">
+          {{ 'Create an account or login to register for this conference and access exclusive features.'|t }}
+        </p>
+        <div class="widget-actions">
+          <a href="/user/register?destination=/node/{{ conference_id }}" class="btn btn-primary btn-lg">
+            <i class="bi bi-person-plus-fill me-2"></i>{{ 'Create Account'|t }}
+          </a>
+          <a href="/user/login?destination=/node/{{ conference_id }}" class="btn btn-outline-primary btn-lg">
+            <i class="bi bi-box-arrow-in-right me-2"></i>{{ 'Login'|t }}
+          </a>
+        </div>
+        <p class="widget-note">
+          <small><i class="bi bi-info-circle"></i> {{ 'Already have an account? Just login to continue.'|t }}</small>
+        </p>
+      </div>
+    </div>
+    
+  {% elseif has_registered %}
+    {# User Already Registered - Show Welcome Message #}
+    <div class="widget-registered">
+      <div class="widget-card success-card">
+        <div class="widget-icon success">
+          <i class="bi bi-check-circle-fill"></i>
+        </div>
+        <h3 class="widget-title">{{ 'Welcome Back, @name!'|t({'@name': user_name}) }}</h3>
+        <p class="widget-description">
+          {{ "You're registered for this conference. Access your dashboard to manage your submissions and view conference details."|t }}
+        </p>
+        <div class="widget-actions">
+          <a href="/participant/conference-dashboard" class="btn btn-success btn-lg">
+            <i class="bi bi-speedometer2 me-2"></i>{{ 'Go to My Dashboard'|t }}
+          </a>
+          <a href="/node/{{ conference_id }}" class="btn btn-outline-success btn-lg">
+            <i class="bi bi-info-circle me-2"></i>{{ 'View Conference Details'|t }}
+          </a>
+        </div>
+        <div class="registered-badge">
+          <i class="bi bi-patch-check-fill"></i> {{ 'You are registered'|t }}
+        </div>
+      </div>
+    </div>
+    
+  {% elseif registration_open %}
+    {# User Logged In But Not Registered - Show Register Button #}
+    <div class="widget-authenticated">
+      <div class="widget-card">
+        <div class="widget-icon">
+          <i class="bi bi-calendar-event"></i>
+        </div>
+        <h3 class="widget-title">{{ 'Hi @name!'|t({'@name': user_name}) }}</h3>
+        <p class="widget-description">
+          {{ "You're just one step away from joining this conference. Click below to complete your registration."|t }}
+        </p>
+        {% if registration_url %}
+          <div class="widget-actions">
+            <a href="{{ registration_url }}" class="btn btn-primary btn-lg pulse-button">
+              <i class="bi bi-pencil-square me-2"></i>{{ 'Register Now'|t }}
+            </a>
+            <a href="/participant/conference-dashboard" class="btn btn-outline-primary btn-lg">
+              <i class="bi bi-speedometer2 me-2"></i>{{ 'My Dashboard'|t }}
+            </a>
+          </div>
+        {% else %}
+          <div class="alert alert-warning">
+            <i class="bi bi-exclamation-triangle"></i> {{ 'Registration form is being configured. Please check back soon.'|t }}
+          </div>
+        {% endif %}
+        <div class="registration-open-badge">
+          <i class="bi bi-unlock-fill"></i> {{ 'Registration Open'|t }}
+        </div>
+      </div>
+    </div>
+    
+  {% else %}
+    {# Registration Closed #}
+    <div class="widget-closed">
+      <div class="widget-card closed-card">
+        <div class="widget-icon closed">
+          <i class="bi bi-lock-fill"></i>
+        </div>
+        <h3 class="widget-title">{{ 'Hi @name!'|t({'@name': user_name}) }}</h3>
+        <p class="widget-description">
+          {% if conference_status == 'completed' %}
+            {{ 'This conference has concluded. Thank you for your interest!'|t }}
+          {% elseif conference_status == 'cancelled' %}
+            {{ 'This conference has been cancelled. Please check other upcoming conferences.'|t }}
+          {% else %}
+            {{ 'Registration for this conference is currently closed. Please check back later or explore other conferences.'|t }}
+          {% endif %}
+        </p>
+        <div class="widget-actions">
+          <a href="/participant/conference-dashboard" class="btn btn-secondary btn-lg">
+            <i class="bi bi-speedometer2 me-2"></i>{{ 'My Dashboard'|t }}
+          </a>
+          <a href="/conferences" class="btn btn-outline-secondary btn-lg">
+            <i class="bi bi-search me-2"></i>{{ 'Browse Conferences'|t }}
+          </a>
+        </div>
+        <div class="closed-badge">
+          <i class="bi bi-lock-fill"></i> {{ 'Registration Closed'|t }}
+        </div>
+      </div>
+    </div>
+  {% endif %}
+  
+</div>

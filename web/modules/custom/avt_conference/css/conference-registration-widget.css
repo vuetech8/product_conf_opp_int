@@ -1,0 +1,310 @@
+/**
+ * Conference Registration Widget Styles
+ * 
+ * Provides attractive, responsive styling for the conference
+ * registration widget block with different states.
+ */
+
+.conference-registration-widget {
+  margin: 2rem 0;
+  width: 100%;
+}
+
+.conference-registration-widget .widget-card {
+  background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+  border-radius: 16px;
+  padding: 3rem 2rem;
+  text-align: center;
+  box-shadow: 0 10px 40px rgba(102, 126, 234, 0.2);
+  position: relative;
+  overflow: hidden;
+  color: white;
+}
+
+/* Decorative elements */
+.conference-registration-widget .widget-card::before {
+  content: '';
+  position: absolute;
+  top: -50%;
+  right: -50%;
+  width: 200%;
+  height: 200%;
+  background: radial-gradient(circle, rgba(255,255,255,0.1) 0%, transparent 70%);
+  pointer-events: none;
+}
+
+.conference-registration-widget .widget-icon {
+  font-size: 4rem;
+  margin-bottom: 1.5rem;
+  opacity: 0.9;
+  animation: float 3s ease-in-out infinite;
+}
+
+.conference-registration-widget .widget-icon i {
+  filter: drop-shadow(0 4px 8px rgba(0,0,0,0.2));
+}
+
+@keyframes float {
+  0%, 100% { transform: translateY(0); }
+  50% { transform: translateY(-10px); }
+}
+
+.conference-registration-widget .widget-title {
+  font-size: 2rem;
+  font-weight: 700;
+  margin-bottom: 1rem;
+  color: white;
+  text-shadow: 0 2px 4px rgba(0,0,0,0.2);
+}
+
+.conference-registration-widget .widget-description {
+  font-size: 1.1rem;
+  margin-bottom: 2rem;
+  color: rgba(255,255,255,0.95);
+  line-height: 1.6;
+  max-width: 600px;
+  margin-left: auto;
+  margin-right: auto;
+}
+
+.conference-registration-widget .widget-actions {
+  display: flex;
+  gap: 1rem;
+  justify-content: center;
+  flex-wrap: wrap;
+  margin-bottom: 1.5rem;
+}
+
+.conference-registration-widget .btn {
+  padding: 0.75rem 2rem;
+  font-size: 1rem;
+  font-weight: 600;
+  border-radius: 50px;
+  text-decoration: none;
+  display: inline-flex;
+  align-items: center;
+  transition: all 0.3s ease;
+  border: 2px solid transparent;
+  position: relative;
+  z-index: 1;
+}
+
+.conference-registration-widget .btn-primary {
+  background: white;
+  color: #667eea;
+  box-shadow: 0 4px 15px rgba(255,255,255,0.3);
+}
+
+.conference-registration-widget .btn-primary:hover {
+  transform: translateY(-2px);
+  box-shadow: 0 6px 20px rgba(255,255,255,0.4);
+  background: #f8f9ff;
+}
+
+.conference-registration-widget .btn-outline-primary {
+  background: transparent;
+  color: white;
+  border-color: white;
+}
+
+.conference-registration-widget .btn-outline-primary:hover {
+  background: rgba(255,255,255,0.2);
+  transform: translateY(-2px);
+}
+
+.conference-registration-widget .widget-note {
+  margin: 1rem 0 0 0;
+  font-size: 0.9rem;
+  color: rgba(255,255,255,0.85);
+}
+
+/* Success Card - Already Registered */
+.conference-registration-widget .success-card {
+  background: linear-gradient(135deg, #11998e 0%, #38ef7d 100%);
+}
+
+.conference-registration-widget .success-card .widget-icon.success {
+  color: white;
+  animation: scaleIn 0.5s ease-out;
+}
+
+@keyframes scaleIn {
+  0% { transform: scale(0); }
+  50% { transform: scale(1.1); }
+  100% { transform: scale(1); }
+}
+
+.conference-registration-widget .btn-success {
+  background: white;
+  color: #11998e;
+  box-shadow: 0 4px 15px rgba(255,255,255,0.3);
+}
+
+.conference-registration-widget .btn-success:hover {
+  transform: translateY(-2px);
+  box-shadow: 0 6px 20px rgba(255,255,255,0.4);
+  background: #f0fff8;
+}
+
+.conference-registration-widget .btn-outline-success {
+  background: transparent;
+  color: white;
+  border-color: white;
+}
+
+.conference-registration-widget .btn-outline-success:hover {
+  background: rgba(255,255,255,0.2);
+  transform: translateY(-2px);
+}
+
+.conference-registration-widget .registered-badge,
+.conference-registration-widget .registration-open-badge,
+.conference-registration-widget .closed-badge {
+  display: inline-block;
+  padding: 0.5rem 1.5rem;
+  background: rgba(255,255,255,0.2);
+  border-radius: 50px;
+  font-size: 0.9rem;
+  font-weight: 600;
+  margin-top: 1rem;
+  backdrop-filter: blur(10px);
+}
+
+/* Closed Card */
+.conference-registration-widget .closed-card {
+  background: linear-gradient(135deg, #757F9A 0%, #D7DDE8 100%);
+}
+
+.conference-registration-widget .closed-card .widget-icon.closed {
+  color: rgba(255,255,255,0.8);
+}
+
+.conference-registration-widget .btn-secondary {
+  background: white;
+  color: #757F9A;
+  box-shadow: 0 4px 15px rgba(255,255,255,0.3);
+}
+
+.conference-registration-widget .btn-secondary:hover {
+  transform: translateY(-2px);
+  box-shadow: 0 6px 20px rgba(255,255,255,0.4);
+  background: #f5f7fa;
+}
+
+.conference-registration-widget .btn-outline-secondary {
+  background: transparent;
+  color: white;
+  border-color: white;
+}
+
+.conference-registration-widget .btn-outline-secondary:hover {
+  background: rgba(255,255,255,0.2);
+  transform: translateY(-2px);
+}
+
+/* Pulse Animation for Register Button */
+.conference-registration-widget .pulse-button {
+  animation: pulse 2s infinite;
+}
+
+@keyframes pulse {
+  0%, 100% {
+    box-shadow: 0 4px 15px rgba(255,255,255,0.3);
+  }
+  50% {
+    box-shadow: 0 4px 25px rgba(255,255,255,0.6);
+  }
+}
+
+/* Alert inside widget */
+.conference-registration-widget .alert {
+  background: rgba(255,255,255,0.2);
+  border: 2px solid rgba(255,255,255,0.3);
+  color: white;
+  border-radius: 12px;
+  padding: 1rem 1.5rem;
+  margin: 1.5rem 0;
+  backdrop-filter: blur(10px);
+}
+
+.conference-registration-widget .alert i {
+  margin-right: 0.5rem;
+}
+
+/* Responsive Design */
+@media (max-width: 768px) {
+  .conference-registration-widget .widget-card {
+    padding: 2rem 1.5rem;
+  }
+  
+  .conference-registration-widget .widget-title {
+    font-size: 1.5rem;
+  }
+  
+  .conference-registration-widget .widget-description {
+    font-size: 1rem;
+  }
+  
+  .conference-registration-widget .widget-icon {
+    font-size: 3rem;
+  }
+  
+  .conference-registration-widget .widget-actions {
+    flex-direction: column;
+    align-items: stretch;
+  }
+  
+  .conference-registration-widget .btn {
+    width: 100%;
+    justify-content: center;
+  }
+}
+
+@media (max-width: 576px) {
+  .conference-registration-widget .widget-card {
+    padding: 1.5rem 1rem;
+    border-radius: 12px;
+  }
+  
+  .conference-registration-widget .widget-title {
+    font-size: 1.3rem;
+  }
+  
+  .conference-registration-widget .widget-icon {
+    font-size: 2.5rem;
+    margin-bottom: 1rem;
+  }
+  
+  .conference-registration-widget .btn {
+    padding: 0.6rem 1.5rem;
+    font-size: 0.95rem;
+  }
+}
+
+/* Add smooth transitions */
+.conference-registration-widget * {
+  transition: all 0.3s ease;
+}
+
+/* Accessibility improvements */
+.conference-registration-widget .btn:focus {
+  outline: 3px solid rgba(255,255,255,0.5);
+  outline-offset: 3px;
+}
+
+/* Print styles */
+@media print {
+  .conference-registration-widget .widget-card {
+    background: white;
+    color: black;
+    border: 2px solid #333;
+  }
+  
+  .conference-registration-widget .widget-card::before {
+    display: none;
+  }
+  
+  .conference-registration-widget .widget-actions {
+    display: none;
+  }
+}
