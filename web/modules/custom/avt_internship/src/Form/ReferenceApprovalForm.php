@@ -57,12 +57,83 @@ class ReferenceApprovalForm extends FormBase {
       $form['error'] = [
         '#markup' => '
           <div class="container mt-5">
-            <div class="alert alert-danger shadow-sm" role="alert">
-              <div class="d-flex align-items-center">
-                <i class="bi bi-exclamation-triangle-fill fs-2 me-3"></i>
-                <div>
-                  <h3 class="alert-heading mb-2">Invalid Token</h3>
-                  <p class="mb-0">This approval link is invalid or has expired. Please contact the student or IIST administration for assistance.</p>
+            <div class="card shadow-lg border-danger border-2">
+              <div class="card-header bg-danger text-white py-3">
+                <h3 class="mb-0"><i class="bi bi-exclamation-triangle-fill"></i> Invalid Link</h3>
+              </div>
+              <div class="card-body p-4">
+                <div class="alert alert-danger mb-4" role="alert">
+                  <div class="d-flex align-items-start">
+                    <i class="bi bi-x-circle-fill fs-2 me-3"></i>
+                    <div>
+                      <h4 class="alert-heading mb-2">This Approval Link is Invalid</h4>
+                      <p class="mb-0">The link you are trying to access does not exist or is not valid.</p>
+                    </div>
+                  </div>
+                </div>
+                
+                <div class="border-start border-info border-4 ps-3 py-2 bg-light">
+                  <h5 class="text-info mb-2"><i class="bi bi-info-circle"></i> What does this mean?</h5>
+                  <ul class="mb-0">
+                    <li>The link may have been typed incorrectly</li>
+                    <li>The link may have been replaced by a newer one</li>
+                    <li>This is not a valid approval request</li>
+                  </ul>
+                </div>
+                
+                <div class="alert alert-info mt-4 mb-0" role="alert">
+                  <i class="bi bi-envelope-fill me-2"></i>
+                  <strong>Need Help?</strong> Please contact the student or IIST administration to request a new approval link.
+                </div>
+              </div>
+            </div>
+          </div>
+        ',
+      ];
+      return $form;
+    }
+
+    // Check if token has expired
+    if ($approval['token_expires_at'] < time()) {
+      $expired_date = date('F j, Y \a\t h:i A', $approval['token_expires_at']);
+      $days_ago = ceil((time() - $approval['token_expires_at']) / (24 * 60 * 60));
+      
+      $form['expired'] = [
+        '#markup' => '
+          <div class="container mt-5">
+            <div class="card shadow-lg border-warning border-2">
+              <div class="card-header bg-warning text-dark py-3">
+                <h3 class="mb-0"><i class="bi bi-clock-history"></i> Link Expired</h3>
+              </div>
+              <div class="card-body p-4">
+                <div class="alert alert-warning mb-4" role="alert">
+                  <div class="d-flex align-items-start">
+                    <i class="bi bi-exclamation-triangle-fill fs-2 me-3"></i>
+                    <div>
+                      <h4 class="alert-heading mb-2">This Approval Link Has Expired</h4>
+                      <p class="mb-2">This reference approval link expired on <strong>' . htmlspecialchars($expired_date) . '</strong></p>
+                      <p class="mb-0 text-muted small">(' . $days_ago . ' day' . ($days_ago > 1 ? 's' : '') . ' ago)</p>
+                    </div>
+                  </div>
+                </div>
+                
+                <div class="border-start border-info border-4 ps-3 py-2 bg-light">
+                  <h5 class="text-info mb-2"><i class="bi bi-info-circle"></i> Why did this happen?</h5>
+                  <ul class="mb-0">
+                    <li>Approval links are time-sensitive for security reasons</li>
+                    <li>A new link may have been sent to replace this one</li>
+                    <li>The approval deadline may have passed</li>
+                  </ul>
+                </div>
+                
+                <div class="alert alert-success mt-4 mb-0" role="alert">
+                  <i class="bi bi-envelope-check-fill me-2"></i>
+                  <strong>What to do next?</strong>
+                  <ul class="mb-0 mt-2">
+                    <li>Check your email for a newer approval link</li>
+                    <li>Contact the student to request a fresh approval link</li>
+                    <li>Contact IIST administration if you need assistance</li>
+                  </ul>
                 </div>
               </div>
             </div>
