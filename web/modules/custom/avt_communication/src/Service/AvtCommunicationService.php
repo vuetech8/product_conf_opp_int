@@ -268,20 +268,21 @@ class AvtCommunicationService {
    */
   public function sendEmail($to, $subject, $body, array $options = []) {
     // Check if running in local development environment
-    if ($this->isLocalEnvironment()) {
-      $this->loggerFactory->get('avt_communication')->info('Email skipped in local environment. To: @to, Subject: @subject', [
-        '@to' => $to,
-        '@subject' => $subject,
-      ]);
-      return [
-        'success' => TRUE,
-        'message' => 'Email skipped (local development environment)',
-        'method' => 'local_bypass',
-        'email' => $to,
-        'subject' => $subject,
-        'environment' => 'local'
-      ];
-    }
+    // COMMENTED OUT FOR LOCAL TESTING - UNCOMMENT FOR PRODUCTION
+    // if ($this->isLocalEnvironment()) {
+    //   $this->loggerFactory->get('avt_communication')->info('Email skipped in local environment. To: @to, Subject: @subject', [
+    //     '@to' => $to,
+    //     '@subject' => $subject,
+    //   ]);
+    //   return [
+    //     'success' => TRUE,
+    //     'message' => 'Email skipped (local development environment)',
+    //     'method' => 'local_bypass',
+    //     'email' => $to,
+    //     'subject' => $subject,
+    //     'environment' => 'local'
+    //   ];
+    // }
 
     if (!$this->emailConfig['enabled']) {
       return [
