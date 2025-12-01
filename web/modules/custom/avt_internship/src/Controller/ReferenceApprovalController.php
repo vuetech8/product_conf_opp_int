@@ -48,7 +48,7 @@ class ReferenceApprovalController extends ControllerBase {
    *   The access result.
    */
   public function access($token) {
-    // Validate token exists and is not expired
+    // Validate token exists
     $query = $this->database->select('avt_internship_reference_approvals', 'ara');
     $query->fields('ara', ['id', 'status', 'token_expires_at']);
     $query->condition('ara.approval_token', $token);
@@ -58,12 +58,8 @@ class ReferenceApprovalController extends ControllerBase {
       return AccessResult::forbidden('Invalid approval token.');
     }
 
-    // Check if token is expired
-    if ($record['token_expires_at'] < time()) {
-      return AccessResult::forbidden('This approval link has expired.');
-    }
-
-    // Allow access if token is valid and not expired
+    // Allow access even if expired - the form will handle showing the proper message
+    // This allows users to see a friendly "expired" message instead of "access denied"
     return AccessResult::allowed();
   }
 
