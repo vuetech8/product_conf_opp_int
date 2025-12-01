@@ -293,6 +293,7 @@ class DeanDashboardController extends ControllerBase {
     $dean_sa_reviewed = 0;    // Total reviewed by dean/SA
     $dean_sa_pending = 0;     // Pending dean/SA review
     $dean_pending = 0;      // Specifically pending dean review
+    $faculty_accepted_total = 0; // Total applications accepted by faculty (eligible for Dean/SA review)
     
     $webforms = \Drupal::entityTypeManager()->getStorage('webform')->loadMultiple();
     foreach ($webforms as $webform_id => $webform) {
@@ -324,16 +325,24 @@ class DeanDashboardController extends ControllerBase {
             $faculty_reviewed++; // Count both recommended and not_recommended as reviewed
           }
           
-          // Count dean/SA reviews - based on application_status changes from default
-          if ($dean_sa_status !== 'pending' && $dean_sa_status !== 'submitted') {
-            $dean_sa_reviewed++;
-          } else {
-            $dean_sa_pending++;
-          }
+          // Only count Dean/SA reviews for faculty-accepted applications
+          // Faculty must accept/recommend before Dean/SA can review
+          $is_faculty_accepted = in_array($faculty_status, ['accept', 'recommended']);
           
-          // Count dean-specific pending
-          if ($dean_sa_status === 'approved' && $dean_status === 'pending') {
-            $dean_pending++;
+          if ($is_faculty_accepted) {
+            $faculty_accepted_total++;
+            
+            // Count dean/SA reviews - based on application_status changes from default
+            if ($dean_sa_status !== 'pending' && $dean_sa_status !== 'submitted') {
+              $dean_sa_reviewed++;
+            } else {
+              $dean_sa_pending++;
+            }
+            
+            // Count dean-specific pending
+            if ($dean_sa_status === 'approved' && $dean_status === 'pending') {
+              $dean_pending++;
+            }
           }
         }
       }
@@ -344,7 +353,8 @@ class DeanDashboardController extends ControllerBase {
     
     // Calculate rates
     $faculty_review_rate = $total_submissions > 0 ? round(($faculty_reviewed / $total_submissions) * 100, 1) : 0;
-    $dean_sa_review_rate = $total_submissions > 0 ? round(($dean_sa_reviewed / $total_submissions) * 100, 1) : 0;
+    // Dean/SA review rate is based only on faculty-accepted applications
+    $dean_sa_review_rate = $faculty_accepted_total > 0 ? round(($dean_sa_reviewed / $faculty_accepted_total) * 100, 1) : 0;
     
     return '
     <div class="dean-stats-grid">
@@ -368,7 +378,7 @@ class DeanDashboardController extends ControllerBase {
         <div class="stat-content">
           <div class="stat-number">' . $dean_sa_review_rate . '%</div>
           <div class="stat-label">Dean/SA Review Rate</div>
-          <small>' . $dean_sa_reviewed . ' / ' . $total_submissions . ' reviewed</small>
+          <small>' . $dean_sa_reviewed . ' / ' . $faculty_accepted_total . ' reviewed</small>
         </div>
       </div>
       <div class="stat-card pending">
@@ -896,6 +906,7 @@ class DeanDashboardController extends ControllerBase {
         'total' => count($submissions),
         'faculty_pending' => 0,
         'faculty_reviewed' => 0,
+        'faculty_accepted_total' => 0,
         'dean_sa_pending' => 0,
         'dean_sa_reviewed' => 0,
         'dean_processing' => 0,
@@ -921,11 +932,18 @@ class DeanDashboardController extends ControllerBase {
           $stats['faculty_reviewed']++;
         }
         
-        // Count dean/SA reviews - based on application_status changes from default
-        if ($dean_sa_status !== 'pending' && $dean_sa_status !== 'submitted') {
-          $stats['dean_sa_reviewed']++;
-        } else {
-          $stats['dean_sa_pending']++;
+        // Only count Dean/SA reviews for faculty-accepted applications
+        $is_faculty_accepted = in_array($faculty_status, ['accept', 'recommended']);
+        
+        if ($is_faculty_accepted) {
+          $stats['faculty_accepted_total']++;
+          
+          // Count dean/SA reviews - based on application_status changes from default
+          if ($dean_sa_status !== 'pending' && $dean_sa_status !== 'submitted') {
+            $stats['dean_sa_reviewed']++;
+          } else {
+            $stats['dean_sa_pending']++;
+          }
         }
         
         // Count by time
@@ -939,7 +957,8 @@ class DeanDashboardController extends ControllerBase {
       
       $total_pending = $stats['faculty_pending'] + $stats['dean_sa_pending'];
       $faculty_rate = $stats['total'] > 0 ? round(($stats['faculty_reviewed'] / $stats['total']) * 100, 1) : 0;
-      $dean_sa_rate = $stats['total'] > 0 ? round(($stats['dean_sa_reviewed'] / $stats['total']) * 100, 1) : 0;
+      // Dean/SA review rate is based only on faculty-accepted applications
+      $dean_sa_rate = $stats['faculty_accepted_total'] > 0 ? round(($stats['dean_sa_reviewed'] / $stats['faculty_accepted_total']) * 100, 1) : 0;
       
       return '
       <div class="dean-stats-grid">
@@ -963,7 +982,7 @@ class DeanDashboardController extends ControllerBase {
           <div class="stat-content">
             <div class="stat-number">' . $dean_sa_rate . '%</div>
             <div class="stat-label">Dean/SA Review Rate</div>
-            <small>' . $stats['dean_sa_reviewed'] . ' / ' . $stats['total'] . ' reviewed</small>
+            <small>' . $stats['dean_sa_reviewed'] . ' / ' . $stats['faculty_accepted_total'] . ' reviewed</small>
           </div>
         </div>
         <div class="stat-card pending">
