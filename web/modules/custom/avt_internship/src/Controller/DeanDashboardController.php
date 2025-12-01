@@ -208,7 +208,8 @@ class DeanDashboardController extends ControllerBase {
           $needs_dean_sa_review = ($dean_sa_status === 'pending' || $dean_sa_status === 'submitted' || $dean_sa_status === '');
           
           // Faculty accepted applications that haven't been reviewed by dean yet
-          $faculty_accepted_pending_dean = ($faculty_status === 'accept' && $needs_dean_sa_review);
+          $is_faculty_accepted = in_array($faculty_status, ['accept', 'recommended']);
+          $faculty_accepted_pending_dean = ($is_faculty_accepted && $needs_dean_sa_review);
           
           if ($needs_faculty_review) {
             $form_faculty_pending++;
@@ -222,19 +223,21 @@ class DeanDashboardController extends ControllerBase {
         }
       }
       
-      if ($pending_count > 0) {
+      // Only show webforms that have actual Dean/SA pending items (not just faculty pending)
+      if ($form_dean_sa_pending > 0) {
         $pending_by_form[$webform_id] = [
           'title' => $webform->label(),
-          'count' => $pending_count,
-          'faculty_pending' => $form_faculty_pending,
+          'count' => $form_dean_sa_pending,  // Only count Dean/SA pending
+          'faculty_pending' => 0,  // Don't show faculty pending in this section
           'dean_sa_pending' => $form_dean_sa_pending,
           'dean_pending' => $form_dean_pending,
         ];
-        $total_pending += $pending_count;
-        $total_faculty_pending += $form_faculty_pending;
         $total_dean_sa_pending += $form_dean_sa_pending;
         $total_dean_pending += $form_dean_pending;
       }
+      
+      // Track total faculty pending separately for overall stats
+      $total_faculty_pending += $form_faculty_pending;
     }
     
     if (empty($pending_by_form)) {
@@ -246,17 +249,8 @@ class DeanDashboardController extends ControllerBase {
     
     $output = '<div class="pending-reviews-list">';
     foreach ($pending_by_form as $webform_id => $info) {
-      $breakdown = [];
-      if ($info['faculty_pending'] > 0) {
-        $breakdown[] = $info['faculty_pending'] . ' faculty review';
-      }
-      if ($info['dean_sa_pending'] > 0) {
-        $breakdown[] = $info['dean_sa_pending'] . ' dean/SA processing';
-      }
-      if ($info['dean_pending'] > 0) {
-        $breakdown[] = $info['dean_pending'] . ' dean approval';
-      }
-      $breakdown_text = !empty($breakdown) ? '(' . implode(', ', $breakdown) . ')' : '';
+      // Only show Dean/SA pending count (faculty-accepted applications)
+      $breakdown_text = '(' . $info['dean_sa_pending'] . ' faculty-accepted)';
       
       $output .= '
       <div class="pending-review-item">
@@ -272,10 +266,9 @@ class DeanDashboardController extends ControllerBase {
     $output .= '</div>';
     
     $output .= '<div class="pending-summary">
-      <p><strong>Total Pending:</strong> ' . $total_pending . ' applications across ' . count($pending_by_form) . ' webforms</p>
+      <p><strong>Total Pending Dean/SA Reviews:</strong> ' . $total_dean_sa_pending . ' applications across ' . count($pending_by_form) . ' webforms</p>
       <div class="pending-breakdown">
-        <span class="faculty-pending">Faculty: ' . $total_faculty_pending . '</span> | 
-        <span class="dean-sa-pending">Dean/SA: ' . ($total_dean_sa_pending + $total_dean_pending) . '</span>
+        <span class="dean-sa-pending">Dean/SA: ' . $total_dean_sa_pending . '</span>
       </div>
     </div>';
     

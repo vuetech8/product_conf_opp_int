@@ -142,6 +142,34 @@ Faculty Review
 - `/web/modules/custom/avt_internship/src/Controller/DeanDashboardController.php`
   - Line ~288-340: `getDeanStatistics()` method
   - Line ~890-960: `getDeanApplicationStatistics()` method
+  - Line ~170-280: `getDeanPendingReviews()` method - **Additional Fix**
+
+## Additional Fix: Pending Dean/SA Reviews Section
+
+### Issue
+The "Pending Dean/SA Reviews" section was showing webforms with faculty-pending applications mixed with dean/SA-pending applications.
+
+### Solution
+Modified `getDeanPendingReviews()` to:
+- **Only show webforms** where there are actual Dean/SA pending applications (faculty-accepted, not yet reviewed by Dean/SA)
+- **Exclude webforms** that only have faculty-pending applications
+- Updated summary to show "Total Pending Dean/SA Reviews" (not total pending including faculty)
+
+### Before
+```
+⏳ Pending Dean/SA Reviews
+├── Form A: 5 pending (3 faculty review, 2 dean/SA processing)  ← Wrong!
+├── Form B: 7 pending (7 faculty review)                        ← Shouldn't show!
+└── Total: 12 applications (Faculty: 10 | Dean/SA: 2)
+```
+
+### After
+```
+⏳ Pending Dean/SA Reviews
+├── Form A: 2 pending (2 faculty-accepted)                      ← Correct!
+└── Total Pending Dean/SA Reviews: 2 applications
+    (Only shows forms with faculty-accepted apps awaiting Dean/SA review)
+```
 
 ## Testing
 

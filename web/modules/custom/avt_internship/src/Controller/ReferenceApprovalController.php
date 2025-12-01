@@ -173,7 +173,12 @@ class ReferenceApprovalController extends ControllerBase {
     // Redirect back to referring page or dashboard
     $referer = \Drupal::request()->headers->get('referer');
     if ($referer) {
-      return $this->redirect('<current>');
+      // Extract path from referer URL to avoid external redirects
+      $host = \Drupal::request()->getSchemeAndHttpHost();
+      if (strpos($referer, $host) === 0) {
+        $path = str_replace($host, '', $referer);
+        return new \Symfony\Component\HttpFoundation\RedirectResponse($path);
+      }
     }
 
     return $this->redirect('avt_internship.faculty_dashboard');
