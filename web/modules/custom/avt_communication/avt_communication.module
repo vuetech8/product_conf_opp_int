@@ -317,16 +317,22 @@ function avt_communication_mail_alter(&$message) {
       $message['send'] = FALSE; // Prevent Drupal from sending again
     } else {
       // Log API failure - let Drupal send it normally
-      \Drupal::logger('avt_communication')->warning('AVT Communication API failed for @to: @error. Using standard Drupal mail.', [
+      \Drupal::logger('avt_communication')->warning('AVT Communication API failed for @to: @error. Falling back to standard Drupal mail.', [
         '@to' => $to_email,
-        '@error' => $result['message'],
+        '@error' => $result['message'] ?? 'Unknown error',
       ]);
+      
+      // Remove the processed flag so Drupal can send it
+      unset($message['avt_processed']);
     }
   } catch (\Exception $e) {
     // Log exception - let Drupal send it normally
-    \Drupal::logger('avt_communication')->error('AVT Communication API exception for @to: @error. Using standard Drupal mail.', [
+    \Drupal::logger('avt_communication')->error('AVT Communication API exception for @to: @error. Falling back to standard Drupal mail.', [
       '@to' => $to_email,
       '@error' => $e->getMessage(),
     ]);
+    
+    // Remove the processed flag so Drupal can send it
+    unset($message['avt_processed']);
   }
 }
