@@ -24,11 +24,12 @@ use Symfony\Component\HttpFoundation\RedirectResponse;
 class ReviewerDashboardController extends ControllerBase {
 
   /**
-   * Reviewer dashboard showing their topics and applications.
+   * Reviewer dashboard showing assigned conferences and reviews.
    */
   public function reviewerDashboard() {
     $current_user = $this->currentUser();
     $user_name = $current_user->getDisplayName();
+    $uid = $current_user->id();
     $build = [];
     
     $build['#attached']['library'][] = 'avt_conference/dashboard-styles';
@@ -38,7 +39,7 @@ class ReviewerDashboardController extends ControllerBase {
       '#markup' => '<div class="dashboard-header reviewer-header">
         <div class="title-block">
           <h1>Welcome, ' . htmlspecialchars($user_name) . '</h1>
-          <p>Reviewer Dashboard - Manage your conference topics and review applications</p>
+          <p>Reviewer Dashboard - Review abstracts and evaluate conference submissions</p>
         </div>
         <div class="dashboard-role-badge">
           <span class="role-icon">👩‍🏫</span>
@@ -52,67 +53,86 @@ class ReviewerDashboardController extends ControllerBase {
       '#markup' => '<div class="dashboard-section quick-actions">
         <h2>⚡ Quick Actions</h2>
         <div class="action-buttons action-buttons-grid">
-          <a href="/reviewer/webforms" class="action-btn primary">📋 My Webforms</a>
-          <a href="/node/add/conference_topic" class="action-btn secondary">➕ Create Topic</a>
-          <a href="/admin/content/node?type=conference_topic" class="action-btn info">📊 Manage My Topics</a>
+          <a href="/reviewer/abstracts" class="action-btn primary">📋 Pending Reviews</a>
+          <a href="/reviewer/webforms" class="action-btn secondary">📄 My Webforms</a>
         </div>
       </div>',
     ];
     
-    $build['my_topics'] = [
+    $build['assigned_conferences'] = [
       '#type' => 'container',
-      '#attributes' => ['class' => ['dashboard-section', 'reviewer-topics']],
-      'title' => ['#markup' => '<h2>🎯 My Research Topics</h2>'],
-      'content' => ['#markup' => $this->getReviewerTopics($current_user->id())],
+      '#attributes' => ['class' => ['dashboard-section', 'reviewer-conferences']],
+      'title' => ['#markup' => '<h2>🎯 Assigned Conferences</h2>'],
+      'content' => ['#markup' => $this->getAssignedConferences($uid)],
     ];
     
-    $build['applications_for_me'] = [
+    $build['pending_reviews'] = [
       '#type' => 'container',
-      '#attributes' => ['class' => ['dashboard-section', 'reviewer-applications']],
-      'title' => ['#markup' => '<h2>📝 Applications & Access</h2>'],
-      'content' => ['#markup' => $this->getApplicationAccessInfo($current_user->id())],
+      '#attributes' => ['class' => ['dashboard-section', 'reviewer-pending']],
+      'title' => ['#markup' => '<h2>📝 Pending Reviews</h2>'],
+      'content' => ['#markup' => $this->getPendingReviews($uid)],
     ];
     
     $build['statistics'] = [
       '#type' => 'container',
       '#attributes' => ['class' => ['dashboard-section', 'reviewer-statistics']],
       'title' => ['#markup' => '<h2>📊 My Statistics</h2>'],
-      'content' => ['#markup' => $this->getReviewerStatistics($current_user->id())],
+      'content' => ['#markup' => $this->getReviewerStatistics($uid)],
     ];
 
     return $build;
   }
 
   /**
-   * Get reviewer topics.
+   * Get conferences assigned to this reviewer.
    */
-  protected function getReviewerTopics($uid) {
+  protected function getAssignedConferences($uid) {
+    // Get all active conferences with abstract submission forms
     $query = \Drupal::entityQuery('node')
-      ->condition('type', 'conference_topic')
-      ->condition('uid', $uid)
-      ->sort('created', 'DESC')
-      ->range(0, 10)
+      ->condition('type', 'conference')
+      ->condition('status', 1)
+      ->condition('field_conference_status', ['registration_open', 'ongoing', 'upcoming'], 'IN')
+      ->sort('field_conference_dates.value', 'DESC')
       ->accessCheck(FALSE);
     
     $nids = $query->execute();
     
     if (empty($nids)) {
-      return '<p>You haven\'t created any topics yet. <a href="/node/add/conference_topic">Create your first topic</a></p>';
+      return '<p>No conferences are currently available for review.</p>';
     }
     
-    $topics = Node::loadMultiple($nids);
-    $output = '<div class="reviewer-topics">';
+    $conferences = Node::loadMultiple($nids);
+    $output = '<div class="reviewer-conferences-grid">';
     
-    foreach ($topics as $topic) {
-      $department = $topic->hasField('field_department') && !$topic->get('field_department')->isEmpty()
-        ? $topic->get('field_department')->entity->label()
-        : 'Not specified';
+    foreach ($conferences as $conference) {
+      // Get abstract submission form
+      $abstract_form = NULL;
+      $submission_count = 0;
+      
+      if ($conference->hasField('field_abstract_submission_form') && 
+          !$conference->get('field_abstract_submission_form')->isEmpty()) {
+        $abstract_form = $conference->get('field_abstract_submission_form')->target_id;
+        $submission_count = $this->getWebformSubmissionCount($abstract_form);
+      }
+      
+      $dates = 'Not specified';
+      if ($conference->hasField('field_conference_dates') && 
+          !$conference->get('field_conference_dates')->isEmpty()) {
+        $start = $conference->get('field_conference_dates')->value;
+        $end = $conference->get('field_conference_dates')->end_value;
+        $dates = date('M d, Y', strtotime($start)) . ' - ' . date('M d, Y', strtotime($end));
+      }
+      
+      $review_link = $abstract_form 
+        ? '<a href="/reviewer/webform/' . $abstract_form . '/submissions" class="action-btn">View Abstracts →</a>'
+        : '<span class="text-muted">No abstract form configured</span>';
       
       $output .= '
-      <div class="topic-item">
-        <h4><a href="' . $topic->toUrl()->toString() . '">' . $topic->getTitle() . '</a></h4>
-        <p><strong>Department:</strong> ' . $department . '</p>
-        <p><strong>Created:</strong> ' . date('M d, Y', $topic->getCreatedTime()) . '</p>
+      <div class="conference-card">
+        <h4>' . htmlspecialchars($conference->getTitle()) . '</h4>
+        <p><strong>📅 Dates:</strong> ' . $dates . '</p>
+        <p><strong>📄 Submissions:</strong> ' . $submission_count . ' abstract(s)</p>
+        ' . $review_link . '
       </div>';
     }
     
@@ -121,61 +141,130 @@ class ReviewerDashboardController extends ControllerBase {
   }
 
   /**
-   * Get application access information for reviewer.
+   * Get pending reviews for this reviewer.
    */
-  protected function getApplicationAccessInfo($uid) {
+  protected function getPendingReviews($uid) {
     $current_user = $this->currentUser();
-    $accessible_forms = 0;
+    $pending_count = 0;
+    $output = '<div class="pending-reviews-list">';
     
-    // Get all webforms and check access dynamically, but filter for conference-related ones
+    // Get all webforms and check access for conference-related ones
     $webforms = \Drupal::entityTypeManager()->getStorage('webform')->loadMultiple();
     
     foreach ($webforms as $webform_id => $webform) {
-      if ($this->isConferenceRelatedWebform($webform_id, $webform) && 
-          $webform->access('submission_view_any', $current_user)) {
-        $accessible_forms++;
+      if (!$this->isConferenceRelatedWebform($webform_id, $webform)) {
+        continue;
+      }
+      
+      if (!$webform->access('submission_view_any', $current_user)) {
+        continue;
+      }
+      
+      // Get submissions for this webform
+      $submission_storage = \Drupal::entityTypeManager()->getStorage('webform_submission');
+      $query = $submission_storage->getQuery()
+        ->condition('webform_id', $webform_id)
+        ->sort('created', 'DESC')
+        ->range(0, 5)
+        ->accessCheck(FALSE);
+      
+      $submission_ids = $query->execute();
+      
+      if (!empty($submission_ids)) {
+        $submissions = $submission_storage->loadMultiple($submission_ids);
+        
+        foreach ($submissions as $submission) {
+          $data = $submission->getData();
+          
+          // Check if this submission has been reviewed
+          $is_reviewed = !empty($data['review_status']) && $data['review_status'] !== 'pending';
+          
+          if (!$is_reviewed) {
+            $pending_count++;
+            $title = $data['abstract_title'] ?? $data['title'] ?? 'Untitled';
+            $author = $data['author_name'] ?? $data['presenting_author_name'] ?? 'Unknown';
+            $date = date('M d, Y', $submission->getCreatedTime());
+            
+            $output .= '
+            <div class="pending-review-item">
+              <h4>📄 ' . htmlspecialchars($title) . '</h4>
+              <p><strong>Author:</strong> ' . htmlspecialchars($author) . '</p>
+              <p><strong>Submitted:</strong> ' . $date . '</p>
+              <a href="/reviewer/review/' . $submission->id() . '" class="action-btn">Review Now →</a>
+            </div>';
+          }
+        }
       }
     }
     
-    if ($accessible_forms > 0) {
-      return '<p><strong>' . $accessible_forms . '</strong> webform(s) available for you to access. <a href="/reviewer/webforms">View accessible webforms →</a></p>
-      <div class="access-info">
-        <ul>
-          <li>📋 View and review student applications</li>
-          <li>📊 Access submission statistics and analytics</li>
-          <li>💬 Add reviewer comments and recommendations</li>
-          <li>📈 Track application progress over time</li>
-        </ul>
-      </div>';
-    } else {
-      return '<p>No webforms configured for reviewer access yet.</p>
-      <div class="access-help">
-        <p><strong>To get access to applications:</strong></p>
-        <ul>
-          <li>Contact the administrator to configure webform permissions</li>
-          <li>Ensure you have the proper reviewer role assigned</li>
-          <li>Check webform access settings for each form</li>
-        </ul>
-      </div>';
+    $output .= '</div>';
+    
+    if ($pending_count === 0) {
+      return '<p>✅ No pending reviews at this time. All submissions have been reviewed!</p>
+      <p><a href="/reviewer/webforms">View all webforms →</a></p>';
     }
+    
+    return '<p class="pending-count"><strong>' . $pending_count . '</strong> abstract(s) awaiting your review</p>' . $output;
   }
 
   /**
    * Get reviewer statistics.
    */
   protected function getReviewerStatistics($uid) {
-    $topics_count = $this->getNodeCountByAuthor('conference_topic', $uid);
-    $total_applications = $this->getNodeCount('conference_application');
+    $current_user = $this->currentUser();
+    $total_submissions = 0;
+    $pending_reviews = 0;
+    $completed_reviews = 0;
+    
+    // Count submissions and reviews across all accessible webforms
+    $webforms = \Drupal::entityTypeManager()->getStorage('webform')->loadMultiple();
+    
+    foreach ($webforms as $webform_id => $webform) {
+      if (!$this->isConferenceRelatedWebform($webform_id, $webform)) {
+        continue;
+      }
+      
+      if (!$webform->access('submission_view_any', $current_user)) {
+        continue;
+      }
+      
+      $submission_storage = \Drupal::entityTypeManager()->getStorage('webform_submission');
+      $query = $submission_storage->getQuery()
+        ->condition('webform_id', $webform_id)
+        ->accessCheck(FALSE);
+      
+      $submission_ids = $query->execute();
+      $total_submissions += count($submission_ids);
+      
+      if (!empty($submission_ids)) {
+        $submissions = $submission_storage->loadMultiple($submission_ids);
+        
+        foreach ($submissions as $submission) {
+          $data = $submission->getData();
+          $review_status = $data['review_status'] ?? 'pending';
+          
+          if ($review_status === 'pending' || empty($review_status)) {
+            $pending_reviews++;
+          } else {
+            $completed_reviews++;
+          }
+        }
+      }
+    }
     
     return '
     <div class="reviewer-stats">
       <div class="stat-item">
-        <span class="stat-number">' . $topics_count . '</span>
-        <span class="stat-label">Research Topics</span>
+        <span class="stat-number">' . $total_submissions . '</span>
+        <span class="stat-label">Total Submissions</span>
       </div>
       <div class="stat-item">
-        <span class="stat-number">' . $total_applications . '</span>
-        <span class="stat-label">Total Applications</span>
+        <span class="stat-number">' . $pending_reviews . '</span>
+        <span class="stat-label">Pending Reviews</span>
+      </div>
+      <div class="stat-item">
+        <span class="stat-number">' . $completed_reviews . '</span>
+        <span class="stat-label">Completed Reviews</span>
       </div>
     </div>';
   }

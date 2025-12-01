@@ -23,18 +23,19 @@ use Symfony\Component\DependencyInjection\ContainerInterface;
 class ConferenceEmailHandler extends WebformHandlerBase {
 
   /**
-   * The AVT Communication service.
+   * The mail manager.
    *
-   * @var \Drupal\avt_communication\Service\AvtCommunicationService
+   * @var \Drupal\Core\Mail\MailManagerInterface
    */
-  protected $communicationService;
+  protected $mailManager;
 
   /**
    * {@inheritdoc}
    */
   public static function create(ContainerInterface $container, array $configuration, $plugin_id, $plugin_definition) {
     $instance = parent::create($container, $configuration, $plugin_id, $plugin_definition);
-    $instance->communicationService = $container->get('avt_communication.service');
+    // Use Drupal's mail manager instead of non-existent avt_communication service
+    $instance->mailManager = $container->get('plugin.manager.mail');
     return $instance;
   }
 
@@ -142,17 +143,18 @@ class ConferenceEmailHandler extends WebformHandlerBase {
     $subject = $this->configuration['participant_subject'];
     $body = $this->buildParticipantEmailBody($values, $webform_id, $name);
 
-    $result = $this->communicationService->sendEmail($to, $subject, $body, [
-      'to_name' => $name,
-      'from_name' => 'IIST Conference System',
-    ]);
+    // Use Drupal's mail system
+    $params = [
+      'subject' => $subject,
+      'message' => $body,
+    ];
 
-    if ($result['success']) {
+    $result = $this->mailManager->mail('avt_conference', 'conference_notification', $to, 'en', $params);
+
+    if ($result['result']) {
       $this->messenger()->addStatus($this->t('Confirmation email sent successfully to @email', ['@email' => $to]));
     } else {
-      $this->loggerFactory->get('avt_conference')->error('Failed to send participant email: @error', [
-        '@error' => $result['message'],
-      ]);
+      \Drupal::logger('avt_conference')->error('Failed to send participant email to @email', ['@email' => $to]);
     }
   }
 
@@ -160,20 +162,21 @@ class ConferenceEmailHandler extends WebformHandlerBase {
    * Send notification email to organizer.
    */
   protected function sendOrganizerEmail(array $values, $webform_id) {
-    $organizer_email = $this->configuration['organizer_email'] ?: $this->configFactory->get('system.site')->get('mail');
+    $organizer_email = $this->configuration['organizer_email'] ?: \Drupal::config('system.site')->get('mail');
     
     $subject = $this->configuration['organizer_subject'];
     $body = $this->buildOrganizerEmailBody($values, $webform_id);
 
-    $result = $this->communicationService->sendEmail($organizer_email, $subject, $body, [
-      'to_name' => 'Conference Organizer',
-      'from_name' => 'IIST Conference System',
-    ]);
+    // Use Drupal's mail system
+    $params = [
+      'subject' => $subject,
+      'message' => $body,
+    ];
 
-    if (!$result['success']) {
-      $this->loggerFactory->get('avt_conference')->error('Failed to send organizer email: @error', [
-        '@error' => $result['message'],
-      ]);
+    $result = $this->mailManager->mail('avt_conference', 'conference_notification', $organizer_email, 'en', $params);
+
+    if (!$result['result']) {
+      \Drupal::logger('avt_conference')->error('Failed to send organizer email to @email', ['@email' => $organizer_email]);
     }
   }
 

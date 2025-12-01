@@ -84,10 +84,19 @@ class ConferenceGuideController extends ControllerBase {
         <li><a href="#email-notifications">10. Email Notification System</a></li>
         <li><a href="#dashboards">11. Dashboard Usage by Role</a></li>
         <li><a href="#user-auth-banner">12. User Authentication Banner Configuration</a></li>
-        <li><a href="#conference-listing">13. Conference Listing & Landing Pages</a></li>
-        <li><a href="#production-deployment">14. Production Deployment</a></li>
-        <li><a href="#troubleshooting">15. Troubleshooting</a></li>
-        <li><a href="#faq">16. Frequently Asked Questions</a></li>
+        <li><a href="#participant-workflow">13. Participant Workflow & Dashboard</a></li>
+        <li><a href="#form-redirect-system">14. Automatic Form Redirect System</a>
+          <ul>
+            <li><a href="#redirect-overview">14.1 System Overview</a></li>
+            <li><a href="#redirect-methods">14.2 Two Conference Assignment Methods</a></li>
+            <li><a href="#redirect-event-subscriber">14.3 Event Subscriber Implementation</a></li>
+            <li><a href="#redirect-developer-guide">14.4 Developer Guide</a></li>
+          </ul>
+        </li>
+        <li><a href="#conference-listing">15. Conference Listing & Landing Pages</a></li>
+        <li><a href="#production-deployment">16. Production Deployment</a></li>
+        <li><a href="#troubleshooting">17. Troubleshooting</a></li>
+        <li><a href="#faq">18. Frequently Asked Questions</a></li>
       </ul>
     </div>';
   }
@@ -884,14 +893,670 @@ class ConferenceGuideController extends ControllerBase {
         </ul>
       </section>
       
+      <section id="participant-workflow" class="guide-section">
+        <h2>🎫 13. Participant Workflow & Dashboard</h2>
+        
+        <div class="alert alert-info">
+          <h4>Important: Conference-Specific Workflow</h4>
+          <p>The participant dashboard is designed specifically for <strong>conference management</strong>, not internship management. Participants view conferences, register, and submit conference-related forms.</p>
+        </div>
+        
+        <h3>13.1 Participant Journey</h3>
+        
+        <h4>Step 1: Login → Dashboard</h4>
+        <ul>
+          <li>Participant logs in → Redirected to <code>/participant/conference-dashboard</code></li>
+          <li>Dashboard Layout:
+            <ul>
+              <li><strong>Left Sidebar:</strong>
+                <ul>
+                  <li>👤 User profile card (name, email, photo)</li>
+                  <li>🎫 List of registered conferences (clickable)</li>
+                </ul>
+              </li>
+              <li><strong>Right Content Area:</strong>
+                <ul>
+                  <li>Default: Shows upcoming conferences grid</li>
+                  <li>When conference clicked: Shows that conference\'s forms and status</li>
+                </ul>
+              </li>
+            </ul>
+          </li>
+        </ul>
+        
+        <h4>Step 2: Browse Upcoming Conferences</h4>
+        <ul>
+          <li>View conferences with status: "Registration Open" or "Upcoming"</li>
+          <li>Each conference card shows:
+            <ul>
+              <li>Conference name</li>
+              <li>Dates and venue</li>
+              <li>Registration fee</li>
+              <li>Registration status</li>
+              <li>Action buttons: "Register Now" or "View Details"</li>
+            </ul>
+          </li>
+        </ul>
+        
+        <h4>Step 3: Register for Conference</h4>
+        <ul>
+          <li>Click "Register Now" → <code>/conference/{nid}/register</code></li>
+          <li>Fill registration form (name, email, affiliation, etc.)</li>
+          <li>Submit form</li>
+          <li><strong>Important:</strong> Registration is REQUIRED before accessing other forms</li>
+        </ul>
+        
+        <h4>Step 4: Access Additional Forms (After Registration)</h4>
+        <ul>
+          <li>After registering, conference appears in left sidebar "My Conferences" list</li>
+          <li>Click conference name in sidebar → Right side shows conference-specific form cards</li>
+          <li>Each form card displays:
+            <ul>
+              <li>Form icon and name (e.g., 📝 Abstract Submission)</li>
+              <li>Status: ✅ Completed or ⏳ Not Started</li>
+              <li>Required badge (if mandatory)</li>
+              <li>Action button: "Submit Form" or "View Submission"</li>
+            </ul>
+          </li>
+          <li>Forms shown are <strong>conference-specific</strong>:
+            <ul>
+              <li>🎫 Registration (always shown, completed)</li>
+              <li>📝 Abstract (if configured for this conference)</li>
+              <li>✈️ Travel Request (if configured for this conference)</li>
+              <li>💳 Payment Proof (if configured for this conference)</li>
+              <li>Any other custom forms assigned to this specific conference</li>
+            </ul>
+          </li>
+        </ul>
+        
+        <h3>13.2 Form Access Rules</h3>
+        
+        <div class="info-box">
+          <h4>Registration-Gated Access</h4>
+          <p>The system enforces a <strong>registration-first</strong> policy:</p>
+          
+          <h5>✅ Always Accessible:</h5>
+          <ul>
+            <li><strong>Registration Form</strong> - Available to all authenticated users when conference status = "Registration Open"</li>
+            <li><strong>Conference Details</strong> - Public information page</li>
+          </ul>
+          
+          <h5>🔒 Requires Registration First:</h5>
+          <ul>
+            <li><strong>Abstract Submission</strong> - Must register first</li>
+            <li><strong>Travel Request</strong> - Must register first</li>
+            <li><strong>Payment Proof Upload</strong> - Must register first</li>
+            <li><strong>Custom Conference Forms</strong> - Must register first</li>
+          </ul>
+          
+          <h5>Implementation:</h5>
+          <pre><code>// System checks:
+if (!user_has_registered_for_conference($conference_id, $user_id)) {
+  show_message("Please register for this conference first");
+  redirect_to_registration_form();
+} else {
+  show_abstract_submission_form();
+}</code></pre>
+        </div>
+        
+        <h3>13.3 Dashboard Layout Design</h3>
+        
+        <h4>Why This Layout?</h4>
+        <p>The two-column design solves a key UX problem: <strong>Different conferences have different forms</strong>.</p>
+        
+        <div class="info-box">
+          <h5>Problem with Global Statistics:</h5>
+          <p>Showing "Abstracts Submitted: 2" at the top doesn\'t tell the user:</p>
+          <ul>
+            <li>Which conferences those abstracts belong to</li>
+            <li>Whether a specific conference even requires abstracts</li>
+            <li>What forms are still pending for each conference</li>
+          </ul>
+          
+          <h5>Solution: Conference-Specific View:</h5>
+          <p>When user clicks a conference in the sidebar, they see <strong>only that conference\'s forms</strong>:</p>
+          <ul>
+            <li>✅ Clear what needs to be done for THIS conference</li>
+            <li>✅ No confusion about which conference requires what</li>
+            <li>✅ Progress tracking per conference, not globally</li>
+            <li>✅ User can manage one conference at a time</li>
+          </ul>
+        </div>
+        
+        <h4>Layout Sections:</h4>
+        
+        <h5>Left Sidebar (Fixed):</h5>
+        <ul>
+          <li><strong>Profile Card:</strong> User photo, name, email, "Edit Profile" link</li>
+          <li><strong>My Conferences List:</strong> Clickable list showing:
+            <ul>
+              <li>Status icon (🟢 Open, 🔵 Upcoming, 🔴 Ongoing, ⚫ Completed)</li>
+              <li>Conference name</li>
+              <li>Start date</li>
+            </ul>
+          </li>
+        </ul>
+        
+        <h5>Right Content Area (Dynamic):</h5>
+        <ul>
+          <li><strong>Default View:</strong> Grid of upcoming conferences (not yet registered)</li>
+          <li><strong>Conference Selected:</strong> Shows conference-specific form cards</li>
+        </ul>
+        
+        <h3>13.4 Conference Forms Display</h3>
+        
+        <h4>When User Clicks Conference in Sidebar:</h4>
+        <pre class="example-output">URL: /participant/conference/123
+
+┌─ Conference Forms ────────────────────────────┐
+│                                               │
+│  [📋 Conference Forms]                        │
+│  Complete all required forms for this         │
+│  conference                                   │
+│                                               │
+│  ┌──────────────────────────────────┐        │
+│  │ 🎫 Conference Registration       │        │
+│  │ [Required]                       │        │
+│  │ ✅ Completed                     │        │
+│  │ Registered for conference        │        │
+│  │ participation                    │        │
+│  │ [👁️ View Submission]             │        │
+│  └──────────────────────────────────┘        │
+│                                               │
+│  ┌──────────────────────────────────┐        │
+│  │ 📝 Abstract Submission           │        │
+│  │ ⏳ Not Started                   │        │
+│  │ Submit your research abstract    │        │
+│  │ for conference presentation      │        │
+│  │ [📝 Submit Form]                 │        │
+│  └──────────────────────────────────┘        │
+│                                               │
+│  ┌──────────────────────────────────┐        │
+│  │ ✈️ Travel Request                │        │
+│  │ ⏳ Not Started                   │        │
+│  │ Request travel assistance for    │        │
+│  │ conference attendance            │        │
+│  │ [📝 Submit Form]                 │        │
+│  └──────────────────────────────────┘        │
+│                                               │
+└───────────────────────────────────────────────┘</pre>
+        
+        <h4>Key Features:</h4>
+        <ul>
+          <li><strong>Per-Conference View:</strong> Only shows forms for the selected conference</li>
+          <li><strong>Dynamic Form List:</strong> Forms vary based on conference configuration</li>
+          <li><strong>Clear Status:</strong> ✅ Completed or ⏳ Not Started</li>
+          <li><strong>Required Badges:</strong> Shows which forms are mandatory</li>
+          <li><strong>Context Actions:</strong> "Submit Form" for pending, "View Submission" for completed</li>
+        </ul>
+        
+        <h3>13.5 URL Structure for Participants</h3>
+        
+        <table class="guide-table">
+          <thead>
+            <tr>
+              <th>Page</th>
+              <th>URL</th>
+              <th>Purpose</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td>Main Dashboard</td>
+              <td><code>/participant/conference-dashboard</code></td>
+              <td>Participant landing page with sidebar + upcoming conferences</td>
+            </tr>
+            <tr>
+              <td>Conference Forms</td>
+              <td><code>/participant/conference/{nid}</code></td>
+              <td>Shows all forms for specific conference (clicked from sidebar)</td>
+            </tr>
+            <tr>
+              <td>Conference Info</td>
+              <td><code>/node/{nid}</code></td>
+              <td>Public conference information page</td>
+            </tr>
+            <tr>
+              <td>Register</td>
+              <td><code>/conference/{nid}/register</code></td>
+              <td>Registration form submission</td>
+            </tr>
+            <tr>
+              <td>Submit Abstract</td>
+              <td><code>/conference/{nid}/abstract</code></td>
+              <td>Abstract submission form (after registration)</td>
+            </tr>
+            <tr>
+              <td>Travel Request</td>
+              <td><code>/conference/{nid}/travel</code></td>
+              <td>Travel request form (after registration)</td>
+            </tr>
+          </tbody>
+        </table>
+        
+        <h4>Navigation Flow:</h4>
+        <pre>1. Login → /participant/conference-dashboard
+   ├─ LEFT: Profile + My Conferences list
+   └─ RIGHT: Upcoming conferences grid
+
+2. Click conference in sidebar → /participant/conference/{nid}
+   └─ Shows all forms for that specific conference
+   
+3. Click "Submit Form" → /conference/{nid}/abstract (or /register, /travel)
+   └─ Form submission page
+   
+4. After submission → Redirected back to /participant/conference/{nid}
+   └─ Form now shows ✅ Completed</pre>
+        
+        <h3>13.6 Why Conference-Specific Form View?</h3>
+        
+        <div class="info-box">
+          <h4>Design Decision: No Global Statistics</h4>
+          
+          <h5>❌ Problem with Global Stats Approach:</h5>
+          <pre>Dashboard shows:
+├─ Registered Conferences: 3
+├─ Abstracts Submitted: 2
+├─ Travel Requests: 1
+└─ Total Submissions: 6
+
+User thinks: "Which conferences have I submitted abstracts for?"
+           "Does Conference A even require travel request?"
+           "What\'s still pending for Conference B?"</pre>
+          
+          <h5>✅ Solution: Conference-Specific View:</h5>
+          <pre>User clicks "AI Conference 2025" in sidebar:
+
+Shows ONLY forms for AI Conference:
+├─ 🎫 Registration: ✅ Completed
+├─ 📝 Abstract: ⏳ Not Started  ← Clear: THIS conference needs abstract
+└─ ✈️ Travel: ⏳ Not Started    ← Clear: THIS conference needs travel
+
+User clicks "Blockchain Summit 2025" in sidebar:
+
+Shows ONLY forms for Blockchain Summit:
+├─ 🎫 Registration: ✅ Completed
+└─ 📝 Abstract: ✅ Completed    ← Clear: No travel form for this one
+
+Benefits:
+✅ No confusion about which conference requires what
+✅ Can handle 1 conference or 10 conferences equally well
+✅ Clear action items per conference
+✅ Future-proof for conferences with custom forms</pre>
+        </div>
+        
+        <h3>13.7 Differences from Internship System</h3>
+        
+        <div class="warning-box">
+          <h4>⚠️ What\'s NOT in Conference System</h4>
+          <p>The participant dashboard does NOT include these internship-specific features:</p>
+          <ul>
+            <li>❌ <strong>Research Topics</strong> - Not applicable to conferences</li>
+            <li>❌ <strong>Faculty Dashboard Access</strong> - Different role structure</li>
+            <li>❌ <strong>Application Review by Participants</strong> - Participants submit, not review</li>
+            <li>❌ <strong>Job/Internship Listings</strong> - Replaced with conference listings</li>
+            <li>❌ <strong>Global Abstract Count</strong> - Now per-conference</li>
+          </ul>
+          
+          <h4>✅ Conference-Specific Features</h4>
+          <ul>
+            <li>✅ <strong>Two-Column Layout</strong> - Profile + conferences sidebar + main content</li>
+            <li>✅ <strong>Conference-Specific Forms</strong> - Each conference shows its own forms</li>
+            <li>✅ <strong>Per-Conference Progress</strong> - Track completion per conference, not globally</li>
+            <li>✅ <strong>Flexible Form Configuration</strong> - Conferences can have different forms</li>
+            <li>✅ <strong>Multi-Conference Support</strong> - Easy to manage multiple conferences</li>
+          </ul>
+        </div>
+        
+        <h3>13.7 Form Submission & Automatic Redirect</h3>
+        
+        <div class="alert alert-success">
+          <h4>✨ Automatic Post-Submission Redirect</h4>
+          <p>After submitting any conference form, users are <strong>automatically redirected back</strong> to the conference details page with updated completion status.</p>
+          
+          <h5>User Experience:</h5>
+          <ol>
+            <li>User submits registration form</li>
+            <li>✅ Success message: "Your form has been submitted successfully!"</li>
+            <li>Automatically redirected to <code>/participant/conference/123</code></li>
+            <li>Registration card shows: <span class="text-success">✅ Completed</span></li>
+            <li>Stats bar updates: "1/3 Forms Completed"</li>
+            <li>Other forms now accessible</li>
+          </ol>
+          
+          <h5>Benefits:</h5>
+          <ul>
+            <li>✅ User stays within conference context</li>
+            <li>✅ Immediate visual feedback</li>
+            <li>✅ Can proceed to next form seamlessly</li>
+            <li>✅ Clear progress tracking</li>
+          </ul>
+          
+          <p><strong>Technical Details:</strong> See Section 14 for implementation.</p>
+        </div>
+        
+        <h3>13.8 Admin Configuration for Participant Access</h3>
+        
+        <h4>Enabling Participant Registration:</h4>
+        <ol>
+          <li>Create conference node at <code>/node/add/conference</code></li>
+          <li>Set conference status to "Registration Open"</li>
+          <li>Assign registration webform in <code>field_registration_form</code></li>
+          <li>(Optional) Assign abstract and travel forms</li>
+          <li>Publish the conference</li>
+        </ol>
+        
+        <h4>User Role Assignment:</h4>
+        <ul>
+          <li><strong>Automatic:</strong> New registrations automatically get "Participant" role (via <code>hook_user_insert()</code>)</li>
+          <li><strong>Manual:</strong> Admin can assign "Participant" role at <code>/admin/people</code></li>
+        </ul>
+        
+        <h4>Testing Participant Workflow:</h4>
+        <ol>
+          <li>Create test participant account</li>
+          <li>Login as participant → Visit <code>/participant/conference-dashboard</code></li>
+          <li>Verify upcoming conferences appear</li>
+          <li>Register for a conference</li>
+          <li>Verify conference moves to "My Conferences"</li>
+          <li>Check form completion status</li>
+          <li>Submit abstract/travel forms</li>
+          <li>Verify status updates</li>
+        </ol>
+      </section>
+      
       <section id="conference-listing" class="guide-section">
-        <h2>🌐 13. Conference Listing & Landing Pages</h2>
+        <h2>🔄 14. Automatic Form Redirect System</h2>
+        
+        <div class="alert alert-info">
+          <h4>📘 For Administrators & Developers</h4>
+          <p>This section explains how the automatic post-submission redirect system works, allowing users to be redirected back to the conference dashboard after form submission.</p>
+        </div>
+        
+        <h3 id="redirect-overview">14.1 System Overview</h3>
+        
+        <h4>The Problem</h4>
+        <p>By default, Drupal webforms show a generic confirmation page at <code>/form/{webform_id}/confirmation</code> after submission. This takes users out of the conference participant flow.</p>
+        
+        <h4>The Solution</h4>
+        <p>The system uses an <strong>Event Subscriber</strong> to automatically detect conference-related form submissions and redirect users back to <code>/participant/conference/{nid}</code>.</p>
+        
+        <h4>User Flow:</h4>
+        <pre class="code-example">1. User at /participant/conference/123 clicks "Register Now"
+2. Redirected to /conference/123/register
+3. Submits registration form
+4. Instead of: /form/registration/confirmation ❌
+5. Event Subscriber redirects to: /participant/conference/123 ✅
+6. Success message displayed: "Your form has been submitted successfully!"
+7. Registration card updates to show ✅ Completed
+8. Stats bar updates: "1/3 Forms Completed"</pre>
+        
+        <h3 id="redirect-methods">14.2 Two Conference Assignment Methods</h3>
+        
+        <div class="info-box">
+          <h4>How System Identifies Conference Forms</h4>
+          <p>The redirect works when the system can identify which conference the submission belongs to. There are <strong>two methods</strong>:</p>
+          
+          <h5>Method 1: Source Entity (Recommended) ⭐</h5>
+          <p><strong>When:</strong> Forms accessed through conference routes</p>
+          <ul>
+            <li><code>/conference/123/register</code></li>
+            <li><code>/conference/123/abstract</code></li>
+            <li><code>/conference/123/travel</code></li>
+          </ul>
+          
+          <p><strong>How it works:</strong></p>
+          <pre class="code-example">// In ConferenceRegistrationController.php
+$webform_submission_form = \\Drupal::entityTypeManager()
+  ->getFormObject(\'webform_submission\', \'add\')
+  ->setEntity(\\Drupal::entityTypeManager()
+    ->getStorage(\'webform_submission\')
+    ->create([
+      \'webform_id\' => $webform->id(),
+      \'entity_type\' => \'node\',      // ← Links to node
+      \'entity_id\' => $node->id(),    // ← Conference node ID
+    ]));</pre>
+          
+          <p><strong>Benefits:</strong></p>
+          <ul>
+            <li>✅ Automatic - no manual configuration needed</li>
+            <li>✅ Submission permanently linked to conference</li>
+            <li>✅ Works with Drupal\'s built-in entity reference system</li>
+          </ul>
+          
+          <h5>Method 2: Form Field Assignment</h5>
+          <p><strong>When:</strong> Forms accessed directly (not through conference routes)</p>
+          <ul>
+            <li><code>/form/registration</code></li>
+            <li><code>/webform/registration</code></li>
+          </ul>
+          
+          <p><strong>How it works:</strong></p>
+          <ol>
+            <li>Add "Assign to Conference" field to webform (entity reference)</li>
+            <li>User selects conference from dropdown when filling form</li>
+            <li>Selection stored in submission data: <code>assign_to_conference = 123</code></li>
+            <li>Event subscriber reads this field value</li>
+          </ol>
+          
+          <p><strong>Configuration:</strong></p>
+          <pre class="code-example">Structure → Webforms → Registration → Build tab
+Add element:
+  - Type: Entity Reference
+  - Label: "Assign to Conference"
+  - Machine name: assign_to_conference
+  - Target type: Content (node)
+  - Bundle: Conference</pre>
+          
+          <p><strong>When to use:</strong></p>
+          <ul>
+            <li>✅ Forms accessed directly by URL</li>
+            <li>✅ Multi-purpose forms not conference-specific</li>
+            <li>✅ Admin backdoor submissions</li>
+          </ul>
+        </div>
+        
+        <h3 id="redirect-event-subscriber">14.3 Event Subscriber Implementation</h3>
+        
+        <h4>File Location</h4>
+        <p><code>web/modules/custom/avt_conference/src/EventSubscriber/WebformSubmissionCheckSubscriber.php</code></p>
+        
+        <h4>How It Works</h4>
+        
+        <div class="code-section">
+          <h5>Step 1: Intercept Confirmation Page</h5>
+          <pre class="code-example">public function onRequest(RequestEvent $event) {
+  $route_name = $this->routeMatch->getRouteName();
+  
+  // Check if user is on confirmation page
+  if ($route_name === \'entity.webform.confirmation\') {
+    // Proceed with redirect logic
+  }
+}</pre>
+          
+          <h5>Step 2: Get Recent Submission</h5>
+          <pre class="code-example">// Get the most recent submission for this user
+$submission_storage = $this->entityTypeManager
+  ->getStorage(\'webform_submission\');
+  
+$query = $submission_storage->getQuery()
+  ->condition(\'webform_id\', $webform_id)
+  ->condition(\'uid\', $this->currentUser->id())
+  ->sort(\'created\', \'DESC\')
+  ->range(0, 1)
+  ->accessCheck(FALSE);
+  
+$submission_ids = $query->execute();
+$submission = $submission_storage->load(reset($submission_ids));</pre>
+          
+          <h5>Step 3: Check Conference Link (Method 1)</h5>
+          <pre class="code-example">// Check source entity (set by ConferenceRegistrationController)
+$source_entity = $submission->getSourceEntity();
+
+if ($source_entity && 
+    $source_entity->getEntityTypeId() === \'node\' && 
+    $source_entity->bundle() === \'conference\') {
+  $conference_id = $source_entity->id();
+}</pre>
+          
+          <h5>Step 4: Check Form Field (Method 2 - Fallback)</h5>
+          <pre class="code-example">// If no source entity, check submission data for field
+if (!$conference_id) {
+  $submission_data = $submission->getData();
+  if (!empty($submission_data[\'assign_to_conference\'])) {
+    $conference_id = $submission_data[\'assign_to_conference\'];
+  }
+}</pre>
+          
+          <h5>Step 5: Execute Redirect</h5>
+          <pre class="code-example">// Redirect if conference is identified
+if ($conference_id) {
+  $url = \\Drupal\\Core\\Url::fromRoute(
+    \'avt_conference.participant_conference_details\',
+    [\'node\' => $conference_id]
+  );
+  
+  $this->messenger->addStatus(
+    $this->t(\'Your form has been submitted successfully!\')
+  );
+  
+  $response = new RedirectResponse($url->toString());
+  $event->setResponse($response);
+}</pre>
+        </div>
+        
+        <h3 id="redirect-developer-guide">14.4 Developer Guide</h3>
+        
+        <h4>For Developers: Adding New Form Types</h4>
+        
+        <div class="code-section">
+          <h5>Option A: Use Conference Routes (Recommended)</h5>
+          <p>Add a new route in <code>avt_conference.routing.yml</code>:</p>
+          <pre class="code-example"># Conference payment form
+avt_conference.conference_payment:
+  path: \'/conference/{node}/payment\'
+  defaults:
+    _controller: \'\\Drupal\\avt_conference\\Controller\\ConferenceRegistrationController::conferencePayment\'
+    _title: \'Payment Proof\'
+  requirements:
+    _custom_access: \'\\Drupal\\avt_conference\\Controller\\ConferenceRegistrationController::access\'
+  options:
+    parameters:
+      node:
+        type: entity:node
+  methods: [GET, POST]</pre>
+          
+          <p>Add controller method:</p>
+          <pre class="code-example">public function conferencePayment(NodeInterface $node) {
+  $webform = $node->get(\'field_payment_form\')->entity;
+  
+  // Set source entity - this enables automatic redirect!
+  $webform_submission_form = \\Drupal::entityTypeManager()
+    ->getFormObject(\'webform_submission\', \'add\')
+    ->setEntity(\\Drupal::entityTypeManager()
+      ->getStorage(\'webform_submission\')
+      ->create([
+        \'webform_id\' => $webform->id(),
+        \'entity_type\' => \'node\',     // ← Key line
+        \'entity_id\' => $node->id(),   // ← Key line
+      ]));
+  
+  $build[\'webform\'] = \\Drupal::formBuilder()
+    ->getForm($webform_submission_form);
+  
+  return $build;
+}</pre>
+          
+          <p><strong>Result:</strong> Automatic redirect works without any additional code! ✨</p>
+          
+          <h5>Option B: Add "Assign to Conference" Field</h5>
+          <ol>
+            <li>Go to Structure → Webforms → [Your Form] → Build</li>
+            <li>Add element: Entity Reference</li>
+            <li>Configure:
+              <ul>
+                <li>Label: "Assign to Conference"</li>
+                <li>Machine name: <code>assign_to_conference</code></li>
+                <li>Target: Content (node)</li>
+                <li>Bundle: Conference</li>
+              </ul>
+            </li>
+            <li>Save</li>
+          </ol>
+          
+          <p>Event subscriber will automatically detect this field and redirect! ✨</p>
+        </div>
+        
+        <h4>Testing the Redirect</h4>
+        
+        <ol>
+          <li><strong>Clear Cache:</strong> <code>lando drush cr</code></li>
+          <li><strong>Test Method 1 (Source Entity):</strong>
+            <ul>
+              <li>Visit <code>/participant/conference/123</code></li>
+              <li>Click "Register Now"</li>
+              <li>Fill and submit form</li>
+              <li>Should redirect to <code>/participant/conference/123</code> ✅</li>
+            </ul>
+          </li>
+          <li><strong>Test Method 2 (Form Field):</strong>
+            <ul>
+              <li>Visit <code>/form/registration</code> directly</li>
+              <li>Select conference from "Assign to Conference" dropdown</li>
+              <li>Fill and submit form</li>
+              <li>Should redirect to <code>/participant/conference/123</code> ✅</li>
+            </ul>
+          </li>
+        </ol>
+        
+        <h4>Troubleshooting</h4>
+        
+        <div class="troubleshooting">
+          <h5>Problem: Redirect Not Working</h5>
+          
+          <p><strong>Check 1: Cache Cleared?</strong></p>
+          <pre>lando drush cr</pre>
+          
+          <p><strong>Check 2: Event Subscriber Registered?</strong></p>
+          <pre>lando drush debug:event-subscriber | grep WebformSubmissionCheckSubscriber</pre>
+          
+          <p><strong>Check 3: Source Entity Set?</strong></p>
+          <pre class="code-example">// In your controller, verify:
+$submission = $webform_submission_form->getEntity();
+$source = $submission->getSourceEntity();
+dpm($source); // Should show conference node</pre>
+          
+          <p><strong>Check 4: Form Field Exists?</strong></p>
+          <ul>
+            <li>Go to webform → Build tab</li>
+            <li>Verify field name is exactly: <code>assign_to_conference</code></li>
+            <li>Verify field type is: Entity Reference to Conference nodes</li>
+          </ul>
+          
+          <p><strong>Check 5: Watch Logs</strong></p>
+          <pre>lando drush watchdog:show --tail</pre>
+        </div>
+        
+        <h4>Benefits of This Approach</h4>
+        
+        <ul>
+          <li>✅ <strong>No Handler Needed:</strong> Works without custom webform handlers</li>
+          <li>✅ <strong>Automatic:</strong> Works for all conference-linked forms</li>
+          <li>✅ <strong>Two Methods:</strong> Supports both route-based and direct access</li>
+          <li>✅ <strong>Flexible:</strong> Easy to add new form types</li>
+          <li>✅ <strong>User-Friendly:</strong> Keeps users in conference context</li>
+          <li>✅ <strong>Future-Proof:</strong> Works with any number of conferences</li>
+        </ul>
+      </section>
+      
+      <section id="conference-listing" class="guide-section">
+        <h2>🌐 15. Conference Listing & Landing Pages</h2>
         <p>Public conference listing available at <a href="/conferences">/conferences</a></p>
         <p>Create landing pages using Layout Builder with pre-built CSS/JS assets.</p>
       </section>
       
       <section id="production-deployment" class="guide-section">
-        <h2>🚀 14. Production Deployment</h2>
+        <h2>🚀 16. Production Deployment</h2>
         
         <h3>Pre-Launch Checklist</h3>
         <ul>
@@ -910,7 +1575,7 @@ lando drush pm:security</code></pre>
       </section>
       
       <section id="troubleshooting" class="guide-section">
-        <h2>🔧 15. Troubleshooting</h2>
+        <h2>🔧 17. Troubleshooting</h2>
         
         <h3>Role-Based Sections Not Visible</h3>
         <ol>
@@ -929,7 +1594,7 @@ lando drush pm:security</code></pre>
       </section>
       
       <section id="faq" class="guide-section">
-        <h2>❓ 16. Frequently Asked Questions</h2>
+        <h2>❓ 18. Frequently Asked Questions</h2>
         
         <h3>Q: Can participants see reviewer comments?</h3>
         <p><strong>A:</strong> No. Role-based access ensures participants only see their own sections.</p>

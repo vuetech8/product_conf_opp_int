@@ -405,34 +405,19 @@ avt_conference.participant_dashboard:
     _permission: 'access participant dashboard'
   methods: [GET]
 
-# Participant registrations
-avt_conference.participant_registrations:
-  path: '/participant/registrations'
+# Participant conference details - shows forms for specific conference
+avt_conference.participant_conference_details:
+  path: '/participant/conference/{node}'
   defaults:
-    _controller: '\Drupal\avt_conference\Controller\ParticipantDashboardController::participantWebforms'
-    _title: 'My Registrations'
+    _controller: '\Drupal\avt_conference\Controller\ParticipantDashboardController::conferenceDetails'
+    _title_callback: '\Drupal\avt_conference\Controller\ParticipantDashboardController::getConferenceTitle'
   requirements:
-    _role: 'participant'
-  methods: [GET]
-
-# Participant registration details
-avt_conference.participant_webform_submissions:
-  path: '/participant/webform/{webform_id}/submissions'
-  defaults:
-    _controller: '\Drupal\avt_conference\Controller\ParticipantDashboardController::participantWebformApplications'
-    _title: 'Registration Details'
-  requirements:
-    _role: 'participant'
-  methods: [GET]
-
-# Participant profile
-avt_conference.participant_profile:
-  path: '/participant/profile/{submission_id}'
-  defaults:
-    _controller: '\Drupal\avt_conference\Controller\ParticipantDashboardController::participantReviewSubmission'
-    _title: 'My Profile'
-  requirements:
-    _role: 'participant'
+    _permission: 'access participant dashboard'
+    node: \d+
+  options:
+    parameters:
+      node:
+        type: entity:node
   methods: [GET]
 
 # Content types setup
