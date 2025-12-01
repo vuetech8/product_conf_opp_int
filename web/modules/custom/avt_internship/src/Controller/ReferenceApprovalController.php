@@ -138,40 +138,115 @@ class ReferenceApprovalController extends ControllerBase {
       $webform_title = $submission->getWebform()->label();
     }
 
-    // Send email
-    $mailManager = \Drupal::service('plugin.manager.mail');
-    $module = 'avt_internship';
-    $key = 'reference_approval_resend';
+    // Load reference settings for email formatting
+    $config = \Drupal::config('avt_internship.reference_settings');
+    $reminder_subject = $config->get('reminder_email_subject') ?: 'Reminder: Reference Approval Request - [applicant_name]';
+    $reminder_body = $config->get('reminder_email_body') ?: '';
+    
+    // Generate approval URL
+    $approval_url = \Drupal\Core\Url::fromRoute('avt_internship.reference_approval', [
+      'token' => $new_token,
+    ], ['absolute' => TRUE])->toString();
+    
+    $site_config = \Drupal::config('system.site');
+    $site_name = $site_config->get('name');
+    $site_url = \Drupal::request()->getSchemeAndHttpHost();
+    
+    // Calculate expiry information
+    $expiry_date = date('F j, Y', $new_expiration);
+    $days_remaining = ceil(($new_expiration - time()) / (24 * 60 * 60));
+    
+    // Replace tokens in subject
+    $subject = str_replace(
+      ['[applicant_name]', '[referee_name]', '[webform_title]', '[expiry_days]', '[site_name]'],
+      [$applicant_name, $approval['approver_name'], $webform_title, $expiry_days, $site_name],
+      $reminder_subject
+    );
+    
+    // Use custom body if configured, otherwise use default
+    if (empty($reminder_body)) {
+      $body = '
+        <div style="font-family: Arial, sans-serif; max-width: 600px; margin: 0 auto; padding: 20px;">
+          <div style="background: linear-gradient(135deg, #667eea 0%, #764ba2 100%); color: white; padding: 20px; text-align: center;">
+            <h2>⏰ Reminder: Reference Approval Request</h2>
+          </div>
+          
+          <div style="padding: 20px; background: #f8f9fa;">
+            <p>Dear <strong>' . htmlspecialchars($approval['approver_name']) . '</strong>,</p>
+            
+            <p>This is a reminder that you have a pending reference approval request for <strong>' . htmlspecialchars($applicant_name) . '</strong>.</p>
+            
+            <div style="background: #fff3cd; border-left: 4px solid #ffc107; padding: 15px; margin: 20px 0;">
+              <h4 style="margin-top: 0; color: #856404;">⚠️ Action Required</h4>
+              <p style="margin: 0;"><strong>Application:</strong> ' . htmlspecialchars($webform_title) . '</p>
+              <p style="margin: 0;"><strong>Expires:</strong> ' . htmlspecialchars($expiry_date) . ' (' . $days_remaining . ' days remaining)</p>
+            </div>
+            
+            <p style="text-align: center; margin: 30px 0;">
+              <a href="' . $approval_url . '" style="background: #667eea; color: white; padding: 15px 30px; text-decoration: none; border-radius: 5px; display: inline-block; font-weight: bold;">
+                📝 Complete Reference Approval
+              </a>
+            </p>
+            
+            <p>Please review and submit your reference before the expiry date. Your input is valuable in our evaluation process.</p>
+            
+            <p>If you have any questions, please contact us.</p>
+            
+            <hr style="border: none; border-top: 1px solid #ddd; margin: 30px 0;">
+            
+            <p style="font-size: 12px; color: #666;">
+              <strong>IIST Internship Team</strong><br>
+              Indian Institute of Space Science and Technology<br>
+              Thiruvananthapuram, Kerala - 695547
+            </p>
+          </div>
+        </div>
+      ';
+    } else {
+      // Replace tokens in custom body
+      $body = str_replace(
+        [
+          '[applicant_name]', '[applicant_email]', '[webform_title]', 
+          '[referee_name]', '[referee_email]', '[referee_designation]',
+          '[approval_link]', '[expiry_days]', '[expiry_date]', '[days_remaining]',
+          '[site_name]', '[site_url]'
+        ],
+        [
+          $applicant_name, $applicant_email, $webform_title,
+          $approval['approver_name'], $approval['approver_email'], $approval['approver_designation'],
+          $approval_url, $expiry_days, $expiry_date, $days_remaining,
+          $site_name, $site_url
+        ],
+        $reminder_body
+      );
+      // Convert newlines to <br> for HTML
+      $body = nl2br($body);
+    }
+    
+    // Send email using AVT Communication module
+    $result = FALSE;
     $to = $approval['approver_email'];
-    $params = [
-      'approver_name' => $approval['approver_name'],
-      'approver_email' => $approval['approver_email'],
-      'approver_designation' => $approval['approver_designation'],
-      'submission_id' => $approval['submission_id'],
-      'approver_type' => $approval['approver_type'],
-      'approval_token' => $new_token,
-      'token_expires_at' => $new_expiration,
-      'expiry_days' => $expiry_days,
-      'applicant_name' => $applicant_name,
-      'applicant_email' => $applicant_email,
-      'webform_title' => $webform_title,
-    ];
-    $langcode = \Drupal::currentUser()->getPreferredLangcode();
-    $send = true;
+    
+    if (function_exists('avt_send_email')) {
+      $result = avt_send_email(
+        $to,
+        $subject,
+        $body,
+        [
+          'to_name' => $approval['approver_name'],
+        ]
+      );
+    }
 
-    $result = $mailManager->mail($module, $key, $to, $langcode, $params, NULL, $send);
-
-    // Log the mail attempt with full result for debugging
-    \Drupal::logger('avt_internship')->notice('Reference approval resend attempted for approval ID @id to @email. Result: @result. Full result: @full', [
+    // Log the email attempt
+    \Drupal::logger('avt_internship')->notice('Reference approval reminder sent for approval ID @id to @email. Result: @result', [
       '@id' => $approval_id,
       '@email' => $to,
-      '@result' => isset($result['result']) && $result['result'] ? 'SUCCESS' : 'FAILED',
-      '@full' => print_r($result, TRUE),
+      '@result' => $result ? 'SUCCESS' : 'FAILED',
     ]);
 
     // Check if mail was sent successfully
-    // Note: In development, mail may be caught by mailhog/local mail catcher
-    if (isset($result['result']) && $result['result'] !== FALSE) {
+    if ($result) {
       $this->messenger()->addStatus($this->t('✅ Reference approval email has been resent to @email with a new token valid for @days days.', [
         '@email' => $approval['approver_email'],
         '@days' => $expiry_days,
