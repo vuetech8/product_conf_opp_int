@@ -192,7 +192,8 @@ function avt_conference_form_alter(&$form, FormStateInterface $form_state, $form
     
     // Add validation and submit handlers
     $form['#validate'][] = 'avt_conference_webform_settings_validate';
-    $form['#submit'][] = 'avt_conference_webform_settings_submit';
+    // Use entity_builder to set third party settings before entity save
+    $form['#entity_builders'][] = 'avt_conference_webform_settings_entity_builder';
   }
   
   // Add unique webform validation for conference forms (legacy 3-field system)
@@ -494,10 +495,11 @@ function avt_conference_webform_settings_validate($form, FormStateInterface $for
 }
 
 /**
- * Submit handler for webform conference assignment.
+ * Entity builder for webform conference assignment.
+ * 
+ * This runs before the entity is saved, ensuring third party settings are included.
  */
-function avt_conference_webform_settings_submit($form, FormStateInterface $form_state) {
-  $webform = $form_state->getFormObject()->getEntity();
+function avt_conference_webform_settings_entity_builder($entity_type, $webform, &$form, FormStateInterface $form_state) {
   $conference_id = $form_state->getValue('conference_id');
   
   if (!empty($conference_id)) {
@@ -505,10 +507,6 @@ function avt_conference_webform_settings_submit($form, FormStateInterface $form_
   } else {
     $webform->unsetThirdPartySetting('avt_conference', 'conference_id');
   }
-  
-  $webform->save();
-  
-  \Drupal::messenger()->addStatus(t('Conference assignment has been saved.'));
 }
 
 /**
