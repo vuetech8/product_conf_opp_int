@@ -509,8 +509,10 @@ class ParticipantDashboardController extends ControllerBase {
   protected function calculateConferenceStats($conference, $uid) {
     $total = 0;
     $completed = 0;
+    $nid = $conference->id();
+    $webform_ids_counted = [];
     
-    // Check registration form
+    // Check registration form (from legacy field)
     if ($conference->hasField('field_registration_form') && !$conference->get('field_registration_form')->isEmpty()) {
       $webform = $conference->get('field_registration_form')->entity;
       if ($webform) {
@@ -518,10 +520,11 @@ class ParticipantDashboardController extends ControllerBase {
         if ($this->hasUserSubmittedForm($webform->id(), $uid, $conference->id())) {
           $completed++;
         }
+        $webform_ids_counted[] = $webform->id();
       }
     }
     
-    // Check abstract form
+    // Check abstract form (from legacy field)
     if ($conference->hasField('field_abstract_submission_form') && !$conference->get('field_abstract_submission_form')->isEmpty()) {
       $webform = $conference->get('field_abstract_submission_form')->entity;
       if ($webform) {
@@ -529,10 +532,11 @@ class ParticipantDashboardController extends ControllerBase {
         if ($this->hasUserSubmittedForm($webform->id(), $uid, $conference->id())) {
           $completed++;
         }
+        $webform_ids_counted[] = $webform->id();
       }
     }
     
-    // Check travel form
+    // Check travel form (from legacy field)
     if ($conference->hasField('field_travel_form') && !$conference->get('field_travel_form')->isEmpty()) {
       $webform = $conference->get('field_travel_form')->entity;
       if ($webform) {
@@ -540,6 +544,29 @@ class ParticipantDashboardController extends ControllerBase {
         if ($this->hasUserSubmittedForm($webform->id(), $uid, $conference->id())) {
           $completed++;
         }
+        $webform_ids_counted[] = $webform->id();
+      }
+    }
+    
+    // Check additional forms assigned via third_party_settings
+    $webform_storage = \Drupal::entityTypeManager()->getStorage('webform');
+    $all_webforms = $webform_storage->loadMultiple();
+    
+    foreach ($all_webforms as $webform_id => $webform) {
+      // Skip if already counted
+      if (in_array($webform_id, $webform_ids_counted)) {
+        continue;
+      }
+      
+      // Check if this webform is assigned to this conference
+      $webform_conference = $webform->getThirdPartySetting('avt_conference', 'conference_id');
+      
+      if ($webform_conference == $nid) {
+        $total++;
+        if ($this->hasUserSubmittedForm($webform_id, $uid, $nid)) {
+          $completed++;
+        }
+        $webform_ids_counted[] = $webform_id;
       }
     }
     
@@ -565,8 +592,9 @@ class ParticipantDashboardController extends ControllerBase {
     
     // Get all forms for this conference
     $forms = [];
+    $webform_ids_added = []; // Track which webforms we've already added to avoid duplicates
     
-    // Registration form
+    // Registration form (from legacy field)
     if ($conference->hasField('field_registration_form') && !$conference->get('field_registration_form')->isEmpty()) {
       $webform = $conference->get('field_registration_form')->entity;
       if ($webform) {
@@ -577,10 +605,11 @@ class ParticipantDashboardController extends ControllerBase {
           'webform' => $webform,
           'required' => true,
         ];
+        $webform_ids_added[] = $webform->id();
       }
     }
     
-    // Abstract form
+    // Abstract form (from legacy field)
     if ($conference->hasField('field_abstract_submission_form') && !$conference->get('field_abstract_submission_form')->isEmpty()) {
       $webform = $conference->get('field_abstract_submission_form')->entity;
       if ($webform) {
@@ -591,10 +620,11 @@ class ParticipantDashboardController extends ControllerBase {
           'webform' => $webform,
           'required' => false,
         ];
+        $webform_ids_added[] = $webform->id();
       }
     }
     
-    // Travel form
+    // Travel form (from legacy field)
     if ($conference->hasField('field_travel_form') && !$conference->get('field_travel_form')->isEmpty()) {
       $webform = $conference->get('field_travel_form')->entity;
       if ($webform) {
@@ -605,6 +635,33 @@ class ParticipantDashboardController extends ControllerBase {
           'webform' => $webform,
           'required' => false,
         ];
+        $webform_ids_added[] = $webform->id();
+      }
+    }
+    
+    // Get additional forms assigned via webform settings (third_party_settings)
+    $webform_storage = \Drupal::entityTypeManager()->getStorage('webform');
+    $all_webforms = $webform_storage->loadMultiple();
+    
+    foreach ($all_webforms as $webform_id => $webform) {
+      // Skip if already added
+      if (in_array($webform_id, $webform_ids_added)) {
+        continue;
+      }
+      
+      // Check if this webform is assigned to this conference via third_party_settings
+      $webform_conference = $webform->getThirdPartySetting('avt_conference', 'conference_id');
+      
+      if ($webform_conference == $nid) {
+        // Use webform title as label and a generic icon
+        $forms[] = [
+          'type' => 'custom',
+          'label' => $webform->label(),
+          'icon' => '📋',
+          'webform' => $webform,
+          'required' => false,
+        ];
+        $webform_ids_added[] = $webform_id;
       }
     }
     
@@ -624,12 +681,20 @@ class ParticipantDashboardController extends ControllerBase {
           <i class="bi bi-eye"></i> View Submission
         </a>';
       } else {
+        // For predefined types, use specific routes
         $route_map = [
           'registration' => '/conference/' . $nid . '/register',
           'abstract' => '/conference/' . $nid . '/abstract',
           'travel' => '/conference/' . $nid . '/travel',
         ];
-        $form_url = $route_map[$form_info['type']] ?? '#';
+        
+        // For custom forms or if route not found, use standard webform URL with conference entity reference
+        if ($form_info['type'] == 'custom' || !isset($route_map[$form_info['type']])) {
+          $form_url = '/webform/' . $webform->id() . '/add?conference=' . $nid;
+        } else {
+          $form_url = $route_map[$form_info['type']];
+        }
+        
         $action_button = '<a href="' . $form_url . '" class="btn btn-primary w-100">
           <i class="bi bi-pencil-square"></i> Submit Form
         </a>';
