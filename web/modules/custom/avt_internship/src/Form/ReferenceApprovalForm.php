@@ -278,12 +278,17 @@ class ReferenceApprovalForm extends FormBase {
       $form['reference_file'] = [
         '#type' => 'managed_file',
         '#title' => $this->t('Upload Recommendation Letter'),
-        '#description' => $this->t('Please upload your recommendation letter or supporting document (PDF format, max 4 MB).'),
+        '#description' => $this->t('Please upload your recommendation letter or supporting document (PDF format, max 4 MB). <strong>Required only if you approve the student.</strong>'),
         '#upload_location' => 'public://webform/reference_approvals',
         '#upload_validators' => [
           'FileExtension' => ['extensions' => 'pdf'],
         ],
-        '#required' => TRUE,
+        '#required' => FALSE,
+        '#states' => [
+          'visible' => [
+            ':input[name="approval_decision"]' => ['value' => 'approved'],
+          ],
+        ],
         '#prefix' => '<div class="form-group mb-3"><div class="alert alert-info"><i class="bi bi-info-circle"></i> Please upload a PDF document containing your detailed recommendation.</div>',
         '#suffix' => '</div>',
       ];
@@ -330,6 +335,15 @@ class ReferenceApprovalForm extends FormBase {
     // Verify not already submitted
     if ($approval && $approval['status'] !== 'pending') {
       $form_state->setError($form, $this->t('This approval has already been submitted.'));
+    }
+
+    // Validate file upload for faculty reference when approved
+    $decision = $form_state->getValue('approval_decision');
+    if ($approval['approver_type'] === 'faculty_reference' && $decision === 'approved') {
+      $file = $form_state->getValue('reference_file');
+      if (empty($file[0])) {
+        $form_state->setErrorByName('reference_file', $this->t('Recommendation letter is required when approving the student.'));
+      }
     }
   }
 

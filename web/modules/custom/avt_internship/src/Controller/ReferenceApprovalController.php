@@ -161,13 +161,27 @@ class ReferenceApprovalController extends ControllerBase {
 
     $result = $mailManager->mail($module, $key, $to, $langcode, $params, NULL, $send);
 
-    if ($result['result'] === TRUE) {
-      $this->messenger()->addStatus($this->t('Reference approval email has been resent to @email with a new token valid for @days days.', [
+    // Log the mail attempt with full result for debugging
+    \Drupal::logger('avt_internship')->notice('Reference approval resend attempted for approval ID @id to @email. Result: @result. Full result: @full', [
+      '@id' => $approval_id,
+      '@email' => $to,
+      '@result' => isset($result['result']) && $result['result'] ? 'SUCCESS' : 'FAILED',
+      '@full' => print_r($result, TRUE),
+    ]);
+
+    // Check if mail was sent successfully
+    // Note: In development, mail may be caught by mailhog/local mail catcher
+    if (isset($result['result']) && $result['result'] !== FALSE) {
+      $this->messenger()->addStatus($this->t('✅ Reference approval email has been resent to @email with a new token valid for @days days.', [
         '@email' => $approval['approver_email'],
         '@days' => $expiry_days,
       ]));
     } else {
-      $this->messenger()->addError($this->t('Failed to send email. Please try again or contact the administrator.'));
+      // Token was updated even if mail failed - show informative message
+      $this->messenger()->addWarning($this->t('⚠️ The approval token has been refreshed and is valid for @days days, but the email notification could not be sent. You may need to contact @email directly with the new approval link. Please check your email configuration.', [
+        '@days' => $expiry_days,
+        '@email' => $approval['approver_email'],
+      ]));
     }
 
     // Redirect back to referring page or dashboard
