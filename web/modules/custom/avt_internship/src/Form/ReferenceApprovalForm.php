@@ -253,6 +253,11 @@ class ReferenceApprovalForm extends FormBase {
       ],
       '#required' => TRUE,
       '#default_value' => 'approved',
+      '#ajax' => [
+        'callback' => '::updateFileFieldVisibility',
+        'wrapper' => 'file-upload-wrapper',
+        'event' => 'change',
+      ],
       '#prefix' => '<div class="form-group mb-4">',
       '#suffix' => '</div>',
     ];
@@ -275,23 +280,30 @@ class ReferenceApprovalForm extends FormBase {
 
     // File upload for faculty reference
     if ($approval['approver_type'] === 'faculty_reference') {
-      $form['reference_file'] = [
-        '#type' => 'managed_file',
-        '#title' => $this->t('Upload Recommendation Letter'),
-        '#description' => $this->t('Please upload your recommendation letter or supporting document (PDF format, max 4 MB). <strong>Required only if you approve the student.</strong>'),
-        '#upload_location' => 'public://webform/reference_approvals',
-        '#upload_validators' => [
-          'FileExtension' => ['extensions' => 'pdf'],
-        ],
-        '#required' => FALSE,
-        '#states' => [
-          'visible' => [
-            ':input[name="approval_decision"]' => ['value' => 'approved'],
-          ],
-        ],
-        '#prefix' => '<div class="form-group mb-3"><div class="alert alert-info"><i class="bi bi-info-circle"></i> Please upload a PDF document containing your detailed recommendation.</div>',
-        '#suffix' => '</div>',
+      // Wrapper for AJAX updates
+      $form['file_upload_wrapper'] = [
+        '#type' => 'container',
+        '#attributes' => ['id' => 'file-upload-wrapper'],
       ];
+      
+      // Get current decision
+      $current_decision = $form_state->getValue('approval_decision', 'approved');
+      
+      // Only show file field if decision is 'approved'
+      if ($current_decision === 'approved') {
+        $form['file_upload_wrapper']['reference_file'] = [
+          '#type' => 'managed_file',
+          '#title' => $this->t('Upload Recommendation Letter'),
+          '#description' => $this->t('Please upload your recommendation letter or supporting document (PDF format, max 4 MB). <strong>Required only if you approve the student.</strong>'),
+          '#upload_location' => 'public://webform/reference_approvals',
+          '#upload_validators' => [
+            'FileExtension' => ['extensions' => 'pdf'],
+          ],
+          '#required' => FALSE,
+          '#prefix' => '<div class="form-group mb-3"><div class="alert alert-info"><i class="bi bi-info-circle"></i> Please upload a PDF document containing your detailed recommendation.</div>',
+          '#suffix' => '</div>',
+        ];
+      }
     }
 
     // Close decision card wrapper
@@ -319,6 +331,13 @@ class ReferenceApprovalForm extends FormBase {
   }
 
   /**
+   * AJAX callback to update file field visibility.
+   */
+  public function updateFileFieldVisibility(array &$form, FormStateInterface $form_state) {
+    return $form['file_upload_wrapper'];
+  }
+
+  /**
    * {@inheritdoc}
    */
   public function validateForm(array &$form, FormStateInterface $form_state) {
@@ -340,8 +359,13 @@ class ReferenceApprovalForm extends FormBase {
     // Validate file upload for faculty reference when approved
     $decision = $form_state->getValue('approval_decision');
     if ($approval['approver_type'] === 'faculty_reference' && $decision === 'approved') {
+      // Check in both locations (direct or within wrapper)
       $file = $form_state->getValue('reference_file');
-      if (empty($file[0])) {
+      $file_from_wrapper = $form_state->getValue(['file_upload_wrapper', 'reference_file']);
+      
+      $file_value = !empty($file) ? $file : $file_from_wrapper;
+      
+      if (empty($file_value[0])) {
         $form_state->setErrorByName('reference_file', $this->t('Recommendation letter is required when approving the student.'));
       }
     }
@@ -358,9 +382,14 @@ class ReferenceApprovalForm extends FormBase {
 
     // Handle file upload
     if ($approval['approver_type'] === 'faculty_reference') {
+      // Check in both locations (direct or within wrapper)
       $file = $form_state->getValue('reference_file');
-      if (!empty($file[0])) {
-        $file_id = $file[0];
+      $file_from_wrapper = $form_state->getValue(['file_upload_wrapper', 'reference_file']);
+      
+      $file_value = !empty($file) ? $file : $file_from_wrapper;
+      
+      if (!empty($file_value[0])) {
+        $file_id = $file_value[0];
         // Set file as permanent
         $file_entity = File::load($file_id);
         if ($file_entity) {
