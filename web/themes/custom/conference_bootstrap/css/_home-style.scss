@@ -58,6 +58,7 @@
 }
 .upcoming-conference-section {
     @include all-section-padding-top-bttom();
+    margin: 0px;
     h2 {
         color: c.$iist-secondary-color;
         font-size: 2.5rem;

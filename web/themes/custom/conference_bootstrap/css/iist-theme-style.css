@@ -1809,6 +1809,7 @@ textarea {
 .upcoming-conference-section {
   padding-top: 20px;
   padding-bottom: 20px;
+  margin: 0px;
 }
 @media (min-width: 1360px) {
   .upcoming-conference-section {
