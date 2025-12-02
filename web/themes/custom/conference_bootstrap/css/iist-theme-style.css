@@ -2810,6 +2810,9 @@ textarea {
 .conference-registration-widget .widget-note {
   text-align: center;
 }
+.conference-registration-widget .widget-actions a {
+  padding: 10px 15px;
+}
 
 .card-grid .view-content {
   display: grid;
