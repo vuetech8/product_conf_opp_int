@@ -16,6 +16,7 @@
 }
 .welcome-section {
     @include all-section-padding-top-bttom();
+    margin: 0px;
     .col-12 {
         @include mymedia(768px) {
             display: flex;
