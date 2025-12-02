@@ -45,7 +45,7 @@ services:
 
   avt_internship.offer_management:
     class: Drupal\avt_internship\Service\OfferManagementService
-    arguments: ['@database', '@config.factory', '@current_user', '@plugin.manager.mail', '@request_stack', '@avt_internship.activity_log']
+    arguments: ['@database', '@config.factory', '@current_user', '@plugin.manager.mail', '@request_stack', '@avt_internship.activity_log', '@avt_internship.waitlist_management']
     tags:
       - { name: service }
 
@@ -64,5 +64,11 @@ services:
   avt_internship.topic_approval:
     class: Drupal\avt_internship\Service\TopicApprovalService
     arguments: ['@entity_type.manager', '@current_user', '@plugin.manager.mail', '@logger.factory']
+    tags:
+      - { name: service }
+
+  avt_internship.waitlist_management:
+    class: Drupal\avt_internship\Service\WaitlistManagementService
+    arguments: ['@database', '@config.factory', '@plugin.manager.mail', '@avt_internship.document_generation', '@logger.factory']
     tags:
       - { name: service }

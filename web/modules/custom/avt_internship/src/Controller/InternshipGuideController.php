@@ -1977,7 +1977,7 @@ Item Class: dept-tab
         <div class="webform-overview">
           <div class="form-card summer-form">
             <h3>☀️ Summer Internship Form</h3>
-            <p><strong>Focus:</strong> Topic-based selection with preferences</p>
+            <p><strong>Focus:</strong> Topic-based selection with priority ranking and waitlist management</p>
             <div class="form-features">
               <h4>Key Features:</h4>
               <ul>
@@ -1985,6 +1985,9 @@ Item Class: dept-tab
                 <li>✅ Academic year filtering (2025-26, 2026-27)</li>
                 <li>✅ Department-wise topic browsing</li>
                 <li>✅ Structured 6-8 week program details</li>
+                <li>✅ <strong>NEW:</strong> Faculty priority ranking (1-10 scale)</li>
+                <li>✅ <strong>NEW:</strong> Automatic waitlist management</li>
+                <li>✅ <strong>NEW:</strong> Batch offer system with auto-promotion</li>
                 <li>❌ No faculty selection (auto-assigned via topic)</li>
               </ul>
             </div>
@@ -3450,7 +3453,368 @@ Display Format:
           </div>
         </div>
 
-        <h3>🎯 Complete Workflow Process</h3>
+        <h3>🎯 Summer Internship Workflow (Priority-Based Selection with Waitlist)</h3>
+        <div class="summer-internship-workflow">
+          <div class="workflow-banner" style="background: linear-gradient(135deg, #667eea 0%, #764ba2 100%); color: white; padding: 2rem; margin-bottom: 2rem; border-radius: 10px;">
+            <h4 style="margin: 0 0 1rem 0;">🌟 Enhanced Selection System for Summer Internships</h4>
+            <p style="margin: 0;">Summer internships now feature a sophisticated priority-based selection system with automatic waitlist management, batch offer processing, and intelligent promotion when candidates decline offers.</p>
+          </div>
+
+          <div class="workflow-phases">
+            <div class="phase-card">
+              <h4>📝 Phase 1: Student Application</h4>
+              <div class="phase-content">
+                <p><strong>Student Actions:</strong></p>
+                <ul>
+                  <li>Fill out Summer Internship Application form</li>
+                  <li>Select topic preferences (1st, 2nd, 3rd choice)</li>
+                  <li>Upload required documents (resume, transcripts, etc.)</li>
+                  <li>Submit application</li>
+                </ul>
+                <p><strong>System Response:</strong></p>
+                <ul>
+                  <li>✅ Application stored with unique ID</li>
+                  <li>✅ Confirmation email sent to student</li>
+                  <li>✅ Status: <span style="color: #ff9800;">Submitted</span></li>
+                </ul>
+              </div>
+            </div>
+
+            <div class="phase-card">
+              <h4>👨‍🏫 Phase 2: Faculty Review with Priority Ranking</h4>
+              <div class="phase-content">
+                <p><strong>Faculty Dashboard Access:</strong> <code>/faculty/dashboard</code></p>
+                
+                <div class="faculty-priority-system" style="background: #e3f2fd; padding: 1.5rem; margin: 1rem 0; border-left: 4px solid #2196f3; border-radius: 4px;">
+                  <h5>🎯 NEW: Priority Ranking System</h5>
+                  <p><strong>When reviewing summer internship applications, faculty must assign a priority ranking:</strong></p>
+                  
+                  <div style="background: white; padding: 1rem; margin: 1rem 0; border-radius: 4px;">
+                    <p><strong>Priority Field (1-10 scale):</strong></p>
+                    <ul>
+                      <li><strong>1:</strong> Highest priority - Most preferred candidate</li>
+                      <li><strong>2-3:</strong> Very strong candidates</li>
+                      <li><strong>4-6:</strong> Good candidates</li>
+                      <li><strong>7-9:</strong> Acceptable candidates</li>
+                      <li><strong>10:</strong> Lowest priority - Last choice</li>
+                    </ul>
+                  </div>
+
+                  <div class="priority-instructions" style="background: #fff3e0; padding: 1rem; margin: 1rem 0; border-radius: 4px;">
+                    <p><strong>⚠️ Important Instructions for Faculty:</strong></p>
+                    <ol>
+                      <li><strong>Review Application:</strong> Read student profile, qualifications, and interest in your topic</li>
+                      <li><strong>Assign Priority:</strong> When clicking Accept, you MUST enter a priority number (1-10)</li>
+                      <li><strong>Lower is Better:</strong> Priority 1 = Your top choice, Priority 10 = Your last choice</li>
+                      <li><strong>Be Specific:</strong> Use the full range - do not mark everyone as priority 1</li>
+                      <li><strong>Consider Carefully:</strong> This ranking determines who gets offers first</li>
+                    </ol>
+                  </div>
+
+                  <div class="faculty-dashboard-view" style="background: white; padding: 1rem; margin: 1rem 0; border-radius: 4px;">
+                    <h6>Faculty Dashboard Display:</h6>
+                    <pre style="background: #f5f5f5; padding: 1rem; overflow-x: auto;">
+┌──────────────┬─────────────┬──────────┬──────────────┬──────────┐
+│ Student Name │ Topic       │ Priority │ Status       │ Actions  │
+├──────────────┼─────────────┼──────────┼──────────────┼──────────┤
+│ John Doe     │ AE01        │    1     │ Accepted     │ Review   │
+│ Jane Smith   │ AE01        │    2     │ Accepted     │ Review   │
+│ Bob Wilson   │ AE01        │    5     │ Accepted     │ Review   │
+│ Alice Brown  │ AE01        │    -     │ Pending      │ Accept   │
+└──────────────┴─────────────┴──────────┴──────────────┴──────────┘
+                    </pre>
+                    <p><em>Note: Priority column only shows for summer internship applications after faculty accepts them.</em></p>
+                  </div>
+                </div>
+
+                <p><strong>Faculty Actions:</strong></p>
+                <ul>
+                  <li>View assigned applications in Faculty Dashboard</li>
+                  <li>Review student qualifications and preferences</li>
+                  <li>Click "Accept" and <strong>assign priority (1-10)</strong></li>
+                  <li>OR click "Reject" with reason</li>
+                  <li>Add comments/feedback for each application</li>
+                </ul>
+
+                <p><strong>System Response:</strong></p>
+                <ul>
+                  <li>✅ Priority recorded in database</li>
+                  <li>✅ Application moves to Dean SA review queue</li>
+                  <li>✅ Status: <span style="color: #4caf50;">Faculty Accepted</span> (Priority: X)</li>
+                  <li>✅ Email notification to Dean SA</li>
+                </ul>
+              </div>
+            </div>
+
+            <div class="phase-card">
+              <h4>🎓 Phase 3: Dean SA Ranked Selection View</h4>
+              <div class="phase-content">
+                <p><strong>Dean SA Dashboard:</strong> <code>/dean/dashboard</code></p>
+                <p><strong>Ranked Selection View:</strong> <code>/dean/webform/{webform_id}/ranked-selection</code></p>
+                
+                <div class="dean-ranked-view" style="background: #f3e5f5; padding: 1.5rem; margin: 1rem 0; border-left: 4px solid #9c27b0; border-radius: 4px;">
+                  <h5>📊 Ranked Selection Dashboard</h5>
+                  <p><strong>Dean SA sees all faculty-accepted applications sorted by priority:</strong></p>
+                  
+                  <div style="background: white; padding: 1rem; margin: 1rem 0; border-radius: 4px;">
+                    <pre style="background: #f5f5f5; padding: 1rem; overflow-x: auto;">
+┌──────────┬───────────────┬──────────┬─────────────┬──────────────┬──────────┐
+│ Priority │ Student Name  │ Topic    │ Faculty     │ Batch Status │ Actions  │
+├──────────┼───────────────┼──────────┼─────────────┼──────────────┼──────────┤
+│    1     │ John Doe      │ AE01     │ Dr. Smith   │ Not Sent     │ Review   │
+│    2     │ Jane Smith    │ CS03     │ Dr. Kumar   │ Not Sent     │ Review   │
+│    2     │ Bob Wilson    │ ME02     │ Dr. Lee     │ Not Sent     │ Review   │
+│    3     │ Alice Brown   │ AE01     │ Dr. Smith   │ Not Sent     │ Review   │
+│    4     │ Charlie Davis │ CS03     │ Dr. Kumar   │ Not Sent     │ Review   │
+│    5     │ Eve Martinez  │ ME05     │ Dr. Patel   │ Not Sent     │ Review   │
+│    7     │ Frank Wilson  │ AE02     │ Dr. Jones   │ Not Sent     │ Review   │
+│    8     │ Grace Taylor  │ CS01     │ Dr. Kumar   │ Not Sent     │ Review   │
+└──────────┴───────────────┴──────────┴─────────────┴──────────────┴──────────┘
+                    </pre>
+                  </div>
+
+                  <div class="sorting-logic" style="background: #e8f5e9; padding: 1rem; margin: 1rem 0; border-radius: 4px;">
+                    <h6>🔄 Automatic Sorting Logic:</h6>
+                    <ol>
+                      <li><strong>Primary Sort:</strong> Priority (ascending) - Lower numbers first</li>
+                      <li><strong>Secondary Sort:</strong> Application submission date (ascending) - Earlier applications first when priorities match</li>
+                    </ol>
+                    <p><em>Example: All priority 2 candidates are sorted by who applied first.</em></p>
+                  </div>
+                </div>
+
+                <p><strong>Dean SA Actions:</strong></p>
+                <ul>
+                  <li>View ranked list of all faculty-accepted candidates</li>
+                  <li>Review qualifications for top-priority candidates</li>
+                  <li>Decide batch size (typically 5-6 candidates)</li>
+                  <li>Mark candidates for first batch offer</li>
+                  <li>Review and approve batch offers</li>
+                </ul>
+              </div>
+            </div>
+
+            <div class="phase-card">
+              <h4>📤 Phase 4: Batch Offer System</h4>
+              <div class="phase-content">
+                <div class="batch-system" style="background: #fff3e0; padding: 1.5rem; margin: 1rem 0; border-left: 4px solid #ff9800; border-radius: 4px;">
+                  <h5>🎯 How Batch Offers Work</h5>
+                  
+                  <div style="background: white; padding: 1rem; margin: 1rem 0; border-radius: 4px;">
+                    <p><strong>Batch 1 (Initial Offers):</strong></p>
+                    <ul>
+                      <li>Dean SA selects top 5-6 candidates (priorities 1-3 typically)</li>
+                      <li>System generates offer letters automatically</li>
+                      <li>Offer tokens created with 15-day expiry</li>
+                      <li>Emails sent with accept/reject links</li>
+                      <li><strong>Database:</strong> <code>offer_batch = 1</code></li>
+                    </ul>
+
+                    <p style="margin-top: 1.5rem;"><strong>Waitlist (Remaining Candidates):</strong></p>
+                    <ul>
+                      <li>All other faculty-accepted candidates automatically waitlisted</li>
+                      <li>No offer sent yet</li>
+                      <li>Still marked as "Accepted" by faculty</li>
+                      <li><strong>Database:</strong> <code>offer_batch = NULL</code> (identifies waitlist status)</li>
+                      <li>Position calculated based on priority ranking</li>
+                    </ul>
+                  </div>
+
+                  <div class="waitlist-display" style="background: #e3f2fd; padding: 1rem; margin: 1rem 0; border-radius: 4px;">
+                    <h6>📋 Waitlist Display in Dean Dashboard:</h6>
+                    <pre style="background: #f5f5f5; padding: 1rem; overflow-x: auto;">
+┌───────────────┬──────────┬──────────────┬────────────┐
+│ Student Name  │ Priority │ Status       │ Position   │
+├───────────────┼──────────┼──────────────┼────────────┤
+│ Eve Martinez  │    5     │ 🟡 Waitlist  │ Position 1 │
+│ Frank Wilson  │    7     │ 🟡 Waitlist  │ Position 2 │
+│ Grace Taylor  │    8     │ 🟡 Waitlist  │ Position 3 │
+└───────────────┴──────────┴──────────────┴────────────┘
+                    </pre>
+                  </div>
+                </div>
+
+                <p><strong>System Actions for Batch 1:</strong></p>
+                <ul>
+                  <li>✅ Generate offer letter PDFs</li>
+                  <li>✅ Create secure acceptance tokens</li>
+                  <li>✅ Update database: <code>offer_batch = 1</code></li>
+                  <li>✅ Send offer emails with accept/reject links</li>
+                  <li>✅ Set 15-day expiration timer</li>
+                  <li>✅ Update status badges in dashboard</li>
+                </ul>
+
+                <p><strong>Student Receives:</strong></p>
+                <ul>
+                  <li>📧 Email with offer letter PDF attachment</li>
+                  <li>🔗 Unique accept link (e.g., /internship/offer/accept/TOKEN123)</li>
+                  <li>🔗 Unique reject link (e.g., /internship/offer/reject/TOKEN123)</li>
+                  <li>⏰ Deadline notification (15 days from offer date)</li>
+                </ul>
+              </div>
+            </div>
+
+            <div class="phase-card">
+              <h4>🔄 Phase 5: Automatic Waitlist Promotion</h4>
+              <div class="phase-content">
+                <div class="auto-promotion" style="background: #c8e6c9; padding: 1.5rem; margin: 1rem 0; border-left: 4px solid #4caf50; border-radius: 4px;">
+                  <h5>⚡ Intelligent Auto-Promotion System</h5>
+                  <p><strong>The system automatically promotes the next candidate from waitlist when ANY of these events occur:</strong></p>
+
+                  <div class="promotion-triggers" style="background: white; padding: 1rem; margin: 1rem 0; border-radius: 4px;">
+                    <h6>🎯 Trigger Events:</h6>
+                    <ol>
+                      <li><strong>Student Rejects Offer:</strong>
+                        <ul>
+                          <li>Student clicks reject link</li>
+                          <li>Provides rejection reason</li>
+                          <li>System immediately promotes next waitlist candidate</li>
+                        </ul>
+                      </li>
+                      <li><strong>Dean SA Rejects Application:</strong>
+                        <ul>
+                          <li>Dean SA marks candidate as rejected (after offer sent)</li>
+                          <li>System checks if candidate was in a batch</li>
+                          <li>If yes, promotes next waitlist candidate</li>
+                        </ul>
+                      </li>
+                      <li><strong>Offer Expires:</strong>
+                        <ul>
+                          <li>15-day deadline passes without response</li>
+                          <li>System auto-rejects the offer</li>
+                          <li>Next candidate automatically promoted</li>
+                        </ul>
+                      </li>
+                    </ol>
+                  </div>
+
+                  <div class="promotion-process" style="background: #fff3e0; padding: 1rem; margin: 1rem 0; border-radius: 4px;">
+                    <h6>🔄 Automatic Promotion Process:</h6>
+                    <pre style="background: #f5f5f5; padding: 1rem; overflow-x: auto;">
+REJECTION DETECTED
+       ↓
+Check Internship Type = "summer_internship"
+       ↓
+Query Waitlist (offer_batch IS NULL)
+       ↓
+Sort by Priority ASC, Created Date ASC
+       ↓
+Get Top Candidate (Next in Line)
+       ↓
+Calculate New Batch Number (e.g., Batch 2)
+       ↓
+Generate Offer Letter PDF
+       ↓
+Create Acceptance Token
+       ↓
+Update Database:
+  - offer_batch = 2
+  - promoted_from_waitlist = 1
+  - promotion_date = now()
+       ↓
+Send Offer Email to Promoted Candidate
+       ↓
+Log Activity & Notify Dean SA
+       ↓
+PROMOTION COMPLETE ✅
+                    </pre>
+                  </div>
+
+                  <div class="promotion-notification" style="background: #e3f2fd; padding: 1rem; margin: 1rem 0; border-radius: 4px;">
+                    <h6>📧 Notifications Sent:</h6>
+                    <ul>
+                      <li><strong>To Promoted Student:</strong>
+                        <ul>
+                          <li>Subject: Congratulations! You have been selected from the waitlist</li>
+                          <li>Offer letter PDF attached</li>
+                          <li>Accept/Reject links included</li>
+                          <li>15-day response deadline</li>
+                        </ul>
+                      </li>
+                      <li><strong>To Dean SA:</strong>
+                        <ul>
+                          <li>Alert: Candidate auto-promoted from waitlist</li>
+                          <li>Shows: Student name, priority, batch number</li>
+                          <li>Reason: Following rejection by [previous candidate]</li>
+                        </ul>
+                      </li>
+                    </ul>
+                  </div>
+                </div>
+
+                <p><strong>Example Scenario:</strong></p>
+                <div style="background: #f5f5f5; padding: 1rem; margin: 1rem 0; border-radius: 4px; font-family: monospace;">
+                  <strong>Initial State:</strong><br>
+                  - Batch 1: John (P1), Jane (P2), Bob (P2), Alice (P3), Charlie (P4)<br>
+                  - Waitlist: Eve (P5), Frank (P7), Grace (P8)<br><br>
+                  
+                  <strong>Event: Jane rejects offer</strong><br>
+                  ↓<br>
+                  <strong>Auto-Promotion Triggered</strong><br>
+                  ↓<br>
+                  <strong>New State:</strong><br>
+                  - Batch 1: John (P1), Bob (P2), Alice (P3), Charlie (P4)<br>
+                  - Batch 2: Eve (P5) ← <strong>PROMOTED AND OFFER SENT</strong><br>
+                  - Waitlist: Frank (P7), Grace (P8)<br><br>
+                  
+                  <em>✅ Eve automatically receives offer letter within minutes of Jane rejection</em>
+                </div>
+              </div>
+            </div>
+
+            <div class="phase-card">
+              <h4>✅ Phase 6: Acceptance & Joining</h4>
+              <div class="phase-content">
+                <p><strong>Student Actions:</strong></p>
+                <ul>
+                  <li>Click accept link from email</li>
+                  <li>Review offer details</li>
+                  <li>Confirm acceptance</li>
+                  <li>Provide joining date confirmation</li>
+                </ul>
+
+                <p><strong>System Response:</strong></p>
+                <ul>
+                  <li>✅ Status updated to <span style="color: #4caf50;">Offer Accepted</span></li>
+                  <li>✅ Slot removed from available waitlist promotions</li>
+                  <li>✅ Confirmation email sent to student</li>
+                  <li>✅ Notification to faculty supervisor</li>
+                  <li>✅ Notification to Dean SA</li>
+                  <li>✅ Joining instructions prepared</li>
+                </ul>
+              </div>
+            </div>
+          </div>
+
+          <div class="workflow-summary" style="background: linear-gradient(135deg, #667eea 0%, #764ba2 100%); color: white; padding: 2rem; margin: 2rem 0; border-radius: 10px;">
+            <h5 style="margin-top: 0;">📊 Complete Workflow Summary</h5>
+            <ol style="line-height: 2;">
+              <li><strong>Student applies</strong> → Submits application with topic preferences</li>
+              <li><strong>Faculty reviews</strong> → Accepts with priority ranking (1-10)</li>
+              <li><strong>Dean SA views ranked list</strong> → Sees all candidates sorted by priority</li>
+              <li><strong>Batch 1 offers sent</strong> → Top 5-6 candidates receive offers</li>
+              <li><strong>Others waitlisted</strong> → Remaining candidates wait with visible position</li>
+              <li><strong>Auto-promotion on rejection</strong> → System immediately promotes next in line</li>
+              <li><strong>Cycle continues</strong> → Until all slots filled or waitlist exhausted</li>
+              <li><strong>Final acceptances</strong> → Students join internship program</li>
+            </ol>
+          </div>
+
+          <div class="key-benefits" style="background: #e8f5e9; padding: 1.5rem; margin: 2rem 0; border-left: 4px solid #4caf50; border-radius: 4px;">
+            <h5>🎯 Key Benefits of This System</h5>
+            <ul>
+              <li>✅ <strong>Fair & Transparent:</strong> Faculty rankings ensure best candidates selected first</li>
+              <li>✅ <strong>No Manual Work:</strong> Automatic promotion saves hours of administrative time</li>
+              <li>✅ <strong>Fast Response:</strong> Waitlist candidates promoted within minutes of rejection</li>
+              <li>✅ <strong>Clear Communication:</strong> Everyone knows their position and status</li>
+              <li>✅ <strong>Efficient Use of Slots:</strong> No wasted positions from declined offers</li>
+              <li>✅ <strong>Audit Trail:</strong> Complete log of who was promoted, when, and why</li>
+              <li>✅ <strong>Dean SA Control:</strong> Can manually adjust or override if needed</li>
+            </ul>
+          </div>
+        </div>
+
+        <h3>🎯 Complete Workflow Process (Other Internship Types)</h3>
         <div class="workflow-detailed">
           <div class="workflow-timeline">
             <div class="timeline-phase">

@@ -377,6 +377,31 @@ function avt_internship_schema() {
         'not null' => FALSE,
         'description' => 'Unix timestamp of last resend.',
       ],
+      'selection_priority' => [
+        'type' => 'int',
+        'size' => 'small',
+        'not null' => FALSE,
+        'description' => 'Faculty ranking (1-10) for summer internship - copied from webform submission',
+      ],
+      'offer_batch' => [
+        'type' => 'int',
+        'size' => 'tiny',
+        'not null' => FALSE,
+        'description' => 'Batch number when offer sent (NULL = not sent = waitlisted for summer internship)',
+      ],
+      'promoted_from_waitlist' => [
+        'type' => 'int',
+        'size' => 'tiny',
+        'not null' => TRUE,
+        'default' => 0,
+        'description' => 'Boolean: 1 if promoted from waitlist, 0 otherwise',
+      ],
+      'promotion_date' => [
+        'type' => 'int',
+        'unsigned' => TRUE,
+        'not null' => FALSE,
+        'description' => 'Unix timestamp when promoted from waitlist',
+      ],
     ],
     'primary key' => ['id'],
     'unique keys' => [
@@ -386,6 +411,9 @@ function avt_internship_schema() {
       'submission' => ['submission_id'],
       'status' => ['status'],
       'expires' => ['expires_at'],
+      'priority' => ['selection_priority'],
+      'batch' => ['offer_batch'],
+      'promoted' => ['promoted_from_waitlist'],
     ],
   ];
 
@@ -679,4 +707,76 @@ function avt_internship_update_9005() {
   }
   
   return t('Table avt_internship_topic_submissions already exists.');
+}
+
+/**
+ * Update 9006: Add summer internship selection priority and waitlist tracking columns.
+ */
+function avt_internship_update_9006() {
+  $schema_service = \Drupal::database()->schema();
+  $table = 'avt_internship_offer_tracking';
+  $messages = [];
+  
+  if (!$schema_service->tableExists($table)) {
+    return t('Table @table does not exist.', ['@table' => $table]);
+  }
+  
+  $spec = [
+    'selection_priority' => [
+      'type' => 'int',
+      'size' => 'small',
+      'not null' => FALSE,
+      'description' => 'Faculty ranking (1-10) for summer internship - copied from webform submission',
+    ],
+    'offer_batch' => [
+      'type' => 'int',
+      'size' => 'tiny',
+      'not null' => FALSE,
+      'description' => 'Batch number when offer sent (NULL = not sent = waitlisted for summer internship)',
+    ],
+    'promoted_from_waitlist' => [
+      'type' => 'int',
+      'size' => 'tiny',
+      'not null' => TRUE,
+      'default' => 0,
+      'description' => 'Boolean: 1 if promoted from waitlist, 0 otherwise',
+    ],
+    'promotion_date' => [
+      'type' => 'int',
+      'unsigned' => TRUE,
+      'not null' => FALSE,
+      'description' => 'Unix timestamp when promoted from waitlist',
+    ],
+  ];
+  
+  // Add new fields
+  foreach ($spec as $field_name => $field_spec) {
+    if (!$schema_service->fieldExists($table, $field_name)) {
+      $schema_service->addField($table, $field_name, $field_spec);
+      $messages[] = t('Added field @field to @table', ['@field' => $field_name, '@table' => $table]);
+    }
+    else {
+      $messages[] = t('Field @field already exists in @table', ['@field' => $field_name, '@table' => $table]);
+    }
+  }
+  
+  // Add indexes - using table spec for index creation
+  $table_spec = ['fields' => $spec];
+  $indexes = [
+    'idx_priority' => ['selection_priority'],
+    'idx_batch' => ['offer_batch'],
+    'idx_promoted' => ['promoted_from_waitlist'],
+  ];
+  
+  foreach ($indexes as $index_name => $fields) {
+    if (!$schema_service->indexExists($table, $index_name)) {
+      $schema_service->addIndex($table, $index_name, $fields, $table_spec);
+      $messages[] = t('Added index @index to @table', ['@index' => $index_name, '@table' => $table]);
+    }
+    else {
+      $messages[] = t('Index @index already exists in @table', ['@index' => $index_name, '@table' => $table]);
+    }
+  }
+  
+  return implode(' ', $messages);
 }

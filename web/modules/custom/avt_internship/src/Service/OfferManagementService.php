@@ -61,15 +61,23 @@ class OfferManagementService {
   protected $activityLog;
 
   /**
+   * The waitlist management service.
+   *
+   * @var \Drupal\avt_internship\Service\WaitlistManagementService
+   */
+  protected $waitlistManagement;
+
+  /**
    * Constructs an OfferManagementService object.
    */
-  public function __construct(Connection $database, ConfigFactoryInterface $config_factory, AccountProxyInterface $current_user, MailManagerInterface $mail_manager, RequestStack $request_stack, ActivityLogService $activity_log = NULL) {
+  public function __construct(Connection $database, ConfigFactoryInterface $config_factory, AccountProxyInterface $current_user, MailManagerInterface $mail_manager, RequestStack $request_stack, ActivityLogService $activity_log = NULL, WaitlistManagementService $waitlist_management = NULL) {
     $this->database = $database;
     $this->configFactory = $config_factory;
     $this->currentUser = $current_user;
     $this->mailManager = $mail_manager;
     $this->requestStack = $request_stack;
     $this->activityLog = $activity_log;
+    $this->waitlistManagement = $waitlist_management;
   }
 
   /**
@@ -642,6 +650,26 @@ class OfferManagementService {
       '@sid' => $tracking->submission_id,
       '@reason' => $reason,
     ]);
+
+    // Check if this is a summer internship and trigger automatic waitlist promotion
+    if ($submission && $this->waitlistManagement) {
+      $webform_id = $submission->getWebform()->id();
+      $webform = $submission->getWebform();
+      $elements = $webform->getElementsDecoded();
+      $internship_type = $elements['internship_type']['#default_value'] ?? NULL;
+
+      if ($internship_type === 'summer_internship') {
+        // Automatically promote next candidate from waitlist
+        $promotion_result = $this->waitlistManagement->promoteNextCandidate($webform_id, $tracking->submission_id);
+        
+        if ($promotion_result['success']) {
+          \Drupal::logger('avt_internship')->info('Auto-promoted submission @promoted_sid from waitlist after @rejected_sid rejected offer', [
+            '@promoted_sid' => $promotion_result['submission_id'],
+            '@rejected_sid' => $tracking->submission_id,
+          ]);
+        }
+      }
+    }
 
     return [
       'success' => TRUE,

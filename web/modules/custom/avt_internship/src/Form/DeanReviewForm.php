@@ -39,12 +39,20 @@ class DeanReviewForm extends FormBase {
   protected $messenger;
 
   /**
+   * The waitlist management service.
+   *
+   * @var \Drupal\avt_internship\Service\WaitlistManagementService
+   */
+  protected $waitlistManagement;
+
+  /**
    * Constructs a new DeanReviewForm object.
    */
-  public function __construct(AccountProxyInterface $current_user, EntityTypeManagerInterface $entity_type_manager, MessengerInterface $messenger) {
+  public function __construct(AccountProxyInterface $current_user, EntityTypeManagerInterface $entity_type_manager, MessengerInterface $messenger, $waitlist_management = NULL) {
     $this->currentUser = $current_user;
     $this->entityTypeManager = $entity_type_manager;
     $this->messenger = $messenger;
+    $this->waitlistManagement = $waitlist_management;
   }
 
   /**
@@ -54,7 +62,8 @@ class DeanReviewForm extends FormBase {
     return new static(
       $container->get('current_user'),
       $container->get('entity_type.manager'),
-      $container->get('messenger')
+      $container->get('messenger'),
+      $container->has('avt_internship.waitlist_management') ? $container->get('avt_internship.waitlist_management') : NULL
     );
   }
 
@@ -189,6 +198,8 @@ class DeanReviewForm extends FormBase {
     $faculty_comments = $data['faculty_comments'] ?? '';
     $faculty_reviewer = $data['faculty_reviewer'] ?? '';
     $faculty_review_date = $data['faculty_review_date'] ?? '';
+    $selection_priority = $data['selection_priority'] ?? '';
+    $internship_type = $data['internship_type'] ?? '';
 
     $status_icons = [
       'accept' => '✅',
@@ -212,6 +223,13 @@ class DeanReviewForm extends FormBase {
     if ($faculty_review_date) {
       $faculty_info .= '<p><strong>Review date:</strong> ' . htmlspecialchars($faculty_review_date) . '</p>';
     }
+    
+    // Add priority for summer internship
+    if ($internship_type === 'summer_internship' && !empty($selection_priority)) {
+      $faculty_info .= '<p><strong>🎯 Faculty Priority Ranking:</strong> <span style="background: #28a745; color: white; padding: 4px 12px; border-radius: 20px; font-weight: bold; display: inline-block;">#' . htmlspecialchars($selection_priority) . '</span></p>';
+      $faculty_info .= '<p style="color: #666; font-size: 0.9em; margin-top: 5px;"><em>Lower number = Higher priority (1 is highest)</em></p>';
+    }
+    
     if ($faculty_comments) {
       $faculty_info .= '<p><strong>Faculty Comments:</strong></p><div class="faculty-comments">' . nl2br(htmlspecialchars($faculty_comments)) . '</div>';
     }
@@ -544,6 +562,44 @@ class DeanReviewForm extends FormBase {
         '@sid' => $submission_id,
         '@status' => $log_status,
       ]);
+
+      // Check if this is a summer internship rejection - trigger waitlist promotion
+      if ($this->waitlistManagement) {
+        $is_rejection = ($form_values['application_status'] ?? '') === 'rejected' || 
+                       ($form_values['dean_review_status'] ?? '') === 'dean_rejected';
+        
+        if ($is_rejection) {
+          $webform = $submission->getWebform();
+          $elements = $webform->getElementsDecoded();
+          $internship_type = $elements['internship_type']['#default_value'] ?? NULL;
+
+          if ($internship_type === 'summer_internship') {
+            // Check if this candidate had an offer_batch assigned (was selected for a batch)
+            $database = \Drupal::database();
+            $offer_batch = $database->select('avt_internship_offer_tracking', 'ot')
+              ->fields('ot', ['offer_batch'])
+              ->condition('submission_id', $submission_id)
+              ->execute()
+              ->fetchField();
+
+            // Only promote if this candidate was part of a batch (not just waitlisted)
+            if ($offer_batch !== FALSE && $offer_batch !== NULL) {
+              $promotion_result = $this->waitlistManagement->promoteNextCandidate($webform->id(), $submission_id);
+              
+              if ($promotion_result && $promotion_result['success']) {
+                \Drupal::logger('avt_internship')->info('Auto-promoted submission @promoted_sid from waitlist after Dean SA rejected @rejected_sid', [
+                  '@promoted_sid' => $promotion_result['submission_id'],
+                  '@rejected_sid' => $submission_id,
+                ]);
+                
+                $this->messenger->addStatus($this->t('Next candidate (@name) has been automatically promoted from the waitlist.', [
+                  '@name' => $promotion_result['applicant_name'],
+                ]));
+              }
+            }
+          }
+        }
+      }
 
     } catch (\Exception $e) {
       \Drupal::logger('avt_internship')->error('Error saving dean review: @message', ['@message' => $e->getMessage()]);

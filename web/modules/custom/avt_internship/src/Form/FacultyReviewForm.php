@@ -9,6 +9,7 @@ use Drupal\Core\Entity\EntityTypeManagerInterface;
 use Drupal\Core\Messenger\MessengerInterface;
 use Drupal\Core\Url;
 use Drupal\webform\Entity\Webform;
+use Drupal\webform\Entity\WebformSubmission;
 use Symfony\Component\DependencyInjection\ContainerInterface;
 use Symfony\Component\HttpFoundation\RedirectResponse;
 
@@ -170,6 +171,8 @@ class FacultyReviewForm extends FormBase {
    */
   protected function buildFacultyReviewFields(&$form, $faculty_section, $data) {
     $current_user = $this->currentUser;
+    $internship_type = $data['internship_type'] ?? '';
+    $is_summer_internship = ($internship_type === 'summer_internship');
     
     // Skip non-field elements
     $skip_keys = ['#type', '#title', '#description', '#access_create_roles', '#access_update_roles', '#access_view_roles'];
@@ -198,12 +201,40 @@ class FacultyReviewForm extends FormBase {
         $form[$field_key] = $form_element;
       }
     }
+    
+    // Add selection priority field after faculty_review_status for summer internship
+    if ($is_summer_internship && !isset($form['selection_priority'])) {
+      $form['selection_priority'] = [
+        '#type' => 'number',
+        '#title' => $this->t('Selection Priority / Ranking'),
+        '#min' => 1,
+        '#max' => 10,
+        '#step' => 1,
+        '#default_value' => $data['selection_priority'] ?? '',
+        '#description' => $this->t('Rank this candidate (1 = highest priority, 10 = lowest). <strong>Required when approving.</strong> Helps Dean SA identify top candidates for first batch of offers.'),
+        '#states' => [
+          'visible' => [
+            ':input[name="faculty_review_status"]' => ['value' => 'accept'],
+          ],
+          'required' => [
+            ':input[name="faculty_review_status"]' => ['value' => 'accept'],
+          ],
+        ],
+        '#weight' => 5,
+        '#prefix' => '<div class="selection-priority-field alert alert-info"><strong>🎯 Summer Internship Priority Ranking</strong><br>',
+        '#suffix' => '</div>',
+      ];
+    }
   }
 
   /**
    * Build default faculty review fields.
    */
   protected function buildDefaultFacultyFields(&$form, $data) {
+    // Check if this is a summer internship for priority ranking
+    $internship_type = $data['internship_type'] ?? '';
+    $is_summer_internship = ($internship_type === 'summer_internship');
+    
     $form['faculty_review_status'] = [
       '#type' => 'select',
       '#title' => $this->t('Review Status'),
@@ -217,6 +248,29 @@ class FacultyReviewForm extends FormBase {
       '#required' => TRUE,
       '#description' => $this->t('Choose the appropriate review status for this application.'),
     ];
+    
+    // Add selection priority field for summer internship
+    if ($is_summer_internship) {
+      $form['selection_priority'] = [
+        '#type' => 'number',
+        '#title' => $this->t('Selection Priority / Ranking'),
+        '#min' => 1,
+        '#max' => 10,
+        '#step' => 1,
+        '#default_value' => $data['selection_priority'] ?? '',
+        '#description' => $this->t('Rank this candidate (1 = highest priority, 10 = lowest). <strong>Required when approving.</strong> This helps Dean SA identify top candidates for first batch of offers.'),
+        '#states' => [
+          'visible' => [
+            ':input[name="faculty_review_status"]' => ['value' => 'approved'],
+          ],
+          'required' => [
+            ':input[name="faculty_review_status"]' => ['value' => 'approved'],
+          ],
+        ],
+        '#prefix' => '<div class="selection-priority-field">',
+        '#suffix' => '</div>',
+      ];
+    }
 
     $form['faculty_comments'] = [
       '#type' => 'textarea',
@@ -320,12 +374,75 @@ class FacultyReviewForm extends FormBase {
       return;
     }
     
+    // Validate selection_priority for summer internship
+    $submission_id = $form_state->get('submission_id');
+    $submission = WebformSubmission::load($submission_id);
+    if ($submission) {
+      $data = $submission->getData();
+      $internship_type = $data['internship_type'] ?? '';
+      $faculty_review_status = $form_state->getValue('faculty_review_status');
+      
+      // For summer internship, priority is required when approving
+      if ($internship_type === 'summer_internship' && $faculty_review_status === 'approved') {
+        $selection_priority = $form_state->getValue('selection_priority');
+        if (empty($selection_priority)) {
+          $form_state->setErrorByName('selection_priority', $this->t('Selection Priority is required when approving summer internship applications.'));
+        } elseif ($selection_priority < 1 || $selection_priority > 10) {
+          $form_state->setErrorByName('selection_priority', $this->t('Selection Priority must be between 1 and 10.'));
+        } else {
+          // Check if this priority is already used by another accepted application
+          $webform_id = $submission->getWebform()->id();
+          $current_user_id = $this->currentUser->id();
+          
+          // Query to find other submissions with same priority from this faculty
+          $database = \Drupal::database();
+          $query = $database->select('webform_submission', 'ws');
+          $query->join('webform_submission_data', 'wsd_status', 'ws.sid = wsd_status.sid');
+          $query->join('webform_submission_data', 'wsd_priority', 'ws.sid = wsd_priority.sid');
+          $query->fields('ws', ['sid']);
+          $query->fields('wsd_priority', ['value']);
+          $query->condition('ws.webform_id', $webform_id);
+          $query->condition('ws.uid', $current_user_id);
+          $query->condition('ws.sid', $submission_id, '<>'); // Exclude current submission
+          $query->condition('wsd_status.name', 'faculty_review_status');
+          $query->condition('wsd_status.value', 'approved');
+          $query->condition('wsd_priority.name', 'selection_priority');
+          $query->condition('wsd_priority.value', (string) $selection_priority);
+          
+          $existing_count = $query->countQuery()->execute()->fetchField();
+          
+          if ($existing_count > 0) {
+            $this->messenger->addWarning($this->t('⚠️ Note: You have already assigned priority @priority to @count other student(s). When priorities are equal, the system will use application submission date as a tiebreaker. Consider using unique priorities (1-10) for clearer ranking.', [
+              '@priority' => $selection_priority,
+              '@count' => $existing_count,
+            ]));
+          }
+        }
+      }
+    }
+    
     // Add any custom validation logic here
     $values = $form_state->getValues();
     
     // Example validation: ensure status is selected
     if (isset($values['faculty_review_status']) && empty($values['faculty_review_status'])) {
       $form_state->setErrorByName('faculty_review_status', $this->t('Please select a review status.'));
+    }
+    
+    // Validate selection_priority for summer internship when approving
+    $submission_id = $form_state->get('submission_id');
+    $submission = $this->entityTypeManager->getStorage('webform_submission')->load($submission_id);
+    if ($submission) {
+      $data = $submission->getData();
+      $internship_type = $data['internship_type'] ?? '';
+      $is_summer_internship = ($internship_type === 'summer_internship');
+      
+      if ($is_summer_internship && $values['faculty_review_status'] === 'approved') {
+        $priority = $values['selection_priority'] ?? '';
+        if (empty($priority) || !is_numeric($priority) || $priority < 1 || $priority > 10) {
+          $form_state->setErrorByName('selection_priority', $this->t('Selection Priority is required when approving summer internship applications. Please enter a value between 1 and 10.'));
+        }
+      }
     }
   }
 

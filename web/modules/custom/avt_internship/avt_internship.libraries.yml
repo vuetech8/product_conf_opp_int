@@ -22,6 +22,15 @@ dashboard-styles:
     - core/jquery
     - core/once
 
+faculty-filter:
+  version: 1.x
+  js:
+    js/faculty-filter.js: {}
+  dependencies:
+    - core/drupal
+    - core/jquery
+    - core/once
+
 user-guide:
   version: 1.x
   css:

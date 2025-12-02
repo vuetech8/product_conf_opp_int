@@ -825,6 +825,25 @@ class DeanDashboardController extends ControllerBase {
       throw new NotFoundHttpException();
     }
     
+    // Get filter parameter from query string
+    $faculty_filter = \Drupal::request()->query->get('faculty_status', 'all');
+    $dean_filter = \Drupal::request()->query->get('dean_status', 'all');
+    
+    // Determine title based on active filters
+    $title = '📋 Dean/SA Review: ' . $webform->label();
+    $subtitle = 'Dean administrative oversight of all applications';
+    
+    if ($faculty_filter !== 'all' || $dean_filter !== 'all') {
+      $filter_parts = [];
+      if ($faculty_filter !== 'all') {
+        $filter_parts[] = 'Faculty: ' . ucwords(str_replace('_', ' ', $faculty_filter));
+      }
+      if ($dean_filter !== 'all') {
+        $filter_parts[] = 'Dean: ' . ucwords(str_replace('_', ' ', $dean_filter));
+      }
+      $subtitle = '🔍 Filtered by: ' . implode(' | ', $filter_parts);
+    }
+    
     $build = [];
     $build['#attached']['library'][] = 'avt_internship/dashboard-styles';
     $build['#attached']['drupalSettings']['avt_internship']['filterEnabled'] = TRUE;
@@ -832,8 +851,8 @@ class DeanDashboardController extends ControllerBase {
     $build['header'] = [
       '#markup' => '<div class="dashboard-header dean-header">
         <div class="title-block">
-            <h1>📋 Dean/SA Review: ' . $webform->label() . '</h1>
-            <p>Dean administrative oversight of all applications</p>
+            <h1>' . $title . '</h1>
+            <p>' . $subtitle . '</p>
         </div>
         <div class="dashboard-role-badge">
           <span class="role-icon">👨‍💼</span>
@@ -848,14 +867,14 @@ class DeanDashboardController extends ControllerBase {
       '#type' => 'container',
       '#attributes' => ['class' => ['dashboard-section', 'dean-statistics']],
       'title' => ['#markup' => '<h2>📊 Administrative Analytics</h2>'],
-      'content' => ['#markup' => $this->getDeanApplicationStatistics($webform_id)],
+      'content' => ['#markup' => $this->getDeanApplicationStatistics($webform_id, $faculty_filter, $dean_filter)],
     ];
     
     $build['applications_list'] = [
       '#type' => 'container',
       '#attributes' => ['class' => ['dashboard-section', 'dean-applications-table']],
       'title' => ['#markup' => '<h2>📝 All Applications</h2>'],
-      'content' => ['#markup' => $this->getDeanApplicationsTable($webform_id)],
+      'content' => ['#markup' => $this->getDeanApplicationsTable($webform_id, $faculty_filter, $dean_filter)],
     ];
     
     $build['admin_actions'] = [
@@ -879,7 +898,9 @@ class DeanDashboardController extends ControllerBase {
   /**
    * Get enhanced application statistics for dean view.
    */
-  protected function getDeanApplicationStatistics($webform_id) {
+  protected function getDeanApplicationStatistics($webform_id, $faculty_filter = 'all', $dean_filter = 'all') {
+    $current_faculty_filter = \Drupal::request()->query->get('faculty_status', 'all');
+    $current_dean_filter = \Drupal::request()->query->get('dean_status', 'all');
     try {
       $query = \Drupal::entityQuery('webform_submission')
         ->condition('webform_id', $webform_id)
@@ -953,40 +974,72 @@ class DeanDashboardController extends ControllerBase {
       // Dean/SA review rate is based only on faculty-accepted applications
       $dean_sa_rate = $stats['faculty_accepted_total'] > 0 ? round(($stats['dean_sa_reviewed'] / $stats['faculty_accepted_total']) * 100, 1) : 0;
       
+      // Generate filter URLs using Drupal URL API
+      $all_url = Url::fromRoute('avt_internship.dean_webform_applications', 
+        ['webform_id' => $webform_id], 
+        ['query' => ['faculty_status' => 'all', 'dean_status' => 'all']]
+      )->toString();
+      
+      $faculty_pending_url = Url::fromRoute('avt_internship.dean_webform_applications', 
+        ['webform_id' => $webform_id], 
+        ['query' => ['faculty_status' => 'pending', 'dean_status' => $current_dean_filter]]
+      )->toString();
+      
+      $faculty_reviewed_url = Url::fromRoute('avt_internship.dean_webform_applications', 
+        ['webform_id' => $webform_id], 
+        ['query' => ['faculty_status' => 'reviewed', 'dean_status' => $current_dean_filter]]
+      )->toString();
+      
+      $dean_pending_url = Url::fromRoute('avt_internship.dean_webform_applications', 
+        ['webform_id' => $webform_id], 
+        ['query' => ['faculty_status' => $current_faculty_filter, 'dean_status' => 'pending']]
+      )->toString();
+      
+      // Determine active class
+      $all_active = ($current_faculty_filter === 'all' && $current_dean_filter === 'all') ? ' active' : '';
+      $faculty_pending_active = ($current_faculty_filter === 'pending') ? ' active' : '';
+      $faculty_reviewed_active = ($current_faculty_filter === 'reviewed') ? ' active' : '';
+      $dean_pending_active = ($current_dean_filter === 'pending') ? ' active' : '';
+      
       return '
       <div class="dean-stats-grid">
-        <div class="stat-card total">
-          <div class="stat-icon">📊</div>
-          <div class="stat-content">
-            <div class="stat-number">' . $stats['total'] . '</div>
-            <div class="stat-label">Total Applications</div>
+        <a href="' . $all_url . '" class="stat-card-link">
+          <div class="stat-card total' . $all_active . '">
+            <div class="stat-icon">📊</div>
+            <div class="stat-content">
+              <div class="stat-number">' . $stats['total'] . '</div>
+              <div class="stat-label">Total Applications</div>
+            </div>
           </div>
-        </div>
-        <div class="stat-card faculty-rate">
-          <div class="stat-icon">�‍🏫</div>
-          <div class="stat-content">
-            <div class="stat-number">' . $faculty_rate . '%</div>
-            <div class="stat-label">Faculty Review Rate</div>
-            <small>' . $stats['faculty_reviewed'] . ' / ' . $stats['total'] . ' reviewed</small>
+        </a>
+        <a href="' . $faculty_pending_url . '" class="stat-card-link">
+          <div class="stat-card pending' . $faculty_pending_active . '">
+            <div class="stat-icon">⏳</div>
+            <div class="stat-content">
+              <div class="stat-number">' . $stats['faculty_pending'] . '</div>
+              <div class="stat-label">Faculty Pending</div>
+            </div>
           </div>
-        </div>
-        <div class="stat-card dean-sa-rate">
-          <div class="stat-icon">👨‍💼</div>
-          <div class="stat-content">
-            <div class="stat-number">' . $dean_sa_rate . '%</div>
-            <div class="stat-label">Dean/SA Review Rate</div>
-            <small>' . $stats['dean_sa_reviewed'] . ' / ' . $stats['faculty_accepted_total'] . ' reviewed</small>
+        </a>
+        <a href="' . $faculty_reviewed_url . '" class="stat-card-link">
+          <div class="stat-card faculty-rate' . $faculty_reviewed_active . '">
+            <div class="stat-icon">👨‍🏫</div>
+            <div class="stat-content">
+              <div class="stat-number">' . $stats['faculty_reviewed'] . '</div>
+              <div class="stat-label">Faculty Reviewed</div>
+            </div>
           </div>
-        </div>
-        <div class="stat-card pending">
-          <div class="stat-icon">⏳</div>
-          <div class="stat-content">
-            <div class="stat-number">' . $total_pending . '</div>
-            <div class="stat-label">Total Pending</div>
-            <small>Faculty: ' . $stats['faculty_pending'] . ' | Dean/SA: ' . $stats['dean_sa_pending'] . '</small>
+        </a>
+        <a href="' . $dean_pending_url . '" class="stat-card-link">
+          <div class="stat-card dean-sa-rate' . $dean_pending_active . '">
+            <div class="stat-icon">👨‍💼</div>
+            <div class="stat-content">
+              <div class="stat-number">' . $stats['dean_sa_pending'] . '</div>
+              <div class="stat-label">Dean/SA Pending</div>
+            </div>
           </div>
-        </div>
-        <div class="stat-card week">
+        </a>
+        <div class="stat-card info">
           <div class="stat-icon">📅</div>
           <div class="stat-content">
             <div class="stat-number">' . $stats['this_week'] . '</div>
@@ -1003,7 +1056,7 @@ class DeanDashboardController extends ControllerBase {
   /**
    * Get dean applications table with administrative features.
    */
-  protected function getDeanApplicationsTable($webform_id) {
+  protected function getDeanApplicationsTable($webform_id, $faculty_filter = 'all', $dean_filter = 'all') {
     try {
       $query = \Drupal::entityQuery('webform_submission')
         ->condition('webform_id', $webform_id)
@@ -1020,6 +1073,98 @@ class DeanDashboardController extends ControllerBase {
       }
       
       $submissions = \Drupal::entityTypeManager()->getStorage('webform_submission')->loadMultiple($submission_ids);
+      
+      // Apply filters
+      if ($faculty_filter !== 'all' || $dean_filter !== 'all') {
+        $submissions = array_filter($submissions, function($submission) use ($faculty_filter, $dean_filter) {
+          $data = $submission->getData();
+          
+          // Check faculty filter
+          if ($faculty_filter !== 'all') {
+            $faculty_status = (isset($data['faculty_review_status']) && !empty($data['faculty_review_status'])) 
+              ? $data['faculty_review_status'] 
+              : 'pending';
+            
+            if ($faculty_filter === 'reviewed') {
+              // Show all except pending
+              if ($faculty_status === 'pending') {
+                return false;
+              }
+            } else {
+              // Show specific status
+              if ($faculty_status !== $faculty_filter) {
+                return false;
+              }
+            }
+          }
+          
+          // Check dean filter
+          if ($dean_filter !== 'all') {
+            $dean_status = (isset($data['application_status']) && !empty($data['application_status'])) 
+              ? $data['application_status'] 
+              : 'pending';
+            
+            if ($dean_filter === 'reviewed') {
+              // Show all except pending/submitted
+              if (in_array($dean_status, ['pending', 'submitted'])) {
+                return false;
+              }
+            } else {
+              // Show specific status
+              if ($dean_status !== $dean_filter) {
+                return false;
+              }
+            }
+          }
+          
+          return true;
+        });
+      }
+      
+      // Check if filtered results are empty
+      if (empty($submissions)) {
+        $filter_messages = [];
+        if ($faculty_filter !== 'all') {
+          $filter_messages[] = 'Faculty: ' . ucwords(str_replace('_', ' ', $faculty_filter));
+        }
+        if ($dean_filter !== 'all') {
+          $filter_messages[] = 'Dean: ' . ucwords(str_replace('_', ' ', $dean_filter));
+        }
+        $filter_text = implode(' & ', $filter_messages);
+        
+        return '<div class="no-filter-results" style="padding: 40px; text-align: center; background: #f8f9fa; border-radius: 8px; margin: 20px 0;">
+          <p style="font-size: 18px; color: #666; margin: 0;">📭 No applications found matching: ' . htmlspecialchars($filter_text) . '</p>
+          <p style="color: #999; margin-top: 10px;">Try selecting different filters above or <a href="/dean/webform/' . $webform_id . '/applications?faculty_status=all&dean_status=all">view all applications</a>.</p>
+        </div>';
+      }
+      
+      // Check if this is a summer internship form
+      $is_summer_internship = false;
+      if (!empty($submissions)) {
+        $first_submission = reset($submissions);
+        $first_data = $first_submission->getData();
+        $internship_type = $first_data['internship_type'] ?? '';
+        $is_summer_internship = ($internship_type === 'summer_internship');
+      }
+      
+      // Sort by faculty priority (ascending - 1 first, then 2, 3, etc.) - Only for summer internship
+      if ($is_summer_internship) {
+        uasort($submissions, function($a, $b) {
+          $data_a = $a->getData();
+          $data_b = $b->getData();
+          
+          $priority_a = isset($data_a['selection_priority']) && !empty($data_a['selection_priority']) ? (int)$data_a['selection_priority'] : PHP_INT_MAX;
+          $priority_b = isset($data_b['selection_priority']) && !empty($data_b['selection_priority']) ? (int)$data_b['selection_priority'] : PHP_INT_MAX;
+          
+          // If priorities are different, sort by priority (lower number = higher priority)
+          if ($priority_a !== $priority_b) {
+            return $priority_a - $priority_b;
+          }
+          
+          // If priorities are same (or both empty), sort by created date (newest first)
+          return $b->getCreatedTime() - $a->getCreatedTime();
+        });
+      }
       
       // Get faculty review status options directly from webform configuration
       $webform = \Drupal::entityTypeManager()->getStorage('webform')->load('application_for_phd_visiting');
@@ -1208,6 +1353,13 @@ class DeanDashboardController extends ControllerBase {
               <th class="fw-semibold" style="background-color: #31849b; color: #fff; padding: 12px 8px; font-weight: 600;">Email</th>
               <th class="fw-semibold" style="background-color: #31849b; color: #fff; padding: 12px 8px; font-weight: 600;">Submitted</th>
               <th class="fw-semibold" style="background-color: #31849b; color: #fff; padding: 12px 8px; font-weight: 600;">Faculty Review</th>';
+      
+      // Add Priority column only for summer internship forms
+      if ($is_summer_internship) {
+        $output .= '<th class="fw-semibold" style="background-color: #31849b; color: #fff; padding: 12px 8px; font-weight: 600; text-align: center;">Priority</th>';
+      }
+      
+      $output .= ''; // Continue with next columns
       
       // Check if this webform has reference approval enabled
       $has_reference_approval = $this->referenceApprovalService->webformHasReferenceApproval($webform_id);
@@ -1432,7 +1584,10 @@ class DeanDashboardController extends ControllerBase {
           $reference_cell = '<td class="reference-cell">' . $this->referenceApprovalService->getApprovalSummaryBadge($submission_id, $webform_id) . '</td>';
         }
         
-        $colspan = $has_reference_approval ? 9 : 8;
+        // Calculate colspan: ID + Name + Email + Submitted + Faculty + (Priority?) + (References?) + Dean + Updated + Actions
+        $colspan = 8; // Base columns
+        if ($is_summer_internship) $colspan++; // Add Priority column
+        if ($has_reference_approval) $colspan++; // Add References column
         
         $output .= '
         <tr class="' . $row_class . '" data-faculty-filter="' . $filter_status . '" data-faculty-status="' . htmlspecialchars($faculty_review_status) . '" data-dean-sa-status="' . htmlspecialchars($dean_sa_review_status) . '">
@@ -1447,8 +1602,18 @@ class DeanDashboardController extends ControllerBase {
               ' . $faculty_status_badge . '
               ' . $faculty_info . '
             </div>
-          </td>' . 
-          $reference_cell . '
+          </td>';
+        
+        // Add priority cell only for summer internship forms
+        if ($is_summer_internship) {
+          $output .= '<td class="priority-cell" style="text-align: center; font-weight: bold; font-size: 1.1em;">' . 
+            (isset($data['selection_priority']) && !empty($data['selection_priority']) 
+              ? '<span class="priority-badge" style="background: #28a745; color: white; padding: 4px 12px; border-radius: 20px; display: inline-block;">#' . htmlspecialchars($data['selection_priority']) . '</span>' 
+              : '<span style="color: #999;">-</span>') . '
+            </td>';
+        }
+        
+        $output .= $reference_cell . '
           <td class="dean-sa-review-cell">
             <div class="status-container">
               ' . $dean_sa_status_badge . '
@@ -1751,6 +1916,14 @@ class DeanDashboardController extends ControllerBase {
       if (!empty($faculty_review_date)) {
         $formatted_date = date('F j, Y \a\t g:i A', strtotime($faculty_review_date));
         $status_html .= '<p><strong>Review date:</strong> ' . $formatted_date . '</p>';
+      }
+      
+      // Add priority for summer internship
+      $selection_priority = $data['selection_priority'] ?? '';
+      $internship_type = $data['internship_type'] ?? '';
+      if ($internship_type === 'summer_internship' && !empty($selection_priority)) {
+        $status_html .= '<p><strong>🎯 Faculty Priority Ranking:</strong> <span style="background: #28a745; color: white; padding: 4px 12px; border-radius: 20px; font-weight: bold; display: inline-block;">#' . htmlspecialchars($selection_priority) . '</span></p>';
+        $status_html .= '<p style="color: #666; font-size: 0.9em; margin-top: 5px; margin-bottom: 10px;"><em>Lower number = Higher priority (1 is highest)</em></p>';
       }
       
       if (!empty($faculty_comments)) {
@@ -2977,5 +3150,410 @@ class DeanDashboardController extends ControllerBase {
     ];
 
     return $build;
+  }
+  
+  /**
+   * Ranked selection view for summer internship - sorted by faculty priority.
+   * 
+   * @param string $webform_id
+   *   The webform ID.
+   * 
+   * @return array
+   *   Render array.
+   */
+  public function rankedSelectionView($webform_id) {
+    $build = [];
+    $build['#attached']['library'][] = 'avt_internship/dashboard-styles';
+    
+    $webform = Webform::load($webform_id);
+    if (!$webform) {
+      throw new NotFoundHttpException();
+    }
+    
+    // Check if this is a summer internship
+    $webform_elements = $webform->getElementsDecoded();
+    $internship_type = $webform_elements['internship_type']['#default_value'] ?? '';
+    if ($internship_type !== 'summer_internship') {
+      $this->messenger()->addWarning('Ranked selection view is only available for summer internship programs.');
+      return new RedirectResponse(Url::fromRoute('avt_internship.dean_webform_applications', ['webform_id' => $webform_id])->toString());
+    }
+    
+    $build['header'] = [
+      '#markup' => '<div class="dashboard-header">
+        <h1>🎯 Ranked Selection - ' . htmlspecialchars($webform->label()) . '</h1>
+        <p>Candidates sorted by faculty priority ranking. Send offers to top candidates in batches.</p>
+      </div>',
+    ];
+    
+    $build['navigation'] = [
+      '#markup' => '<div class="dean-navigation">
+        <a href="/dean/webform/' . $webform_id . '/applications" class="btn btn-secondary">← Back to Applications</a>
+        <a href="/dean/webform/' . $webform_id . '/offer_letters" class="btn btn-info">📄 Offer Letters</a>
+      </div>',
+    ];
+    
+    $build['ranked_table'] = [
+      '#type' => 'container',
+      '#attributes' => ['class' => ['dashboard-section', 'ranked-selection-table']],
+      'title' => ['#markup' => '<h2>📊 Ranked Candidates</h2>'],
+      'content' => ['#markup' => $this->getRankedCandidatesTable($webform_id)],
+    ];
+    
+    return $build;
+  }
+  
+  /**
+   * Get ranked candidates table for summer internship.
+   */
+  protected function getRankedCandidatesTable($webform_id) {
+    try {
+      $database = \Drupal::database();
+      
+      // Get all submissions for this webform
+      $query = \Drupal::entityQuery('webform_submission')
+        ->condition('webform_id', $webform_id)
+        ->accessCheck(FALSE);
+      $sids = $query->execute();
+      
+      if (empty($sids)) {
+        return '<div class="no-data">
+          <p>📭 No applications found for this internship program.</p>
+        </div>';
+      }
+      
+      // Load submissions and filter for accepted candidates
+      $accepted_candidates = [];
+      foreach ($sids as $sid) {
+        $submission = \Drupal\webform\Entity\WebformSubmission::load($sid);
+        if (!$submission) continue;
+        
+        $data = $submission->getData();
+        $faculty_status = $data['faculty_review_status'] ?? '';
+        $application_status = $data['application_status'] ?? '';
+        
+        // Only show accepted by faculty AND approved by dean
+        if ($faculty_status === 'accept' && $application_status === 'approved') {
+          // Get offer tracking info
+          $offer_tracking = $database->select('avt_internship_offer_tracking', 'ot')
+            ->fields('ot')
+            ->condition('submission_id', $sid)
+            ->execute()
+            ->fetchObject();
+          
+          $accepted_candidates[] = [
+            'submission' => $submission,
+            'data' => $data,
+            'offer_tracking' => $offer_tracking,
+            'priority' => $data['selection_priority'] ?? 999,
+            'created' => $submission->getCreatedTime(),
+          ];
+        }
+      }
+      
+      if (empty($accepted_candidates)) {
+        return '<div class="no-data">
+          <p>📭 No accepted candidates yet. Faculty members need to review and approve applications first.</p>
+        </div>';
+      }
+      
+      // Sort by priority (ASC) then by submission date (ASC)
+      usort($accepted_candidates, function($a, $b) {
+        if ($a['priority'] == $b['priority']) {
+          return $a['created'] - $b['created'];
+        }
+        return $a['priority'] - $b['priority'];
+      });
+      
+      // Build table
+      $output = '
+        <div class="table-responsive">
+          <table class="table table-striped table-bordered ranked-selection-table">
+            <thead>
+              <tr>
+                <th>Rank</th>
+                <th>Priority</th>
+                <th>Applicant Name</th>
+                <th>Email</th>
+                <th>Faculty Reviewer</th>
+                <th>Offer Status</th>
+                <th>Batch</th>
+                <th>Actions</th>
+              </tr>
+            </thead>
+            <tbody>';
+      
+      $rank = 1;
+      foreach ($accepted_candidates as $candidate) {
+        $submission = $candidate['submission'];
+        $data = $candidate['data'];
+        $offer_tracking = $candidate['offer_tracking'];
+        $submission_id = $submission->id();
+        
+        // Get applicant info
+        $applicant_name = $data['first_name'] . ' ' . $data['last_name'];
+        if (isset($data['name'])) $applicant_name = $data['name'];
+        elseif (isset($data['full_name'])) $applicant_name = $data['full_name'];
+        
+        $applicant_email = $data['email'] ?? $data['email_id'] ?? $data['email_address'] ?? 'Not provided';
+        
+        // Faculty reviewer
+        $faculty_reviewer = $data['faculty_reviewer'] ?? 'Unknown';
+        
+        // Priority badge
+        $priority = $candidate['priority'];
+        $priority_badge = $priority < 999 
+          ? '<span class="badge bg-primary">🎯 ' . $priority . '</span>'
+          : '<span class="badge bg-secondary">—</span>';
+        
+        // Offer status
+        $lifecycle_status = $data['internship_lifecycle_status'] ?? 'not_applicable';
+        $offer_status = 'Not Sent';
+        $offer_badge_class = 'secondary';
+        $batch_info = '—';
+        
+        if ($offer_tracking) {
+          $batch_info = $offer_tracking->offer_batch ? '<span class="badge bg-info">Batch ' . $offer_tracking->offer_batch . '</span>' : '—';
+          
+          if ($offer_tracking->offer_batch) {
+            $offer_status = 'Sent';
+            $offer_badge_class = 'info';
+            
+            if ($lifecycle_status === 'offer_accepted') {
+              $offer_status = 'Accepted';
+              $offer_badge_class = 'success';
+            } elseif ($lifecycle_status === 'offer_rejected') {
+              $offer_status = 'Rejected';
+              $offer_badge_class = 'danger';
+            }
+          }
+          
+          if ($offer_tracking->promoted_from_waitlist) {
+            $offer_status .= ' (Promoted)';
+          }
+        } else {
+          $offer_status = 'Waitlisted';
+          $offer_badge_class = 'warning';
+        }
+        
+        $offer_badge = '<span class="badge bg-' . $offer_badge_class . '">' . $offer_status . '</span>';
+        
+        // Actions
+        $actions = '<a href="/dean/review/' . $submission_id . '" class="btn btn-sm btn-info">👁️ View</a>';
+        if (!$offer_tracking || !$offer_tracking->offer_batch) {
+          $actions .= ' <a href="/dean/webform/' . $webform_id . '/offer_letters/' . $submission_id . '" class="btn btn-sm btn-success">📧 Send Offer</a>';
+        } else {
+          $actions .= ' <a href="/dean/webform/' . $webform_id . '/offer_letters/' . $submission_id . '" class="btn btn-sm btn-primary">📄 Manage Offer</a>';
+        }
+        
+        // Rank badge
+        $rank_badge = '<span class="badge bg-dark">#' . $rank . '</span>';
+        
+        $output .= '
+          <tr>
+            <td class="rank-cell">' . $rank_badge . '</td>
+            <td class="priority-cell">' . $priority_badge . '</td>
+            <td class="name-cell">' . htmlspecialchars($applicant_name) . '</td>
+            <td class="email-cell">' . htmlspecialchars($applicant_email) . '</td>
+            <td class="faculty-cell">' . htmlspecialchars($faculty_reviewer) . '</td>
+            <td class="status-cell">' . $offer_badge . '</td>
+            <td class="batch-cell">' . $batch_info . '</td>
+            <td class="actions-cell">' . $actions . '</td>
+          </tr>';
+        
+        $rank++;
+      }
+      
+      $output .= '
+            </tbody>
+          </table>
+        </div>
+        
+        <div class="batch-actions">
+          <h3>📦 Batch Actions</h3>
+          <p>Total accepted candidates: <strong>' . count($accepted_candidates) . '</strong></p>
+          <div class="batch-buttons">
+            <button class="btn btn-primary" onclick="alert(\'Batch send feature coming soon!\')">📧 Send First Batch (Top 6)</button>
+            <button class="btn btn-secondary" onclick="alert(\'Custom batch feature coming soon!\')">📝 Custom Batch Selection</button>
+          </div>
+        </div>';
+      
+      return Markup::create($output);
+      
+    } catch (\Exception $e) {
+      return Markup::create('<div class="error">Unable to load ranked candidates table.</div>');
+    }
+  }
+  
+  /**
+   * Check if a submission is waitlisted for summer internship.
+   * 
+   * @param int $submission_id
+   *   The webform submission ID.
+   * @param array $data
+   *   The submission data.
+   * 
+   * @return bool
+   *   TRUE if waitlisted, FALSE otherwise.
+   */
+  protected function isWaitlisted($submission_id, $data) {
+    $internship_type = $data['internship_type'] ?? '';
+    if ($internship_type !== 'summer_internship') {
+      return FALSE;
+    }
+    
+    $faculty_status = $data['faculty_review_status'] ?? '';
+    $application_status = $data['application_status'] ?? '';
+    
+    // Must be accepted by faculty and approved by dean
+    if ($faculty_status !== 'accept' || $application_status !== 'approved') {
+      return FALSE;
+    }
+    
+    // Check if offer has been sent
+    $database = \Drupal::database();
+    $offer_tracking = $database->select('avt_internship_offer_tracking', 'ot')
+      ->fields('ot')
+      ->condition('submission_id', $submission_id)
+      ->execute()
+      ->fetchObject();
+    
+    // Waitlisted = Approved but no offer sent yet (offer_batch is NULL)
+    return (!$offer_tracking || $offer_tracking->offer_batch === NULL);
+  }
+  
+  /**
+   * Get waitlist position for a submission.
+   * 
+   * @param int $submission_id
+   *   The webform submission ID.
+   * 
+   * @return int|null
+   *   The waitlist position or NULL.
+   */
+  protected function getWaitlistPosition($submission_id) {
+    $submission = \Drupal\webform\Entity\WebformSubmission::load($submission_id);
+    if (!$submission) {
+      return NULL;
+    }
+    
+    $data = $submission->getData();
+    $webform_id = $submission->getWebform()->id();
+    $internship_type = $data['internship_type'] ?? '';
+    
+    if ($internship_type !== 'summer_internship') {
+      return NULL;
+    }
+    
+    $current_priority = $data['selection_priority'] ?? 999;
+    
+    // Get all waitlisted candidates for this webform
+    $database = \Drupal::database();
+    $query = \Drupal::entityQuery('webform_submission')
+      ->condition('webform_id', $webform_id)
+      ->accessCheck(FALSE);
+    $sids = $query->execute();
+    
+    $waitlisted = [];
+    foreach ($sids as $sid) {
+      $sub = \Drupal\webform\Entity\WebformSubmission::load($sid);
+      if (!$sub) continue;
+      
+      $sub_data = $sub->getData();
+      if ($this->isWaitlisted($sid, $sub_data)) {
+        $waitlisted[] = [
+          'sid' => $sid,
+          'priority' => $sub_data['selection_priority'] ?? 999,
+          'created' => $sub->getCreatedTime(),
+        ];
+      }
+    }
+    
+    // Sort by priority (ASC) then by created date (ASC)
+    usort($waitlisted, function($a, $b) {
+      if ($a['priority'] == $b['priority']) {
+        return $a['created'] - $b['created'];
+      }
+      return $a['priority'] - $b['priority'];
+    });
+    
+    // Find position
+    $position = 1;
+    foreach ($waitlisted as $item) {
+      if ($item['sid'] == $submission_id) {
+        return $position;
+      }
+      $position++;
+    }
+    
+    return NULL;
+  }
+  
+  /**
+   * Get status badge for a submission (with waitlist support).
+   * 
+   * @param int $submission_id
+   *   The webform submission ID.
+   * @param array $data
+   *   The submission data.
+   * 
+   * @return string
+   *   HTML for status badge.
+   */
+  protected function getStatusBadgeWithWaitlist($submission_id, $data) {
+    $internship_type = $data['internship_type'] ?? '';
+    $lifecycle_status = $data['internship_lifecycle_status'] ?? 'not_applicable';
+    
+    // Check for waitlist status (summer internship only)
+    if ($internship_type === 'summer_internship' && $this->isWaitlisted($submission_id, $data)) {
+      $position = $this->getWaitlistPosition($submission_id);
+      $position_text = $position ? " (#{$position})" : '';
+      return '<span class="badge bg-warning">⏳ Waitlisted' . $position_text . '</span>';
+    }
+    
+    // Check if promoted from waitlist
+    $database = \Drupal::database();
+    $offer_tracking = $database->select('avt_internship_offer_tracking', 'ot')
+      ->fields('ot')
+      ->condition('submission_id', $submission_id)
+      ->execute()
+      ->fetchObject();
+      
+    if ($offer_tracking && $offer_tracking->promoted_from_waitlist) {
+      $batch_text = $offer_tracking->offer_batch ? " (Batch {$offer_tracking->offer_batch})" : '';
+      return '<span class="badge bg-success">🎉 Promoted' . $batch_text . '</span> ' . $this->getStandardLifecycleBadge($lifecycle_status);
+    }
+    
+    // Add batch info for summer internship offers
+    if ($internship_type === 'summer_internship' && $offer_tracking && $offer_tracking->offer_batch) {
+      $batch_badge = '<span class="badge bg-info">Batch ' . $offer_tracking->offer_batch . '</span> ';
+      return $batch_badge . $this->getStandardLifecycleBadge($lifecycle_status);
+    }
+    
+    // Standard lifecycle badge
+    return $this->getStandardLifecycleBadge($lifecycle_status);
+  }
+  
+  /**
+   * Get standard lifecycle status badge.
+   * 
+   * @param string $lifecycle_status
+   *   The lifecycle status.
+   * 
+   * @return string
+   *   HTML for badge.
+   */
+  protected function getStandardLifecycleBadge($lifecycle_status) {
+    $badges = [
+      'not_applicable' => '<span class="badge bg-secondary">N/A</span>',
+      'offer_sent' => '<span class="badge bg-info">📧 Offer Sent</span>',
+      'offer_accepted' => '<span class="badge bg-success">✅ Accepted</span>',
+      'offer_rejected' => '<span class="badge bg-danger">❌ Rejected</span>',
+      'joined' => '<span class="badge bg-primary">🎓 Joined</span>',
+      'in_progress' => '<span class="badge bg-warning">⏳ In Progress</span>',
+      'completed' => '<span class="badge bg-success">✔️ Completed</span>',
+      'discontinued' => '<span class="badge bg-danger">⚠️ Discontinued</span>',
+    ];
+    
+    return $badges[$lifecycle_status] ?? '<span class="badge bg-secondary">' . htmlspecialchars($lifecycle_status) . '</span>';
   }
 }

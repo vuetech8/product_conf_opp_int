@@ -158,6 +158,16 @@ avt_internship.dean_webform_applications:
     _role: 'dean_sa'
   methods: [GET]
 
+# Dean summer internship ranked selection view
+avt_internship.dean_ranked_selection:
+  path: '/dean/webform/{webform_id}/ranked-selection'
+  defaults:
+    _controller: '\Drupal\avt_internship\Controller\DeanDashboardController::rankedSelectionView'
+    _title: 'Ranked Selection - Summer Internship'
+  requirements:
+    _role: 'dean_sa'
+  methods: [GET]
+
 # Dean review specific submission - administrative oversight
 avt_internship.dean_review_submission:
   path: '/dean/review/{submission_id}'

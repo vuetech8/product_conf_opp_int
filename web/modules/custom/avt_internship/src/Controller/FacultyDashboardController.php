@@ -974,8 +974,30 @@ class FacultyDashboardController extends ControllerBase {
       throw new AccessDeniedHttpException();
     }
     
+    // Get filter from URL parameter
+    $request = \Drupal::request();
+    $filter = $request->query->get('filter', 'all');
+    
+    // Validate filter parameter (security)
+    $allowed_filters = ['all', 'pending', 'reviewed', 'approved', 'accept', 'rejected', 'reject'];
+    if (!in_array($filter, $allowed_filters)) {
+      $filter = 'all';
+    }
+    
     $build = [];
     $build['#attached']['library'][] = 'avt_internship/dashboard-styles';
+    
+    // Get title based on filter
+    $title_map = [
+      'all' => '📋 All Submitted Applications',
+      'pending' => '⏳ Pending Review Applications',
+      'reviewed' => '✅ Reviewed Applications',
+      'approved' => '✅ Accepted Applications',
+      'accept' => '✅ Accepted Applications',
+      'rejected' => '❌ Rejected Applications',
+      'reject' => '❌ Rejected Applications',
+    ];
+    $applications_title = $title_map[$filter] ?? '📋 Submitted Applications';
     
     $build['header'] = [
       '#markup' => '<div class="dashboard-header faculty-header">
@@ -991,19 +1013,19 @@ class FacultyDashboardController extends ControllerBase {
       </div>',
     ];
     
-    // Statistics summary
+    // Statistics summary with clickable cards
     $build['statistics'] = [
       '#type' => 'container',
       '#attributes' => ['class' => ['dashboard-section', 'applications-statistics']],
       'title' => ['#markup' => '<h2>📈 Application Statistics</h2>'],
-      'content' => ['#markup' => $this->getApplicationsStatistics($webform_id)],
+      'content' => ['#markup' => $this->getApplicationsStatistics($webform_id, $filter)],
     ];
     
     $build['applications_list'] = [
       '#type' => 'container',
       '#attributes' => ['class' => ['dashboard-section', 'faculty-applications-table']],
-      'title' => ['#markup' => '<h2>� Submitted Applications</h2>'],
-      'content' => ['#markup' => $this->getFacultyApplicationsTable($webform_id)],
+      'title' => ['#markup' => '<h2 id="applications-title">' . $applications_title . '</h2>'],
+      'content' => ['#markup' => $this->getFacultyApplicationsTable($webform_id, $filter)],
     ];
     
     $build['links'] = [
@@ -1063,7 +1085,7 @@ class FacultyDashboardController extends ControllerBase {
   /**
    * Get application statistics for faculty applications page.
    */
-  protected function getApplicationsStatistics($webform_id) {
+  protected function getApplicationsStatistics($webform_id, $current_filter = 'all') {
     try {
       $current_user = $this->currentUser();
       
@@ -1111,47 +1133,63 @@ class FacultyDashboardController extends ControllerBase {
       // Calculate reviewed applications
       $stats['reviewed'] = $stats['total'] - $stats['pending'];
       
-      // Build statistics cards HTML
+      // Build statistics cards HTML with clickable links
+      $base_url = '/faculty/webform/' . $webform_id . '/applications';
       $output = '<div class="applications-stats-grid">';
       
-      // Total card
+      // Total card - link to show all
+      $active_class = ($current_filter === 'all') ? ' active' : '';
       $output .= '
-        <div class="stat-card total">
+        <a href="' . $base_url . '?filter=all" class="stat-card total clickable-stat-card' . $active_class . '" title="Click to show all applications">
           <div class="stat-icon">📊</div>
           <div class="stat-content">
             <div class="stat-number">' . $stats['total'] . '</div>
             <div class="stat-label">Total Applications</div>
           </div>
-        </div>';
+        </a>';
       
-      // Reviewed card
+      // Pending card - link to show only pending
+      $pending_count = $stats['pending'] ?? 0;
+      $active_class = ($current_filter === 'pending') ? ' active' : '';
       $output .= '
-        <div class="stat-card reviewed">
-          <div class="stat-icon">📋</div>
+        <a href="' . $base_url . '?filter=pending" class="stat-card pending clickable-stat-card' . $active_class . '" title="Click to show pending applications">
+          <div class="stat-icon">⏳</div>
           <div class="stat-content">
-            <div class="stat-number">' . $stats['reviewed'] . '</div>
-            <div class="stat-label">Reviewed</div>
+            <div class="stat-number">' . $pending_count . '</div>
+            <div class="stat-label">Pending Review</div>
           </div>
-        </div>';
+        </a>';
       
       // Dynamic status cards based on webform options
       foreach ($status_options as $status_key => $status_label) {
         if ($status_key === 'pending') {
-          continue; // Skip pending as it's already shown
+          continue; // Skip pending as it's already shown above
         }
         
         $config = $this->getStatusBadgeConfig($status_key);
         $count = $stats[$status_key] ?? 0;
+        $active_class = ($current_filter === $status_key) ? ' active' : '';
         
         $output .= '
-        <div class="stat-card ' . htmlspecialchars($config['class']) . '">
+        <a href="' . $base_url . '?filter=' . htmlspecialchars($status_key) . '" class="stat-card ' . htmlspecialchars($config['class']) . ' clickable-stat-card' . $active_class . '" title="Click to show ' . htmlspecialchars($status_label) . ' applications">
           <div class="stat-icon">' . $config['icon'] . '</div>
           <div class="stat-content">
             <div class="stat-number">' . $count . '</div>
             <div class="stat-label">' . htmlspecialchars($status_label) . '</div>
           </div>
-        </div>';
+        </a>';
       }
+      
+      // Reviewed card - link to show reviewed (accept + reject)
+      $active_class = ($current_filter === 'reviewed') ? ' active' : '';
+      $output .= '
+        <a href="' . $base_url . '?filter=reviewed" class="stat-card reviewed clickable-stat-card' . $active_class . '" title="Click to show all reviewed applications">
+          <div class="stat-icon">📋</div>
+          <div class="stat-content">
+            <div class="stat-number">' . $stats['reviewed'] . '</div>
+            <div class="stat-label">Reviewed</div>
+          </div>
+        </a>';
       
       $output .= '</div>';
       
@@ -1165,7 +1203,7 @@ class FacultyDashboardController extends ControllerBase {
   /**
    * Get faculty applications in table format for better space efficiency.
    */
-  protected function getFacultyApplicationsTable($webform_id) {
+  protected function getFacultyApplicationsTable($webform_id, $filter = 'all') {
     try {
       $current_user = $this->currentUser();
       
@@ -1184,10 +1222,52 @@ class FacultyDashboardController extends ControllerBase {
         </div>';
       }
       
+      // Filter submissions based on filter parameter
+      if ($filter !== 'all') {
+        $submissions = array_filter($submissions, function($submission) use ($filter) {
+          $data = $submission->getData();
+          $status = (isset($data['faculty_review_status']) && !empty($data['faculty_review_status'])) 
+            ? $data['faculty_review_status'] 
+            : 'pending';
+          
+          if ($filter === 'reviewed') {
+            // Show all except pending
+            return $status !== 'pending';
+          } else {
+            // Show specific status
+            return $status === $filter;
+          }
+        });
+      }
+      
+      // Check if filtered results are empty
+      if (empty($submissions)) {
+        $filter_labels = [
+          'pending' => 'pending review',
+          'reviewed' => 'reviewed',
+          'approved' => 'accepted',
+          'accept' => 'accepted',
+          'rejected' => 'rejected',
+          'reject' => 'rejected',
+        ];
+        $filter_label = $filter_labels[$filter] ?? $filter;
+        
+        return '<div class="no-filter-results" style="padding: 40px; text-align: center; background: #f8f9fa; border-radius: 8px; margin: 20px 0;">
+          <p style="font-size: 18px; color: #666; margin: 0;">📭 No ' . htmlspecialchars($filter_label) . ' applications found.</p>
+          <p style="color: #999; margin-top: 10px;">Try selecting a different filter above or <a href="/faculty/webform/' . $webform_id . '/applications?filter=all">view all applications</a>.</p>
+        </div>';
+      }
+      
       // Sort by created date (descending)
       uasort($submissions, function($a, $b) {
         return $b->getCreatedTime() - $a->getCreatedTime();
       });
+      
+      // Check if this is a summer internship webform
+      $webform = Webform::load($webform_id);
+      $elements = $webform->getElementsDecoded();
+      $internship_type = $elements['internship_type']['#default_value'] ?? NULL;
+      $is_summer_internship = ($internship_type === 'summer_internship');
       
       // Check if this webform has reference approval enabled
       $has_reference_approval = $this->referenceApprovalService->webformHasReferenceApproval($webform_id);
@@ -1202,6 +1282,7 @@ class FacultyDashboardController extends ControllerBase {
               <th>Email</th>
               <th>Submitted</th>
               <th>Status</th>' . 
+              ($is_summer_internship ? '<th>Priority</th>' : '') .
               ($has_reference_approval ? '<th>References</th>' : '') . '
               <th>Last Review</th>
               <th>Actions</th>
@@ -1283,6 +1364,17 @@ class FacultyDashboardController extends ControllerBase {
           $action_button = '<a href="/faculty/review/' . $submission_id . '" class="btn btn-sm btn-info">👁️ View</a>';
         }
         
+        // Get priority for summer internship
+        $priority_cell = '';
+        if ($is_summer_internship) {
+          $selection_priority = $data['selection_priority'] ?? '';
+          if (!empty($selection_priority) && ($faculty_review_status === 'approved' || $faculty_review_status === 'accept')) {
+            $priority_cell = '<td class="priority-cell"><span class="badge bg-primary">🎯 ' . htmlspecialchars($selection_priority) . '</span></td>';
+          } else {
+            $priority_cell = '<td class="priority-cell"><span class="text-muted">—</span></td>';
+          }
+        }
+        
         // Get reference approval info if enabled
         $reference_cell = '';
         if ($has_reference_approval) {
@@ -1290,7 +1382,7 @@ class FacultyDashboardController extends ControllerBase {
         }
         
         $output .= '
-        <tr class="' . $row_class . '">
+        <tr class="' . $row_class . ' application-row" data-status="' . htmlspecialchars($faculty_review_status) . '">
           <td class="id-cell">#' . $submission_id . '</td>
           <td class="name-cell">
             <div class="applicant-name">' . htmlspecialchars($applicant_name) . '</div>
@@ -1298,16 +1390,20 @@ class FacultyDashboardController extends ControllerBase {
           <td class="email-cell">' . htmlspecialchars($applicant_email) . '</td>
           <td class="date-cell">' . $created . '</td>
           <td class="status-cell">' . $status_badge . '</td>' .
+          $priority_cell .
           $reference_cell . '
           <td class="review-cell">' . htmlspecialchars($last_review) . '</td>
           <td class="actions-cell">' . $action_button . '</td>
         </tr>';
         
         // Add comments row if there are comments
-        $colspan = $has_reference_approval ? 8 : 7;
+        $colspan = 7; // Base: ID, Name, Email, Submitted, Status, Last Review, Actions
+        if ($is_summer_internship) $colspan++; // Add Priority column
+        if ($has_reference_approval) $colspan++; // Add References column
+        
         if (!empty($faculty_comments)) {
           $output .= '
-          <tr class="comments-row ' . $row_class . '">
+          <tr class="comments-row ' . $row_class . ' application-row" data-status="' . htmlspecialchars($faculty_review_status) . '">
             <td colspan="' . $colspan . '" class="comments-cell">
               <div class="comments-content">
                 <strong>Comments:</strong> ' . nl2br(htmlspecialchars($faculty_comments)) . '
