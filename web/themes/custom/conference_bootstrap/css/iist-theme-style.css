@@ -2794,9 +2794,21 @@ textarea {
   border: 0px;
 }
 
+.conference-registration-widget {
+  margin: 0px;
+}
 .conference-registration-widget .widget-card {
   padding: 15px;
   background: linear-gradient(139deg, #31849b 0%, #fd9226 100%);
+}
+.conference-registration-widget .widget-icon {
+  margin-bottom: 0px;
+}
+.conference-registration-widget .widget-description {
+  text-align: center;
+}
+.conference-registration-widget .widget-note {
+  text-align: center;
 }
 
 .card-grid .view-content {
