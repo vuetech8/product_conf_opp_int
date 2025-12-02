@@ -2813,6 +2813,10 @@ textarea {
 .conference-registration-widget .widget-actions a {
   padding: 10px 15px;
 }
+.conference-registration-widget .widget-actions a:hover {
+  background-color: #31849b;
+  color: #fff;
+}
 
 .card-grid .view-content {
   display: grid;

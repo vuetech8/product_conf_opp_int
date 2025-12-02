@@ -560,6 +560,10 @@
     .widget-actions {
         a {
             padding: 10px 15px;
+            &:hover {
+                background-color: c.$iist-secondary-color;
+                color: #fff;
+            }
         }
     }
 }
