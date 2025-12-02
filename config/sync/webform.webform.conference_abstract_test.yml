@@ -17,7 +17,7 @@ third_party_settings:
         link_text: ''
         link_attributes: {  }
   avt_conference:
-    conference_id: 451
+    conference_id: '493'
 weight: 0
 open: null
 close: null
@@ -25,8 +25,8 @@ uid: null
 template: false
 archive: false
 id: conference_abstract_test
-title: 'Abstract Submission Form'
-description: '<p>Submit your research abstract</p>'
+title: 'Abstract Submission Form01'
+description: ''
 categories: {  }
 elements: |-
   title:
@@ -153,8 +153,8 @@ settings:
   draft_pending_multiple_message: ''
   confirmation_type: page
   confirmation_url: ''
-  confirmation_title: ''
-  confirmation_message: ''
+  confirmation_title: 'Thank You!'
+  confirmation_message: '<div style="padding: 40px 30px; background: linear-gradient(135deg, #d4edda 0%, #c3e6cb 100%); border: 2px solid #28a745; border-radius: 12px; margin: 20px 0; text-align: center; box-shadow: 0 4px 6px rgba(0,0,0,0.1);"><div style="font-size: 48px; margin-bottom: 15px;">✅</div><h2 style="color: #155724; margin: 0 0 15px 0; font-size: 28px;">Your Abstract Has Been Submitted!</h2><p style="color: #155724; font-size: 18px; margin: 10px 0 25px 0; line-height: 1.6;">Thank you for submitting your abstract to<br><strong style="font-size: 20px;">[webform:conference_title]</strong></p><p style="color: #0d5b21; font-size: 15px; margin: 20px 0;">We will review your submission and notify you about the status soon.</p><div style="margin-top: 30px;"><a href="[webform:conference_url]" style="display: inline-block; padding: 14px 32px; background: #28a745; color: white; text-decoration: none; border-radius: 8px; font-weight: bold; font-size: 16px; box-shadow: 0 2px 4px rgba(0,0,0,0.2);">Return to Conference Dashboard →</a></div></div>'
   confirmation_attributes: {  }
   confirmation_back: true
   confirmation_back_label: ''

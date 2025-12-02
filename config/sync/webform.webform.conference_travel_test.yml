@@ -4,18 +4,29 @@ status: open
 dependencies:
   module:
     - avt_conference
+    - webform_entity_print
 third_party_settings:
+  webform_entity_print:
+    template:
+      header: ''
+      footer: ''
+      css: ''
+    export_types:
+      pdf:
+        enabled: true
+        link_text: ''
+        link_attributes: {  }
   avt_conference:
-    conference_id: 451
+    conference_id: '493'
 weight: 0
 open: null
 close: null
-uid: 0
+uid: null
 template: false
 archive: false
 id: conference_travel_test
-title: 'Travel Arrangements Form'
-description: 'Submit travel requirements'
+title: 'Travel Arrangements Form01'
+description: ''
 categories: {  }
 elements: |-
   arrival_date:

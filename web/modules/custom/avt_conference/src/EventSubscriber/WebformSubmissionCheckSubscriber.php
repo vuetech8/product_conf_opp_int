@@ -72,63 +72,9 @@ class WebformSubmissionCheckSubscriber implements EventSubscriberInterface {
     $request = $event->getRequest();
     $route_name = $this->routeMatch->getRouteName();
     
-    // Redirect from webform confirmation page to conference details
-    if ($route_name === 'entity.webform.confirmation') {
-      $query_params = $request->query->all();
-      $webform_id = $this->routeMatch->getParameter('webform');
-      
-      if ($webform_id) {
-        // Check if this is a conference-related webform
-        $webform = $this->entityTypeManager->getStorage('webform')->load($webform_id);
-        
-        if ($webform) {
-          // Get the most recent submission for this user
-          $submission_storage = $this->entityTypeManager->getStorage('webform_submission');
-          $query = $submission_storage->getQuery()
-            ->condition('webform_id', $webform_id)
-            ->condition('uid', $this->currentUser->id())
-            ->sort('created', 'DESC')
-            ->range(0, 1)
-            ->accessCheck(FALSE);
-          
-          $submission_ids = $query->execute();
-          
-          if (!empty($submission_ids)) {
-            $submission_id = reset($submission_ids);
-            $submission = $submission_storage->load($submission_id);
-            
-            // Check if submission is linked to a conference node
-            $source_entity = $submission->getSourceEntity();
-            $conference_id = NULL;
-            
-            // Method 1: Check source entity (when submitted via /conference/{node}/register)
-            if ($source_entity && $source_entity->getEntityTypeId() === 'node' && $source_entity->bundle() === 'conference') {
-              $conference_id = $source_entity->id();
-            }
-            
-            // Method 2: Check webform data for conference assignment (when accessed directly)
-            if (!$conference_id) {
-              $submission_data = $submission->getData();
-              if (!empty($submission_data['assign_to_conference'])) {
-                $conference_id = $submission_data['assign_to_conference'];
-              }
-            }
-            
-            // Redirect if conference is identified
-            if ($conference_id) {
-              $url = \Drupal\Core\Url::fromRoute('avt_conference.participant_conference_details', [
-                'node' => $conference_id,
-              ]);
-              
-              $this->messenger->addStatus($this->t('Your form has been submitted successfully!'));
-              
-              $response = new RedirectResponse($url->toString());
-              $event->setResponse($response);
-            }
-          }
-        }
-      }
-    }
+    // NOTE: Removed auto-redirect to allow custom confirmation messages to display
+    // The confirmation page now shows the message configured in Settings > Confirmation
+    // Users can click "View Your Conference Dashboard" link in the confirmation message
   }
 
   /**

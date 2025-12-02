@@ -615,3 +615,70 @@ function avt_conference_user_insert($account) {
  * - $email_service = \Drupal::service('avt_conference.payment_email');
  * - $email_service->sendPaymentConfirmation($transaction);
  */
+
+/**
+ * Implements hook_token_info().
+ */
+function avt_conference_token_info() {
+  $info = [];
+
+  // Add webform conference tokens.
+  $info['tokens']['webform']['conference_id'] = [
+    'name' => t('Conference ID'),
+    'description' => t('The conference ID assigned to this webform.'),
+  ];
+
+  $info['tokens']['webform']['conference_title'] = [
+    'name' => t('Conference Title'),
+    'description' => t('The conference title assigned to this webform.'),
+  ];
+
+  $info['tokens']['webform']['conference_url'] = [
+    'name' => t('Conference Dashboard URL'),
+    'description' => t('The conference dashboard URL.'),
+  ];
+
+  return $info;
+}
+
+/**
+ * Implements hook_tokens().
+ */
+function avt_conference_tokens($type, $tokens, array $data, array $options, $bubbleable_metadata) {
+  $replacements = [];
+
+  if ($type == 'webform' && !empty($data['webform'])) {
+    /** @var \Drupal\webform\Entity\Webform $webform */
+    $webform = $data['webform'];
+
+    foreach ($tokens as $name => $original) {
+      switch ($name) {
+        case 'conference_id':
+          $conference_id = $webform->getThirdPartySetting('avt_conference', 'conference_id');
+          if ($conference_id) {
+            $replacements[$original] = $conference_id;
+          }
+          break;
+
+        case 'conference_title':
+          $conference_id = $webform->getThirdPartySetting('avt_conference', 'conference_id');
+          if ($conference_id) {
+            $node = \Drupal::entityTypeManager()->getStorage('node')->load($conference_id);
+            if ($node) {
+              $replacements[$original] = $node->getTitle();
+            }
+          }
+          break;
+
+        case 'conference_url':
+          $conference_id = $webform->getThirdPartySetting('avt_conference', 'conference_id');
+          if ($conference_id) {
+            $replacements[$original] = '/participant/conference/' . $conference_id;
+          }
+          break;
+      }
+    }
+  }
+
+  return $replacements;
+}
