@@ -2789,6 +2789,16 @@ textarea {
   text-align: right;
 }
 
+.conference-node {
+  padding: 0px;
+  border: 0px;
+}
+
+.conference-registration-widget .widget-card {
+  padding: 15px;
+  background: linear-gradient(139deg, #31849b 0%, #fd9226 100%);
+}
+
 .card-grid .view-content {
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(370px, 1fr));
