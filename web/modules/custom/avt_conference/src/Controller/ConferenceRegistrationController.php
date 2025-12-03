@@ -346,6 +346,32 @@ class ConferenceRegistrationController extends ControllerBase {
       return $build;
     }
     
+    // Check if user has already submitted
+    $submission_storage = \Drupal::entityTypeManager()->getStorage('webform_submission');
+    $query = $submission_storage->getQuery()
+      ->condition('webform_id', $webform->id())
+      ->condition('uid', $this->currentUser()->id())
+      ->condition('entity_type', 'node')
+      ->condition('entity_id', $node->id())
+      ->accessCheck(FALSE);
+    
+    $existing_submissions = $query->execute();
+    
+    if (!empty($existing_submissions)) {
+      $submission_id = reset($existing_submissions);
+      $build['already_submitted'] = [
+        '#markup' => '<div class="alert alert-info" style="padding: 30px; background: #d1ecf1; border: 1px solid #bee5eb; border-radius: 8px; margin: 20px 0;">
+          <h2 style="color: #0c5460; margin-top: 0;">✅ Abstract Already Submitted</h2>
+          <p style="color: #0c5460;">You have already submitted an abstract for this conference. Only one submission per user is allowed.</p>
+          <p style="margin-top: 20px;">
+            <a href="/participant/conference/' . $node->id() . '" class="btn btn-primary" style="display: inline-block; padding: 10px 20px; background: #17a2b8; color: white; text-decoration: none; border-radius: 5px;">← Return to Conference Dashboard</a>
+          </p>
+        </div>',
+      ];
+      $build['#attached']['library'][] = 'avt_conference/frontend';
+      return $build;
+    }
+    
     // Set source entity for webform
     $webform_submission_form = \Drupal::entityTypeManager()
       ->getFormObject('webform_submission', 'add')
