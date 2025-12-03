@@ -448,4 +448,48 @@ class MultiPreferenceReviewService {
       ->fetch();
   }
 
+  /**
+   * Check if ANY faculty has reviewed a submission.
+   * 
+   * Used by Dean dashboard to determine if submission has any faculty review.
+   * 
+   * @param int $submission_id
+   *   The webform submission ID.
+   *
+   * @return bool
+   *   TRUE if any faculty has reviewed this submission.
+   */
+  public function hasAnyReview($submission_id) {
+    $count = $this->database->select('avt_internship_faculty_reviews', 'r')
+      ->condition('submission_id', $submission_id)
+      ->condition('review_status', 'pending', '!=')
+      ->countQuery()
+      ->execute()
+      ->fetchField();
+    
+    return $count > 0;
+  }
+
+  /**
+   * Check if ANY faculty has accepted the submission.
+   * 
+   * Used by Dean dashboard to determine if submission has faculty acceptance.
+   * 
+   * @param int $submission_id
+   *   The webform submission ID.
+   *
+   * @return bool
+   *   TRUE if any faculty has accepted this submission.
+   */
+  public function hasAcceptedReview($submission_id) {
+    $count = $this->database->select('avt_internship_faculty_reviews', 'r')
+      ->condition('submission_id', $submission_id)
+      ->condition('review_status', 'accept')
+      ->countQuery()
+      ->execute()
+      ->fetchField();
+    
+    return $count > 0;
+  }
+
 }

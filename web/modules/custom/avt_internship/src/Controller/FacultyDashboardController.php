@@ -43,16 +43,30 @@ class FacultyDashboardController extends ControllerBase {
   protected $referenceApprovalService;
 
   /**
+   * The multi-preference review service.
+   *
+   * @var \Drupal\avt_internship\Service\MultiPreferenceReviewService
+   */
+  protected $multiPreferenceService;
+
+  /**
    * Constructs a FacultyDashboardController object.
    *
    * @param \Drupal\avt_internship\Service\FacultySubmissionAccessService $faculty_access_service
    *   The faculty submission access service.
    * @param \Drupal\avt_internship\Service\ReferenceApprovalService $reference_approval_service
    *   The reference approval service.
+   * @param \Drupal\avt_internship\Service\MultiPreferenceReviewService $multi_preference_service
+   *   The multi-preference review service.
    */
-  public function __construct(FacultySubmissionAccessService $faculty_access_service, ReferenceApprovalService $reference_approval_service) {
+  public function __construct(
+    FacultySubmissionAccessService $faculty_access_service,
+    ReferenceApprovalService $reference_approval_service,
+    MultiPreferenceReviewService $multi_preference_service
+  ) {
     $this->facultyAccessService = $faculty_access_service;
     $this->referenceApprovalService = $reference_approval_service;
+    $this->multiPreferenceService = $multi_preference_service;
   }
 
   /**
@@ -61,7 +75,8 @@ class FacultyDashboardController extends ControllerBase {
   public static function create(ContainerInterface $container) {
     return new static(
       $container->get('avt_internship.faculty_submission_access'),
-      $container->get('avt_internship.reference_approval')
+      $container->get('avt_internship.reference_approval'),
+      $container->get('avt_internship.multi_preference_review')
     );
   }
 
@@ -1114,12 +1129,13 @@ class FacultyDashboardController extends ControllerBase {
         $stats['pending'] = 0;
       }
       
-      // Count submissions by status
+      // Count submissions by status from custom table
       foreach ($submissions as $submission) {
-        $data = $submission->getData();
-        $status = (isset($data['faculty_review_status']) && !empty($data['faculty_review_status'])) 
-          ? $data['faculty_review_status'] 
-          : 'pending';
+        // Get aggregated review status from custom table
+        $status = $this->multiPreferenceService->getAggregatedReviewStatus(
+          $submission->id(),
+          $faculty_uid
+        );
         
         // Increment counter for this status
         if (isset($stats[$status])) {
@@ -1224,11 +1240,13 @@ class FacultyDashboardController extends ControllerBase {
       
       // Filter submissions based on filter parameter
       if ($filter !== 'all') {
-        $submissions = array_filter($submissions, function($submission) use ($filter) {
-          $data = $submission->getData();
-          $status = (isset($data['faculty_review_status']) && !empty($data['faculty_review_status'])) 
-            ? $data['faculty_review_status'] 
-            : 'pending';
+        $faculty_uid = $current_user->id();
+        $submissions = array_filter($submissions, function($submission) use ($filter, $faculty_uid) {
+          // Get status from custom table
+          $status = $this->multiPreferenceService->getAggregatedReviewStatus(
+            $submission->id(),
+            $faculty_uid
+          );
           
           if ($filter === 'reviewed') {
             // Show all except pending
@@ -1315,12 +1333,19 @@ class FacultyDashboardController extends ControllerBase {
           $applicant_email = $data['email_address'];
         }
         //echo '<pre>';print_r($data);echo '</pre>';
-        // Get faculty review status - check if key exists and is not blank
-        $faculty_review_status = (isset($data['faculty_review_status']) && !empty($data['faculty_review_status'])) 
-          ? $data['faculty_review_status'] 
-          : 'pending';
-        $faculty_comments = $data['faculty_comments'] ?? '';
-        $last_review = $data['faculty_review_date'] ?? 'Not reviewed';
+        // Get faculty review status from custom table
+        $faculty_review_status = $this->multiPreferenceService->getAggregatedReviewStatus(
+          $submission->id(),
+          $current_user->id()
+        );
+        
+        // Get latest review for comments and date
+        $latest_review = $this->multiPreferenceService->getLatestReview(
+          $submission->id(),
+          $current_user->id()
+        );
+        $faculty_comments = $latest_review ? $latest_review->faculty_comments : '';
+        $last_review = $latest_review && $latest_review->reviewed_at ? date('Y-m-d H:i', $latest_review->reviewed_at) : 'Not reviewed';
         
         // Get status options to find the label
         $status_options = $this->getFacultyReviewStatusOptions($webform_id);

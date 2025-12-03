@@ -2240,3 +2240,137 @@ function avt_internship_views_data() {
 
   return $data;
 }
+
+/**
+ * Implements hook_views_data_alter().
+ */
+function avt_internship_views_data_alter(array &$data) {
+  // Add relationship from webform_submission to faculty_reviews table
+  $data['webform_submission']['faculty_reviews_relationship'] = [
+    'title' => t('Faculty Reviews'),
+    'help' => t('Reference to faculty reviews from custom table.'),
+    'relationship' => [
+      'base' => 'avt_internship_faculty_reviews',
+      'base field' => 'submission_id',
+      'field' => 'sid',
+      'id' => 'standard',
+      'label' => t('Faculty Reviews'),
+    ],
+  ];
+
+  // Expose the custom faculty_reviews table directly
+  $data['avt_internship_faculty_reviews']['table']['group'] = t('Faculty Reviews (Custom Table)');
+  $data['avt_internship_faculty_reviews']['table']['base'] = [
+    'field' => 'id',
+    'title' => t('Faculty Reviews'),
+    'help' => t('Multi-preference faculty review data from custom table.'),
+    'weight' => -10,
+  ];
+
+  // Define fields in faculty_reviews table
+  $data['avt_internship_faculty_reviews']['id'] = [
+    'title' => t('Review ID'),
+    'help' => t('Unique review ID.'),
+    'field' => ['id' => 'numeric'],
+    'sort' => ['id' => 'standard'],
+    'filter' => ['id' => 'numeric'],
+    'argument' => ['id' => 'numeric'],
+  ];
+
+  $data['avt_internship_faculty_reviews']['submission_id'] = [
+    'title' => t('Submission ID'),
+    'help' => t('Webform submission ID.'),
+    'field' => ['id' => 'numeric'],
+    'sort' => ['id' => 'standard'],
+    'filter' => ['id' => 'numeric'],
+    'argument' => ['id' => 'numeric'],
+    'relationship' => [
+      'base' => 'webform_submission',
+      'base field' => 'sid',
+      'id' => 'standard',
+      'label' => t('Webform Submission'),
+    ],
+  ];
+
+  $data['avt_internship_faculty_reviews']['faculty_uid'] = [
+    'title' => t('Faculty User ID'),
+    'help' => t('Faculty who reviewed.'),
+    'field' => ['id' => 'numeric'],
+    'sort' => ['id' => 'standard'],
+    'filter' => ['id' => 'numeric'],
+    'argument' => ['id' => 'numeric'],
+    'relationship' => [
+      'base' => 'users_field_data',
+      'base field' => 'uid',
+      'id' => 'standard',
+      'label' => t('Faculty User'),
+    ],
+  ];
+
+  $data['avt_internship_faculty_reviews']['preference_number'] = [
+    'title' => t('Preference Number'),
+    'help' => t('Which preference (1, 2, or 3).'),
+    'field' => ['id' => 'numeric'],
+    'sort' => ['id' => 'standard'],
+    'filter' => ['id' => 'numeric'],
+  ];
+
+  $data['avt_internship_faculty_reviews']['topic_id'] = [
+    'title' => t('Topic ID'),
+    'help' => t('Research topic node ID.'),
+    'field' => ['id' => 'numeric'],
+    'sort' => ['id' => 'standard'],
+    'filter' => ['id' => 'numeric'],
+    'relationship' => [
+      'base' => 'node_field_data',
+      'base field' => 'nid',
+      'id' => 'standard',
+      'label' => t('Research Topic'),
+    ],
+  ];
+
+  $data['avt_internship_faculty_reviews']['review_status'] = [
+    'title' => t('Review Status'),
+    'help' => t('pending, accept, or reject.'),
+    'field' => ['id' => 'standard'],
+    'sort' => ['id' => 'standard'],
+    'filter' => [
+      'id' => 'string',
+      'allow empty' => TRUE,
+    ],
+  ];
+
+  $data['avt_internship_faculty_reviews']['selection_priority'] = [
+    'title' => t('Selection Priority'),
+    'help' => t('Faculty selection priority.'),
+    'field' => ['id' => 'numeric'],
+    'sort' => ['id' => 'standard'],
+    'filter' => ['id' => 'numeric'],
+  ];
+
+  $data['avt_internship_faculty_reviews']['faculty_comments'] = [
+    'title' => t('Faculty Comments'),
+    'help' => t('Review comments from faculty.'),
+    'field' => ['id' => 'standard'],
+    'filter' => [
+      'id' => 'string',
+      'allow empty' => TRUE,
+    ],
+  ];
+
+  $data['avt_internship_faculty_reviews']['reviewed_at'] = [
+    'title' => t('Reviewed At'),
+    'help' => t('When the review was submitted.'),
+    'field' => ['id' => 'date'],
+    'sort' => ['id' => 'date'],
+    'filter' => ['id' => 'date'],
+  ];
+
+  $data['avt_internship_faculty_reviews']['created_at'] = [
+    'title' => t('Created At'),
+    'help' => t('When the record was created.'),
+    'field' => ['id' => 'date'],
+    'sort' => ['id' => 'date'],
+    'filter' => ['id' => 'date'],
+  ];
+}

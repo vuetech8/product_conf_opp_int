@@ -128,6 +128,12 @@ try {
 
   $has_has_reviewed = method_exists($multi_pref_service, 'hasReviewed');
   test("MultiPreferenceReviewService::hasReviewed() exists", $has_has_reviewed, $test_passed, $test_failed, $test_results);
+
+  $has_any_review = method_exists($multi_pref_service, 'hasAnyReview');
+  test("MultiPreferenceReviewService::hasAnyReview() exists", $has_any_review, $test_passed, $test_failed, $test_results);
+
+  $has_accepted_review = method_exists($multi_pref_service, 'hasAcceptedReview');
+  test("MultiPreferenceReviewService::hasAcceptedReview() exists", $has_accepted_review, $test_passed, $test_failed, $test_results);
   
 } catch (\Exception $e) {
   test("MultiPreferenceReviewService available", false, $test_passed, $test_failed, $test_results);
