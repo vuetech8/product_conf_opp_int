@@ -520,6 +520,7 @@ class InternshipGuideController extends ControllerBase
         <li><a href="#topic-filtering">8. Topic Filtering with Views + Webform Integration</a></li>
         <li><a href="#webforms">9. Enhanced Separate Webforms (RECOMMENDED)</a></li>
         <li><a href="#workflows">10. Application Workflows</a></li>
+        <li><a href="#custom-tables">10A. Custom Table Architecture (Multi-Preference Support)</a></li>
         <li><a href="#notifications">11. Email & SMS Notifications</a></li>
         <li><a href="#topic-management">11A. Topic Management System</a></li>
         <li><a href="#dashboards">12. Dashboard Usage</a>
@@ -4419,10 +4420,382 @@ PROMOTION COMPLETE ✅
         </div>
       </section>
 
-      <section id="notifications" class="guide-section">
-        <h2>📧 10. Email & SMS Notifications</h2>
+      <section id="custom-tables" class="guide-section">
+        <h2>🗄️ 10A. Custom Table Architecture (Multi-Preference Support)</h2>
         
-        <h3>10.1 Email Configuration</h3>
+        <div class="architecture-banner" style="background: linear-gradient(135deg, #667eea 0%, #764ba2 100%); color: white; padding: 2rem; margin-bottom: 2rem; border-radius: 10px;">
+          <h3 style="margin: 0 0 1rem 0;">🎯 Unified Architecture Across All Internship Forms</h3>
+          <p style="margin: 0;">All internship application forms now use a <strong>unified custom table architecture</strong> for faculty reviews and offer tracking. Webforms store ONLY student application data, while all workflow logic is handled by custom database tables.</p>
+        </div>
+
+        <h3>10A.1 Architecture Overview</h3>
+        
+        <div class="architecture-comparison">
+          <div class="old-approach" style="background: #ffebee; border-left: 4px solid #f44336; padding: 1.5rem; margin: 1rem 0;">
+            <h4>❌ Old Approach (Deprecated)</h4>
+            <ul>
+              <li>Faculty review data stored in webform submission fields</li>
+              <li><strong>Problem:</strong> Webform fields are single-valued</li>
+              <li>Cannot store multiple independent reviews (e.g., 3 preferences)</li>
+              <li><code>faculty_review_section</code> and <code>admin_processing_section</code> in webform</li>
+            </ul>
+          </div>
+
+          <div class="new-approach" style="background: #e8f5e9; border-left: 4px solid #4caf50; padding: 1.5rem; margin: 1rem 0;">
+            <h4>✅ New Approach (Current)</h4>
+            <ul>
+              <li><strong>Custom Tables</strong> for all workflow data</li>
+              <li><strong>Webforms</strong> store ONLY student application data</li>
+              <li><strong>Views Plugins</strong> compute and display aggregated status</li>
+              <li>Supports multiple independent reviews per submission</li>
+              <li>Works for ALL internship types (Summer, PhD Visiting, Year Round)</li>
+            </ul>
+          </div>
+        </div>
+
+        <h3>10A.2 Webform Changes (IMPORTANT for Admins)</h3>
+        
+        <div class="webform-cleanup-notice" style="background: #fff3e0; border: 2px solid #ff9800; padding: 1.5rem; margin: 2rem 0; border-radius: 8px;">
+          <h4>⚠️ CRITICAL: Deprecated Webform Sections Removed</h4>
+          <p><strong>As of December 2025, these sections have been removed from ALL internship webforms:</strong></p>
+          
+          <div class="removed-sections" style="background: white; padding: 1rem; margin: 1rem 0; border-radius: 4px;">
+            <ul>
+              <li>❌ <code>faculty_review_section</code> - Previously used for faculty review status, comments, priority</li>
+              <li>❌ <code>admin_processing_section</code> - Previously used for admin offer management</li>
+            </ul>
+          </div>
+
+          <div class="webforms-cleaned" style="background: #e8f5e9; padding: 1rem; margin: 1rem 0; border-radius: 4px;">
+            <p><strong>✅ Cleaned Webforms:</strong></p>
+            <ul>
+              <li>✅ <strong>Summer Internship</strong> (<code>application_for_iist_summer_inte</code>)</li>
+              <li>✅ <strong>PhD Visiting Student</strong> (<code>application_for_phd_visiting</code>)</li>
+              <li>✅ <strong>Year Round Internship</strong> (<code>application_for_year_round</code>)</li>
+            </ul>
+          </div>
+
+          <p><strong>📝 What This Means for Admins:</strong></p>
+          <ul>
+            <li><strong>DO NOT add</strong> faculty review or admin processing sections back to webforms</li>
+            <li><strong>Student fields only:</strong> Name, email, qualifications, document uploads, preferences</li>
+            <li><strong>All workflow data</strong> (reviews, offers, statuses) is now in custom tables</li>
+            <li><strong>Custom form handlers</strong> manage review and offer workflows automatically</li>
+          </ul>
+        </div>
+
+        <h3>10A.3 Custom Database Tables</h3>
+
+        <div class="database-tables">
+          <h4>📊 Table 1: avt_internship_faculty_reviews</h4>
+          <p><strong>Purpose:</strong> Store all faculty review decisions for ALL internship types</p>
+          
+          <div class="table-schema" style="background: #f5f5f5; padding: 1rem; margin: 1rem 0; border-radius: 4px; overflow-x: auto;">
+            <table style="width: 100%; border-collapse: collapse;">
+              <thead>
+                <tr style="background: #333; color: white;">
+                  <th style="padding: 0.5rem; text-align: left;">Column</th>
+                  <th style="padding: 0.5rem; text-align: left;">Type</th>
+                  <th style="padding: 0.5rem; text-align: left;">Description</th>
+                </tr>
+              </thead>
+              <tbody>
+                <tr style="background: white;"><td style="padding: 0.5rem;">id</td><td style="padding: 0.5rem;">SERIAL</td><td style="padding: 0.5rem;">Primary key</td></tr>
+                <tr style="background: #f9f9f9;"><td style="padding: 0.5rem;">submission_id</td><td style="padding: 0.5rem;">INT</td><td style="padding: 0.5rem;">Webform submission reference</td></tr>
+                <tr style="background: white;"><td style="padding: 0.5rem;">faculty_uid</td><td style="padding: 0.5rem;">INT</td><td style="padding: 0.5rem;">Reviewing faculty user ID</td></tr>
+                <tr style="background: #f9f9f9;"><td style="padding: 0.5rem;">preference_number</td><td style="padding: 0.5rem;">INT</td><td style="padding: 0.5rem;">1, 2, or 3 (multi-pref) OR always 1 (single-pref)</td></tr>
+                <tr style="background: white;"><td style="padding: 0.5rem;">topic_name</td><td style="padding: 0.5rem;">VARCHAR(255)</td><td style="padding: 0.5rem;">Topic being reviewed</td></tr>
+                <tr style="background: #f9f9f9;"><td style="padding: 0.5rem;">status</td><td style="padding: 0.5rem;">VARCHAR(50)</td><td style="padding: 0.5rem;"><strong>accept</strong> or <strong>reject</strong></td></tr>
+                <tr style="background: white;"><td style="padding: 0.5rem;">priority</td><td style="padding: 0.5rem;">INT</td><td style="padding: 0.5rem;">Selection priority (1-5)</td></tr>
+                <tr style="background: #f9f9f9;"><td style="padding: 0.5rem;">comments</td><td style="padding: 0.5rem;">TEXT</td><td style="padding: 0.5rem;">Faculty review comments</td></tr>
+                <tr style="background: white;"><td style="padding: 0.5rem;">reviewed_at</td><td style="padding: 0.5rem;">TIMESTAMP</td><td style="padding: 0.5rem;">Review timestamp</td></tr>
+                <tr style="background: #f9f9f9;"><td style="padding: 0.5rem;">reviewed_by</td><td style="padding: 0.5rem;">INT</td><td style="padding: 0.5rem;">Faculty user who reviewed</td></tr>
+                <tr style="background: white;"><td style="padding: 0.5rem;">semester</td><td style="padding: 0.5rem;">VARCHAR(50)</td><td style="padding: 0.5rem;">Academic semester (e.g., "Summer 2026")</td></tr>
+              </tbody>
+            </table>
+          </div>
+
+          <div class="data-examples" style="background: #e3f2fd; padding: 1rem; margin: 1rem 0; border-radius: 4px;">
+            <h5>📝 Data Examples:</h5>
+            
+            <p><strong>Summer Internship (Multi-preference):</strong></p>
+            <pre style="background: white; padding: 1rem; overflow-x: auto; border-radius: 4px;">
+submission_id | faculty_uid | preference_number | status | semester
+123           | 42          | 1                 | accept | Summer 2026
+123           | 42          | 2                 | reject | Summer 2026
+123           | 42          | 3                 | accept | Summer 2026
+            </pre>
+
+            <p><strong>PhD Visiting or Year Round (Single-preference):</strong></p>
+            <pre style="background: white; padding: 1rem; overflow-x: auto; border-radius: 4px;">
+submission_id | faculty_uid | preference_number | status | semester
+456           | 42          | 1                 | accept | PhD 2025
+789           | 42          | 1                 | reject | Year Round 2025
+            </pre>
+          </div>
+
+          <h4 style="margin-top: 2rem;">📊 Table 2: avt_internship_offer_tracking</h4>
+          <p><strong>Purpose:</strong> Track offer workflow for progressive offers (ALL internship types)</p>
+          
+          <div class="table-schema" style="background: #f5f5f5; padding: 1rem; margin: 1rem 0; border-radius: 4px; overflow-x: auto;">
+            <table style="width: 100%; border-collapse: collapse;">
+              <thead>
+                <tr style="background: #333; color: white;">
+                  <th style="padding: 0.5rem; text-align: left;">Column</th>
+                  <th style="padding: 0.5rem; text-align: left;">Type</th>
+                  <th style="padding: 0.5rem; text-align: left;">Description</th>
+                </tr>
+              </thead>
+              <tbody>
+                <tr style="background: white;"><td style="padding: 0.5rem;">id</td><td style="padding: 0.5rem;">SERIAL</td><td style="padding: 0.5rem;">Primary key</td></tr>
+                <tr style="background: #f9f9f9;"><td style="padding: 0.5rem;">submission_id</td><td style="padding: 0.5rem;">INT</td><td style="padding: 0.5rem;">Webform submission reference</td></tr>
+                <tr style="background: white;"><td style="padding: 0.5rem;">preference_number</td><td style="padding: 0.5rem;">INT</td><td style="padding: 0.5rem;">1, 2, or 3 (progressive offers)</td></tr>
+                <tr style="background: #f9f9f9;"><td style="padding: 0.5rem;">faculty_uid</td><td style="padding: 0.5rem;">INT</td><td style="padding: 0.5rem;">Faculty supervisor</td></tr>
+                <tr style="background: white;"><td style="padding: 0.5rem;">topic_name</td><td style="padding: 0.5rem;">VARCHAR(255)</td><td style="padding: 0.5rem;">Research topic</td></tr>
+                <tr style="background: #f9f9f9;"><td style="padding: 0.5rem;">offer_status</td><td style="padding: 0.5rem;">VARCHAR(50)</td><td style="padding: 0.5rem;"><strong>pending/sent/accepted/rejected/withdrawn</strong></td></tr>
+                <tr style="background: white;"><td style="padding: 0.5rem;">offered_at</td><td style="padding: 0.5rem;">TIMESTAMP</td><td style="padding: 0.5rem;">When offer was sent</td></tr>
+                <tr style="background: #f9f9f9;"><td style="padding: 0.5rem;">responded_at</td><td style="padding: 0.5rem;">TIMESTAMP</td><td style="padding: 0.5rem;">When student responded</td></tr>
+                <tr style="background: white;"><td style="padding: 0.5rem;">semester</td><td style="padding: 0.5rem;">VARCHAR(50)</td><td style="padding: 0.5rem;">Academic semester</td></tr>
+              </tbody>
+            </table>
+          </div>
+
+          <div class="progressive-offers" style="background: #fff3e0; padding: 1rem; margin: 1rem 0; border-radius: 4px;">
+            <h5>🔄 Progressive Offer Logic:</h5>
+            <p><strong>For Summer Internship multi-preference submissions:</strong></p>
+            <ol>
+              <li>Dean SA sends offer for preference 1</li>
+              <li>If student rejects → Automatically offer preference 2</li>
+              <li>If student rejects → Automatically offer preference 3</li>
+              <li>Student can only accept ONE offer across all preferences</li>
+            </ol>
+            <p><em>This table tracks each individual offer attempt and student responses.</em></p>
+          </div>
+        </div>
+
+        <h3>10A.4 Multi-Preference Detection Logic</h3>
+        
+        <div class="detection-logic" style="background: #f3e5f5; padding: 1.5rem; margin: 1.5rem 0; border-radius: 8px;">
+          <h4>🎯 Automatic Single vs Multi-Preference Detection</h4>
+          <p><strong>The system automatically detects submission type based on webform field configuration:</strong></p>
+          
+          <div class="detection-code" style="background: white; padding: 1rem; margin: 1rem 0; border-radius: 4px;">
+            <pre style="background: #f5f5f5; padding: 1rem; overflow-x: auto;">
+// FacultyReviewForm.php - Automatic Detection
+$faculty_field = $submission->getElementData(\'field_faculty_supervisor\');
+$is_multi_preference = is_array($faculty_field) && count($faculty_field) === 3;
+
+if ($is_multi_preference) {
+  // Show 3 color-coded review sections
+  $this->buildMultiPreferenceReview($form, $form_state, $submission, $preferences);
+} else {
+  // Show single review section
+  $this->buildSingleReview($form, $form_state, $submission);
+}
+            </pre>
+          </div>
+
+          <div class="internship-types" style="background: #e3f2fd; padding: 1rem; margin: 1rem 0; border-radius: 4px;">
+            <h5>📋 Internship Type Configuration:</h5>
+            <table style="width: 100%; border-collapse: collapse; background: white;">
+              <thead>
+                <tr style="background: #333; color: white;">
+                  <th style="padding: 0.5rem;">Internship Type</th>
+                  <th style="padding: 0.5rem;">Field Cardinality</th>
+                  <th style="padding: 0.5rem;">Detection Result</th>
+                </tr>
+              </thead>
+              <tbody>
+                <tr style="background: #f9f9f9;">
+                  <td style="padding: 0.5rem;"><strong>Summer Internship</strong></td>
+                  <td style="padding: 0.5rem;">Up to 3 faculty (multi-value)</td>
+                  <td style="padding: 0.5rem;">✅ Multi-preference</td>
+                </tr>
+                <tr style="background: white;">
+                  <td style="padding: 0.5rem;"><strong>PhD Visiting Student</strong></td>
+                  <td style="padding: 0.5rem;">1 faculty only (single-value)</td>
+                  <td style="padding: 0.5rem;">⭕ Single-preference</td>
+                </tr>
+                <tr style="background: #f9f9f9;">
+                  <td style="padding: 0.5rem;"><strong>Year Round Internship</strong></td>
+                  <td style="padding: 0.5rem;">1 faculty only (single-value)</td>
+                  <td style="padding: 0.5rem;">⭕ Single-preference</td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+
+          <p><strong>🔑 Key Point:</strong> The SAME code handles both cases automatically. No separate forms or handlers needed!</p>
+        </div>
+
+        <h3>10A.5 Views Integration (Custom Field Plugins)</h3>
+        
+        <div class="views-plugins" style="background: white; border: 2px solid #2196f3; padding: 1.5rem; margin: 1.5rem 0; border-radius: 8px;">
+          <h4>🔌 Custom Views Field Plugins</h4>
+          <p><strong>Three custom plugins display aggregated data from <code>faculty_reviews</code> table:</strong></p>
+          
+          <div class="plugin-list">
+            <div class="plugin-card" style="background: #f5f5f5; padding: 1rem; margin: 1rem 0; border-radius: 4px;">
+              <h5>1️⃣ FacultyReviewStatusField</h5>
+              <p><strong>Plugin ID:</strong> <code>faculty_review_status_custom</code></p>
+              <p><strong>Purpose:</strong> Shows aggregated review status for multi or single preference</p>
+              <p><strong>Display Logic:</strong></p>
+              <ul>
+                <li>✅ <strong>ACCEPT (x2)</strong> - Multiple accepts (multi-pref)</li>
+                <li>✅ <strong>ACCEPT</strong> - Single accept</li>
+                <li>❌ <strong>REJECT</strong> - All rejected</li>
+                <li>🔀 <strong>MIXED</strong> - Some accept, some reject (multi-pref)</li>
+                <li>⏳ <strong>PENDING</strong> - No reviews yet</li>
+              </ul>
+            </div>
+
+            <div class="plugin-card" style="background: #f5f5f5; padding: 1rem; margin: 1rem 0; border-radius: 4px;">
+              <h5>2️⃣ FacultyReviewPriorityField</h5>
+              <p><strong>Plugin ID:</strong> <code>faculty_review_priority_custom</code></p>
+              <p><strong>Purpose:</strong> Shows best (lowest) priority from accepted reviews only</p>
+              <p><strong>Display Logic:</strong></p>
+              <ul>
+                <li>Shows <strong>minimum priority</strong> from all accepted preferences</li>
+                <li>Example: Accept pref 1 (priority 3) + Accept pref 2 (priority 1) = Shows <strong>1</strong></li>
+                <li>Shows <strong>—</strong> if no accepted reviews</li>
+              </ul>
+            </div>
+
+            <div class="plugin-card" style="background: #f5f5f5; padding: 1rem; margin: 1rem 0; border-radius: 4px;">
+              <h5>3️⃣ FacultyLastReviewField</h5>
+              <p><strong>Plugin ID:</strong> <code>faculty_last_review_custom</code></p>
+              <p><strong>Purpose:</strong> Shows most recent review timestamp</p>
+              <p><strong>Display Logic:</strong></p>
+              <ul>
+                <li>Queries <code>MAX(reviewed_at)</code> from faculty_reviews table</li>
+                <li>Format: <strong>Dec 03, 2025</strong></li>
+                <li>Shows <strong>—</strong> if no reviews</li>
+              </ul>
+            </div>
+          </div>
+
+          <div class="views-usage" style="background: #e8f5e9; padding: 1rem; margin: 1rem 0; border-radius: 4px;">
+            <h5>📊 How to Use in Views:</h5>
+            <ol>
+              <li>Go to <strong>Structure → Views → [Your Dashboard View]</strong></li>
+              <li>Click <strong>Add</strong> in Fields section</li>
+              <li>Search for "Faculty Review" to see the 3 custom fields</li>
+              <li>Add the fields you want to display</li>
+              <li>Configure display settings (badges, formatting)</li>
+              <li>Save the view</li>
+            </ol>
+            <p><strong>✅ These plugins work automatically for both multi and single preference submissions!</strong></p>
+          </div>
+        </div>
+
+        <h3>10A.6 Benefits of Unified Architecture</h3>
+        
+        <div class="benefits-grid" style="display: grid; grid-template-columns: repeat(auto-fit, minmax(250px, 1fr)); gap: 1rem; margin: 2rem 0;">
+          <div class="benefit-card" style="background: #e8f5e9; padding: 1rem; border-radius: 8px; border-left: 4px solid #4caf50;">
+            <h5>✅ True Multi-Preference Support</h5>
+            <p>Each preference has independent review (status, priority, comments). No data loss or single-value limitations.</p>
+          </div>
+
+          <div class="benefit-card" style="background: #e3f2fd; padding: 1rem; border-radius: 8px; border-left: 4px solid #2196f3;">
+            <h5>⚡ Better Performance</h5>
+            <p>Direct table queries instead of webform_submission_data joins. Indexed columns for fast lookups.</p>
+          </div>
+
+          <div class="benefit-card" style="background: #fff3e0; padding: 1rem; border-radius: 8px; border-left: 4px solid #ff9800;">
+            <h5>🧹 Clean Data Model</h5>
+            <p>Webform = Student data only. Custom tables = Workflow logic only. Clear separation of concerns.</p>
+          </div>
+
+          <div class="benefit-card" style="background: #f3e5f5; padding: 1rem; border-radius: 8px; border-left: 4px solid #9c27b0;">
+            <h5>📈 Scalability</h5>
+            <p>Easy to add new workflow states, columns, and query logic without touching webform schema.</p>
+          </div>
+
+          <div class="benefit-card" style="background: #fce4ec; padding: 1rem; border-radius: 8px; border-left: 4px solid #e91e63;">
+            <h5>♻️ Code Reusability</h5>
+            <p>Same handlers, services, and Views plugins work for ALL internship types automatically.</p>
+          </div>
+
+          <div class="benefit-card" style="background: #e0f2f1; padding: 1rem; border-radius: 8px; border-left: 4px solid #009688;">
+            <h5>🔮 Future-Proof</h5>
+            <p>Easy to add new internship types or enable multi-preference for existing types by changing field cardinality only.</p>
+          </div>
+        </div>
+
+        <h3>10A.7 Admin Guidelines for New Internship Forms</h3>
+        
+        <div class="admin-guidelines" style="background: #fff3e0; border: 3px solid #ff9800; padding: 2rem; margin: 2rem 0; border-radius: 10px;">
+          <h4>📋 Creating New Internship Application Forms</h4>
+          
+          <div class="do-section" style="background: #e8f5e9; padding: 1rem; margin: 1rem 0; border-radius: 4px;">
+            <h5>✅ DO:</h5>
+            <ul>
+              <li>✅ Create webform with ONLY student application fields</li>
+              <li>✅ Add personal info fields (name, email, phone)</li>
+              <li>✅ Add academic info fields (institution, degree, CGPA)</li>
+              <li>✅ Add document upload fields (resume, transcripts)</li>
+              <li>✅ Add topic/faculty preference fields (use entity_autocomplete)</li>
+              <li>✅ Configure field cardinality:
+                <ul>
+                  <li><strong>Multi-preference:</strong> Set <code>field_faculty_supervisor</code> to allow 3 values</li>
+                  <li><strong>Single-preference:</strong> Set <code>field_faculty_supervisor</code> to allow 1 value</li>
+                </ul>
+              </li>
+              <li>✅ Use checkbox marking system for topic/faculty fields (see section 2.2 above)</li>
+            </ul>
+          </div>
+
+          <div class="dont-section" style="background: #ffebee; padding: 1rem; margin: 1rem 0; border-radius: 4px;">
+            <h5>❌ DO NOT:</h5>
+            <ul>
+              <li>❌ Add <code>faculty_review_section</code> or similar review fieldsets</li>
+              <li>❌ Add <code>admin_processing_section</code> or similar admin fieldsets</li>
+              <li>❌ Add status fields like <code>faculty_review_status</code>, <code>application_status</code></li>
+              <li>❌ Try to store review data in webform fields</li>
+              <li>❌ Create conditional logic for faculty/admin sections</li>
+            </ul>
+          </div>
+
+          <div class="automatic-handling" style="background: #e3f2fd; padding: 1rem; margin: 1rem 0; border-radius: 4px;">
+            <h5>⚡ What Happens Automatically:</h5>
+            <ul>
+              <li>🔹 <strong>FacultyReviewForm</strong> automatically detects multi vs single preference</li>
+              <li>🔹 <strong>MultiPreferenceReviewService</strong> saves review data to custom table</li>
+              <li>🔹 <strong>OfferManagementService</strong> handles offer workflow</li>
+              <li>🔹 <strong>Views plugins</strong> display aggregated status in dashboards</li>
+              <li>🔹 <strong>Same codebase</strong> works for ALL internship types - no configuration needed!</li>
+            </ul>
+          </div>
+
+          <div class="testing-checklist" style="background: #f3e5f5; padding: 1rem; margin: 1rem 0; border-radius: 4px;">
+            <h5>✔️ Testing Checklist for New Forms:</h5>
+            <ol>
+              <li>✔️ Student can submit application successfully</li>
+              <li>✔️ Faculty sees submission in their dashboard</li>
+              <li>✔️ Faculty can review (accept/reject with priority)</li>
+              <li>✔️ Dashboard shows correct aggregated status</li>
+              <li>✔️ Dean SA can send offers</li>
+              <li>✔️ Multi-preference: Progressive offer logic works correctly</li>
+            </ol>
+          </div>
+        </div>
+
+        <div class="documentation-links" style="text-align: center; background: #e7f3ff; padding: 1.5rem; margin: 2rem 0; border-radius: 8px;">
+          <h4>📚 Related Documentation</h4>
+          <p><strong>For detailed technical documentation, see:</strong></p>
+          <ul style="list-style: none; padding: 0;">
+            <li>📖 <code>UNIFIED_INTERNSHIP_ARCHITECTURE.md</code> - Complete architecture guide</li>
+            <li>📖 <code>MULTI_PREFERENCE_ARCHITECTURE_COMPLETE.md</code> - Implementation details</li>
+            <li>📖 <code>FACULTY_REVIEW_ARCHITECTURE.md</code> - Architecture decision rationale</li>
+            <li>📖 <code>STATUS_FIELD_VALUES.md</code> - Status value standardization</li>
+          </ul>
+        </div>
+      </section>
+
+      <section id="notifications" class="guide-section">
+        <h2>📧 11. Email & SMS Notifications</h2>
+        
+        <h3>11.1 Email Configuration</h3>
         <p>Configure email settings for automated notifications:</p>
         
         <h4>📬 Basic Email Setup:</h4>

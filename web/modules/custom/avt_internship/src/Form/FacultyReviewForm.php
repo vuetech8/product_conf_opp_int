@@ -253,16 +253,15 @@ class FacultyReviewForm extends FormBase {
     
     $form['faculty_review_status'] = [
       '#type' => 'select',
-      '#title' => $this->t('Review Status'),
+      '#title' => $this->t('Faculty Review Status'),
       '#options' => [
         '' => '-- Select Status --',
-        'approved' => '✅ Approved',
-        'rejected' => '❌ Rejected',
-        'needs_revision' => '📝 Needs Revision',
+        'accept' => '✅ Accept',
+        'reject' => '❌ Reject',
       ],
       '#default_value' => $data['faculty_review_status'] ?? '',
       '#required' => TRUE,
-      '#description' => $this->t('Choose the appropriate review status for this application.'),
+      '#description' => $this->t('Accept or Reject this application.'),
     ];
     
     // Add selection priority field for summer internship
@@ -277,10 +276,10 @@ class FacultyReviewForm extends FormBase {
         '#description' => $this->t('Rank this candidate (1 = highest priority, 10 = lowest). <strong>Required when approving.</strong> This helps Dean SA identify top candidates for first batch of offers.'),
         '#states' => [
           'visible' => [
-            ':input[name="faculty_review_status"]' => ['value' => 'approved'],
+            ':input[name="faculty_review_status"]' => ['value' => 'accept'],
           ],
           'required' => [
-            ':input[name="faculty_review_status"]' => ['value' => 'approved'],
+            ':input[name="faculty_review_status"]' => ['value' => 'accept'],
           ],
         ],
         '#prefix' => '<div class="selection-priority-field">',
@@ -399,8 +398,8 @@ class FacultyReviewForm extends FormBase {
         $status = $form_state->getValue("status_{$pref_num}");
         $priority = $form_state->getValue("priority_{$pref_num}");
         
-        // If approved, priority is required
-        if ($status === 'approved' && empty($priority)) {
+        // If accept, priority is required
+        if ($status === 'accept' && empty($priority)) {
           $form_state->setErrorByName("priority_{$pref_num}", 
             $this->t('Priority ranking is required when approving @label.', [
               '@label' => $this->getPreferenceLabel($pref_num)
@@ -420,7 +419,7 @@ class FacultyReviewForm extends FormBase {
       $faculty_review_status = $form_state->getValue('faculty_review_status');
       
       // For summer internship, priority is required when approving
-      if ($internship_type === 'summer_internship' && $faculty_review_status === 'approved') {
+      if ($internship_type === 'summer_internship' && $faculty_review_status === 'accept') {
         $selection_priority = $form_state->getValue('selection_priority');
         if (empty($selection_priority)) {
           $form_state->setErrorByName('selection_priority', $this->t('Selection Priority is required when approving summer internship applications.'));
@@ -442,7 +441,7 @@ class FacultyReviewForm extends FormBase {
           $query->condition('ws.uid', $current_user_id);
           $query->condition('ws.sid', $submission_id, '<>'); // Exclude current submission
           $query->condition('wsd_status.name', 'faculty_review_status');
-          $query->condition('wsd_status.value', 'approved');
+          $query->condition('wsd_status.value', 'accept');
           $query->condition('wsd_priority.name', 'selection_priority');
           $query->condition('wsd_priority.value', (string) $selection_priority);
           
@@ -474,7 +473,7 @@ class FacultyReviewForm extends FormBase {
       $internship_type = $data['internship_type'] ?? '';
       $is_summer_internship = ($internship_type === 'summer_internship');
       
-      if ($is_summer_internship && $values['faculty_review_status'] === 'approved') {
+      if ($is_summer_internship && $values['faculty_review_status'] === 'accept') {
         $priority = $values['selection_priority'] ?? '';
         if (empty($priority) || !is_numeric($priority) || $priority < 1 || $priority > 10) {
           $form_state->setErrorByName('selection_priority', $this->t('Selection Priority is required when approving summer internship applications. Please enter a value between 1 and 10.'));
@@ -534,8 +533,8 @@ class FacultyReviewForm extends FormBase {
         ? $current_data['faculty_review_status'] 
         : '';
       $status_messages = [
-        'approved' => 'Application has been approved successfully.',
-        'rejected' => 'Application has been rejected.',
+        'accept' => 'Application has been accepted successfully.',
+        'reject' => 'Application has been rejected.',
         'needs_revision' => 'Application marked as needing revision.',
       ];
 
@@ -621,13 +620,12 @@ class FacultyReviewForm extends FormBase {
         '#title' => $this->t('Review Status'),
         '#options' => [
           '' => '-- Select Status --',
-          'approved' => '✅ Approved',
-          'rejected' => '❌ Rejected',
-          'needs_revision' => '📝 Needs Revision',
+          'accept' => '✅ Accept',
+          'reject' => '❌ Reject',
         ],
         '#default_value' => $existing_review->review_status ?? '',
         '#required' => TRUE,
-        '#description' => $this->t('Choose the appropriate review status for this topic.'),
+        '#description' => $this->t('Accept or Reject this topic preference.'),
       ];
 
       $form["preference_{$pref_num}"]["priority_{$pref_num}"] = [
@@ -640,10 +638,10 @@ class FacultyReviewForm extends FormBase {
         '#description' => $this->t('Rank this candidate (1 = highest priority, 10 = lowest). <strong>Required when approving.</strong>'),
         '#states' => [
           'visible' => [
-            ':input[name="status_' . $pref_num . '"]' => ['value' => 'approved'],
+            ':input[name="status_' . $pref_num . '"]' => ['value' => 'accept'],
           ],
           'required' => [
-            ':input[name="status_' . $pref_num . '"]' => ['value' => 'approved'],
+            ':input[name="status_' . $pref_num . '"]' => ['value' => 'accept'],
           ],
         ],
       ];
@@ -736,6 +734,62 @@ class FacultyReviewForm extends FormBase {
         $saved_count++;
       }
 
+      // After saving all reviews, update the webform submission with summary
+      $submission = $this->entityTypeManager->getStorage('webform_submission')->load($submission_id);
+      if ($submission) {
+        $current_data = $submission->getData();
+        
+        // Count accept/reject statuses
+        $accept_count = 0;
+        $reject_count = 0;
+        $all_comments = [];
+        $highest_priority = null;
+        
+        foreach ($preferences as $preference) {
+          $pref_num = $preference['preference_number'];
+          $status = $form_state->getValue("status_{$pref_num}");
+          $comments = $form_state->getValue("comments_{$pref_num}");
+          $priority = $form_state->getValue("priority_{$pref_num}");
+          
+          if ($status === 'accept') {
+            $accept_count++;
+            if ($priority && ($highest_priority === null || $priority < $highest_priority)) {
+              $highest_priority = $priority;
+            }
+          } elseif ($status === 'reject') {
+            $reject_count++;
+          }
+          
+          if ($comments) {
+            $all_comments[] = "Pref {$pref_num} ({$preference['topic_title']}): {$comments}";
+          }
+        }
+        
+        // Set overall status: accept if ANY preference accepted, reject if ALL rejected
+        if ($accept_count > 0) {
+          $current_data['faculty_review_status'] = 'accept';
+        } elseif ($reject_count === count($preferences)) {
+          $current_data['faculty_review_status'] = 'reject';
+        }
+        
+        // Combine comments
+        $current_data['faculty_comments'] = implode("\n\n", $all_comments);
+        
+        // Set priority (use highest/best priority if multiple accepts)
+        if ($highest_priority !== null) {
+          $current_data['selection_priority'] = $highest_priority;
+        }
+        
+        // Add metadata
+        $current_data['faculty_reviewer'] = $this->currentUser->getDisplayName();
+        $current_data['faculty_reviewer_id'] = $this->currentUser->id();
+        $current_data['faculty_review_timestamp'] = time();
+        $current_data['faculty_review_date'] = date('Y-m-d H:i:s');
+        
+        $submission->setData($current_data);
+        $submission->save();
+      }
+      
       $this->messenger->addMessage($this->t('✅ Successfully saved reviews for @count preferences.', [
         '@count' => $saved_count,
       ]));

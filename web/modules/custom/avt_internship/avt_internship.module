@@ -2207,3 +2207,36 @@ function _avt_internship_check_manual_markings(array $elements, string $property
   
   return FALSE;
 }
+/**
+ * Implements hook_views_data().
+ */
+function avt_internship_views_data() {
+  $data = [];
+
+  // Add custom fields for webform_submission base table
+  $data['webform_submission']['faculty_review_status_custom'] = [
+    'title' => t('Faculty Review Status (Custom)'),
+    'help' => t('Shows faculty review status from custom faculty_reviews table.'),
+    'field' => [
+      'id' => 'faculty_review_status_field',
+    ],
+  ];
+
+  $data['webform_submission']['faculty_review_priority_custom'] = [
+    'title' => t('Faculty Review Priority (Custom)'),
+    'help' => t('Shows best priority from faculty reviews table.'),
+    'field' => [
+      'id' => 'faculty_review_priority_field',
+    ],
+  ];
+
+  $data['webform_submission']['faculty_last_review_custom'] = [
+    'title' => t('Faculty Last Review Date (Custom)'),
+    'help' => t('Shows last review date from faculty reviews table.'),
+    'field' => [
+      'id' => 'faculty_last_review_field',
+    ],
+  ];
+
+  return $data;
+}

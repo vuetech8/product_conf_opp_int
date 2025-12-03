@@ -27,7 +27,7 @@ services:
 
   avt_internship.faculty_submission_access:
     class: Drupal\avt_internship\Service\FacultySubmissionAccessService
-    arguments: ['@entity_type.manager']
+    arguments: ['@entity_type.manager', '@avt_internship.multi_preference_review']
     tags:
       - { name: service }
 

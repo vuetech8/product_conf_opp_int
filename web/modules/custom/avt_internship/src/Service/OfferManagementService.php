@@ -1189,7 +1189,7 @@ class OfferManagementService {
     }
 
     $topic_title = $topic->getTitle();
-    $faculty_uid = $topic->hasField('field_faculty') ? $topic->get('field_faculty')->target_id : NULL;
+    $faculty_uid = $topic->hasField('field_faculty_supervisor') ? $topic->get('field_faculty_supervisor')->target_id : NULL;
 
     // Find previous rejected offer if this is fallback
     $previous_offer_id = NULL;

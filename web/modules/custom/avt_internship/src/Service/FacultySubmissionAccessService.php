@@ -28,13 +28,26 @@ class FacultySubmissionAccessService {
   protected EntityTypeManagerInterface $entityTypeManager;
 
   /**
+   * The multi-preference review service.
+   *
+   * @var \Drupal\avt_internship\Service\MultiPreferenceReviewService
+   */
+  protected MultiPreferenceReviewService $multiPreferenceService;
+
+  /**
    * Constructs a FacultySubmissionAccessService object.
    *
    * @param \Drupal\Core\Entity\EntityTypeManagerInterface $entity_type_manager
    *   The entity type manager.
+   * @param \Drupal\avt_internship\Service\MultiPreferenceReviewService $multi_preference_service
+   *   The multi-preference review service.
    */
-  public function __construct(EntityTypeManagerInterface $entity_type_manager) {
+  public function __construct(
+    EntityTypeManagerInterface $entity_type_manager,
+    MultiPreferenceReviewService $multi_preference_service
+  ) {
     $this->entityTypeManager = $entity_type_manager;
+    $this->multiPreferenceService = $multi_preference_service;
   }
 
   /**
@@ -81,13 +94,16 @@ class FacultySubmissionAccessService {
         $reviewed_count = 0;
 
         foreach ($submissions as $submission) {
-          $data = $submission->getData();
-          $status = $data['faculty_review_status'] ?? '';
+          // Check review status from custom table
+          $has_reviewed = $this->multiPreferenceService->hasReviewed(
+            $submission->id(),
+            $faculty_uid
+          );
           
-          if (empty($status) || $status === 'pending') {
-            $pending_count++;
-          } else {
+          if ($has_reviewed) {
             $reviewed_count++;
+          } else {
+            $pending_count++;
           }
         }
 

@@ -964,3 +964,110 @@ function avt_internship_update_9008() {
     '@messages' => implode(', ', $messages)
   ]);
 }
+/**
+ * Remove deprecated faculty and admin review sections from webform.
+ * These are replaced by custom tables for multi-preference support.
+ */
+function avt_internship_update_9009() {
+  $messages = [];
+  
+  try {
+    $webform = \Drupal\webform\Entity\Webform::load('application_for_iist_summer_inte');
+    
+    if ($webform) {
+      $elements = $webform->getElementsDecoded();
+      $changes_made = FALSE;
+      
+      // Remove faculty review section
+      if (isset($elements['faculty_review_section'])) {
+        unset($elements['faculty_review_section']);
+        $messages[] = 'Removed faculty_review_section';
+        $changes_made = TRUE;
+      }
+      
+      // Remove admin processing section  
+      if (isset($elements['admin_processing_section'])) {
+        unset($elements['admin_processing_section']);
+        $messages[] = 'Removed admin_processing_section';
+        $changes_made = TRUE;
+      }
+      
+      if ($changes_made) {
+        $webform->setElements($elements);
+        $webform->save();
+        $messages[] = 'Webform updated successfully';
+      } else {
+        $messages[] = 'No changes needed - sections already removed';
+      }
+    } else {
+      $messages[] = 'Webform not found';
+    }
+    
+  } catch (\Exception $e) {
+    $messages[] = 'Error: ' . $e->getMessage();
+  }
+  
+  return t('Webform cleanup: @messages. Faculty reviews now use avt_internship_faculty_reviews table. Admin processing uses avt_internship_offer_tracking table.', [
+    '@messages' => implode(', ', $messages)
+  ]);
+}
+
+/**
+ * Remove deprecated faculty and admin review sections from all remaining internship webforms.
+ * Extends the cleanup from update 9009 to PhD Visiting and Year Round internship forms.
+ */
+function avt_internship_update_9010() {
+  $all_messages = [];
+  
+  // List of remaining internship webforms to clean up
+  $webform_ids = [
+    'application_for_phd_visiting' => 'PhD Visiting Student',
+    'application_for_year_round' => 'Year Round Internship',
+  ];
+  
+  foreach ($webform_ids as $webform_id => $label) {
+    $messages = [];
+    
+    try {
+      $webform = \Drupal\webform\Entity\Webform::load($webform_id);
+      
+      if ($webform) {
+        $elements = $webform->getElementsDecoded();
+        $changes_made = FALSE;
+        
+        // Remove faculty review section
+        if (isset($elements['faculty_review_section'])) {
+          unset($elements['faculty_review_section']);
+          $messages[] = 'Removed faculty_review_section';
+          $changes_made = TRUE;
+        }
+        
+        // Remove admin processing section  
+        if (isset($elements['admin_processing_section'])) {
+          unset($elements['admin_processing_section']);
+          $messages[] = 'Removed admin_processing_section';
+          $changes_made = TRUE;
+        }
+        
+        if ($changes_made) {
+          $webform->setElements($elements);
+          $webform->save();
+          $messages[] = 'Updated successfully';
+        } else {
+          $messages[] = 'No changes needed';
+        }
+        
+        $all_messages[] = "$label: " . implode(', ', $messages);
+      } else {
+        $all_messages[] = "$label: Webform not found";
+      }
+      
+    } catch (\Exception $e) {
+      $all_messages[] = "$label: Error - " . $e->getMessage();
+    }
+  }
+  
+  return t('Cleaned up remaining internship webforms. @details All internships now use unified custom table architecture (avt_internship_faculty_reviews and avt_internship_offer_tracking).', [
+    '@details' => implode(' | ', $all_messages)
+  ]);
+}
