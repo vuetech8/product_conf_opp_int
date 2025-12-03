@@ -780,3 +780,187 @@ function avt_internship_update_9006() {
   
   return implode(' ', $messages);
 }
+
+/**
+ * Implements hook_update_N().
+ * Create faculty reviews table for multi-preference tracking.
+ */
+function avt_internship_update_9007() {
+  $database = \Drupal::database();
+  $schema = $database->schema();
+  
+  if ($schema->tableExists('avt_internship_faculty_reviews')) {
+    return t('Table avt_internship_faculty_reviews already exists.');
+  }
+  
+  $spec = [
+    'description' => 'Stores individual faculty reviews for each preference',
+    'fields' => [
+      'id' => [
+        'type' => 'serial',
+        'unsigned' => TRUE,
+        'not null' => TRUE,
+        'description' => 'Primary Key: Unique review ID',
+      ],
+      'submission_id' => [
+        'type' => 'int',
+        'unsigned' => TRUE,
+        'not null' => TRUE,
+        'description' => 'Webform submission ID',
+      ],
+      'faculty_uid' => [
+        'type' => 'int',
+        'unsigned' => TRUE,
+        'not null' => TRUE,
+        'description' => 'Faculty user ID',
+      ],
+      'preference_number' => [
+        'type' => 'int',
+        'size' => 'tiny',
+        'not null' => TRUE,
+        'description' => '1, 2, or 3 - which preference this review is for',
+      ],
+      'topic_id' => [
+        'type' => 'int',
+        'unsigned' => TRUE,
+        'not null' => TRUE,
+        'description' => 'Internship topic node ID',
+      ],
+      'review_status' => [
+        'type' => 'varchar',
+        'length' => 20,
+        'not null' => TRUE,
+        'default' => 'pending',
+        'description' => 'pending, approved, rejected, needs_revision',
+      ],
+      'selection_priority' => [
+        'type' => 'int',
+        'size' => 'small',
+        'description' => 'Faculty ranking 1-10 (1=highest priority)',
+      ],
+      'faculty_comments' => [
+        'type' => 'text',
+        'size' => 'big',
+        'description' => 'Faculty feedback for this specific topic',
+      ],
+      'reviewed_at' => [
+        'type' => 'int',
+        'unsigned' => TRUE,
+        'description' => 'Unix timestamp of review',
+      ],
+      'created_at' => [
+        'type' => 'int',
+        'unsigned' => TRUE,
+        'not null' => TRUE,
+        'description' => 'Unix timestamp of creation',
+      ],
+    ],
+    'primary key' => ['id'],
+    'indexes' => [
+      'submission' => ['submission_id'],
+      'faculty' => ['faculty_uid'],
+      'topic' => ['topic_id'],
+      'status' => ['review_status'],
+      'preference' => ['preference_number'],
+    ],
+    'unique keys' => [
+      'unique_review' => ['submission_id', 'faculty_uid', 'preference_number'],
+    ],
+  ];
+  
+  $schema->createTable('avt_internship_faculty_reviews', $spec);
+  
+  return t('Created avt_internship_faculty_reviews table for multi-preference tracking.');
+}
+
+/**
+ * Implements hook_update_N().
+ * Add multi-preference columns to offer tracking table.
+ */
+function avt_internship_update_9008() {
+  $database = \Drupal::database();
+  $schema = $database->schema();
+  $table = 'avt_internship_offer_tracking';
+  
+  if (!$schema->tableExists($table)) {
+    return t('Table @table does not exist. Skipping update.', ['@table' => $table]);
+  }
+  
+  $messages = [];
+  
+  // Add offered_preference column
+  if (!$schema->fieldExists($table, 'offered_preference')) {
+    $schema->addField($table, 'offered_preference', [
+      'type' => 'int',
+      'size' => 'tiny',
+      'description' => '1, 2, or 3 - which preference this offer is for',
+    ]);
+    $messages[] = 'Added offered_preference column';
+  }
+  
+  // Add offered_topic_id column
+  if (!$schema->fieldExists($table, 'offered_topic_id')) {
+    $schema->addField($table, 'offered_topic_id', [
+      'type' => 'int',
+      'unsigned' => TRUE,
+      'description' => 'Topic node ID for this offer',
+    ]);
+    $messages[] = 'Added offered_topic_id column';
+  }
+  
+  // Add offered_faculty_uid column
+  if (!$schema->fieldExists($table, 'offered_faculty_uid')) {
+    $schema->addField($table, 'offered_faculty_uid', [
+      'type' => 'int',
+      'unsigned' => TRUE,
+      'description' => 'Faculty UID for this offer',
+    ]);
+    $messages[] = 'Added offered_faculty_uid column';
+  }
+  
+  // Add can_fallback_to_next column
+  if (!$schema->fieldExists($table, 'can_fallback_to_next')) {
+    $schema->addField($table, 'can_fallback_to_next', [
+      'type' => 'int',
+      'size' => 'tiny',
+      'default' => 1,
+      'description' => 'Allow automatic fallback to next preference (boolean)',
+    ]);
+    $messages[] = 'Added can_fallback_to_next column';
+  }
+  
+  // Add previous_offer_id column
+  if (!$schema->fieldExists($table, 'previous_offer_id')) {
+    $schema->addField($table, 'previous_offer_id', [
+      'type' => 'int',
+      'unsigned' => TRUE,
+      'description' => 'Link to previous rejected offer (for fallback chain)',
+    ]);
+    $messages[] = 'Added previous_offer_id column';
+  }
+  
+  // Add indexes
+  $table_spec = ['fields' => []];
+  
+  if (!$schema->indexExists($table, 'idx_offered_preference')) {
+    try {
+      $schema->addIndex($table, 'idx_offered_preference', ['offered_preference'], $table_spec);
+      $messages[] = 'Added index on offered_preference';
+    } catch (\Exception $e) {
+      $messages[] = 'Index idx_offered_preference already exists or error occurred';
+    }
+  }
+  
+  if (!$schema->indexExists($table, 'idx_offered_topic')) {
+    try {
+      $schema->addIndex($table, 'idx_offered_topic', ['offered_topic_id'], $table_spec);
+      $messages[] = 'Added index on offered_topic_id';
+    } catch (\Exception $e) {
+      $messages[] = 'Index idx_offered_topic already exists or error occurred';
+    }
+  }
+  
+  return t('Updated offer tracking table: @messages', [
+    '@messages' => implode(', ', $messages)
+  ]);
+}
