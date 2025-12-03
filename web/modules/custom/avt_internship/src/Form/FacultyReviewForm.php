@@ -112,6 +112,22 @@ class FacultyReviewForm extends FormBase {
     $form_state->set('submission_id', $submission_id);
     $form_state->set('webform_id', $webform_id);
 
+    // Check for multi-preference scenario (summer internship with multiple topics from same faculty)
+    $is_summer = ($data['internship_type'] ?? '') === 'summer_internship';
+    $multi_pref_service = \Drupal::service('avt_internship.multi_preference_review');
+    
+    if ($is_summer && $can_review) {
+      $faculty_preferences = $multi_pref_service->getFacultyPreferences(
+        $submission_id,
+        $this->currentUser->id()
+      );
+      
+      if (count($faculty_preferences) > 1) {
+        // Multi-preference review mode
+        return $this->buildMultiPreferenceReview($form, $form_state, $submission_id, $faculty_preferences, $data);
+      }
+    }
+
     // Get webform elements and find faculty review section
     $elements = $webform->getElementsInitialized();
     $faculty_section_key = 'faculty_review_section';
@@ -373,6 +389,27 @@ class FacultyReviewForm extends FormBase {
       $form_state->setErrorByName('', $this->t('Cannot submit review: All references must be approved first.'));
       return;
     }
+
+    // Multi-preference validation
+    if ($form_state->get('is_multi_preference')) {
+      $preferences = $form_state->get('faculty_preferences');
+      
+      foreach ($preferences as $preference) {
+        $pref_num = $preference['preference_number'];
+        $status = $form_state->getValue("status_{$pref_num}");
+        $priority = $form_state->getValue("priority_{$pref_num}");
+        
+        // If approved, priority is required
+        if ($status === 'approved' && empty($priority)) {
+          $form_state->setErrorByName("priority_{$pref_num}", 
+            $this->t('Priority ranking is required when approving @label.', [
+              '@label' => $this->getPreferenceLabel($pref_num)
+            ])
+          );
+        }
+      }
+      return; // Skip single-preference validation
+    }
     
     // Validate selection_priority for summer internship
     $submission_id = $form_state->get('submission_id');
@@ -453,6 +490,13 @@ class FacultyReviewForm extends FormBase {
     $submission_id = $form_state->get('submission_id');
     $webform_id = $form_state->get('webform_id');
 
+    // Check if multi-preference mode
+    if ($form_state->get('is_multi_preference')) {
+      $this->submitMultiPreferenceReview($form, $form_state);
+      return;
+    }
+
+    // Original single-preference submit logic
     // Load the submission
     $submission = $this->entityTypeManager->getStorage('webform_submission')->load($submission_id);
     if (!$submission) {
@@ -508,6 +552,204 @@ class FacultyReviewForm extends FormBase {
     } catch (\Exception $e) {
       \Drupal::logger('avt_internship')->error('Error saving faculty review: @message', ['@message' => $e->getMessage()]);
       $this->messenger->addError('Error saving review. Please try again.');
+      return;
+    }
+
+    // Redirect back to applications list
+    $form_state->setRedirect('avt_internship.faculty_webform_applications', ['webform_id' => $webform_id]);
+  }
+
+  /**
+   * Build multi-preference review form for summer internships.
+   *
+   * @param array $form
+   *   The form array.
+   * @param \Drupal\Core\Form\FormStateInterface $form_state
+   *   The form state.
+   * @param int $submission_id
+   *   The submission ID.
+   * @param array $faculty_preferences
+   *   Array of preferences from MultiPreferenceReviewService.
+   * @param array $data
+   *   Submission data.
+   *
+   * @return array
+   *   The form array.
+   */
+  protected function buildMultiPreferenceReview(&$form, FormStateInterface $form_state, $submission_id, $faculty_preferences, $data) {
+    $form['#attached']['library'][] = 'avt_internship/faculty-form';
+    $form['#attached']['library'][] = 'avt_internship/multi-preference-review';
+    $form['#attributes']['class'][] = 'faculty-review-form multi-preference-review';
+
+    $form['header'] = [
+      '#type' => 'markup',
+      '#markup' => '<div class="alert alert-info"><h3>🎯 Multi-Preference Review</h3><p><strong>This student selected ' . count($faculty_preferences) . ' of your topics.</strong> Please review each preference independently below.</p></div>',
+      '#weight' => -100,
+    ];
+
+    $multi_pref_service = \Drupal::service('avt_internship.multi_preference_review');
+    
+    // Store multi-preference mode flag
+    $form_state->set('is_multi_preference', TRUE);
+    $form_state->set('faculty_preferences', $faculty_preferences);
+
+    // Build separate review section for each preference
+    foreach ($faculty_preferences as $index => $preference) {
+      $pref_num = $preference['preference_number'];
+      $topic_id = $preference['topic_id'];
+      $topic_title = $preference['topic_title'];
+      
+      $pref_label = $this->getPreferenceLabel($pref_num);
+      
+      // Get existing review if any
+      $existing_review = $multi_pref_service->getBestReviewForPreference($submission_id, $pref_num);
+      
+      $form["preference_{$pref_num}"] = [
+        '#type' => 'fieldset',
+        '#title' => $this->t('@label: @topic', [
+          '@label' => $pref_label,
+          '@topic' => $topic_title,
+        ]),
+        '#weight' => $pref_num,
+        '#attributes' => [
+          'class' => ['preference-review-fieldset', "preference-{$pref_num}"],
+        ],
+      ];
+
+      $form["preference_{$pref_num}"]["status_{$pref_num}"] = [
+        '#type' => 'select',
+        '#title' => $this->t('Review Status'),
+        '#options' => [
+          '' => '-- Select Status --',
+          'approved' => '✅ Approved',
+          'rejected' => '❌ Rejected',
+          'needs_revision' => '📝 Needs Revision',
+        ],
+        '#default_value' => $existing_review->review_status ?? '',
+        '#required' => TRUE,
+        '#description' => $this->t('Choose the appropriate review status for this topic.'),
+      ];
+
+      $form["preference_{$pref_num}"]["priority_{$pref_num}"] = [
+        '#type' => 'number',
+        '#title' => $this->t('Selection Priority / Ranking'),
+        '#min' => 1,
+        '#max' => 10,
+        '#step' => 1,
+        '#default_value' => $existing_review->selection_priority ?? '',
+        '#description' => $this->t('Rank this candidate (1 = highest priority, 10 = lowest). <strong>Required when approving.</strong>'),
+        '#states' => [
+          'visible' => [
+            ':input[name="status_' . $pref_num . '"]' => ['value' => 'approved'],
+          ],
+          'required' => [
+            ':input[name="status_' . $pref_num . '"]' => ['value' => 'approved'],
+          ],
+        ],
+      ];
+
+      $form["preference_{$pref_num}"]["comments_{$pref_num}"] = [
+        '#type' => 'textarea',
+        '#title' => $this->t('Comments for this Topic'),
+        '#default_value' => $existing_review->faculty_comments ?? '',
+        '#rows' => 4,
+        '#description' => $this->t('Provide specific feedback for this topic preference.'),
+      ];
+
+      // Hidden field to store topic ID
+      $form["preference_{$pref_num}"]["topic_id_{$pref_num}"] = [
+        '#type' => 'hidden',
+        '#value' => $topic_id,
+      ];
+    }
+
+    $form['actions'] = [
+      '#type' => 'actions',
+      '#weight' => 100,
+    ];
+
+    $form['actions']['submit'] = [
+      '#type' => 'submit',
+      '#value' => $this->t('Save All Reviews'),
+      '#button_type' => 'primary',
+      '#attributes' => ['class' => ['btn', 'btn-primary', 'mb-2']],
+    ];
+
+    $form['actions']['cancel'] = [
+      '#type' => 'link',
+      '#title' => $this->t('Back to Application'),
+      '#url' => Url::fromRoute('avt_internship.faculty_review_submission', ['submission_id' => $submission_id]),
+      '#attributes' => ['class' => ['btn', 'btn-secondary']],
+    ];
+
+    return $form;
+  }
+
+  /**
+   * Get label for preference number.
+   *
+   * @param int $preference_number
+   *   1, 2, or 3.
+   *
+   * @return string
+   *   Formatted label.
+   */
+  protected function getPreferenceLabel($preference_number) {
+    $labels = [
+      1 => '1st Preference',
+      2 => '2nd Preference',
+      3 => '3rd Preference',
+    ];
+    return $labels[$preference_number] ?? "Preference {$preference_number}";
+  }
+
+  /**
+   * Submit handler for multi-preference reviews.
+   */
+  protected function submitMultiPreferenceReview(&$form, FormStateInterface $form_state) {
+    $submission_id = $form_state->get('submission_id');
+    $webform_id = $form_state->get('webform_id');
+    $preferences = $form_state->get('faculty_preferences');
+    
+    $multi_pref_service = \Drupal::service('avt_internship.multi_preference_review');
+    $saved_count = 0;
+
+    try {
+      foreach ($preferences as $preference) {
+        $pref_num = $preference['preference_number'];
+        $topic_id = $form_state->getValue("topic_id_{$pref_num}");
+        $status = $form_state->getValue("status_{$pref_num}");
+        $priority = $form_state->getValue("priority_{$pref_num}");
+        $comments = $form_state->getValue("comments_{$pref_num}");
+
+        // Save review for this preference
+        $multi_pref_service->saveFacultyReview(
+          $submission_id,
+          $this->currentUser->id(),
+          $pref_num,
+          $topic_id,
+          $status,
+          $priority,
+          $comments
+        );
+        
+        $saved_count++;
+      }
+
+      $this->messenger->addMessage($this->t('✅ Successfully saved reviews for @count preferences.', [
+        '@count' => $saved_count,
+      ]));
+
+      // Log the action
+      \Drupal::logger('avt_internship')->notice('Multi-preference review submitted by @user for submission @sid (@count preferences)', [
+        '@user' => $this->currentUser->getDisplayName(),
+        '@sid' => $submission_id,
+        '@count' => $saved_count,
+      ]);
+
+    } catch (\Exception $e) {
+      \Drupal::logger('avt_internship')->error('Error saving multi-preference review: @message', ['@message' => $e->getMessage()]);
+      $this->messenger->addError('Error saving reviews. Please try again.');
       return;
     }
 

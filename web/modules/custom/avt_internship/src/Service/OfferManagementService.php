@@ -1008,4 +1008,301 @@ class OfferManagementService {
     return $expired_count;
   }
 
+  /**
+   * Get the current state of offers for multi-preference applications.
+   *
+   * @param int $submission_id
+   *   The webform submission ID.
+   *
+   * @return array
+   *   State information: current_preference, current_status, can_send_next, etc.
+   */
+  public function getOfferState($submission_id) {
+    // Load submission to check if summer internship
+    $submission = \Drupal\webform\Entity\WebformSubmission::load($submission_id);
+    if (!$submission) {
+      return ['error' => 'Submission not found'];
+    }
+
+    $data = $submission->getData();
+    $is_summer = ($data['internship_type'] ?? '') === 'summer_internship';
+
+    if (!$is_summer) {
+      return [
+        'is_multi_preference' => FALSE,
+        'message' => 'Not a summer internship',
+      ];
+    }
+
+    // Check if has multiple preferences
+    $has_prefs = !empty($data['first_preference']) || 
+                 !empty($data['second_preference']) || 
+                 !empty($data['third_preference']);
+
+    if (!$has_prefs) {
+      return [
+        'is_multi_preference' => FALSE,
+        'message' => 'No preferences found',
+      ];
+    }
+
+    // Get all existing offers ordered by preference
+    $offers = $this->database->select('avt_internship_offer_tracking', 'o')
+      ->fields('o')
+      ->condition('submission_id', $submission_id)
+      ->orderBy('offered_preference', 'ASC')
+      ->execute()
+      ->fetchAll(\PDO::FETCH_ASSOC);
+
+    $state = [
+      'is_multi_preference' => TRUE,
+      'preferences' => [
+        1 => ['field' => 'first_preference', 'topic_id' => $data['first_preference'] ?? NULL],
+        2 => ['field' => 'second_preference', 'topic_id' => $data['second_preference'] ?? NULL],
+        3 => ['field' => 'third_preference', 'topic_id' => $data['third_preference'] ?? NULL],
+      ],
+      'offers' => [],
+      'current_preference' => NULL,
+      'current_status' => NULL,
+      'can_send_next' => FALSE,
+      'next_preference' => NULL,
+      'locked_preferences' => [],
+      'completed' => FALSE,
+    ];
+
+    // Map offers by preference
+    $offer_map = [];
+    foreach ($offers as $offer) {
+      $pref = $offer['offered_preference'];
+      if ($pref) {
+        $offer_map[$pref] = $offer;
+        $state['offers'][$pref] = $offer;
+      }
+    }
+
+    // Determine current state
+    for ($pref = 1; $pref <= 3; $pref++) {
+      if (empty($state['preferences'][$pref]['topic_id'])) {
+        continue; // Skip empty preferences
+      }
+
+      if (!isset($offer_map[$pref])) {
+        // No offer sent yet for this preference
+        $state['current_preference'] = $pref;
+        $state['current_status'] = 'not_sent';
+        $state['can_send_next'] = ($pref == 1) || (isset($offer_map[$pref - 1]) && in_array($offer_map[$pref - 1]['status'], ['rejected', 'expired']));
+        break;
+      }
+
+      $offer = $offer_map[$pref];
+      $status = $offer['status'];
+
+      if ($status === 'accepted') {
+        $state['current_preference'] = $pref;
+        $state['current_status'] = 'accepted';
+        $state['completed'] = TRUE;
+        break;
+      }
+      elseif ($status === 'pending') {
+        $state['current_preference'] = $pref;
+        $state['current_status'] = 'pending';
+        $state['can_send_next'] = FALSE; // Wait for response
+        $state['locked_preferences'] = range($pref + 1, 3);
+        break;
+      }
+      elseif (in_array($status, ['rejected', 'expired'])) {
+        // Continue to next preference
+        if ($pref < 3) {
+          $state['next_preference'] = $pref + 1;
+          continue;
+        }
+        else {
+          $state['current_preference'] = $pref;
+          $state['current_status'] = $status;
+          $state['completed'] = TRUE; // All rejected
+        }
+      }
+    }
+
+    return $state;
+  }
+
+  /**
+   * Send offer letter for a specific preference.
+   *
+   * @param int $submission_id
+   *   The webform submission ID.
+   * @param int $preference_number
+   *   The preference number (1, 2, or 3).
+   *
+   * @return array
+   *   Result with success status and details.
+   */
+  public function sendOfferForPreference($submission_id, $preference_number) {
+    // Validate state first
+    $state = $this->getOfferState($submission_id);
+
+    if (!$state['is_multi_preference']) {
+      return [
+        'success' => FALSE,
+        'error' => 'Not a multi-preference application',
+      ];
+    }
+
+    // Check if can send this preference
+    if ($state['current_preference'] != $preference_number || !$state['can_send_next']) {
+      $current = $state['current_preference'];
+      $status = $state['current_status'];
+      
+      return [
+        'success' => FALSE,
+        'error' => "Cannot send preference {$preference_number}. Current state: preference {$current} is {$status}",
+        'state' => $state,
+      ];
+    }
+
+    // Load submission
+    $submission = \Drupal\webform\Entity\WebformSubmission::load($submission_id);
+    if (!$submission) {
+      return ['success' => FALSE, 'error' => 'Submission not found'];
+    }
+
+    $data = $submission->getData();
+    
+    // Get topic for this preference
+    $field_map = [
+      1 => 'first_preference',
+      2 => 'second_preference',
+      3 => 'third_preference',
+    ];
+
+    $field_name = $field_map[$preference_number];
+    $topic_id = $data[$field_name] ?? NULL;
+
+    if (!$topic_id) {
+      return ['success' => FALSE, 'error' => "No topic selected for preference {$preference_number}"];
+    }
+
+    $topic = \Drupal\node\Entity\Node::load($topic_id);
+    if (!$topic) {
+      return ['success' => FALSE, 'error' => 'Topic not found'];
+    }
+
+    $topic_title = $topic->getTitle();
+    $faculty_uid = $topic->hasField('field_faculty') ? $topic->get('field_faculty')->target_id : NULL;
+
+    // Find previous rejected offer if this is fallback
+    $previous_offer_id = NULL;
+    if ($preference_number > 1 && !empty($state['offers'][$preference_number - 1])) {
+      $previous_offer_id = $state['offers'][$preference_number - 1]['id'];
+    }
+
+    // Generate document (reuse existing document generation service)
+    $document_service = \Drupal::service('avt_internship.document_generation');
+    $document_id = $document_service->generateOfferDocument($submission_id);
+
+    if (!$document_id) {
+      return ['success' => FALSE, 'error' => 'Failed to generate offer document'];
+    }
+
+    // Generate token with expiry
+    $expiry_days = $this->config->get('avt_internship.settings')->get('offer_expiry_days') ?? 7;
+    $expires_at = strtotime("+{$expiry_days} days");
+    $token = bin2hex(random_bytes(32));
+
+    // Insert offer tracking with preference details
+    $offer_id = $this->database->insert('avt_internship_offer_tracking')
+      ->fields([
+        'submission_id' => $submission_id,
+        'document_id' => $document_id,
+        'token' => $token,
+        'status' => 'pending',
+        'sent_at' => time(),
+        'expires_at' => $expires_at,
+        'offered_preference' => $preference_number,
+        'offered_topic_id' => $topic_id,
+        'offered_faculty_uid' => $faculty_uid,
+        'can_fallback_to_next' => 1,
+        'previous_offer_id' => $previous_offer_id,
+      ])
+      ->execute();
+
+    // Send email
+    $result = $this->sendOfferLetterEmail($submission_id, $document_id, $token);
+
+    return [
+      'success' => TRUE,
+      'offer_id' => $offer_id,
+      'document_id' => $document_id,
+      'preference_number' => $preference_number,
+      'topic' => $topic_title,
+      'token' => $token,
+      'expires_at' => $expires_at,
+      'email_sent' => $result,
+    ];
+  }
+
+  /**
+   * Handle offer rejection with automatic fallback to next preference.
+   *
+   * @param string $token
+   *   The offer token.
+   * @param string $reason
+   *   Rejection reason.
+   *
+   * @return array
+   *   Result with fallback information.
+   */
+  public function handleOfferRejectionWithFallback($token, $reason) {
+    // First, mark current offer as rejected (use existing method)
+    $rejection = $this->rejectOffer($token, $reason);
+
+    if (!$rejection) {
+      return ['success' => FALSE, 'error' => 'Failed to reject offer'];
+    }
+
+    // Get offer details
+    $offer = $this->database->select('avt_internship_offer_tracking', 'o')
+      ->fields('o')
+      ->condition('token', $token)
+      ->execute()
+      ->fetchObject();
+
+    if (!$offer) {
+      return ['success' => FALSE, 'error' => 'Offer not found'];
+    }
+
+    // Check if can fallback
+    if (!$offer->can_fallback_to_next) {
+      return [
+        'success' => TRUE,
+        'message' => 'Offer rejected, no fallback enabled',
+        'fallback' => FALSE,
+      ];
+    }
+
+    $current_pref = $offer->offered_preference;
+    $submission_id = $offer->submission_id;
+
+    // Check state for next preference
+    $state = $this->getOfferState($submission_id);
+
+    if ($state['next_preference'] && $state['can_send_next']) {
+      return [
+        'success' => TRUE,
+        'message' => 'Offer rejected, next preference is now available',
+        'fallback' => TRUE,
+        'next_preference' => $state['next_preference'],
+        'auto_send' => FALSE, // Manual for now, could be auto
+      ];
+    }
+
+    return [
+      'success' => TRUE,
+      'message' => 'Offer rejected, no more preferences available',
+      'fallback' => FALSE,
+      'completed' => TRUE,
+    ];
+  }
+
 }

@@ -1,0 +1,101 @@
+/**
+ * Multi-Preference Review Form Styles
+ */
+
+.multi-preference-review .preference-review-fieldset {
+  margin-bottom: 25px;
+  padding: 20px;
+  border: 2px solid #e0e0e0;
+  border-radius: 8px;
+  background: #f9f9f9;
+  transition: all 0.3s ease;
+}
+
+.multi-preference-review .preference-review-fieldset:hover {
+  border-color: #c0c0c0;
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.1);
+}
+
+.multi-preference-review .preference-review-fieldset legend {
+  font-size: 18px;
+  font-weight: bold;
+  color: #333;
+  padding: 5px 15px;
+  background: white;
+  border: 2px solid #e0e0e0;
+  border-radius: 4px;
+  margin-bottom: 15px;
+}
+
+/* Color coding for each preference */
+.multi-preference-review .preference-review-fieldset.preference-1 {
+  border-color: #4CAF50;
+  background: #f1f8f4;
+}
+
+.multi-preference-review .preference-review-fieldset.preference-1 legend {
+  border-color: #4CAF50;
+  color: #2e7d32;
+}
+
+.multi-preference-review .preference-review-fieldset.preference-2 {
+  border-color: #2196F3;
+  background: #f0f7ff;
+}
+
+.multi-preference-review .preference-review-fieldset.preference-2 legend {
+  border-color: #2196F3;
+  color: #1565c0;
+}
+
+.multi-preference-review .preference-review-fieldset.preference-3 {
+  border-color: #FF9800;
+  background: #fff8f0;
+}
+
+.multi-preference-review .preference-review-fieldset.preference-3 legend {
+  border-color: #FF9800;
+  color: #e65100;
+}
+
+/* Form fields within preference fieldsets */
+.multi-preference-review .preference-review-fieldset .form-item {
+  margin-bottom: 15px;
+}
+
+.multi-preference-review .preference-review-fieldset label {
+  font-weight: 600;
+  color: #555;
+}
+
+.multi-preference-review .preference-review-fieldset .form-select,
+.multi-preference-review .preference-review-fieldset .form-number,
+.multi-preference-review .preference-review-fieldset .form-textarea {
+  width: 100%;
+  max-width: 600px;
+}
+
+/* Header styling */
+.multi-preference-review .alert-info h3 {
+  margin-top: 0;
+  margin-bottom: 10px;
+  font-size: 24px;
+}
+
+/* Actions buttons */
+.multi-preference-review .form-actions {
+  margin-top: 30px;
+  padding-top: 20px;
+  border-top: 2px solid #e0e0e0;
+}
+
+/* Responsive design */
+@media (max-width: 768px) {
+  .multi-preference-review .preference-review-fieldset {
+    padding: 15px;
+  }
+  
+  .multi-preference-review .preference-review-fieldset legend {
+    font-size: 16px;
+  }
+}

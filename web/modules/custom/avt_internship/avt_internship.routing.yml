@@ -374,6 +374,18 @@ avt_internship.send_offer_letter:
     _role: 'dean_sa+faculty'
   methods: [GET]
 
+# Dean: Send offer for specific preference (multi-preference workflow)
+avt_internship.send_offer_preference:
+  path: '/dean/send-offer/{submission_id}/preference/{preference_number}'
+  defaults:
+    _controller: '\Drupal\avt_internship\Controller\DocumentGenerationController::sendOfferForPreference'
+    _title: 'Send Offer Letter'
+  requirements:
+    _role: 'dean_sa'
+    submission_id: '\d+'
+    preference_number: '[1-3]'
+  methods: [GET]
+
 # Dean: Resend offer letter with new token
 avt_internship.resend_offer_letter:
   path: '/dean/resend-offer/{submission_id}'

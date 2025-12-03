@@ -1,0 +1,304 @@
+<?php
+
+namespace Drupal\avt_internship\Service;
+
+use Drupal\Core\Database\Connection;
+use Drupal\Core\Session\AccountProxyInterface;
+use Drupal\webform\Entity\WebformSubmission;
+use Drupal\node\Entity\Node;
+
+/**
+ * Service for handling multi-preference reviews in summer internships.
+ */
+class MultiPreferenceReviewService {
+
+  /**
+   * The database connection.
+   *
+   * @var \Drupal\Core\Database\Connection
+   */
+  protected $database;
+
+  /**
+   * The current user.
+   *
+   * @var \Drupal\Core\Session\AccountProxyInterface
+   */
+  protected $currentUser;
+
+  /**
+   * Constructs a MultiPreferenceReviewService object.
+   *
+   * @param \Drupal\Core\Database\Connection $database
+   *   The database connection.
+   * @param \Drupal\Core\Session\AccountProxyInterface $current_user
+   *   The current user.
+   */
+  public function __construct(Connection $database, AccountProxyInterface $current_user) {
+    $this->database = $database;
+    $this->currentUser = $current_user;
+  }
+
+  /**
+   * Get all preferences that belong to a specific faculty member.
+   *
+   * @param int $submission_id
+   *   The webform submission ID.
+   * @param int $faculty_uid
+   *   The faculty user ID.
+   *
+   * @return array
+   *   Array of preferences with preference_number, topic_id, topic_title.
+   */
+  public function getFacultyPreferences($submission_id, $faculty_uid) {
+    $submission = WebformSubmission::load($submission_id);
+    if (!$submission) {
+      return [];
+    }
+
+    $data = $submission->getData();
+    $is_summer = ($data['internship_type'] ?? '') === 'summer_internship';
+    
+    if (!$is_summer) {
+      return [];
+    }
+
+    $preferences = [];
+    
+    // Map preference fields to numbers
+    $preference_fields = [
+      1 => 'first_preference',
+      2 => 'second_preference',
+      3 => 'third_preference',
+    ];
+
+    foreach ($preference_fields as $pref_num => $field_name) {
+      if (!empty($data[$field_name])) {
+        $topic_id = is_array($data[$field_name]) ? $data[$field_name][0] : $data[$field_name];
+        
+        if ($topic_id) {
+          // Check if this topic belongs to the faculty
+          $topic = Node::load($topic_id);
+          if ($topic && $topic->hasField('field_faculty')) {
+            $topic_faculty_id = $topic->get('field_faculty')->target_id;
+            
+            if ($topic_faculty_id == $faculty_uid) {
+              $preferences[] = [
+                'preference_number' => $pref_num,
+                'topic_id' => $topic_id,
+                'topic_title' => $topic->getTitle(),
+                'field_name' => $field_name,
+              ];
+            }
+          }
+        }
+      }
+    }
+
+    return $preferences;
+  }
+
+  /**
+   * Save or update a faculty review for a specific preference.
+   *
+   * @param int $submission_id
+   *   The webform submission ID.
+   * @param int $faculty_uid
+   *   The faculty user ID.
+   * @param int $preference_number
+   *   The preference number (1, 2, or 3).
+   * @param int $topic_id
+   *   The topic node ID.
+   * @param string $review_status
+   *   Status: 'pending', 'approved', 'rejected', 'needs_revision'.
+   * @param int|null $selection_priority
+   *   Priority ranking 1-10 (optional).
+   * @param string|null $faculty_comments
+   *   Faculty feedback (optional).
+   *
+   * @return int
+   *   The review ID.
+   */
+  public function saveFacultyReview($submission_id, $faculty_uid, $preference_number, $topic_id, $review_status, $selection_priority = NULL, $faculty_comments = NULL) {
+    // Check if review already exists
+    $existing = $this->database->select('avt_internship_faculty_reviews', 'r')
+      ->fields('r', ['id'])
+      ->condition('submission_id', $submission_id)
+      ->condition('faculty_uid', $faculty_uid)
+      ->condition('preference_number', $preference_number)
+      ->execute()
+      ->fetchField();
+
+    $now = time();
+
+    if ($existing) {
+      // Update existing review
+      $this->database->update('avt_internship_faculty_reviews')
+        ->fields([
+          'topic_id' => $topic_id,
+          'review_status' => $review_status,
+          'selection_priority' => $selection_priority,
+          'faculty_comments' => $faculty_comments,
+          'reviewed_at' => $now,
+        ])
+        ->condition('id', $existing)
+        ->execute();
+      
+      return $existing;
+    }
+    else {
+      // Insert new review
+      return $this->database->insert('avt_internship_faculty_reviews')
+        ->fields([
+          'submission_id' => $submission_id,
+          'faculty_uid' => $faculty_uid,
+          'preference_number' => $preference_number,
+          'topic_id' => $topic_id,
+          'review_status' => $review_status,
+          'selection_priority' => $selection_priority,
+          'faculty_comments' => $faculty_comments,
+          'reviewed_at' => $now,
+          'created_at' => $now,
+        ])
+        ->execute();
+    }
+  }
+
+  /**
+   * Get all reviews for a submission (organized by preference).
+   *
+   * @param int $submission_id
+   *   The webform submission ID.
+   *
+   * @return array
+   *   Array keyed by preference_number containing review data.
+   */
+  public function getSubmissionReviews($submission_id) {
+    $reviews = $this->database->select('avt_internship_faculty_reviews', 'r')
+      ->fields('r')
+      ->condition('submission_id', $submission_id)
+      ->orderBy('preference_number', 'ASC')
+      ->orderBy('reviewed_at', 'DESC')
+      ->execute()
+      ->fetchAll(\PDO::FETCH_ASSOC);
+
+    // Organize by preference number
+    $organized = [];
+    foreach ($reviews as $review) {
+      $pref_num = $review['preference_number'];
+      if (!isset($organized[$pref_num])) {
+        $organized[$pref_num] = [];
+      }
+      
+      // Load topic and faculty details
+      $topic = Node::load($review['topic_id']);
+      $faculty = \Drupal\user\Entity\User::load($review['faculty_uid']);
+      
+      $review['topic_title'] = $topic ? $topic->getTitle() : 'Unknown Topic';
+      $review['faculty_name'] = $faculty ? $faculty->getDisplayName() : 'Unknown Faculty';
+      
+      $organized[$pref_num][] = $review;
+    }
+
+    return $organized;
+  }
+
+  /**
+   * Get the best review for a specific preference.
+   *
+   * Best = approved with highest priority (lowest number).
+   *
+   * @param int $submission_id
+   *   The webform submission ID.
+   * @param int $preference_number
+   *   The preference number (1, 2, or 3).
+   *
+   * @return object|null
+   *   The best review record or NULL.
+   */
+  public function getBestReviewForPreference($submission_id, $preference_number) {
+    return $this->database->select('avt_internship_faculty_reviews', 'r')
+      ->fields('r')
+      ->condition('submission_id', $submission_id)
+      ->condition('preference_number', $preference_number)
+      ->condition('review_status', 'approved')
+      ->orderBy('selection_priority', 'ASC')
+      ->range(0, 1)
+      ->execute()
+      ->fetchObject();
+  }
+
+  /**
+   * Check if a preference has any approved reviews.
+   *
+   * @param int $submission_id
+   *   The webform submission ID.
+   * @param int $preference_number
+   *   The preference number (1, 2, or 3).
+   *
+   * @return bool
+   *   TRUE if approved, FALSE otherwise.
+   */
+  public function isPreferenceApproved($submission_id, $preference_number) {
+    $count = $this->database->select('avt_internship_faculty_reviews', 'r')
+      ->condition('submission_id', $submission_id)
+      ->condition('preference_number', $preference_number)
+      ->condition('review_status', 'approved')
+      ->countQuery()
+      ->execute()
+      ->fetchField();
+
+    return $count > 0;
+  }
+
+  /**
+   * Get review statistics for a submission.
+   *
+   * @param int $submission_id
+   *   The webform submission ID.
+   *
+   * @return array
+   *   Statistics with total, pending, approved, rejected counts by preference.
+   */
+  public function getReviewStatistics($submission_id) {
+    $reviews = $this->database->select('avt_internship_faculty_reviews', 'r')
+      ->fields('r', ['preference_number', 'review_status'])
+      ->condition('submission_id', $submission_id)
+      ->execute()
+      ->fetchAll(\PDO::FETCH_ASSOC);
+
+    $stats = [
+      1 => ['total' => 0, 'pending' => 0, 'approved' => 0, 'rejected' => 0, 'needs_revision' => 0],
+      2 => ['total' => 0, 'pending' => 0, 'approved' => 0, 'rejected' => 0, 'needs_revision' => 0],
+      3 => ['total' => 0, 'pending' => 0, 'approved' => 0, 'rejected' => 0, 'needs_revision' => 0],
+    ];
+
+    foreach ($reviews as $review) {
+      $pref = $review['preference_number'];
+      $status = $review['review_status'];
+      
+      if (isset($stats[$pref])) {
+        $stats[$pref]['total']++;
+        $stats[$pref][$status]++;
+      }
+    }
+
+    return $stats;
+  }
+
+  /**
+   * Delete all reviews for a submission (cleanup utility).
+   *
+   * @param int $submission_id
+   *   The webform submission ID.
+   *
+   * @return int
+   *   Number of reviews deleted.
+   */
+  public function deleteSubmissionReviews($submission_id) {
+    return $this->database->delete('avt_internship_faculty_reviews')
+      ->condition('submission_id', $submission_id)
+      ->execute();
+  }
+
+}

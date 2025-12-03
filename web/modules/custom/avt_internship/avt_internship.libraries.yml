@@ -122,3 +122,11 @@ topics-filter:
     js/topics-filter.js: {}
   dependencies:
     - core/drupal
+
+multi-preference-review:
+  version: 1.x
+  css:
+    theme:
+      css/multi-preference-review.css: {}
+  dependencies:
+    - core/drupal

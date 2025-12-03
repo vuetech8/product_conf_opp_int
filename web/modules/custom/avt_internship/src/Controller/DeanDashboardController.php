@@ -1761,6 +1761,25 @@ class DeanDashboardController extends ControllerBase {
         '#markup' => $this->displayCurrentReviewStatus($data),
       ],
     ];
+
+    // Check for multi-preference reviews (summer internship)
+    $is_summer = ($data['internship_type'] ?? '') === 'summer_internship';
+    if ($is_summer) {
+      $multi_pref_service = \Drupal::service('avt_internship.multi_preference_review');
+      $faculty_reviews = $multi_pref_service->getSubmissionReviews($submission_id);
+      
+      if (!empty($faculty_reviews)) {
+        $build['multi_reviews'] = [
+          '#type' => 'container',
+          '#attributes' => ['class' => ['dashboard-section', 'multi-preference-reviews']],
+          'title' => ['#markup' => '<h2>🎯 Multi-Preference Faculty Reviews</h2>'],
+          'content' => [
+            '#markup' => $this->buildMultiReviewDisplay($faculty_reviews, $data),
+          ],
+          '#weight' => -5,
+        ];
+      }
+    }
     
     // Dean SA Review Section - Consolidated view
     $application_status = $data['application_status'] ?? 'pending';
@@ -3556,4 +3575,96 @@ class DeanDashboardController extends ControllerBase {
     
     return $badges[$lifecycle_status] ?? '<span class="badge bg-secondary">' . htmlspecialchars($lifecycle_status) . '</span>';
   }
+
+  /**
+   * Build multi-preference review display for dean dashboard.
+   *
+   * @param array $faculty_reviews
+   *   Reviews organized by preference number.
+   * @param array $data
+   *   Submission data.
+   *
+   * @return string
+   *   HTML markup.
+   */
+  protected function buildMultiReviewDisplay($faculty_reviews, $data) {
+    $html = '<div class="multi-preference-reviews-container">';
+    
+    // Get preference field values
+    $preference_map = [
+      1 => $data['first_preference'] ?? NULL,
+      2 => $data['second_preference'] ?? NULL,
+      3 => $data['third_preference'] ?? NULL,
+    ];
+
+    foreach ([1, 2, 3] as $pref_num) {
+      if (empty($preference_map[$pref_num])) {
+        continue; // Skip empty preferences
+      }
+
+      $topic_id = $preference_map[$pref_num];
+      $pref_label = $this->getPreferenceLabel($pref_num);
+      
+      // Load topic details
+      $topic = \Drupal\node\Entity\Node::load($topic_id);
+      $topic_title = $topic ? $topic->getTitle() : 'Unknown Topic';
+      
+      $color_class = ['', 'preference-1-bg', 'preference-2-bg', 'preference-3-bg'][$pref_num];
+      
+      $html .= '<div class="preference-review-box ' . $color_class . '" style="border-left: 4px solid ' . ['', '#4CAF50', '#2196F3', '#FF9800'][$pref_num] . '; padding: 15px; margin-bottom: 15px; background: #f9f9f9; border-radius: 4px;">';
+      $html .= '<h4 style="margin-top: 0;">' . $pref_label . ': ' . htmlspecialchars($topic_title) . '</h4>';
+      
+      if (isset($faculty_reviews[$pref_num]) && !empty($faculty_reviews[$pref_num])) {
+        foreach ($faculty_reviews[$pref_num] as $review) {
+          $status_badge = $this->getReviewStatusBadge($review['review_status']);
+          $priority_text = $review['selection_priority'] ? " | Priority: <strong>{$review['selection_priority']}/10</strong>" : '';
+          
+          $html .= '<div class="review-item" style="margin: 10px 0; padding: 10px; background: white; border-radius: 4px; border: 1px solid #ddd;">';
+          $html .= '<p><strong>Faculty:</strong> ' . htmlspecialchars($review['faculty_name']) . ' | <strong>Status:</strong> ' . $status_badge . $priority_text . '</p>';
+          
+          if (!empty($review['faculty_comments'])) {
+            $html .= '<p><strong>Comments:</strong> ' . nl2br(htmlspecialchars($review['faculty_comments'])) . '</p>';
+          }
+          
+          if (!empty($review['reviewed_at'])) {
+            $html .= '<p style="font-size: 0.9em; color: #666;"><em>Reviewed: ' . date('M j, Y g:i A', $review['reviewed_at']) . '</em></p>';
+          }
+          $html .= '</div>';
+        }
+      } else {
+        $html .= '<p style="color: #999; font-style: italic;">No faculty review yet for this preference.</p>';
+      }
+      
+      $html .= '</div>';
+    }
+    
+    $html .= '</div>';
+    return $html;
+  }
+
+  /**
+   * Get preference label (1st, 2nd, 3rd).
+   */
+  protected function getPreferenceLabel($preference_number) {
+    $labels = [
+      1 => '1st Preference',
+      2 => '2nd Preference',
+      3 => '3rd Preference',
+    ];
+    return $labels[$preference_number] ?? "Preference {$preference_number}";
+  }
+
+  /**
+   * Get review status badge.
+   */
+  protected function getReviewStatusBadge($status) {
+    $badges = [
+      'approved' => '<span class="badge bg-success">✅ Approved</span>',
+      'rejected' => '<span class="badge bg-danger">❌ Rejected</span>',
+      'pending' => '<span class="badge bg-warning">⏳ Pending</span>',
+      'needs_revision' => '<span class="badge bg-info">📝 Needs Revision</span>',
+    ];
+    return $badges[$status] ?? '<span class="badge bg-secondary">' . htmlspecialchars($status) . '</span>';
+  }
+
 }

@@ -623,6 +623,19 @@ class DocumentGenerationController extends ControllerBase {
     }
 
     $raw_data = $submission->getData();
+    
+    // Check if this is a multi-preference summer internship
+    $is_summer = ($raw_data['internship_type'] ?? '') === 'summer_internship';
+    $has_prefs = !empty($raw_data['first_preference']) || 
+                 !empty($raw_data['second_preference']) || 
+                 !empty($raw_data['third_preference']);
+    
+    if ($is_summer && $has_prefs) {
+      // Use progressive offer UI
+      return $this->buildProgressiveOfferManager($submission, $raw_data);
+    }
+    
+    // Standard offer manager for non-multi-preference
     $document = $this->documentGeneration->getDocument($submission_id, 'offer_letter');
     $certificate_data = $this->documentGeneration->getDocument($submission_id, 'certificate');
     $offer_status = $this->offerManagement->getOfferStatus($submission_id);
@@ -1372,6 +1385,180 @@ class DocumentGenerationController extends ControllerBase {
       $this->messenger()->addError($this->t('Error updating lifecycle status: @error', [
         '@error' => $e->getMessage(),
       ]));
+      return new RedirectResponse('/dean/offer-letters-overview');
+    }
+  }
+
+  /**
+   * Build progressive offer manager UI for multi-preference applications.
+   */
+  protected function buildProgressiveOfferManager($submission, $raw_data) {
+    $submission_id = $submission->id();
+    $state = $this->offerManagement->getOfferState($submission_id);
+    
+    // Get applicant info
+    $applicant_name = $raw_data['name'] ?? $raw_data['full_name'] ?? 'Unknown Applicant';
+    
+    $build = [];
+    $build['#attached']['library'][] = 'avt_internship/offer_manager';
+    
+    $build['header'] = [
+      '#markup' => '<div class="offer-manager-header">
+        <h1>🎯 Multi-Preference Offer Management</h1>
+        <p><strong>Student:</strong> ' . htmlspecialchars($applicant_name) . ' | <strong>Submission:</strong> #' . $submission_id . '</p>
+      </div>',
+    ];
+    
+    // Progressive offer UI
+    $build['progressive_offers'] = [
+      '#markup' => $this->buildProgressiveOfferUI($state, $submission_id, $raw_data),
+    ];
+    
+    $build['back_link'] = [
+      '#markup' => '<div style="margin-top: 30px;">
+        <a href="/dean/offer-letters-overview" class="btn btn-secondary">← Back to Overview</a>
+      </div>',
+    ];
+    
+    return $build;
+  }
+
+  /**
+   * Build progressive offer UI based on state.
+   */
+  protected function buildProgressiveOfferUI($state, $submission_id, $raw_data) {
+    if (!$state['is_multi_preference']) {
+      return '<p>Not a multi-preference application.</p>';
+    }
+    
+    $html = '<div class="progressive-offer-container">';
+    
+    // Show state information
+    if ($state['completed']) {
+      $html .= '<div class="alert alert-success">
+        <h3>✅ Offer Process Complete</h3>
+        <p>This application has been fully processed.</p>
+      </div>';
+    }
+    
+    // Display each preference with its state
+    foreach ([1, 2, 3] as $pref_num) {
+      if (empty($state['preferences'][$pref_num]['topic_id'])) {
+        continue;
+      }
+      
+      $topic_id = $state['preferences'][$pref_num]['topic_id'];
+      $topic = \Drupal\node\Entity\Node::load($topic_id);
+      $topic_title = $topic ? $topic->getTitle() : 'Unknown Topic';
+      
+      $is_current = ($state['current_preference'] == $pref_num);
+      $is_locked = in_array($pref_num, $state['locked_preferences'] ?? []);
+      $has_offer = isset($state['offers'][$pref_num]);
+      
+      $border_color = ['', '#4CAF50', '#2196F3', '#FF9800'][$pref_num];
+      $bg_color = $is_current ? '#fffbf0' : ($is_locked ? '#f5f5f5' : '#f9f9f9');
+      
+      $html .= '<div class="preference-offer-box" style="border: 2px solid ' . $border_color . '; padding: 20px; margin-bottom: 20px; background: ' . $bg_color . '; border-radius: 8px; position: relative;">';
+      
+      // Preference header
+      $pref_label = ['', '1st Preference', '2nd Preference', '3rd Preference'][$pref_num];
+      $html .= '<h3 style="margin-top: 0;">' . $pref_label . ': ' . htmlspecialchars($topic_title) . '</h3>';
+      
+      if ($has_offer) {
+        $offer = $state['offers'][$pref_num];
+        $status = $offer['status'];
+        
+        $status_badges = [
+          'pending' => '<span class="badge bg-warning">⏳ Pending Response</span>',
+          'accepted' => '<span class="badge bg-success">✅ Accepted</span>',
+          'rejected' => '<span class="badge bg-danger">❌ Rejected</span>',
+          'expired' => '<span class="badge bg-secondary">⌛ Expired</span>',
+        ];
+        
+        $html .= '<p><strong>Offer Status:</strong> ' . ($status_badges[$status] ?? $status) . '</p>';
+        
+        if ($status == 'pending') {
+          $expires_at = date('M j, Y g:i A', $offer['expires_at']);
+          $html .= '<p><strong>Expires:</strong> ' . $expires_at . '</p>';
+          $html .= '<p><em>Waiting for student response...</em></p>';
+        } elseif ($status == 'rejected') {
+          $html .= '<p><em>Student rejected this offer.</em></p>';
+        } elseif ($status == 'accepted') {
+          $html .= '<p><em>🎉 Student accepted this offer!</em></p>';
+        }
+      } elseif ($is_locked) {
+        $html .= '<div class="alert alert-secondary">
+          <p>🔒 <strong>Locked</strong> - Cannot send offer until previous preference is resolved.</p>
+        </div>';
+      } elseif ($is_current && $state['can_send_next']) {
+        // Show send button
+        $html .= '<div class="alert alert-primary">
+          <p><strong>Ready to send offer for this preference</strong></p>
+        </div>';
+        $html .= '<a href="/dean/send-offer/' . $submission_id . '/preference/' . $pref_num . '" 
+                     class="btn btn-primary btn-lg">
+                     📧 Send Offer Letter for ' . $pref_label . '
+                  </a>';
+      } else {
+        $html .= '<p><em>Not yet available</em></p>';
+      }
+      
+      $html .= '</div>';
+    }
+    
+    $html .= '</div>';
+    return $html;
+  }
+
+  /**
+   * Send offer letter for specific preference.
+   */
+  public function sendOfferForPreference($submission_id, $preference_number) {
+    try {
+      $result = $this->offerManagement->sendOfferForPreference($submission_id, $preference_number);
+      
+      if ($result['success']) {
+        $pref_label = ['1' => '1st', '2' => '2nd', '3' => '3rd'][$preference_number] ?? $preference_number;
+        
+        $this->messenger()->addStatus($this->t('✅ Offer letter sent for @pref preference: @topic', [
+          '@pref' => $pref_label,
+          '@topic' => $result['topic'],
+        ]));
+        
+        // Log activity
+        if ($this->activityLog) {
+          $submission = WebformSubmission::load($submission_id);
+          $data = $submission->getData();
+          
+          $this->activityLog->logActivity(
+            $submission_id,
+            'offer_sent_preference',
+            'offer_sent',
+            'offer_generated',
+            [
+              'preference_number' => $preference_number,
+              'topic_title' => $result['topic'],
+              'document_number' => $result['document_id'] ?? '',
+            ]
+          );
+        }
+      } else {
+        $this->messenger()->addError($this->t('❌ Failed to send offer: @error', [
+          '@error' => $result['error'],
+        ]));
+      }
+      
+      $submission = WebformSubmission::load($submission_id);
+      $webform_id = $submission->getWebform()->id();
+      
+      return new RedirectResponse('/dean/webform/' . $webform_id . '/offer_letters/' . $submission_id);
+      
+    } catch (\Exception $e) {
+      \Drupal::logger('avt_internship')->error('Error sending preference offer: @error', [
+        '@error' => $e->getMessage()
+      ]);
+      
+      $this->messenger()->addError($this->t('Error: @error', ['@error' => $e->getMessage()]));
       return new RedirectResponse('/dean/offer-letters-overview');
     }
   }

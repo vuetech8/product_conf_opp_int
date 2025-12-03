@@ -72,3 +72,9 @@ services:
     arguments: ['@database', '@config.factory', '@plugin.manager.mail', '@avt_internship.document_generation', '@logger.factory']
     tags:
       - { name: service }
+
+  avt_internship.multi_preference_review:
+    class: Drupal\avt_internship\Service\MultiPreferenceReviewService
+    arguments: ['@database', '@current_user']
+    tags:
+      - { name: service }
