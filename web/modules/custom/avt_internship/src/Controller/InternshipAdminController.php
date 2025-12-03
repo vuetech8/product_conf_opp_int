@@ -51,12 +51,12 @@ class InternshipAdminController extends ControllerBase {
           ])->toString(),
         ],
         'content' => [
-          '#markup' => Link::createFromRoute('🏗️ Content Types', 'avt_internship.content_types', [], [
+          '#markup' => Link::createFromRoute('🏗️ Content Types', 'entity.node_type.collection', [], [
             'attributes' => ['class' => ['btn', 'btn-outline-secondary']],
           ])->toString(),
         ],
         'forms' => [
-          '#markup' => Link::createFromRoute('📝 Webforms', 'avt_internship.webforms', [], [
+          '#markup' => Link::createFromRoute('📝 Webforms', 'entity.webform.collection', [], [
             'attributes' => ['class' => ['btn', 'btn-outline-info']],
           ])->toString(),
         ],
@@ -97,7 +97,7 @@ class InternshipAdminController extends ControllerBase {
           ])->toString(),
         ],
         'content_types' => [
-          '#markup' => Link::createFromRoute('🏗️ Content Types', 'avt_internship.content_types', [], [
+          '#markup' => Link::createFromRoute('🏗️ Content Types', 'entity.node_type.collection', [], [
             'attributes' => ['class' => ['btn', 'btn-outline-secondary']],
           ])->toString(),
         ],
@@ -107,8 +107,8 @@ class InternshipAdminController extends ControllerBase {
           ])->toString(),
         ],
         'webforms' => [
-          '#markup' => Link::createFromRoute('📝 Webforms', 'avt_internship.webforms', [], [
-            'attributes' => ['class' => ['btn', 'btn-outline-success']],
+          '#markup' => Link::createFromRoute('📝 Webforms', 'entity.webform.collection', [], [
+            'attributes' => ['class' => ['btn', 'btn-outline-primary']],
           ])->toString(),
         ],
       ],
