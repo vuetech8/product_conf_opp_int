@@ -1,0 +1,45 @@
+uuid: 44d03666-e07f-4fc5-88e2-1f3425d55356
+langcode: en-gb
+status: false
+dependencies:
+  config:
+    - core.entity_view_mode.paragraph.preview
+    - field.field.paragraph.profile_image_and_text.field_content
+    - field.field.paragraph.profile_image_and_text.field_images
+    - paragraphs.paragraphs_type.profile_image_and_text
+  module:
+    - layout_builder
+    - media
+    - text
+third_party_settings:
+  layout_builder:
+    enabled: false
+    allow_custom: false
+id: paragraph.profile_image_and_text.preview
+targetEntityType: paragraph
+bundle: profile_image_and_text
+mode: preview
+content:
+  field_content:
+    type: text_default
+    label: hidden
+    settings: {  }
+    third_party_settings: {  }
+    weight: 0
+    region: content
+  field_images:
+    type: media_thumbnail
+    label: hidden
+    settings:
+      image_link: ''
+      image_style: ''
+      image_loading:
+        attribute: lazy
+    third_party_settings: {  }
+    weight: 2
+    region: content
+hidden:
+  entity_print_view_epub: true
+  entity_print_view_pdf: true
+  entity_print_view_word_docx: true
+  search_api_excerpt: true

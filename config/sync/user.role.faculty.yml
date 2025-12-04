@@ -9,6 +9,7 @@ dependencies:
     - node.type.internship_topic
     - workflows.workflow.editorial
   module:
+    - avt_internship
     - block_content
     - content_moderation
     - contextual
@@ -20,36 +21,32 @@ dependencies:
     - system
     - toolbar
     - webform
-    - webform_node
-    - webform_templates
 id: faculty
 label: Faculty
 weight: 8
 is_admin: false
 permissions:
+  - 'access administration pages'
+  - 'access content'
   - 'access content overview'
   - 'access contextual links'
+  - 'access faculty dashboard'
   - 'access toolbar'
-  - 'access webform submission user'
+  - 'access webform submissions'
   - 'administer block_content display'
-  - 'administer filters'
   - 'administer node display'
   - 'administer node fields'
   - 'administer node form display'
   - 'administer nodes'
   - 'administer user display'
-  - 'administer webform submission'
-  - 'administer webform templates'
-  - 'clone internship_topic content'
+  - 'approve internship applications'
   - 'clone own internship_topic content'
+  - 'create internship topics'
   - 'create internship_topic content'
-  - 'delete own internship_topic content'
-  - 'edit any webform submission'
+  - 'edit own internship topics'
   - 'edit own internship_topic content'
-  - 'edit own webform'
-  - 'edit webform submissions any node'
-  - 'edit webform submissions own node'
   - 'entity print access type webform_submission'
+  - 'send internship notifications'
   - 'use editorial transition archive'
   - 'use editorial transition archived_draft'
   - 'use editorial transition archived_published'
@@ -58,10 +55,9 @@ permissions:
   - 'use text format basic_html'
   - 'use text format full_html'
   - 'use text format restricted_html'
+  - 'view all internship applications'
   - 'view any unpublished content'
-  - 'view any webform submission'
+  - 'view internship statistics'
   - 'view latest version'
   - 'view own webform submission'
   - 'view the administration theme'
-  - 'view webform submissions any node'
-  - 'view webform submissions own node'

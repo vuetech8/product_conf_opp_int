@@ -1,0 +1,58 @@
+uuid: 5cd6726d-b2c6-47f2-bdbf-a6530ab20627
+langcode: en-gb
+status: true
+dependencies:
+  config:
+    - field.storage.paragraph.field_accordion_body
+    - paragraphs.paragraphs_type.accordion
+    - paragraphs.paragraphs_type.profile_image_and_text
+  module:
+    - entity_reference_revisions
+id: paragraph.accordion.field_accordion_body
+field_name: field_accordion_body
+entity_type: paragraph
+bundle: accordion
+label: 'Accordion Body'
+description: ''
+required: false
+translatable: false
+default_value: {  }
+default_value_callback: ''
+settings:
+  handler: 'default:paragraph'
+  handler_settings:
+    target_bundles:
+      profile_image_and_text: profile_image_and_text
+    negate: 0
+    target_bundles_drag_drop:
+      accordion:
+        weight: 10
+        enabled: false
+      description_with_images:
+        weight: 11
+        enabled: false
+      dynamic_files_with_name:
+        weight: 12
+        enabled: false
+      heading:
+        weight: 13
+        enabled: false
+      icon_with_link:
+        weight: 14
+        enabled: false
+      profile_image_and_text:
+        weight: 16
+        enabled: true
+      slider:
+        weight: 15
+        enabled: false
+      social_icon:
+        weight: 16
+        enabled: false
+      tab_section:
+        weight: 17
+        enabled: false
+      tab_section_2:
+        weight: 18
+        enabled: false
+field_type: entity_reference_revisions

@@ -31,16 +31,7 @@ content:
     label: above
     settings: {  }
     third_party_settings: {  }
-    weight: 105
-    region: content
-  field_application_deadline:
-    type: datetime_default
-    label: above
-    settings:
-      timezone_override: ''
-      format_type: medium
-    third_party_settings: {  }
-    weight: 109
+    weight: 111
     region: content
   field_department:
     type: entity_reference_label
@@ -64,17 +55,6 @@ content:
       link: true
     third_party_settings: {  }
     weight: 104
-    region: content
-  field_internship_period:
-    type: daterange_default
-    label: above
-    settings:
-      timezone_override: ''
-      format_type: medium
-      from_to: both
-      separator: '-'
-    third_party_settings: {  }
-    weight: 108
     region: content
   field_topic_code:
     type: string

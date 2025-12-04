@@ -1,4 +1,4 @@
-uuid: 990e4d9f-9fc0-468d-8802-262543a9861d
+uuid: ef4c72b1-0abe-463b-815e-c6642bbd42c1
 langcode: en-gb
 status: true
 dependencies:
@@ -11,9 +11,9 @@ id: node.internship_topic.field_academic_year
 field_name: field_academic_year
 entity_type: node
 bundle: internship_topic
-label: 'Academic Year'
+label: 'Summer Internship Topics'
 description: ''
-required: true
+required: false
 translatable: false
 default_value: {  }
 default_value_callback: ''

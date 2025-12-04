@@ -1,0 +1,23 @@
+uuid: 1be96a5e-1695-454c-8301-2771f3f3c745
+langcode: en-gb
+status: true
+dependencies:
+  config:
+    - block_content.type.accordion
+    - field.storage.block_content.field_item_per_row
+id: block_content.accordion.field_item_per_row
+field_name: field_item_per_row
+entity_type: block_content
+bundle: accordion
+label: 'Item Per Row'
+description: ''
+required: false
+translatable: false
+default_value: {  }
+default_value_callback: ''
+settings:
+  min: 4
+  max: null
+  prefix: ''
+  suffix: ''
+field_type: integer

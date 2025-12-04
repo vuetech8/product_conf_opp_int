@@ -1,0 +1,16 @@
+uuid: 69c0dc31-3b65-4ee2-a3cb-d26b9d0fe804
+langcode: en-gb
+status: true
+dependencies:
+  module:
+    - avt_internship
+    - system
+id: student
+label: Student
+weight: 9
+is_admin: false
+permissions:
+  - 'access content'
+  - 'access internship dashboard'
+  - 'create internship applications'
+  - 'view own internship applications'

@@ -1,0 +1,8 @@
+dean_topics_view_id: topic_select_option
+dean_topics_view_display: entity_reference_1
+items_per_page: '50'
+use_ajax: 1
+show_search_filters: 1
+enable_export: 1
+custom_css_class: ''
+cache_max_age: '300'

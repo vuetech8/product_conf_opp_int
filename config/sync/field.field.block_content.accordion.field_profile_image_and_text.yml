@@ -28,4 +28,31 @@ settings:
       accordion:
         weight: 1
         enabled: true
+      description_with_images:
+        weight: 11
+        enabled: false
+      dynamic_files_with_name:
+        weight: 12
+        enabled: false
+      heading:
+        weight: 13
+        enabled: false
+      icon_with_link:
+        weight: 14
+        enabled: false
+      profile_image_and_text:
+        weight: 16
+        enabled: false
+      slider:
+        weight: 15
+        enabled: false
+      social_icon:
+        weight: 16
+        enabled: false
+      tab_section:
+        weight: 17
+        enabled: false
+      tab_section_2:
+        weight: 18
+        enabled: false
 field_type: entity_reference_revisions

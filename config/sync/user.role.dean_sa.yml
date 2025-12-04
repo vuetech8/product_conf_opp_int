@@ -2,9 +2,25 @@ uuid: b538bfb0-0a40-48ee-9c73-964696a80cb3
 langcode: en-gb
 status: true
 dependencies:
+  config:
+    - filter.format.basic_html
+    - filter.format.full_html
+    - filter.format.restricted_html
+    - workflows.workflow.editorial
   module:
+    - avt_internship
+    - block_content
+    - comment
+    - contact
+    - content_moderation
+    - contextual
+    - entity_print
+    - field_ui
+    - filter
+    - node
     - system
     - toolbar
+    - user_management
     - webform
 id: dean_sa
 label: 'Dean SA'
@@ -14,9 +30,56 @@ permissions:
   - 'access administration pages'
   - 'access any webform configuration'
   - 'access content'
+  - 'access content overview'
+  - 'access contextual links'
+  - 'access dean dashboard'
+  - 'access internship reports'
   - 'access toolbar'
+  - 'access user contact forms'
+  - 'access user dashboard'
+  - 'access user profiles'
   - 'access webform overview'
-  - 'administer site configuration'
+  - 'access webform submission user'
+  - 'access webform submissions'
+  - 'administer block_content display'
+  - 'administer comment form display'
+  - 'administer contact_message display'
+  - 'administer node display'
+  - 'administer node fields'
+  - 'administer node form display'
+  - 'administer nodes'
+  - 'administer user display'
+  - 'administer user form display'
+  - 'administer users'
+  - 'administer webform'
+  - 'administer webform element access'
   - 'administer webform submission'
+  - 'approve internship applications'
+  - 'create webform'
+  - 'delete any webform'
+  - 'delete any webform submission'
+  - 'delete own webform'
+  - 'delete own webform submission'
+  - 'edit any webform'
   - 'edit any webform submission'
+  - 'edit own webform'
+  - 'edit own webform submission'
+  - 'entity print access bundle template_user_profile'
+  - 'entity print access type webform_submission'
+  - 'manage webform submissions'
+  - 'use editorial transition archive'
+  - 'use editorial transition archived_draft'
+  - 'use editorial transition archived_published'
+  - 'use editorial transition create_new_draft'
+  - 'use editorial transition publish'
+  - 'use text format basic_html'
+  - 'use text format full_html'
+  - 'use text format restricted_html'
+  - 'view all internship applications'
+  - 'view any unpublished content'
   - 'view any webform submission'
+  - 'view internship statistics'
+  - 'view latest version'
+  - 'view own webform submission'
+  - 'view the administration theme'
+  - 'view user email addresses'

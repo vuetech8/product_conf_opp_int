@@ -1135,7 +1135,7 @@ class FacultyDashboardController extends ControllerBase {
         // Get aggregated review status from custom table
         $status = $this->multiPreferenceService->getAggregatedReviewStatus(
           $submission->id(),
-          $faculty_uid
+          $current_user->id()
         );
         
         // Increment counter for this status
@@ -1421,22 +1421,6 @@ class FacultyDashboardController extends ControllerBase {
           <td class="review-cell">' . htmlspecialchars($last_review) . '</td>
           <td class="actions-cell">' . $action_button . '</td>
         </tr>';
-        
-        // Add comments row if there are comments
-        $colspan = 7; // Base: ID, Name, Email, Submitted, Status, Last Review, Actions
-        if ($is_summer_internship) $colspan++; // Add Priority column
-        if ($has_reference_approval) $colspan++; // Add References column
-        
-        if (!empty($faculty_comments)) {
-          $output .= '
-          <tr class="comments-row ' . $row_class . ' application-row" data-status="' . htmlspecialchars($faculty_review_status) . '">
-            <td colspan="' . $colspan . '" class="comments-cell">
-              <div class="comments-content">
-                <strong>Comments:</strong> ' . nl2br(htmlspecialchars($faculty_comments)) . '
-              </div>
-            </td>
-          </tr>';
-        }
       }
       
       $output .= '
@@ -1546,7 +1530,7 @@ class FacultyDashboardController extends ControllerBase {
               📝 Start Review
             </a>
           </div>
-          ' . $this->displayCurrentReviewStatus($data, $webform_id);
+          ' . $this->displayCurrentReviewStatus($submission, $webform_id);
       } else {
         // References not all approved - show view mode with message
         $review_section_content = $reference_blocking_message . '
@@ -1554,7 +1538,7 @@ class FacultyDashboardController extends ControllerBase {
             <strong>👁️ View Mode:</strong> You can view the application details and reference status below. 
             Use the "Resend" button in the reference section if needed to remind referees.
           </div>
-          ' . $this->displayCurrentReviewStatus($data, $webform_id);
+          ' . $this->displayCurrentReviewStatus($submission, $webform_id);
       }
     } else {
       // Show only status for reviewed applications
@@ -1562,7 +1546,7 @@ class FacultyDashboardController extends ControllerBase {
         <div class="review-completed">
           <p><strong>This application has been reviewed.</strong> You can view the details and status below.</p>
         </div>
-        ' . $this->displayCurrentReviewStatus($data, $webform_id);
+        ' . $this->displayCurrentReviewStatus($submission, $webform_id);
     }
     
     $build['faculty_review'] = [
@@ -1629,56 +1613,103 @@ class FacultyDashboardController extends ControllerBase {
   /**
    * Display current review status if any.
    */
-  protected function displayCurrentReviewStatus($data, $webform_id = NULL) {
-    if (!isset($data['faculty_review_status']) || empty($data['faculty_review_status'])) {
+  protected function displayCurrentReviewStatus($submission, $webform_id = NULL) {
+    $current_user = $this->currentUser();
+    $submission_id = $submission->id();
+    
+    if (!$submission_id) {
       return '<div class="alert alert-info"><strong>Status:</strong> ⏳ Pending Review</div>';
     }
 
-    $status = $data['faculty_review_status'];
-    $comments = $data['faculty_comments'] ?? '';
-    $reviewer = $data['faculty_reviewer'] ?? 'Unknown';
-    $review_date = $data['faculty_review_date'] ?? '';
+    // Get all reviews for this submission from custom table
+    $reviews = $this->multiPreferenceService->getFacultyReviewsForSubmission(
+      $submission_id,
+      $current_user->id()
+    );
+
+    // Fallback: Check old single-preference format if no reviews in custom table
+    if (empty($reviews)) {
+      $data = $submission->getData();
+      $old_status = $data['faculty_review_status'] ?? NULL;
+      $old_reviewer_id = $data['faculty_reviewer_id'] ?? NULL;
+      
+      // Only show old review if it belongs to current faculty
+      if ($old_status && $old_reviewer_id == $current_user->id()) {
+        // Convert old format to new format for display
+        $reviews = [
+          1 => [
+            'preference_number' => 1,
+            'review_status' => $old_status,
+            'selection_priority' => NULL,
+            'faculty_comments' => $data['faculty_comments'] ?? '',
+            'reviewed_at' => $data['faculty_review_timestamp'] ?? NULL,
+            'topic_id' => NULL,
+          ]
+        ];
+      } else {
+        return '<div class="alert alert-info"><strong>Status:</strong> ⏳ Pending Review</div>';
+      }
+    }
 
     // Get dynamic status options if webform_id is provided
-    $status_label = ucfirst(str_replace('_', ' ', $status));
+    $status_options = [];
     if ($webform_id) {
       $status_options = $this->getFacultyReviewStatusOptions($webform_id);
-      $status_label = $status_options[$status] ?? $status_label;
     }
-    
-    // Get status badge configuration
-    $config = $this->getStatusBadgeConfig($status);
-    
-    // Determine badge color based on status class
-    $badge_class = 'bg-secondary';
-    if (strpos($config['class'], 'accept') !== false || strpos($config['class'], 'approved') !== false) {
-      $badge_class = 'bg-success';
-    } elseif (strpos($config['class'], 'reject') !== false || strpos($config['class'], 'rejected') !== false) {
-      $badge_class = 'bg-danger';
-    } elseif (strpos($config['class'], 'pending') !== false) {
-      $badge_class = 'bg-info';
-    } elseif (strpos($config['class'], 'under-review') !== false) {
-      $badge_class = 'bg-primary';
-    } elseif (strpos($config['class'], 'on-hold') !== false) {
-      $badge_class = 'bg-warning';
-    }
-    
-    $badge = '<span class="badge ' . $badge_class . '">' . $config['icon'] . ' ' . htmlspecialchars($status_label) . '</span>';
+
+    // Get reviewer name
+    $reviewer = $current_user->getDisplayName();
 
     $output = '<div class="alert alert-light border">
       <h5>Current Review Status</h5>
-      <p><strong>Status:</strong> ' . $badge . '</p>';
-    
-    if ($reviewer) {
-      $output .= '<p><strong>Reviewer:</strong> ' . htmlspecialchars($reviewer) . '</p>';
-    }
-    
-    if ($review_date) {
-      $output .= '<p><strong>Review Date:</strong> ' . htmlspecialchars($review_date) . '</p>';
-    }
-    
-    if ($comments) {
-      $output .= '<p><strong>Comments:</strong></p><blockquote class="blockquote">' . nl2br(htmlspecialchars($comments)) . '</blockquote>';
+      <p><strong>Reviewer:</strong> ' . htmlspecialchars($reviewer) . '</p>';
+
+    // Display each preference review separately
+    foreach ($reviews as $pref_num => $review) {
+      $status = $review['review_status'];
+      $status_label = $status_options[$status] ?? ucfirst(str_replace('_', ' ', $status));
+      
+      // Get status badge configuration
+      $config = $this->getStatusBadgeConfig($status);
+      
+      // Determine badge color based on status
+      $badge_class = 'bg-secondary';
+      if ($status === 'accept') {
+        $badge_class = 'bg-success';
+      } elseif ($status === 'reject') {
+        $badge_class = 'bg-danger';
+      } elseif ($status === 'pending') {
+        $badge_class = 'bg-warning';
+      }
+      
+      $badge = '<span class="badge ' . $badge_class . '">' . $config['icon'] . ' ' . htmlspecialchars($status_label) . '</span>';
+      
+      // Get topic name if available
+      $topic_name = '';
+      if (!empty($review['topic_id'])) {
+        $topic_node = \Drupal\node\Entity\Node::load($review['topic_id']);
+        if ($topic_node) {
+          $topic_name = $topic_node->getTitle();
+        }
+      }
+
+      $output .= '<div class="preference-review mb-3 p-3" style="background: #f8f9fa; border-left: 4px solid ' . ($status === 'accept' ? '#28a745' : ($status === 'reject' ? '#dc3545' : '#6c757d')) . ';">';
+      $output .= '<h6><strong>Preference ' . $pref_num . '</strong>' . ($topic_name ? ': ' . htmlspecialchars($topic_name) : '') . '</h6>';
+      $output .= '<p><strong>Status:</strong> ' . $badge . '</p>';
+      
+      if (!empty($review['selection_priority'])) {
+        $output .= '<p><strong>Selection Priority:</strong> ' . htmlspecialchars($review['selection_priority']) . '</p>';
+      }
+      
+      if (!empty($review['reviewed_at'])) {
+        $output .= '<p><strong>Review Date:</strong> ' . date('Y-m-d H:i', $review['reviewed_at']) . '</p>';
+      }
+      
+      if (!empty($review['faculty_comments'])) {
+        $output .= '<p><strong>Comments:</strong></p><blockquote class="blockquote mb-0" style="font-size: 0.95rem;">' . nl2br(htmlspecialchars($review['faculty_comments'])) . '</blockquote>';
+      }
+      
+      $output .= '</div>';
     }
     
     $output .= '</div>';

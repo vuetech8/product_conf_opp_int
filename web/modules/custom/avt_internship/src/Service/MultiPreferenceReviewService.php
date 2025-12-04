@@ -350,6 +350,21 @@ class MultiPreferenceReviewService {
     $reviews = $this->getFacultyReviewsForSubmission($submission_id, $faculty_uid);
     
     if (empty($reviews)) {
+      // Check old single-preference format - try database first for reliability
+      $old_data = $this->database->select('webform_submission_data', 'd')
+        ->fields('d', ['name', 'value'])
+        ->condition('sid', $submission_id)
+        ->condition('name', ['faculty_review_status', 'faculty_reviewer_id'], 'IN')
+        ->execute()
+        ->fetchAllKeyed();
+      
+      $old_status = $old_data['faculty_review_status'] ?? NULL;
+      $old_reviewer_id = $old_data['faculty_reviewer_id'] ?? NULL;
+      
+      if ($old_status && $old_reviewer_id == $faculty_uid) {
+        return $old_status;
+      }
+      
       return 'pending';
     }
     
@@ -400,7 +415,27 @@ class MultiPreferenceReviewService {
       ->execute()
       ->fetchField();
     
-    return $count > 0;
+    if ($count > 0) {
+      return TRUE;
+    }
+    
+    // Fallback: Check old single-preference format
+    $old_data = $this->database->select('webform_submission_data', 'd')
+      ->fields('d', ['name', 'value'])
+      ->condition('sid', $submission_id)
+      ->condition('name', ['faculty_review_status', 'faculty_reviewer_id'], 'IN')
+      ->execute()
+      ->fetchAllKeyed();
+    
+    $old_status = $old_data['faculty_review_status'] ?? NULL;
+    $old_reviewer_id = $old_data['faculty_reviewer_id'] ?? NULL;
+    
+    // Consider reviewed if old format has non-pending status and belongs to this faculty
+    if ($old_status && $old_status !== 'pending' && $old_reviewer_id == $faculty_uid) {
+      return TRUE;
+    }
+    
+    return FALSE;
   }
 
   /**
@@ -415,7 +450,7 @@ class MultiPreferenceReviewService {
    *   Review record or NULL if not found.
    */
   public function getLatestReview($submission_id, $faculty_uid) {
-    return $this->database->select('avt_internship_faculty_reviews', 'r')
+    $review = $this->database->select('avt_internship_faculty_reviews', 'r')
       ->fields('r')
       ->condition('submission_id', $submission_id)
       ->condition('faculty_uid', $faculty_uid)
@@ -423,6 +458,30 @@ class MultiPreferenceReviewService {
       ->range(0, 1)
       ->execute()
       ->fetch();
+    
+    // If no review in custom table, check old format from database directly
+    if (!$review) {
+      $old_data = $this->database->select('webform_submission_data', 'd')
+        ->fields('d', ['name', 'value'])
+        ->condition('sid', $submission_id)
+        ->condition('name', ['faculty_review_status', 'faculty_reviewer_id', 'faculty_comments', 'faculty_review_timestamp'], 'IN')
+        ->execute()
+        ->fetchAllKeyed();
+      
+      $old_status = $old_data['faculty_review_status'] ?? NULL;
+      $old_reviewer_id = $old_data['faculty_reviewer_id'] ?? NULL;
+      
+      if ($old_status && $old_reviewer_id == $faculty_uid) {
+        return (object) [
+          'faculty_comments' => $old_data['faculty_comments'] ?? '',
+          'reviewed_at' => $old_data['faculty_review_timestamp'] ?? NULL,
+          'review_status' => $old_status,
+          'selection_priority' => NULL,
+        ];
+      }
+    }
+    
+    return $review;
   }
 
   /**
@@ -471,25 +530,316 @@ class MultiPreferenceReviewService {
   }
 
   /**
-   * Check if ANY faculty has accepted the submission.
+   * Check if ALL required faculty reviews are complete.
    * 
-   * Used by Dean dashboard to determine if submission has faculty acceptance.
+   * Returns TRUE when all faculty members have reviewed their assigned preferences,
+   * regardless of whether they accepted or rejected.
+   * This allows Dean/SA to proceed with their review once all faculty input is received.
    * 
    * @param int $submission_id
    *   The webform submission ID.
    *
    * @return bool
-   *   TRUE if any faculty has accepted this submission.
+   *   TRUE if all required reviews are complete (accept OR reject).
    */
   public function hasAcceptedReview($submission_id) {
-    $count = $this->database->select('avt_internship_faculty_reviews', 'r')
-      ->condition('submission_id', $submission_id)
-      ->condition('review_status', 'accept')
-      ->countQuery()
+    // Get review progress to check if all reviews are complete
+    $progress = $this->getFacultyReviewProgress($submission_id);
+    
+    // Return TRUE if all preferences have been reviewed (accept or reject)
+    return $progress['complete'];
+  }
+
+  /**
+   * Get faculty review progress for a submission.
+   * 
+   * Checks how many preferences have been reviewed vs total preferences selected.
+   * Used by Dean/SA dashboard to determine if all faculty reviews are complete.
+   * 
+   * @param int $submission_id
+   *   The webform submission ID.
+   *
+   * @return array
+   *   Array with keys:
+   *   - 'total': Total number of preferences selected
+   *   - 'reviewed': Number of preferences reviewed (accept/reject, not pending)
+   *   - 'accepted': Number of preferences accepted
+   *   - 'rejected': Number of preferences rejected
+   *   - 'pending': Number of preferences still pending
+   *   - 'complete': Boolean, TRUE if all preferences reviewed
+   *   - 'percentage': Review completion percentage
+   */
+  public function getFacultyReviewProgress($submission_id) {
+    // First, check internship type to determine review requirements
+    $internship_type = $this->database->select('webform_submission_data', 'd')
+      ->fields('d', ['value'])
+      ->condition('sid', $submission_id)
+      ->condition('name', 'internship_type')
       ->execute()
       ->fetchField();
     
-    return $count > 0;
+    $is_summer = ($internship_type === 'summer_internship');
+    
+    // For summer internship: count actual preferences selected
+    // For other types: always require 1 review regardless of preferences
+    if ($is_summer) {
+      $total_preferences = $this->database->select('webform_submission_data', 'd')
+        ->fields('d', ['name'])
+        ->condition('sid', $submission_id)
+        ->condition('name', ['first_preference', 'second_preference', 'third_preference'], 'IN')
+        ->condition('value', '', '!=')
+        ->countQuery()
+        ->execute()
+        ->fetchField();
+      
+      // If no preferences found, default to 1
+      if ($total_preferences === 0) {
+        $total_preferences = 1;
+      }
+    } else {
+      // Non-summer internships always require exactly 1 review
+      $total_preferences = 1;
+    }
+    
+    // Get all faculty reviews from custom table
+    $reviews = $this->database->select('avt_internship_faculty_reviews', 'r')
+      ->fields('r')
+      ->condition('submission_id', $submission_id)
+      ->execute()
+      ->fetchAll();
+    
+    // Count reviews by status
+    $accepted = 0;
+    $rejected = 0;
+    $pending = 0;
+    
+    foreach ($reviews as $review) {
+      if ($review->review_status === 'accept') {
+        $accepted++;
+      } elseif ($review->review_status === 'reject') {
+        $rejected++;
+      } elseif ($review->review_status === 'pending') {
+        $pending++;
+      }
+    }
+    
+    $reviewed = $accepted + $rejected;
+    
+    // Fallback: Check old single-preference format if no reviews in custom table
+    if ($reviewed === 0) {
+      $old_data = $this->database->select('webform_submission_data', 'd')
+        ->fields('d', ['name', 'value'])
+        ->condition('sid', $submission_id)
+        ->condition('name', ['faculty_review_status', 'faculty_reviewer_id'], 'IN')
+        ->execute()
+        ->fetchAllKeyed();
+      
+      $old_status = $old_data['faculty_review_status'] ?? NULL;
+      $old_reviewer_id = $old_data['faculty_reviewer_id'] ?? NULL;
+      
+      // If old format review exists, count only as 1 review
+      // (For summer internship with multiple preferences, this means partial completion)
+      if ($old_status && $old_reviewer_id) {
+        $reviewed = 1; // Count as 1 review completed
+        if ($old_status === 'accept') {
+          $accepted = 1;
+        } elseif ($old_status === 'reject') {
+          $rejected = 1;
+        }
+      }
+    }
+    
+    $complete = ($reviewed >= $total_preferences);
+    $percentage = $total_preferences > 0 ? round(($reviewed / $total_preferences) * 100) : 0;
+    
+    return [
+      'total' => $total_preferences,
+      'reviewed' => $reviewed,
+      'accepted' => $accepted,
+      'rejected' => $rejected,
+      'pending' => $total_preferences - $reviewed,
+      'complete' => $complete,
+      'percentage' => $percentage,
+    ];
+  }
+
+  /**
+   * Get detailed faculty review information for all preferences.
+   * 
+   * Returns review details for each preference including faculty name and comments.
+   * Used by Dean/SA detail view to show complete faculty review status.
+   * 
+   * @param int $submission_id
+   *   The webform submission ID.
+   *
+   * @return array
+   *   Array of review details keyed by preference number.
+   */
+  public function getDetailedFacultyReviews($submission_id) {
+    $reviews = $this->database->select('avt_internship_faculty_reviews', 'r')
+      ->fields('r')
+      ->condition('submission_id', $submission_id)
+      ->orderBy('preference_number', 'ASC')
+      ->execute()
+      ->fetchAll();
+    
+    $detailed = [];
+    
+    foreach ($reviews as $review) {
+      $faculty_user = \Drupal\user\Entity\User::load($review->faculty_uid);
+      $faculty_name = $faculty_user ? $faculty_user->getDisplayName() : 'Unknown';
+      
+      $topic_name = '';
+      if ($review->topic_id) {
+        $topic = Node::load($review->topic_id);
+        if ($topic) {
+          $topic_name = $topic->getTitle();
+        }
+      }
+      
+      $detailed[$review->preference_number] = [
+        'preference_number' => $review->preference_number,
+        'topic_id' => $review->topic_id,
+        'topic_name' => $topic_name,
+        'review_status' => $review->review_status,
+        'faculty_uid' => $review->faculty_uid,
+        'faculty_name' => $faculty_name,
+        'selection_priority' => $review->selection_priority,
+        'faculty_comments' => $review->faculty_comments,
+        'reviewed_at' => $review->reviewed_at,
+      ];
+    }
+    
+    return $detailed;
+  }
+
+  /**
+   * Get topic-wise faculty review status for Dean/SA dashboard.
+   * 
+   * Shows which specific topics have been reviewed by which faculty.
+   * For multi-preference: Returns status for each preference with topic and faculty info.
+   * 
+   * @param int $submission_id
+   *   The webform submission ID.
+   *
+   * @return array
+   *   Array with:
+   *   - 'preferences': Array of preference info with review status
+   *   - 'summary': Text summary for display
+   */
+  public function getTopicWiseFacultyStatus($submission_id) {
+    // Check internship type first
+    $internship_type = $this->database->select('webform_submission_data', 'd')
+      ->fields('d', ['value'])
+      ->condition('sid', $submission_id)
+      ->condition('name', 'internship_type')
+      ->execute()
+      ->fetchField();
+    
+    $is_summer = ($internship_type === 'summer_internship');
+    
+    // Get submission data to find preferences
+    $preferences_data = $this->database->select('webform_submission_data', 'd')
+      ->fields('d', ['name', 'value'])
+      ->condition('sid', $submission_id)
+      ->condition('name', ['first_preference', 'second_preference', 'third_preference'], 'IN')
+      ->condition('value', '', '!=')
+      ->execute()
+      ->fetchAllKeyed();
+    
+    if (empty($preferences_data)) {
+      return [
+        'preferences' => [],
+        'summary' => 'No preferences',
+        'all_reviewed' => FALSE,
+      ];
+    }
+    
+    // For non-summer internships, only check first preference (single review required)
+    if (!$is_summer && count($preferences_data) > 1) {
+      $preferences_data = array_slice($preferences_data, 0, 1, true);
+    }
+    
+    $preference_map = [
+      'first_preference' => 1,
+      'second_preference' => 2,
+      'third_preference' => 3,
+    ];
+    
+    $preferences = [];
+    $reviewed_count = 0;
+    $total_count = 0;
+    
+    foreach ($preferences_data as $field_name => $topic_id) {
+      $pref_num = $preference_map[$field_name];
+      $total_count++;
+      
+      // Get topic info
+      $topic = Node::load($topic_id);
+      $topic_name = $topic ? $topic->getTitle() : 'Unknown Topic';
+      
+      // Get faculty supervisor
+      $faculty_uid = NULL;
+      $faculty_name = 'Not Assigned';
+      if ($topic && $topic->hasField('field_faculty_supervisor')) {
+        $faculty_uid = $topic->get('field_faculty_supervisor')->target_id;
+        if ($faculty_uid) {
+          $faculty_user = \Drupal\user\Entity\User::load($faculty_uid);
+          $faculty_name = $faculty_user ? $faculty_user->getDisplayName() : 'Unknown Faculty';
+        }
+      }
+      
+      // Check if this preference has been reviewed
+      $review = $this->database->select('avt_internship_faculty_reviews', 'r')
+        ->fields('r')
+        ->condition('submission_id', $submission_id)
+        ->condition('preference_number', $pref_num)
+        ->execute()
+        ->fetch();
+      
+      $status = 'pending';
+      $status_icon = '⏳';
+      $status_class = 'warning';
+      $reviewed_at = NULL;
+      
+      if ($review) {
+        $status = $review->review_status;
+        $reviewed_at = $review->reviewed_at;
+        $reviewed_count++;
+        
+        if ($status === 'accept') {
+          $status_icon = '✅';
+          $status_class = 'success';
+        } elseif ($status === 'reject') {
+          $status_icon = '❌';
+          $status_class = 'danger';
+        }
+      }
+      
+      $preferences[$pref_num] = [
+        'preference_number' => $pref_num,
+        'topic_id' => $topic_id,
+        'topic_name' => $topic_name,
+        'faculty_uid' => $faculty_uid,
+        'faculty_name' => $faculty_name,
+        'review_status' => $status,
+        'status_icon' => $status_icon,
+        'status_class' => $status_class,
+        'reviewed_at' => $reviewed_at,
+      ];
+    }
+    
+    // Build summary
+    $all_reviewed = ($reviewed_count === $total_count);
+    $summary = "{$reviewed_count}/{$total_count} reviewed";
+    
+    return [
+      'preferences' => $preferences,
+      'summary' => $summary,
+      'all_reviewed' => $all_reviewed,
+      'reviewed_count' => $reviewed_count,
+      'total_count' => $total_count,
+    ];
   }
 
 }

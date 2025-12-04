@@ -1,0 +1,25 @@
+uuid: d2471ec5-d71d-48c5-bd27-253b7736c646
+langcode: en-gb
+status: true
+dependencies:
+  config:
+    - system.menu.secondary-menu-on-top
+  module:
+    - system
+  theme:
+    - opportunity_bootstrap
+id: opportunity_bootstrap_secondarymenuontop
+theme: opportunity_bootstrap
+region: secondary_menu
+weight: 0
+provider: null
+plugin: 'system_menu_block:secondary-menu-on-top'
+settings:
+  id: 'system_menu_block:secondary-menu-on-top'
+  label: 'Secondary Menu (on top)'
+  label_display: '0'
+  provider: system
+  level: 1
+  depth: 0
+  expand_all_items: false
+visibility: {  }

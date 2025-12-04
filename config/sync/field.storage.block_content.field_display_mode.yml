@@ -1,0 +1,27 @@
+uuid: 9a25762c-56af-48c0-ad07-3964d947faf9
+langcode: en-gb
+status: true
+dependencies:
+  module:
+    - block_content
+    - options
+id: block_content.field_display_mode
+field_name: field_display_mode
+entity_type: block_content
+type: list_string
+settings:
+  allowed_values:
+    -
+      value: accordion
+      label: accordion
+    -
+      value: listing_modal
+      label: 'Listing Modal'
+  allowed_values_function: ''
+module: options
+locked: false
+cardinality: 1
+translatable: true
+indexes: {  }
+persist_with_no_fields: false
+custom_storage: false

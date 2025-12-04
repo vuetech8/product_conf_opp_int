@@ -4,6 +4,8 @@ status: true
 dependencies:
   config:
     - webform.webform.application_for_iist_summer_inte
+    - webform.webform.application_for_phd_visiting
+    - webform.webform.application_for_year_round
   module:
     - webform
 id: webform_view
@@ -12,7 +14,7 @@ module: views
 description: ''
 tag: ''
 base_table: webform_submission
-base_field: nid
+base_field: sid
 display:
   default:
     id: default
@@ -105,11 +107,46 @@ display:
           id: webform_id
           table: webform_submission
           field: webform_id
+          relationship: none
+          group_type: group
+          admin_label: ''
           entity_type: webform_submission
           entity_field: webform_id
           plugin_id: bundle
+          operator: in
           value:
             application_for_iist_summer_inte: application_for_iist_summer_inte
+            application_for_year_round: application_for_year_round
+            application_for_phd_visiting: application_for_phd_visiting
+          group: 1
+          exposed: false
+          expose:
+            operator_id: ''
+            label: ''
+            description: ''
+            use_operator: false
+            operator: ''
+            operator_limit_selection: false
+            operator_list: {  }
+            identifier: ''
+            required: false
+            remember: false
+            multiple: false
+            remember_roles:
+              authenticated: authenticated
+            reduce: false
+          is_grouped: false
+          group_info:
+            label: ''
+            description: ''
+            identifier: ''
+            optional: true
+            widget: select
+            multiple: false
+            remember: false
+            default_group: All
+            default_group_multiple: {  }
+            group_items: {  }
       style:
         type: default
       row:
@@ -125,6 +162,7 @@ display:
       relationships: {  }
       header: {  }
       footer: {  }
+      display_extenders: {  }
     cache_metadata:
       max-age: 0
       contexts:

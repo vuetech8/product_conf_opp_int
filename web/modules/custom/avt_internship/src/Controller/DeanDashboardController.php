@@ -484,6 +484,8 @@ class DeanDashboardController extends ControllerBase {
       
       // Get pending count for this form
       $pending_count = 0;
+      $faculty_pending_count = 0;
+      $dean_reviewed_count = 0;
       $query = \Drupal::entityQuery('webform_submission')
         ->condition('webform_id', $webform_id)
         ->accessCheck(FALSE);
@@ -494,17 +496,27 @@ class DeanDashboardController extends ControllerBase {
         foreach ($submissions as $submission) {
           $data = $submission->getData();
           
-          // Check if any faculty accepted from custom table
-          $faculty_accepted = $this->multiPreferenceService->hasAcceptedReview($submission->id());
+          // Get faculty review progress
+          $review_progress = $this->multiPreferenceService->getFacultyReviewProgress($submission->id());
           
           // Check dean/SA review status
           $dean_sa_status = isset($data['application_status']) && !empty($data['application_status']) 
             ? $data['application_status'] 
             : 'pending';
           
-          // Count as pending ONLY if faculty accepted AND dean/SA review is pending
-          if ($faculty_accepted && in_array($dean_sa_status, ['pending', 'submitted', ''])) {
+          // Count faculty pending (not all reviews complete)
+          if (!$review_progress['complete']) {
+            $faculty_pending_count++;
+          }
+          
+          // Count dean/SA pending (faculty done, dean not done)
+          if ($review_progress['complete'] && in_array($dean_sa_status, ['pending', 'submitted', ''])) {
             $pending_count++;
+          }
+          
+          // Count dean reviewed
+          if (!in_array($dean_sa_status, ['pending', 'submitted', ''])) {
+            $dean_reviewed_count++;
           }
         }
       }
@@ -517,6 +529,18 @@ class DeanDashboardController extends ControllerBase {
         $pending_badge = '<div class="pending-badge">' . $pending_count . ' pending</div>';
       }
       
+      // Determine status message
+      $status_message = '';
+      if ($pending_count > 0) {
+        $status_message = '<p class="pending-text"><strong>' . $pending_count . '</strong> need Dean/SA review</p>';
+      } elseif ($faculty_pending_count > 0) {
+        $status_message = '<p class="faculty-pending-text" style="color: #856404;"><strong>' . $faculty_pending_count . '</strong> waiting for faculty review</p>';
+      } elseif ($submission_count > 0 && $dean_reviewed_count === $submission_count) {
+        $status_message = '<p class="up-to-date">✅ All reviewed</p>';
+      } else {
+        $status_message = '<p class="up-to-date">✅ All up to date</p>';
+      }
+      
       $output .= '
       <div class="dean-webform-card">
         <div class="webform-header">
@@ -525,7 +549,7 @@ class DeanDashboardController extends ControllerBase {
         </div>
         <div class="webform-stats">
           <p><strong>' . $submission_count . '</strong> total submissions</p>
-          ' . ($pending_count > 0 ? '<p class="pending-text"><strong>' . $pending_count . '</strong> need review</p>' : '<p class="up-to-date">✅ All reviewed</p>') . '
+          ' . $status_message . '
         </div>
         <div class="webform-actions">
           <a href="/dean/webform/' . $webform_id . '/applications" class="btn btn-primary">📋 Review Applications</a>
@@ -1224,10 +1248,22 @@ class DeanDashboardController extends ControllerBase {
       foreach ($submissions as $submission) {
         $data = $submission->getData();
         
-        // Count faculty statuses from custom table
+        // Count faculty statuses using same logic as table display
+        $review_progress = $this->multiPreferenceService->getFacultyReviewProgress($submission->id());
         $has_any_review = $this->multiPreferenceService->hasAnyReview($submission->id());
-        $has_accepted = $this->multiPreferenceService->hasAcceptedReview($submission->id());
-        $faculty_status = $has_accepted ? 'accept' : ($has_any_review ? 'reviewed' : 'pending');
+        $all_reviewed = $review_progress['complete'];
+        
+        if ($all_reviewed) {
+          if ($review_progress['accepted'] === $review_progress['total']) {
+            $faculty_status = 'accept';
+          } elseif ($review_progress['rejected'] === $review_progress['total']) {
+            $faculty_status = 'reject';
+          } else {
+            $faculty_status = 'reviewed';
+          }
+        } else {
+          $faculty_status = $has_any_review ? 'reviewed' : 'pending';
+        }
         
         if (!isset($faculty_statuses[$faculty_status])) {
           $faculty_statuses[$faculty_status] = 0;
@@ -1389,12 +1425,15 @@ class DeanDashboardController extends ControllerBase {
               <th class="fw-semibold" style="background-color: #31849b; color: #fff; padding: 12px 8px; font-weight: 600;">Submitted</th>
               <th class="fw-semibold" style="background-color: #31849b; color: #fff; padding: 12px 8px; font-weight: 600;">Faculty Review</th>';
       
+      // Add Faculty Progress column for summer internship (multi-preference)
+      if ($is_summer_internship) {
+        $output .= '<th class="fw-semibold" style="background-color: #31849b; color: #fff; padding: 12px 8px; font-weight: 600; text-align: center;">Progress</th>';
+      }
+      
       // Add Priority column only for summer internship forms
       if ($is_summer_internship) {
         $output .= '<th class="fw-semibold" style="background-color: #31849b; color: #fff; padding: 12px 8px; font-weight: 600; text-align: center;">Priority</th>';
       }
-      
-      $output .= ''; // Continue with next columns
       
       // Check if this webform has reference approval enabled
       $has_reference_approval = $this->referenceApprovalService->webformHasReferenceApproval($webform_id);
@@ -1435,10 +1474,31 @@ class DeanDashboardController extends ControllerBase {
           $applicant_email = $data['email_address'];
         }
         
-        // Get review status and details from custom table
+        // Get faculty review progress (for multi-preference tracking)
+        $review_progress = $this->multiPreferenceService->getFacultyReviewProgress($submission->id());
+        
+        // Determine faculty review status based on completion
         $has_any_review = $this->multiPreferenceService->hasAnyReview($submission->id());
-        $has_accepted = $this->multiPreferenceService->hasAcceptedReview($submission->id());
-        $faculty_review_status = $has_accepted ? 'accept' : ($has_any_review ? 'reviewed' : 'pending');
+        $all_reviewed = $review_progress['complete']; // All required reviews complete
+        
+        // Faculty status logic:
+        // - 'reviewed': All required reviews complete (accept/reject/mixed)
+        // - 'pending': Not all reviews complete yet
+        if ($all_reviewed) {
+          // All reviews complete - determine overall result
+          if ($review_progress['accepted'] === $review_progress['total']) {
+            $faculty_review_status = 'accept'; // All accepted
+          } elseif ($review_progress['rejected'] === $review_progress['total']) {
+            $faculty_review_status = 'reject'; // All rejected
+          } else {
+            $faculty_review_status = 'reviewed'; // Mixed results
+          }
+        } else {
+          $faculty_review_status = $has_any_review ? 'reviewed' : 'pending';
+        }
+        
+        // Get topic-wise faculty review status for detailed display
+        $topic_wise_status = $this->multiPreferenceService->getTopicWiseFacultyStatus($submission->id());
         
         $dean_sa_review_status = (isset($data['application_status']) && !empty($data['application_status'])) 
           ? $data['application_status'] 
@@ -1471,6 +1531,28 @@ class DeanDashboardController extends ControllerBase {
           }
         }
         
+        // Build detailed faculty info with topic-wise status for multi-preference
+        $faculty_info = '';
+        if ($is_summer_internship && !empty($topic_wise_status['preferences'])) {
+          $faculty_info .= '<div class="topic-wise-reviews" style="margin-top: 8px; font-size: 0.85em;">';
+          foreach ($topic_wise_status['preferences'] as $pref) {
+            $short_topic = strlen($pref['topic_name']) > 25 ? substr($pref['topic_name'], 0, 25) . '...' : $pref['topic_name'];
+            $faculty_info .= '<div style="margin: 3px 0; display: flex; align-items: center; gap: 6px;">';
+            $faculty_info .= '<span class="badge bg-' . $pref['status_class'] . '" style="min-width: 20px;">' . $pref['status_icon'] . '</span>';
+            $faculty_info .= '<span style="color: #666;" title="' . htmlspecialchars($pref['topic_name']) . '">' . htmlspecialchars($short_topic) . '</span>';
+            $faculty_info .= '<span style="color: #999; font-size: 0.9em;">(' . htmlspecialchars($pref['faculty_name']) . ')</span>';
+            $faculty_info .= '</div>';
+          }
+          $faculty_info .= '</div>';
+        } elseif (!empty($faculty_reviewer) && $faculty_reviewer !== 'Not assigned') {
+          $faculty_info = '<div class="reviewer-info" style="margin-top: 6px; font-size: 0.85em; color: #666;">';
+          $faculty_info .= '<div class="reviewer-name">' . htmlspecialchars($faculty_reviewer) . '</div>';
+          if ($last_review !== 'Never') {
+            $faculty_info .= '<div class="review-date">' . $last_review . '</div>';
+          }
+          $faculty_info .= '</div>';
+        }
+        
         // Determine if faculty accepted or rejected
         $is_faculty_accepted = ($faculty_review_status === 'accept');
         $is_faculty_rejected = ($faculty_review_status === 'reject');
@@ -1492,6 +1574,10 @@ class DeanDashboardController extends ControllerBase {
           case 'reject':
             $faculty_status_badge = '<span class="status-badge rejected">❌ Rejected</span>';
             $faculty_row_class = 'faculty-rejected';
+            break;
+          case 'reviewed':
+            $faculty_status_badge = '<span class="status-badge reviewed">✔️ Reviewed</span>';
+            $faculty_row_class = 'faculty-reviewed';
             break;
           case 'under_review':
             $faculty_status_badge = '<span class="status-badge under-review">🔍 Under Review</span>';
@@ -1607,15 +1693,20 @@ class DeanDashboardController extends ControllerBase {
           }
         }
         
-        // Dean/SA action buttons - based on review status and faculty decision
+        // Dean/SA action buttons - based on review status, faculty decision, and review progress
         $dean_sa_actions = '';
         $pending_dean_statuses = ['pending', 'submitted', ''];
         
         if ($is_faculty_rejected) {
-          // Faculty rejected - Dean/SA cannot review
-          $dean_sa_actions = '<span class="text-muted" title="Cannot review applications rejected by faculty">🚫 No Action</span>';
+          // Faculty rejected - Dean/SA can still view details
+          $dean_sa_actions = '<a href="/dean/review/' . $submission_id . '" class="btn btn-sm btn-secondary">👁️ View</a>';
+        } elseif (!$review_progress['complete'] && $is_summer_internship) {
+          // Multi-preference: Faculty review incomplete - Show View to see status, but note pending reviews
+          $remaining = $review_progress['pending'];
+          $dean_sa_actions = '<a href="/dean/review/' . $submission_id . '" class="btn btn-sm btn-warning" title="View details - ' . $remaining . ' faculty review(s) still pending">👁️ View</a>';
+          $dean_sa_actions .= '<div style="font-size: 0.75em; color: #856404; margin-top: 4px;">⏳ ' . $remaining . ' pending</div>';
         } elseif (empty($dean_sa_review_status) || in_array($dean_sa_review_status, $pending_dean_statuses)) {
-          // Not yet reviewed by dean/SA - show Review button
+          // Not yet reviewed by dean/SA - show Review button (only if faculty review complete)
           $dean_sa_actions = '<a href="/dean/review/' . $submission_id . '" class="btn btn-sm btn-primary">📝 Review</a>';
         } else {
           // Already reviewed by dean/SA - show View button and Offer Manager link
@@ -1641,8 +1732,9 @@ class DeanDashboardController extends ControllerBase {
           $reference_cell = '<td class="reference-cell">' . $this->referenceApprovalService->getApprovalSummaryBadge($submission_id, $webform_id) . '</td>';
         }
         
-        // Calculate colspan: ID + Name + Email + Submitted + Faculty + (Priority?) + (References?) + Dean + Updated + Actions
+        // Calculate colspan: ID + Name + Email + Submitted + Faculty + (Progress?) + (Priority?) + (References?) + Dean + Updated + Actions
         $colspan = 8; // Base columns
+        if ($is_summer_internship) $colspan++; // Add Progress column
         if ($is_summer_internship) $colspan++; // Add Priority column
         if ($has_reference_approval) $colspan++; // Add References column
         
@@ -1660,6 +1752,20 @@ class DeanDashboardController extends ControllerBase {
               ' . $faculty_info . '
             </div>
           </td>';
+        
+        // Add faculty progress cell for summer internship (multi-preference)
+        if ($is_summer_internship) {
+          $progress_badge_class = $review_progress['complete'] ? 'success' : ($review_progress['reviewed'] > 0 ? 'warning' : 'secondary');
+          $progress_icon = $review_progress['complete'] ? '✅' : ($review_progress['reviewed'] > 0 ? '⏳' : '⏸️');
+          $progress_text = $review_progress['reviewed'] . '/' . $review_progress['total'];
+          
+          $output .= '<td class="progress-cell" style="text-align: center;">
+            <span class="badge bg-' . $progress_badge_class . '" style="font-size: 0.95em;" title="' . $review_progress['reviewed'] . ' out of ' . $review_progress['total'] . ' preferences reviewed">
+              ' . $progress_icon . ' ' . $progress_text . '
+            </span>
+            <div style="font-size: 0.75em; color: #666; margin-top: 2px;">' . $review_progress['percentage'] . '%</div>
+          </td>';
+        }
         
         // Add priority cell only for summer internship forms
         if ($is_summer_internship) {
@@ -1680,18 +1786,6 @@ class DeanDashboardController extends ControllerBase {
           <td class="date-cell">' . $updated . '</td>
           <td class="actions-cell">' . $dean_sa_actions . '</td>
         </tr>';
-        
-        // Add comments row if there are comments
-        if (!empty($faculty_comments)) {
-          $output .= '
-          <tr class="comments-row ' . $row_class . '" data-faculty-filter="' . $filter_status . '" data-faculty-status="' . htmlspecialchars($faculty_review_status) . '" data-dean-sa-status="' . htmlspecialchars($dean_sa_review_status) . '">
-            <td colspan="' . $colspan . '" class="comments-cell">
-              <div class="comments-content">
-                <strong>Faculty Comments:</strong> ' . htmlspecialchars($faculty_comments) . '
-              </div>
-            </td>
-          </tr>';
-        }
       }
       
       $output .= '

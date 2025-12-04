@@ -1,0 +1,14 @@
+uuid: b85a8fe8-4101-44d0-ac09-c7bac43b1692
+langcode: en-gb
+status: true
+dependencies:
+  config:
+    - user.role.student
+  module:
+    - user
+id: user_remove_role_action.student
+label: 'Remove the Student role from the selected user(s)'
+type: user
+plugin: user_remove_role_action
+configuration:
+  rid: student

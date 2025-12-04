@@ -1,15 +1,15 @@
-uuid: 6c1b0395-ff60-4e3c-a94b-cc4114aaecd6
+uuid: 4f809c8e-95f7-4ad3-bbad-7c8396fd8a82
 langcode: en-gb
 status: true
 dependencies:
   module:
-    - node
-id: node.field_application_id
-field_name: field_application_id
-entity_type: node
+    - user
+id: user.field_full_name
+field_name: field_full_name
+entity_type: user
 type: string
 settings:
-  max_length: 30
+  max_length: 255
   case_sensitive: false
   is_ascii: false
 module: core

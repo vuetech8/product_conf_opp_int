@@ -1,0 +1,21 @@
+uuid: a9c2bd45-5317-43dc-a98f-b78db9c424eb
+langcode: en-gb
+status: true
+dependencies:
+  config:
+    - block_content.type.accordion
+    - field.storage.block_content.field_display_mode
+  module:
+    - options
+id: block_content.accordion.field_display_mode
+field_name: field_display_mode
+entity_type: block_content
+bundle: accordion
+label: 'Display Mode'
+description: ''
+required: false
+translatable: false
+default_value: {  }
+default_value_callback: ''
+settings: {  }
+field_type: list_string
