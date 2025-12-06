@@ -1199,11 +1199,14 @@ class OfferManagementService {
 
     // Generate document (reuse existing document generation service)
     $document_service = \Drupal::service('avt_internship.document_generation');
-    $document_id = $document_service->generateOfferLetter($submission_id);
+    $document_result = $document_service->generateOfferLetter($submission_id);
 
-    if (!$document_id) {
+    if (!$document_result || !$document_result['success']) {
       return ['success' => FALSE, 'error' => 'Failed to generate offer document'];
     }
+
+    // Extract the actual document ID from the result
+    $document_id = $document_result['document_id'];
 
     // Generate token with expiry
     $expiry_days = $this->configFactory->get('avt_internship.settings')->get('offer_expiry_days') ?? 7;
@@ -1214,7 +1217,7 @@ class OfferManagementService {
     $offer_id = $this->database->insert('avt_internship_offer_tracking')
       ->fields([
         'submission_id' => $submission_id,
-        'document_id' => $document_id['document_id'] ?? NULL,
+        'document_id' => $document_id,
         'offer_token' => $token,
         'status' => 'pending',
         'sent_at' => time(),
@@ -1227,7 +1230,7 @@ class OfferManagementService {
       ])
       ->execute();
 
-    // Send email
+    // Send email with the correct document ID (integer)
     $result = $this->sendOfferLetterEmail($submission_id, $document_id, $token);
 
     return [

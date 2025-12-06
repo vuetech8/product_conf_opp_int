@@ -1398,7 +1398,41 @@ class DocumentGenerationController extends ControllerBase {
     
     // Get applicant info
     $applicant_name = $raw_data['name'] ?? $raw_data['full_name'] ?? 'Unknown Applicant';
-    $email = $raw_data['email'] ?? $raw_data['email_address'] ?? 'N/A';
+    
+    // Get email - search through all data keys for email field (same logic as normal offer letters)
+    $email = '';
+    
+    // First try common email field names
+    $email_fields = ['email', 'email_address', 'applicant_email', 'e_mail', 'contact_email', 'student_email', 'email_id'];
+    foreach ($email_fields as $field) {
+      if (!empty($raw_data[$field]) && filter_var($raw_data[$field], FILTER_VALIDATE_EMAIL)) {
+        $email = $raw_data[$field];
+        break;
+      }
+    }
+    
+    // If not found, search all fields for email pattern
+    if (empty($email)) {
+      foreach ($raw_data as $key => $value) {
+        if (is_string($value) && filter_var($value, FILTER_VALIDATE_EMAIL)) {
+          $email = $value;
+          break;
+        }
+      }
+    }
+    
+    // If email not found in data, try getting from submission owner
+    if (empty($email)) {
+      $owner = $submission->getOwner();
+      if ($owner) {
+        $email = $owner->getEmail();
+      }
+    }
+    
+    // Final fallback
+    if (empty($email)) {
+      $email = 'N/A';
+    }
     
     // Get webform information
     $webform = $submission->getWebform();
