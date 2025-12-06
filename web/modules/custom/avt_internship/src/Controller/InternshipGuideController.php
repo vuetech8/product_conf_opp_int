@@ -4484,11 +4484,13 @@ PROMOTION COMPLETE ✅
           </ul>
         </div>
 
-        <h3>10A.3 Custom Database Tables</h3>
+        <h3>10A.3 Custom Database Tables - Complete Reference</h3>
 
         <div class="database-tables">
           <h4>📊 Table 1: avt_internship_faculty_reviews</h4>
-          <p><strong>Purpose:</strong> Store all faculty review decisions for ALL internship types</p>
+          <p><strong>Purpose:</strong> Store independent faculty review decisions for each preference (multi or single)</p>
+          <p><strong>Updated By:</strong> Faculty Review Form, Multi-Preference Review Service</p>
+          <p><strong>Used By:</strong> Faculty/Dean dashboards, Views plugins, Offer management</p>
           
           <div class="table-schema" style="background: #f5f5f5; padding: 1rem; margin: 1rem 0; border-radius: 4px; overflow-x: auto;">
             <table style="width: 100%; border-collapse: collapse;">
@@ -4497,20 +4499,24 @@ PROMOTION COMPLETE ✅
                   <th style="padding: 0.5rem; text-align: left;">Column</th>
                   <th style="padding: 0.5rem; text-align: left;">Type</th>
                   <th style="padding: 0.5rem; text-align: left;">Description</th>
+                  <th style="padding: 0.5rem; text-align: left;">Updated When</th>
                 </tr>
               </thead>
               <tbody>
-                <tr style="background: white;"><td style="padding: 0.5rem;">id</td><td style="padding: 0.5rem;">SERIAL</td><td style="padding: 0.5rem;">Primary key</td></tr>
-                <tr style="background: #f9f9f9;"><td style="padding: 0.5rem;">submission_id</td><td style="padding: 0.5rem;">INT</td><td style="padding: 0.5rem;">Webform submission reference</td></tr>
-                <tr style="background: white;"><td style="padding: 0.5rem;">faculty_uid</td><td style="padding: 0.5rem;">INT</td><td style="padding: 0.5rem;">Reviewing faculty user ID</td></tr>
-                <tr style="background: #f9f9f9;"><td style="padding: 0.5rem;">preference_number</td><td style="padding: 0.5rem;">INT</td><td style="padding: 0.5rem;">1, 2, or 3 (multi-pref) OR always 1 (single-pref)</td></tr>
-                <tr style="background: white;"><td style="padding: 0.5rem;">topic_name</td><td style="padding: 0.5rem;">VARCHAR(255)</td><td style="padding: 0.5rem;">Topic being reviewed</td></tr>
-                <tr style="background: #f9f9f9;"><td style="padding: 0.5rem;">status</td><td style="padding: 0.5rem;">VARCHAR(50)</td><td style="padding: 0.5rem;"><strong>accept</strong> or <strong>reject</strong></td></tr>
-                <tr style="background: white;"><td style="padding: 0.5rem;">priority</td><td style="padding: 0.5rem;">INT</td><td style="padding: 0.5rem;">Selection priority (1-5)</td></tr>
-                <tr style="background: #f9f9f9;"><td style="padding: 0.5rem;">comments</td><td style="padding: 0.5rem;">TEXT</td><td style="padding: 0.5rem;">Faculty review comments</td></tr>
-                <tr style="background: white;"><td style="padding: 0.5rem;">reviewed_at</td><td style="padding: 0.5rem;">TIMESTAMP</td><td style="padding: 0.5rem;">Review timestamp</td></tr>
-                <tr style="background: #f9f9f9;"><td style="padding: 0.5rem;">reviewed_by</td><td style="padding: 0.5rem;">INT</td><td style="padding: 0.5rem;">Faculty user who reviewed</td></tr>
-                <tr style="background: white;"><td style="padding: 0.5rem;">semester</td><td style="padding: 0.5rem;">VARCHAR(50)</td><td style="padding: 0.5rem;">Academic semester (e.g., "Summer 2026")</td></tr>
+                <tr style="background: white;"><td style="padding: 0.5rem;">id</td><td style="padding: 0.5rem;">SERIAL</td><td style="padding: 0.5rem;">Primary key</td><td style="padding: 0.5rem;">On insert</td></tr>
+                <tr style="background: #f9f9f9;"><td style="padding: 0.5rem;">submission_id</td><td style="padding: 0.5rem;">INT</td><td style="padding: 0.5rem;">Webform submission reference</td><td style="padding: 0.5rem;">On review submission</td></tr>
+                <tr style="background: white;"><td style="padding: 0.5rem;">faculty_uid</td><td style="padding: 0.5rem;">INT</td><td style="padding: 0.5rem;">Reviewing faculty user ID</td><td style="padding: 0.5rem;">From current user</td></tr>
+                <tr style="background: #f9f9f9;"><td style="padding: 0.5rem;">preference_number</td><td style="padding: 0.5rem;">INT (1-3)</td><td style="padding: 0.5rem;">Which preference (1,2,3)</td><td style="padding: 0.5rem;">From form data</td></tr>
+                <tr style="background: white;"><td style="padding: 0.5rem;">topic_id</td><td style="padding: 0.5rem;">INT</td><td style="padding: 0.5rem;">Topic node ID</td><td style="padding: 0.5rem;">From submission</td></tr>
+                <tr style="background: #f9f9f9;"><td style="padding: 0.5rem;">review_status</td><td style="padding: 0.5rem;">VARCHAR(20)</td><td style="padding: 0.5rem;"><strong>pending/approved/rejected/needs_revision</strong></td><td style="padding: 0.5rem;">Faculty review action</td></tr>
+                <tr style="background: white;"><td style="padding: 0.5rem;">selection_priority</td><td style="padding: 0.5rem;">INT (1-10)</td><td style="padding: 0.5rem;">Ranking (1=highest)</td><td style="padding: 0.5rem;">Faculty input</td></tr>
+                <tr style="background: #f9f9f9;"><td style="padding: 0.5rem;">faculty_comments</td><td style="padding: 0.5rem;">TEXT</td><td style="padding: 0.5rem;">Faculty feedback</td><td style="padding: 0.5rem;">Faculty input</td></tr>
+                <tr style="background: white;"><td style="padding: 0.5rem;">dean_decision</td><td style="padding: 0.5rem;">VARCHAR(20)</td><td style="padding: 0.5rem;"><strong>approved/rejected/waitlisted/on_hold</strong></td><td style="padding: 0.5rem;">Dean review action</td></tr>
+                <tr style="background: #f9f9f9;"><td style="padding: 0.5rem;">dean_comments</td><td style="padding: 0.5rem;">TEXT</td><td style="padding: 0.5rem;">Dean feedback</td><td style="padding: 0.5rem;">Dean input</td></tr>
+                <tr style="background: white;"><td style="padding: 0.5rem;">dean_uid</td><td style="padding: 0.5rem;">INT</td><td style="padding: 0.5rem;">Dean user ID</td><td style="padding: 0.5rem;">Dean review</td></tr>
+                <tr style="background: #f9f9f9;"><td style="padding: 0.5rem;">reviewed_at</td><td style="padding: 0.5rem;">UNIX TIMESTAMP</td><td style="padding: 0.5rem;">Faculty review time</td><td style="padding: 0.5rem;">Faculty submit</td></tr>
+                <tr style="background: white;"><td style="padding: 0.5rem;">dean_reviewed_at</td><td style="padding: 0.5rem;">UNIX TIMESTAMP</td><td style="padding: 0.5rem;">Dean review time</td><td style="padding: 0.5rem;">Dean submit</td></tr>
+                <tr style="background: #f9f9f9;"><td style="padding: 0.5rem;">created_at</td><td style="padding: 0.5rem;">UNIX TIMESTAMP</td><td style="padding: 0.5rem;">Record creation</td><td style="padding: 0.5rem;">On insert</td></tr>
               </tbody>
             </table>
           </div>
@@ -4570,6 +4576,135 @@ submission_id | faculty_uid | preference_number | status | semester
               <li>Student can only accept ONE offer across all preferences</li>
             </ol>
             <p><em>This table tracks each individual offer attempt and student responses.</em></p>
+          </div>
+
+          <h4 style="margin-top: 3rem;">📊 Table 3: avt_internship_documents</h4>
+          <p><strong>Purpose:</strong> Store generated PDF documents (offer letters, certificates)</p>
+          <p><strong>Updated By:</strong> DocumentGenerationService</p>
+          <p><strong>Used By:</strong> Offer manager, Certificate generation</p>
+          
+          <div class="table-schema" style="background: #f5f5f5; padding: 1rem; margin: 1rem 0; border-radius: 4px; overflow-x: auto;">
+            <table style="width: 100%; border-collapse: collapse;">
+              <thead>
+                <tr style="background: #333; color: white;">
+                  <th style="padding: 0.5rem;">Column</th>
+                  <th style="padding: 0.5rem;">Type</th>
+                  <th style="padding: 0.5rem;">Description</th>
+                  <th style="padding: 0.5rem;">Updated When</th>
+                </tr>
+              </thead>
+              <tbody>
+                <tr style="background: white;"><td style="padding: 0.5rem;">id</td><td style="padding: 0.5rem;">SERIAL</td><td style="padding: 0.5rem;">Primary key</td><td style="padding: 0.5rem;">On insert</td></tr>
+                <tr style="background: #f9f9f9;"><td style="padding: 0.5rem;">submission_id</td><td style="padding: 0.5rem;">INT</td><td style="padding: 0.5rem;">Webform submission ID</td><td style="padding: 0.5rem;">Document generation</td></tr>
+                <tr style="background: white;"><td style="padding: 0.5rem;">document_type</td><td style="padding: 0.5rem;">VARCHAR(50)</td><td style="padding: 0.5rem;"><strong>offer_letter</strong> or <strong>certificate</strong></td><td style="padding: 0.5rem;">Generation type</td></tr>
+                <tr style="background: #f9f9f9;"><td style="padding: 0.5rem;">file_id</td><td style="padding: 0.5rem;">INT</td><td style="padding: 0.5rem;">Reference to file_managed</td><td style="padding: 0.5rem;">After PDF saved</td></tr>
+                <tr style="background: white;"><td style="padding: 0.5rem;">document_number</td><td style="padding: 0.5rem;">VARCHAR(100)</td><td style="padding: 0.5rem;">IIST/OFFER/2025/0012</td><td style="padding: 0.5rem;">Auto-generated</td></tr>
+                <tr style="background: #f9f9f9;"><td style="padding: 0.5rem;">generated_by</td><td style="padding: 0.5rem;">INT</td><td style="padding: 0.5rem;">User who generated</td><td style="padding: 0.5rem;">Current admin</td></tr>
+                <tr style="background: white;"><td style="padding: 0.5rem;">generated_at</td><td style="padding: 0.5rem;">UNIX TIMESTAMP</td><td style="padding: 0.5rem;">Generation timestamp</td><td style="padding: 0.5rem;">On creation</td></tr>
+                <tr style="background: #f9f9f9;"><td style="padding: 0.5rem;">sent_at</td><td style="padding: 0.5rem;">UNIX TIMESTAMP</td><td style="padding: 0.5rem;">Email sent timestamp</td><td style="padding: 0.5rem;">When emailed</td></tr>
+                <tr style="background: white;"><td style="padding: 0.5rem;">metadata</td><td style="padding: 0.5rem;">TEXT (JSON)</td><td style="padding: 0.5rem;">Document variables</td><td style="padding: 0.5rem;">On generation</td></tr>
+              </tbody>
+            </table>
+          </div>
+
+          <h4 style="margin-top: 3rem;">📊 Table 4: avt_internship_reference_approvals</h4>
+          <p><strong>Purpose:</strong> Track external reference approval requests (faculty references, HOD approvals)</p>
+          <p><strong>Updated By:</strong> Reference approval form, Email handlers</p>
+          <p><strong>Used By:</strong> Reference approval workflow, Application status checking</p>
+          
+          <div class="table-schema" style="background: #f5f5f5; padding: 1rem; margin: 1rem 0; border-radius: 4px; overflow-x: auto;">
+            <table style="width: 100%; border-collapse: collapse;">
+              <thead>
+                <tr style="background: #333; color: white;">
+                  <th style="padding: 0.5rem;">Column</th>
+                  <th style="padding: 0.5rem;">Type</th>
+                  <th style="padding: 0.5rem;">Description</th>
+                  <th style="padding: 0.5rem;">Updated When</th>
+                </tr>
+              </thead>
+              <tbody>
+                <tr style="background: white;"><td style="padding: 0.5rem;">id</td><td style="padding: 0.5rem;">SERIAL</td><td style="padding: 0.5rem;">Primary key</td><td style="padding: 0.5rem;">On insert</td></tr>
+                <tr style="background: #f9f9f9;"><td style="padding: 0.5rem;">submission_id</td><td style="padding: 0.5rem;">INT</td><td style="padding: 0.5rem;">Webform submission ID</td><td style="padding: 0.5rem;">Application submit</td></tr>
+                <tr style="background: white;"><td style="padding: 0.5rem;">approver_type</td><td style="padding: 0.5rem;">VARCHAR(50)</td><td style="padding: 0.5rem;"><strong>faculty_reference</strong> or <strong>hod_functionary</strong></td><td style="padding: 0.5rem;">Request type</td></tr>
+                <tr style="background: #f9f9f9;"><td style="padding: 0.5rem;">approver_name</td><td style="padding: 0.5rem;">VARCHAR(255)</td><td style="padding: 0.5rem;">Reference person name</td><td style="padding: 0.5rem;">Student input</td></tr>
+                <tr style="background: white;"><td style="padding: 0.5rem;">approver_email</td><td style="padding: 0.5rem;">VARCHAR(255)</td><td style="padding: 0.5rem;">Reference email</td><td style="padding: 0.5rem;">Student input</td></tr>
+                <tr style="background: #f9f9f9;"><td style="padding: 0.5rem;">approval_token</td><td style="padding: 0.5rem;">VARCHAR(255)</td><td style="padding: 0.5rem;">Secure access token</td><td style="padding: 0.5rem;">Auto-generated</td></tr>
+                <tr style="background: white;"><td style="padding: 0.5rem;">status</td><td style="padding: 0.5rem;">VARCHAR(20)</td><td style="padding: 0.5rem;"><strong>pending/approved/rejected</strong></td><td style="padding: 0.5rem;">Reference submits</td></tr>
+                <tr style="background: #f9f9f9;"><td style="padding: 0.5rem;">comments</td><td style="padding: 0.5rem;">TEXT</td><td style="padding: 0.5rem;">Reference comments</td><td style="padding: 0.5rem;">Reference submits</td></tr>
+                <tr style="background: white;"><td style="padding: 0.5rem;">file_id</td><td style="padding: 0.5rem;">INT</td><td style="padding: 0.5rem;">Uploaded document</td><td style="padding: 0.5rem;">Reference uploads</td></tr>
+                <tr style="background: #f9f9f9;"><td style="padding: 0.5rem;">submitted_at</td><td style="padding: 0.5rem;">UNIX TIMESTAMP</td><td style="padding: 0.5rem;">Reference response</td><td style="padding: 0.5rem;">On submission</td></tr>
+                <tr style="background: white;"><td style="padding: 0.5rem;">token_expires_at</td><td style="padding: 0.5rem;">UNIX TIMESTAMP</td><td style="padding: 0.5rem;">Token expiry</td><td style="padding: 0.5rem;">On creation +30d</td></tr>
+              </tbody>
+            </table>
+          </div>
+
+          <h4 style="margin-top: 3rem;">📊 Table 5: avt_internship_activity_log</h4>
+          <p><strong>Purpose:</strong> Complete lifecycle activity history tracking with status transitions</p>
+          <p><strong>Updated By:</strong> ActivityLogService, Lifecycle update handlers</p>
+          <p><strong>Used By:</strong> Activity timeline display, Audit trails, Reports</p>
+          
+          <div class="table-schema" style="background: #f5f5f5; padding: 1rem; margin: 1rem 0; border-radius: 4px; overflow-x: auto;">
+            <table style="width: 100%; border-collapse: collapse;">
+              <thead>
+                <tr style="background: #333; color: white;">
+                  <th style="padding: 0.5rem;">Column</th>
+                  <th style="padding: 0.5rem;">Type</th>
+                  <th style="padding: 0.5rem;">Description</th>
+                  <th style="padding: 0.5rem;">Updated When</th>
+                </tr>
+              </thead>
+              <tbody>
+                <tr style="background: white;"><td style="padding: 0.5rem;">id</td><td style="padding: 0.5rem;">SERIAL</td><td style="padding: 0.5rem;">Primary key</td><td style="padding: 0.5rem;">On insert</td></tr>
+                <tr style="background: #f9f9f9;"><td style="padding: 0.5rem;">submission_id</td><td style="padding: 0.5rem;">INT</td><td style="padding: 0.5rem;">Webform submission ID</td><td style="padding: 0.5rem;">Every activity</td></tr>
+                <tr style="background: white;"><td style="padding: 0.5rem;">activity_type</td><td style="padding: 0.5rem;">VARCHAR(50)</td><td style="padding: 0.5rem;"><strong>offer_generated/offer_sent/offer_accepted/offer_rejected/joined/completed/discontinued/certificate_generated</strong></td><td style="padding: 0.5rem;">Action type</td></tr>
+                <tr style="background: #f9f9f9;"><td style="padding: 0.5rem;">status_from</td><td style="padding: 0.5rem;">VARCHAR(50)</td><td style="padding: 0.5rem;">Previous status</td><td style="padding: 0.5rem;">Status transition</td></tr>
+                <tr style="background: white;"><td style="padding: 0.5rem;">status_to</td><td style="padding: 0.5rem;">VARCHAR(50)</td><td style="padding: 0.5rem;">New status</td><td style="padding: 0.5rem;">Status transition</td></tr>
+                <tr style="background: #f9f9f9;"><td style="padding: 0.5rem;">performed_by</td><td style="padding: 0.5rem;">VARCHAR(100)</td><td style="padding: 0.5rem;">User display name</td><td style="padding: 0.5rem;">Actor name</td></tr>
+                <tr style="background: white;"><td style="padding: 0.5rem;">performed_by_uid</td><td style="padding: 0.5rem;">INT</td><td style="padding: 0.5rem;">User ID</td><td style="padding: 0.5rem;">Actor UID</td></tr>
+                <tr style="background: #f9f9f9;"><td style="padding: 0.5rem;">activity_data</td><td style="padding: 0.5rem;">TEXT (JSON)</td><td style="padding: 0.5rem;">Status-specific data</td><td style="padding: 0.5rem;">Extra details</td></tr>
+                <tr style="background: white;"><td style="padding: 0.5rem;">created_at</td><td style="padding: 0.5rem;">UNIX TIMESTAMP</td><td style="padding: 0.5rem;">Activity timestamp</td><td style="padding: 0.5rem;">On action</td></tr>
+              </tbody>
+            </table>
+          </div>
+
+          <div class="activity-examples" style="background: #e8f5e9; padding: 1rem; margin: 1rem 0; border-radius: 4px;">
+            <h5>📝 Activity Log Examples:</h5>
+            <pre style="background: white; padding: 1rem; overflow-x: auto; border-radius: 4px;">
+activity_type       | status_from | status_to      | performed_by
+offer_generated     | NULL        | offer_generated| Dean SA
+offer_sent          | generated   | offer_sent     | Dean SA
+offer_accepted      | offer_sent  | offer_accepted | Student Name
+joined              | accepted    | joined         | Dean SA
+completed           | joined      | completed      | Dean SA
+certificate_generated| completed  | completed      | Dean SA
+            </pre>
+          </div>
+
+          <h4 style="margin-top: 3rem;">📊 Table 6: avt_internship_topic_submissions</h4>
+          <p><strong>Purpose:</strong> Store faculty topic submissions awaiting Dean approval (multi-year support)</p>
+          <p><strong>Updated By:</strong> Faculty topic submission form, Dean topic review</p>
+          <p><strong>Used By:</strong> Topic management system, Multi-year tracking</p>
+          
+          <div class="table-schema" style="background: #f5f5f5; padding: 1rem; margin: 1rem 0; border-radius: 4px; overflow-x: auto;">
+            <table style="width: 100%; border-collapse: collapse;">
+              <thead>
+                <tr style="background: #333; color: white;">
+                  <th style="padding: 0.5rem;">Column</th>
+                  <th style="padding: 0.5rem;">Type</th>
+                  <th style="padding: 0.5rem;">Description</th>
+                </tr>
+              </thead>
+              <tbody>
+                <tr style="background: white;"><td style="padding: 0.5rem;">id</td><td style="padding: 0.5rem;">SERIAL</td><td style="padding: 0.5rem;">Primary key</td></tr>
+                <tr style="background: #f9f9f9;"><td style="padding: 0.5rem;">faculty_uid</td><td style="padding: 0.5rem;">INT</td><td style="padding: 0.5rem;">Faculty user ID</td></tr>
+                <tr style="background: white;"><td style="padding: 0.5rem;">academic_year</td><td style="padding: 0.5rem;">VARCHAR(20)</td><td style="padding: 0.5rem;">e.g., "2024-25"</td></tr>
+                <tr style="background: #f9f9f9;"><td style="padding: 0.5rem;">topic_title</td><td style="padding: 0.5rem;">VARCHAR(255)</td><td style="padding: 0.5rem;">Topic title</td></tr>
+                <tr style="background: white;"><td style="padding: 0.5rem;">topic_code</td><td style="padding: 0.5rem;">VARCHAR(50)</td><td style="padding: 0.5rem;">Auto-generated code</td></tr>
+                <tr style="background: #f9f9f9;"><td style="padding: 0.5rem;">status</td><td style="padding: 0.5rem;">VARCHAR(20)</td><td style="padding: 0.5rem;"><strong>pending/approved/rejected/revision_requested</strong></td></tr>
+                <tr style="background: white;"><td style="padding: 0.5rem;">reviewed_by_uid</td><td style="padding: 0.5rem;">INT</td><td style="padding: 0.5rem;">Dean who reviewed</td></tr>
+                <tr style="background: #f9f9f9;"><td style="padding: 0.5rem;">node_id</td><td style="padding: 0.5rem;">INT</td><td style="padding: 0.5rem;">Created topic node (after approval)</td></tr>
+              </tbody>
+            </table>
           </div>
         </div>
 
