@@ -89,18 +89,27 @@ class ConferenceGuideController extends ControllerBase {
         <li><a href="#dashboards">11. Dashboard Usage by Role</a></li>
         <li><a href="#user-auth-banner">12. User Authentication Banner Configuration</a></li>
         <li><a href="#participant-workflow">13. Participant Workflow & Dashboard</a></li>
-        <li><a href="#form-redirect-system">14. Automatic Form Redirect System</a>
+        <li><a href="#conference-forms-urls">14. Conference Forms URL Structure</a>
           <ul>
-            <li><a href="#redirect-overview">14.1 System Overview</a></li>
-            <li><a href="#redirect-methods">14.2 Two Conference Assignment Methods</a></li>
-            <li><a href="#redirect-event-subscriber">14.3 Event Subscriber Implementation</a></li>
-            <li><a href="#redirect-developer-guide">14.4 Developer Guide</a></li>
+            <li><a href="#forms-overview">14.1 Overview & Benefits</a></li>
+            <li><a href="#forms-available">14.2 Available Forms</a></li>
+            <li><a href="#forms-access-control">14.3 Access Control Flow</a></li>
+            <li><a href="#forms-registration-workflow">14.4 Registration-First Workflow</a></li>
+            <li><a href="#forms-testing">14.5 Testing Checklist</a></li>
           </ul>
         </li>
-        <li><a href="#conference-listing">15. Conference Listing & Landing Pages</a></li>
-        <li><a href="#production-deployment">16. Production Deployment</a></li>
-        <li><a href="#troubleshooting">17. Troubleshooting</a></li>
-        <li><a href="#faq">18. Frequently Asked Questions</a></li>
+        <li><a href="#form-redirect-system">15. Automatic Form Redirect System</a>
+          <ul>
+            <li><a href="#redirect-overview">15.1 System Overview</a></li>
+            <li><a href="#redirect-methods">15.2 Two Conference Assignment Methods</a></li>
+            <li><a href="#redirect-event-subscriber">15.3 Event Subscriber Implementation</a></li>
+            <li><a href="#redirect-developer-guide">15.4 Developer Guide</a></li>
+          </ul>
+        </li>
+        <li><a href="#conference-listing">16. Conference Listing & Landing Pages</a></li>
+        <li><a href="#production-deployment">17. Production Deployment</a></li>
+        <li><a href="#troubleshooting">18. Troubleshooting</a></li>
+        <li><a href="#faq">19. Frequently Asked Questions</a></li>
       </ul>
     </div>';
   }
@@ -1540,15 +1549,324 @@ Benefits:
         </ol>
       </section>
       
+      <section id="conference-forms-urls" class="guide-section">
+        <h2>🔗 14. Conference Forms URL Structure</h2>
+        
+        <div class="alert alert-success">
+          <h4>✨ Clean & Semantic URLs</h4>
+          <p>All conference forms use clean, RESTful URLs following the pattern: <code>/conference/{conference_id}/{form_type}</code></p>
+          <p><strong>Example:</strong> <code>/conference/493/abstract</code> instead of <code>/webform/abstract_submission/add?conference=493</code></p>
+        </div>
+        
+        <h3 id="forms-overview">14.1 Overview & Benefits</h3>
+        
+        <h4>URL Pattern</h4>
+        <pre class="code-example">/conference/{conference_id}/{form_type}
+
+Examples:
+• /conference/493/register       → Conference Registration
+• /conference/493/abstract       → Abstract Submission
+• /conference/493/travel         → Travel Arrangements
+• /conference/493/accommodations → Accommodation Request
+• /conference/493/payment        → Payment Proof Upload</pre>
+        
+        <h4>Benefits</h4>
+        <ul>
+          <li><strong>Clean & Semantic:</strong> Easy to remember and understand</li>
+          <li><strong>RESTful Design:</strong> Resource-based structure with clear hierarchy</li>
+          <li><strong>User-Friendly:</strong> Self-documenting, easy to share and bookmark</li>
+          <li><strong>SEO-Friendly:</strong> Descriptive URLs without query parameters</li>
+          <li><strong>Consistent:</strong> All forms follow the same pattern</li>
+        </ul>
+        
+        <h3 id="forms-available">14.2 Available Conference Forms</h3>
+        
+        <table class="guide-table">
+          <thead>
+            <tr>
+              <th>Form Type</th>
+              <th>URL Pattern</th>
+              <th>Field Reference</th>
+              <th>Registration Required</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td><strong>Registration</strong></td>
+              <td><code>/conference/{id}/register</code></td>
+              <td><code>field_registration_form</code></td>
+              <td>❌ No (entry point)</td>
+            </tr>
+            <tr>
+              <td><strong>Abstract</strong></td>
+              <td><code>/conference/{id}/abstract</code></td>
+              <td><code>field_abstract_submission_form</code></td>
+              <td>✅ Yes</td>
+            </tr>
+            <tr>
+              <td><strong>Travel</strong></td>
+              <td><code>/conference/{id}/travel</code></td>
+              <td><code>field_travel_form</code></td>
+              <td>✅ Yes</td>
+            </tr>
+            <tr>
+              <td><strong>Accommodations</strong></td>
+              <td><code>/conference/{id}/accommodations</code></td>
+              <td><code>field_accommodations_form</code></td>
+              <td>✅ Yes</td>
+            </tr>
+            <tr>
+              <td><strong>Payment</strong></td>
+              <td><code>/conference/{id}/payment</code></td>
+              <td><code>field_payment_form</code></td>
+              <td>✅ Yes</td>
+            </tr>
+          </tbody>
+        </table>
+        
+        <h3 id="forms-access-control">14.3 Access Control Flow</h3>
+        
+        <p>Each form URL goes through multiple security checks:</p>
+        
+        <pre class="code-example">User accesses /conference/493/abstract
+    ↓
+[1] Route Access Check (ConferenceRegistrationController::access)
+    ✓ Is node a conference?
+    ✓ Is conference published?
+    ✓ Does user have \'access content\' permission?
+    ↓
+[2] Controller Method (conferenceAbstract)
+    ✓ Is user logged in?
+    ✓ Does conference have abstract form field?
+    ✓ Does webform exist?
+    ↓
+[3] Webform Access Check
+    ✓ Does webform allow participant role to create submissions?
+    ✓ Does user have webform submission permissions?
+    ↓
+[4] Registration Check (except for registration form)
+    ✓ Has user completed conference registration?
+    ↓
+[5] Render Form
+    ✓ Use $webform->getSubmissionForm() with source entity
+    ✓ Attach conference_id and entity_type for redirect</pre>
+        
+        <h4>Required Permissions for Participant Role</h4>
+        <ul>
+          <li><code>access content</code> - View published content</li>
+          <li><code>access conference content</code> - Access conference pages</li>
+          <li><code>access participant dashboard</code> - Access participant dashboard</li>
+          <li><code>view own webform submission</code> - View own submissions</li>
+          <li><code>edit own webform submission</code> - Edit own submissions</li>
+          <li><code>delete own webform submission</code> - Delete own submissions</li>
+        </ul>
+        
+        <h3 id="forms-registration-workflow">14.4 Registration-First Workflow</h3>
+        
+        <div class="info-box">
+          <h4>Important: Registration Required</h4>
+          <p>All forms except <code>/conference/{id}/register</code> require the user to complete conference registration first.</p>
+        </div>
+        
+        <h4>Workflow Diagram</h4>
+        <pre class="code-example">User clicks "Submit Abstract" button
+    ↓
+System checks: Has user registered for this conference?
+    ↓
+    ├─ NO  → Show "Registration Required" message
+    │        Provide link to /conference/{id}/register
+    │        User completes registration
+    │        Redirected back to abstract form
+    │
+    └─ YES → Show abstract submission form
+             User completes and submits
+             Redirected to /participant/conference/{id}</pre>
+        
+        <h4>Error Messages</h4>
+        
+        <div class="example-box">
+          <h5>Registration Required</h5>
+          <pre>┌──────────────────────────────────────┐
+│ ⚠️ Registration Required             │
+│                                      │
+│ You must complete the conference     │
+│ registration before accessing this   │
+│ form.                                │
+│                                      │
+│ [Complete Registration First]        │
+│ ← Back to Conference Dashboard       │
+└──────────────────────────────────────┘</pre>
+        </div>
+        
+        <div class="example-box">
+          <h5>Access Denied</h5>
+          <pre>┌──────────────────────────────────────┐
+│ 🚫 Access Denied                     │
+│                                      │
+│ You do not have permission to submit │
+│ this form. Please ensure you have    │
+│ registered for the conference first. │
+│                                      │
+│ ← Return to Conference Dashboard     │
+└──────────────────────────────────────┘</pre>
+        </div>
+        
+        <div class="example-box">
+          <h5>Form Not Available</h5>
+          <pre>┌──────────────────────────────────────┐
+│ ⚠️ Abstract Submission Not Available │
+│                                      │
+│ Abstract submission is not currently │
+│ available for this conference.       │
+│                                      │
+│ ← Back to Conference Dashboard       │
+└──────────────────────────────────────┘</pre>
+        </div>
+        
+        <h3 id="forms-testing">14.5 Testing Checklist</h3>
+        
+        <h4>For Each Form URL:</h4>
+        
+        <table class="guide-table">
+          <thead>
+            <tr>
+              <th>Test Scenario</th>
+              <th>Expected Behavior</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td><strong>Logged Out User</strong></td>
+              <td>Redirects to login page with destination parameter</td>
+            </tr>
+            <tr>
+              <td><strong>No Participant Role</strong></td>
+              <td>Shows access denied message</td>
+            </tr>
+            <tr>
+              <td><strong>No Registration</strong></td>
+              <td>Shows "Registration Required" (except /register)</td>
+            </tr>
+            <tr>
+              <td><strong>Registered Participant</strong></td>
+              <td>Form displays correctly, can submit</td>
+            </tr>
+            <tr>
+              <td><strong>After Submission</strong></td>
+              <td>Redirects to /participant/conference/{id}</td>
+            </tr>
+            <tr>
+              <td><strong>Abstract Resubmission</strong></td>
+              <td>Shows "Already Submitted" message</td>
+            </tr>
+          </tbody>
+        </table>
+        
+        <h4>Manual Testing Steps</h4>
+        
+        <ol>
+          <li><strong>Create test participant:</strong>
+            <pre><code>drush user:create testparticipant --mail=test@example.com --password=test123
+drush user:role:add participant testparticipant</code></pre>
+          </li>
+          <li><strong>Test logged-out access:</strong> Visit <code>/conference/493/abstract</code> → Should redirect to login</li>
+          <li><strong>Login and test registration required:</strong> Should show registration message</li>
+          <li><strong>Complete registration:</strong> Visit <code>/conference/493/register</code> and submit</li>
+          <li><strong>Test form access:</strong> Now <code>/conference/493/abstract</code> should show form</li>
+          <li><strong>Submit form:</strong> Should redirect to <code>/participant/conference/493</code></li>
+          <li><strong>Verify dashboard:</strong> Form should show "✅ Completed" status</li>
+        </ol>
+        
+        <h4>Troubleshooting</h4>
+        
+        <div class="troubleshooting-box">
+          <h5>Issue: "Access Denied" for registered participant</h5>
+          <p><strong>Causes:</strong></p>
+          <ul>
+            <li>Participant role missing permissions</li>
+            <li>Webform access settings too restrictive</li>
+            <li>Cache needs clearing</li>
+          </ul>
+          <p><strong>Solutions:</strong></p>
+          <pre><code># Check role permissions
+drush config:get user.role.participant permissions
+
+# Check webform access
+drush config:get webform.webform.conference_abstract_test access
+
+# Clear cache
+drush cr</code></pre>
+        </div>
+        
+        <div class="troubleshooting-box">
+          <h5>Issue: Registration check fails even though registered</h5>
+          <p><strong>Cause:</strong> Registration webform ID doesn\'t contain "registration"</p>
+          <p><strong>Solution:</strong> Ensure registration webform ID includes "registration" in the name, or update the check in <code>userHasRegistered()</code> method</p>
+        </div>
+        
+        <h4>Adding New Form Types</h4>
+        
+        <p>To add a new conference form type (e.g., "feedback"):</p>
+        
+        <ol>
+          <li><strong>Add field to Conference content type:</strong>
+            <pre><code>Field name: field_feedback_form
+Field type: Entity reference → Webform</code></pre>
+          </li>
+          <li><strong>Add route in avt_conference.routing.yml:</strong>
+            <pre><code>avt_conference.conference_feedback:
+  path: \'/conference/{node}/feedback\'
+  defaults:
+    _controller: \'\\Drupal\\avt_conference\\Controller\\ConferenceRegistrationController::conferenceFeedback\'
+    _title: \'Conference Feedback\'
+  requirements:
+    _custom_access: \'\\Drupal\\avt_conference\\Controller\\ConferenceRegistrationController::access\'
+  options:
+    parameters:
+      node:
+        type: entity:node
+  methods: [GET, POST]</code></pre>
+          </li>
+          <li><strong>Add controller method:</strong>
+            <pre><code>public function conferenceFeedback(NodeInterface $node) {
+  return $this->renderConferenceForm(
+    $node,
+    \'field_feedback_form\',
+    \'Conference Feedback\',
+    \'feedback\',
+    \'Please share your conference experience.\'
+  );
+}</code></pre>
+          </li>
+          <li><strong>Clear cache:</strong>
+            <pre><code>drush cr</code></pre>
+          </li>
+        </ol>
+        
+        <p>✅ Done! Your new form is now available at <code>/conference/{id}/feedback</code></p>
+        
+        <div class="best-practice-box">
+          <h4>💡 Best Practices</h4>
+          <ul>
+            <li>Use descriptive, singular form types: <code>/abstract</code>, <code>/travel</code>, <code>/payment</code></li>
+            <li>Keep URLs lowercase and use hyphens for multi-word types: <code>/payment-proof</code></li>
+            <li>Configure webform access to allow "participant" role for create</li>
+            <li>Set appropriate field reference name: <code>field_{form_type}_form</code></li>
+            <li>Test with actual participant accounts before production</li>
+            <li>Document new form types in this guide</li>
+          </ul>
+        </div>
+      </section>
+      
       <section id="conference-listing" class="guide-section">
-        <h2>🔄 14. Automatic Form Redirect System</h2>
+        <h2>🔄 15. Automatic Form Redirect System</h2>
         
         <div class="alert alert-info">
           <h4>📘 For Administrators & Developers</h4>
           <p>This section explains how the automatic post-submission redirect system works, allowing users to be redirected back to the conference dashboard after form submission.</p>
         </div>
         
-        <h3 id="redirect-overview">14.1 System Overview</h3>
+        <h3 id="redirect-overview">15.1 System Overview</h3>
         
         <h4>The Problem</h4>
         <p>By default, Drupal webforms show a generic confirmation page at <code>/form/{webform_id}/confirmation</code> after submission. This takes users out of the conference participant flow.</p>
@@ -1566,7 +1884,7 @@ Benefits:
 7. Registration card updates to show ✅ Completed
 8. Stats bar updates: "1/3 Forms Completed"</pre>
         
-        <h3 id="redirect-methods">14.2 Two Conference Assignment Methods</h3>
+        <h3 id="redirect-methods">15.2 Two Conference Assignment Methods</h3>
         
         <div class="info-box">
           <h4>How System Identifies Conference Forms</h4>
@@ -1631,7 +1949,7 @@ Add element:
           </ul>
         </div>
         
-        <h3 id="redirect-event-subscriber">14.3 Event Subscriber Implementation</h3>
+        <h3 id="redirect-event-subscriber">15.3 Event Subscriber Implementation</h3>
         
         <h4>File Location</h4>
         <p><code>web/modules/custom/avt_conference/src/EventSubscriber/WebformSubmissionCheckSubscriber.php</code></p>
@@ -1700,7 +2018,7 @@ if ($conference_id) {
 }</pre>
         </div>
         
-        <h3 id="redirect-developer-guide">14.4 Developer Guide</h3>
+        <h3 id="redirect-developer-guide">15.4 Developer Guide</h3>
         
         <h4>For Developers: Adding New Form Types</h4>
         

@@ -286,6 +286,38 @@ class ConferenceRegistrationController extends ControllerBase {
       return $build;
     }
     
+    // Check if user has already submitted registration
+    $submission_storage = \Drupal::entityTypeManager()->getStorage('webform_submission');
+    $query = $submission_storage->getQuery()
+      ->condition('webform_id', $webform->id())
+      ->condition('uid', $this->currentUser()->id())
+      ->condition('entity_type', 'node')
+      ->condition('entity_id', $node->id())
+      ->accessCheck(FALSE);
+    
+    $existing_submissions = $query->execute();
+    
+    if (!empty($existing_submissions)) {
+      $submission_id = reset($existing_submissions);
+      $submission = $submission_storage->load($submission_id);
+      
+      // Show the existing submission
+      $build['message'] = [
+        '#markup' => '<div class="alert alert-success" style="padding: 20px; background: #d4edda; border: 1px solid #c3e6cb; border-radius: 8px; margin: 20px 0;">
+          <h3 style="color: #155724; margin-top: 0;">✅ Registration Already Completed</h3>
+          <p style="color: #155724;">You have already registered for this conference. Your submitted information is shown below.</p>
+          <a href="/participant/conference/' . $node->id() . '" class="btn btn-primary" style="display: inline-block; padding: 8px 16px; background: #17a2b8; color: white; text-decoration: none; border-radius: 5px; margin-top: 10px;">← Return to Conference Dashboard</a>
+        </div>',
+      ];
+      
+      // Display the submitted data
+      $view_builder = \Drupal::entityTypeManager()->getViewBuilder('webform_submission');
+      $build['submission'] = $view_builder->view($submission, 'default');
+      
+      $build['#attached']['library'][] = 'avt_conference/frontend';
+      return $build;
+    }
+    
     // Set source entity for webform
     $webform_submission_form = \Drupal::entityTypeManager()
       ->getFormObject('webform_submission', 'add')
@@ -359,30 +391,41 @@ class ConferenceRegistrationController extends ControllerBase {
     
     if (!empty($existing_submissions)) {
       $submission_id = reset($existing_submissions);
-      $build['already_submitted'] = [
-        '#markup' => '<div class="alert alert-info" style="padding: 30px; background: #d1ecf1; border: 1px solid #bee5eb; border-radius: 8px; margin: 20px 0;">
-          <h2 style="color: #0c5460; margin-top: 0;">✅ Abstract Already Submitted</h2>
-          <p style="color: #0c5460;">You have already submitted an abstract for this conference. Only one submission per user is allowed.</p>
-          <p style="margin-top: 20px;">
-            <a href="/participant/conference/' . $node->id() . '" class="btn btn-primary" style="display: inline-block; padding: 10px 20px; background: #17a2b8; color: white; text-decoration: none; border-radius: 5px;">← Return to Conference Dashboard</a>
-          </p>
+      $submission = $submission_storage->load($submission_id);
+      
+      // Show the existing submission
+      $build['message'] = [
+        '#markup' => '<div class="alert alert-success" style="padding: 20px; background: #d4edda; border: 1px solid #c3e6cb; border-radius: 8px; margin: 20px 0;">
+          <h3 style="color: #155724; margin-top: 0;">✅ Abstract Already Submitted</h3>
+          <p style="color: #155724;">You have already submitted an abstract for this conference. Your submitted information is shown below.</p>
+          <a href="/participant/conference/' . $node->id() . '" class="btn btn-primary" style="display: inline-block; padding: 8px 16px; background: #17a2b8; color: white; text-decoration: none; border-radius: 5px; margin-top: 10px;">← Return to Conference Dashboard</a>
+        </div>',
+      ];
+      
+      // Display the submitted data
+      $view_builder = \Drupal::entityTypeManager()->getViewBuilder('webform_submission');
+      $build['submission'] = $view_builder->view($submission, 'default');
+      
+      $build['#attached']['library'][] = 'avt_conference/frontend';
+      return $build;
+    }
+    
+    // Check webform access for current user
+    $webform_access = $webform->access('submission_create', $this->currentUser(), TRUE);
+    if (!$webform_access->isAllowed()) {
+      $build['no_access'] = [
+        '#markup' => '<div class="alert alert-warning">
+          <h3>Access Denied</h3>
+          <p>You do not have permission to submit abstracts for this conference.</p>
+          <p>Please ensure you have registered for the conference first.</p>
+          <a href="/participant/conference/' . $node->id() . '">← Return to Conference Dashboard</a>
         </div>',
       ];
       $build['#attached']['library'][] = 'avt_conference/frontend';
       return $build;
     }
     
-    // Set source entity for webform
-    $webform_submission_form = \Drupal::entityTypeManager()
-      ->getFormObject('webform_submission', 'add')
-      ->setEntity(\Drupal::entityTypeManager()
-        ->getStorage('webform_submission')
-        ->create([
-          'webform_id' => $webform->id(),
-          'entity_type' => 'node',
-          'entity_id' => $node->id(),
-        ]));
-    
+    // Build the submission form using webform's render array
     $build['header'] = [
       '#markup' => '<div class="abstract-header">
         <h1>Submit Abstract for ' . $node->getTitle() . '</h1>
@@ -390,7 +433,11 @@ class ConferenceRegistrationController extends ControllerBase {
       </div>',
     ];
     
-    $build['webform'] = \Drupal::formBuilder()->getForm($webform_submission_form);
+    // Use webform's getSubmissionForm with array of values
+    $build['webform'] = $webform->getSubmissionForm([
+      'entity_type' => 'node',
+      'entity_id' => $node->id(),
+    ]);
     
     $build['#attached']['library'][] = 'avt_conference/frontend';
     
@@ -401,6 +448,45 @@ class ConferenceRegistrationController extends ControllerBase {
    * Conference travel form page.
    */
   public function conferenceTravel(NodeInterface $node) {
+    return $this->renderConferenceForm(
+      $node,
+      'field_travel_form',
+      'Travel Arrangements',
+      'travel',
+      'Please complete the travel requirements form below.'
+    );
+  }
+  
+  /**
+   * Conference accommodations form page.
+   */
+  public function conferenceAccommodations(NodeInterface $node) {
+    return $this->renderConferenceForm(
+      $node,
+      'field_accommodations_form',
+      'Accommodation Request',
+      'accommodations',
+      'Please complete your accommodation requirements below.'
+    );
+  }
+  
+  /**
+   * Conference payment proof upload page.
+   */
+  public function conferencePayment(NodeInterface $node) {
+    return $this->renderConferenceForm(
+      $node,
+      'field_payment_form',
+      'Payment Proof Upload',
+      'payment',
+      'Please upload your payment proof for verification.'
+    );
+  }
+  
+  /**
+   * Generic method to render conference forms.
+   */
+  protected function renderConferenceForm(NodeInterface $node, $field_name, $title, $form_type, $description) {
     $build = [];
     
     // Check if user is logged in
@@ -408,53 +494,129 @@ class ConferenceRegistrationController extends ControllerBase {
       return $this->redirect('user.login', [], ['query' => ['destination' => \Drupal::request()->getRequestUri()]]);
     }
     
-    // Check if conference has travel form
-    if ($node->get('field_travel_form')->isEmpty()) {
+    // Check if conference has the specified form
+    if ($node->get($field_name)->isEmpty()) {
       $build['no_form'] = [
         '#markup' => '<div class="alert alert-warning">
-          <h3>Travel Form Not Available</h3>
-          <p>Travel arrangements form is not currently available for this conference.</p>
-          <a href="' . $node->toUrl()->toString() . '">← Back to Conference</a>
+          <h3>' . $title . ' Not Available</h3>
+          <p>' . $title . ' is not currently available for this conference.</p>
+          <a href="/participant/conference/' . $node->id() . '">← Back to Conference Dashboard</a>
         </div>',
       ];
+      $build['#attached']['library'][] = 'avt_conference/frontend';
       return $build;
     }
     
-    $webform = $node->get('field_travel_form')->entity;
+    $webform = $node->get($field_name)->entity;
     if (!$webform) {
       $build['error'] = [
         '#markup' => '<div class="alert alert-error">
           <h3>Form Not Found</h3>
-          <p>The travel form for this conference could not be found.</p>
-          <a href="' . $node->toUrl()->toString() . '">← Back to Conference</a>
+          <p>The ' . strtolower($title) . ' for this conference could not be found.</p>
+          <a href="/participant/conference/' . $node->id() . '">← Back to Conference Dashboard</a>
         </div>',
       ];
+      $build['#attached']['library'][] = 'avt_conference/frontend';
       return $build;
     }
     
-    // Set source entity for webform
-    $webform_submission_form = \Drupal::entityTypeManager()
-      ->getFormObject('webform_submission', 'add')
-      ->setEntity(\Drupal::entityTypeManager()
-        ->getStorage('webform_submission')
-        ->create([
-          'webform_id' => $webform->id(),
-          'entity_type' => 'node',
-          'entity_id' => $node->id(),
-        ]));
+    // Check webform access for current user
+    $webform_access = $webform->access('submission_create', $this->currentUser(), TRUE);
+    if (!$webform_access->isAllowed()) {
+      $build['no_access'] = [
+        '#markup' => '<div class="alert alert-warning">
+          <h3>Access Denied</h3>
+          <p>You do not have permission to submit this form.</p>
+          <p>Please ensure you have registered for the conference first.</p>
+          <a href="/participant/conference/' . $node->id() . '">← Return to Conference Dashboard</a>
+        </div>',
+      ];
+      $build['#attached']['library'][] = 'avt_conference/frontend';
+      return $build;
+    }
     
+    // Check if user has already submitted this form
+    $submission_storage = \Drupal::entityTypeManager()->getStorage('webform_submission');
+    $query = $submission_storage->getQuery()
+      ->condition('webform_id', $webform->id())
+      ->condition('uid', $this->currentUser()->id())
+      ->condition('entity_type', 'node')
+      ->condition('entity_id', $node->id())
+      ->accessCheck(FALSE);
+    
+    $existing_submissions = $query->execute();
+    
+    if (!empty($existing_submissions)) {
+      $submission_id = reset($existing_submissions);
+      $submission = $submission_storage->load($submission_id);
+      
+      // Show the existing submission
+      $build['message'] = [
+        '#markup' => '<div class="alert alert-success" style="padding: 20px; background: #d4edda; border: 1px solid #c3e6cb; border-radius: 8px; margin: 20px 0;">
+          <h3 style="color: #155724; margin-top: 0;">✅ Form Already Submitted</h3>
+          <p style="color: #155724;">You have already submitted the ' . strtolower($title) . ' for this conference. Your submitted information is shown below.</p>
+          <a href="/participant/conference/' . $node->id() . '" class="btn btn-primary" style="display: inline-block; padding: 8px 16px; background: #17a2b8; color: white; text-decoration: none; border-radius: 5px; margin-top: 10px;">← Return to Conference Dashboard</a>
+        </div>',
+      ];
+      
+      // Display the submitted data
+      $view_builder = \Drupal::entityTypeManager()->getViewBuilder('webform_submission');
+      $build['submission'] = $view_builder->view($submission, 'default');
+      
+      $build['#attached']['library'][] = 'avt_conference/frontend';
+      return $build;
+    }
+    
+    // Check if registration is required and completed (except for registration form itself)
+    if ($form_type !== 'registration') {
+      $has_registration = $this->userHasRegistered($node->id(), $this->currentUser()->id());
+      if (!$has_registration) {
+        $build['registration_required'] = [
+          '#markup' => '<div class="alert alert-warning">
+            <h3>Registration Required</h3>
+            <p>You must complete the conference registration before accessing this form.</p>
+            <a href="/conference/' . $node->id() . '/register" class="btn btn-primary">Complete Registration First</a>
+            <a href="/participant/conference/' . $node->id() . '">← Back to Conference Dashboard</a>
+          </div>',
+        ];
+        $build['#attached']['library'][] = 'avt_conference/frontend';
+        return $build;
+      }
+    }
+    
+    // Build the submission form
     $build['header'] = [
-      '#markup' => '<div class="travel-header">
-        <h1>Travel Arrangements for ' . $node->getTitle() . '</h1>
-        <p>Please complete the travel requirements form below.</p>
+      '#markup' => '<div class="form-header">
+        <h1>' . $title . ' for ' . $node->getTitle() . '</h1>
+        <p>' . $description . '</p>
       </div>',
     ];
     
-    $build['webform'] = \Drupal::formBuilder()->getForm($webform_submission_form);
+    // Use webform\'s getSubmissionForm with array of values
+    $build['webform'] = $webform->getSubmissionForm([
+      'entity_type' => 'node',
+      'entity_id' => $node->id(),
+    ]);
     
     $build['#attached']['library'][] = 'avt_conference/frontend';
     
     return $build;
+  }
+  
+  /**
+   * Check if user has registered for a conference.
+   */
+  protected function userHasRegistered($conference_id, $user_id) {
+    $submission_storage = \Drupal::entityTypeManager()->getStorage('webform_submission');
+    $query = $submission_storage->getQuery()
+      ->condition('webform_id', 'registration', 'CONTAINS')
+      ->condition('uid', $user_id)
+      ->condition('entity_type', 'node')
+      ->condition('entity_id', $conference_id)
+      ->accessCheck(FALSE)
+      ->count();
+    
+    return $query->execute() > 0;
   }
   
   /**

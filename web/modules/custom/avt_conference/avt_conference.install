@@ -197,6 +197,211 @@ function avt_conference_schema() {
     ],
   ];
 
+  // Abstract review table
+  $schema['conference_abstract_reviews'] = [
+    'description' => 'Stores abstract review assignments and evaluations.',
+    'fields' => [
+      'id' => [
+        'type' => 'serial',
+        'unsigned' => TRUE,
+        'not null' => TRUE,
+        'description' => 'Primary Key: Unique review ID.',
+      ],
+      'submission_id' => [
+        'type' => 'int',
+        'unsigned' => TRUE,
+        'not null' => TRUE,
+        'description' => 'Webform submission ID.',
+      ],
+      'conference_id' => [
+        'type' => 'int',
+        'unsigned' => TRUE,
+        'not null' => TRUE,
+        'description' => 'Conference node ID.',
+      ],
+      // Reviewer Information
+      'reviewer_type' => [
+        'type' => 'varchar',
+        'length' => 20,
+        'not null' => TRUE,
+        'default' => 'link_based',
+        'description' => 'user_based or link_based',
+      ],
+      'reviewer_uid' => [
+        'type' => 'int',
+        'unsigned' => TRUE,
+        'not null' => FALSE,
+        'description' => 'User ID for registered reviewers (NULL for link-based).',
+      ],
+      'reviewer_name' => [
+        'type' => 'varchar',
+        'length' => 255,
+        'not null' => TRUE,
+        'description' => 'Reviewer full name.',
+      ],
+      'reviewer_email' => [
+        'type' => 'varchar',
+        'length' => 255,
+        'not null' => TRUE,
+        'description' => 'Reviewer email address.',
+      ],
+      'reviewer_affiliation' => [
+        'type' => 'varchar',
+        'length' => 255,
+        'not null' => FALSE,
+        'description' => 'Institution/Organization.',
+      ],
+      // Review Token (for link-based reviews)
+      'review_token' => [
+        'type' => 'varchar',
+        'length' => 255,
+        'not null' => FALSE,
+        'description' => 'Secure token for link-based access.',
+      ],
+      'token_expires_at' => [
+        'type' => 'int',
+        'unsigned' => TRUE,
+        'not null' => FALSE,
+        'description' => 'Unix timestamp for token expiry.',
+      ],
+      // Review Assignment
+      'assigned_by_uid' => [
+        'type' => 'int',
+        'unsigned' => TRUE,
+        'not null' => TRUE,
+        'description' => 'Admin who assigned the review.',
+      ],
+      'assigned_at' => [
+        'type' => 'int',
+        'unsigned' => TRUE,
+        'not null' => TRUE,
+        'description' => 'Unix timestamp of assignment.',
+      ],
+      'review_deadline' => [
+        'type' => 'int',
+        'unsigned' => TRUE,
+        'not null' => FALSE,
+        'description' => 'Expected completion deadline.',
+      ],
+      // Review Status
+      'status' => [
+        'type' => 'varchar',
+        'length' => 20,
+        'not null' => TRUE,
+        'default' => 'pending',
+        'description' => 'pending, in_progress, completed, expired, declined',
+      ],
+      // Review Evaluation Criteria
+      'quality_rating' => [
+        'type' => 'int',
+        'size' => 'tiny',
+        'not null' => FALSE,
+        'description' => '1-5 scale for quality.',
+      ],
+      'originality_rating' => [
+        'type' => 'int',
+        'size' => 'tiny',
+        'not null' => FALSE,
+        'description' => '1-5 scale for originality.',
+      ],
+      'relevance_rating' => [
+        'type' => 'int',
+        'size' => 'tiny',
+        'not null' => FALSE,
+        'description' => '1-5 scale for relevance.',
+      ],
+      'clarity_rating' => [
+        'type' => 'int',
+        'size' => 'tiny',
+        'not null' => FALSE,
+        'description' => '1-5 scale for clarity.',
+      ],
+      'overall_rating' => [
+        'type' => 'int',
+        'size' => 'tiny',
+        'not null' => FALSE,
+        'description' => '1-5 scale overall rating.',
+      ],
+      // Review Decision
+      'recommendation' => [
+        'type' => 'varchar',
+        'length' => 50,
+        'not null' => FALSE,
+        'description' => 'accept, minor_revision, major_revision, reject',
+      ],
+      'reviewer_comments' => [
+        'type' => 'text',
+        'size' => 'big',
+        'not null' => FALSE,
+        'description' => 'Detailed review feedback.',
+      ],
+      'confidential_comments' => [
+        'type' => 'text',
+        'size' => 'big',
+        'not null' => FALSE,
+        'description' => 'Comments only visible to admins.',
+      ],
+      // Review Completion
+      'reviewed_at' => [
+        'type' => 'int',
+        'unsigned' => TRUE,
+        'not null' => FALSE,
+        'description' => 'Unix timestamp of review submission.',
+      ],
+      'review_duration' => [
+        'type' => 'int',
+        'unsigned' => TRUE,
+        'not null' => FALSE,
+        'description' => 'Time spent on review (seconds).',
+      ],
+      // Reminder & Communication
+      'reminder_sent_count' => [
+        'type' => 'int',
+        'size' => 'tiny',
+        'not null' => TRUE,
+        'default' => 0,
+        'description' => 'Number of reminder emails sent.',
+      ],
+      'last_reminder_at' => [
+        'type' => 'int',
+        'unsigned' => TRUE,
+        'not null' => FALSE,
+        'description' => 'Last reminder timestamp.',
+      ],
+      // Metadata
+      'review_ip' => [
+        'type' => 'varchar',
+        'length' => 45,
+        'not null' => FALSE,
+        'description' => 'IP address of reviewer (IPv6 compatible).',
+      ],
+      'created_at' => [
+        'type' => 'int',
+        'unsigned' => TRUE,
+        'not null' => TRUE,
+        'description' => 'Record creation timestamp.',
+      ],
+      'updated_at' => [
+        'type' => 'int',
+        'unsigned' => TRUE,
+        'not null' => FALSE,
+        'description' => 'Last update timestamp.',
+      ],
+    ],
+    'primary key' => ['id'],
+    'unique keys' => [
+      'unique_review' => ['submission_id', 'reviewer_email'],
+    ],
+    'indexes' => [
+      'submission' => ['submission_id'],
+      'conference' => ['conference_id'],
+      'reviewer_uid' => ['reviewer_uid'],
+      'reviewer_email' => ['reviewer_email'],
+      'status' => ['status'],
+      'token' => ['review_token'],
+    ],
+  ];
+
   return $schema;
 }
 
@@ -204,7 +409,109 @@ function avt_conference_schema() {
  * Implements hook_install().
  */
 function avt_conference_install() {
-  \Drupal::messenger()->addStatus(__FUNCTION__);
+  // Create all custom tables
+  $schema = avt_conference_schema();
+  $schema_service = \Drupal::database()->schema();
+  
+  $tables = [
+    'conference_payment_transactions',
+    'conference_attendance',
+    'conference_abstract_reviews',
+  ];
+  
+  foreach ($tables as $table) {
+    if (!$schema_service->tableExists($table)) {
+      $schema_service->createTable($table, $schema[$table]);
+    }
+  }
+  
+  // Create Participant role with necessary permissions
+  $participant_role = \Drupal\user\Entity\Role::load('participant');
+  if (!$participant_role) {
+    $participant_role = \Drupal\user\Entity\Role::create([
+      'id' => 'participant',
+      'label' => 'Participant',
+      'weight' => 3,
+    ]);
+    $participant_role->save();
+  }
+  
+  // Define permissions for participants
+  $participant_permissions = [
+    // Basic content access
+    'access content',
+    'access user profiles',
+    'access user contact forms',
+    
+    // Conference-specific permissions
+    'access conference content',
+    'access participant dashboard',
+    'view own conference registrations',
+    'submit conference forms',
+    'view conference details',
+    
+    // Webform submission permissions
+    'view own webform submission',
+    'edit own webform submission',
+    'delete own webform submission',
+    'create webform submission',
+    
+    // Toolbar access (optional - for better UX)
+    'access toolbar',
+  ];
+  
+  foreach ($participant_permissions as $permission) {
+    $participant_role->grantPermission($permission);
+  }
+  $participant_role->save();
+  
+  // Create Conference Admin role with webform management permissions
+  $admin_role = \Drupal\user\Entity\Role::load('conference_admin');
+  if (!$admin_role) {
+    $admin_role = \Drupal\user\Entity\Role::create([
+      'id' => 'conference_admin',
+      'label' => 'Conference Admin',
+      'weight' => 4,
+    ]);
+    $admin_role->save();
+  }
+  
+  // Define permissions for conference admins
+  $admin_permissions = [
+    // Admin access permissions
+    'access administration pages',
+    'access toolbar',
+    'view the administration theme',
+    
+    // Conference-specific permissions
+    'access conference admin dashboard',
+    'manage assigned conference webforms',
+    'view assigned conference submissions',
+    'edit assigned conference submissions',
+    'delete assigned conference submissions',
+    
+    // Webform permissions
+    'access webform overview',
+    'access webform submission user',
+    'view any webform submission',
+    'edit any webform submission',
+    'delete any webform submission',
+    
+    // Content permissions
+    'access content overview',
+    'access content',
+    'create conference content',
+    'edit own conference content',
+    'edit any conference content',
+    'delete own conference content',
+  ];
+  
+  foreach ($admin_permissions as $permission) {
+    $admin_role->grantPermission($permission);
+  }
+  $admin_role->save();
+  
+  \Drupal::messenger()->addStatus(t('AVT Conference module installed successfully. Custom tables and roles (Participant, Conference Admin) have been created with appropriate permissions.'));
 }
 
 /**
@@ -316,4 +623,124 @@ function avt_conference_update_9002() {
   $role->save();
   
   return t('Configured Conference Admin role with webform management permissions.');
+}
+
+/**
+ * Create abstract review table for peer review system.
+ */
+function avt_conference_update_9003() {
+  $schema = avt_conference_schema();
+  $database_schema = \Drupal::database()->schema();
+  
+  if (!$database_schema->tableExists('conference_abstract_reviews')) {
+    $database_schema->createTable('conference_abstract_reviews', $schema['conference_abstract_reviews']);
+    return t('Created conference_abstract_reviews table for abstract peer review system.');
+  }
+  
+  return t('Table conference_abstract_reviews already exists.');
+}
+
+/**
+ * Create Participant role and configure webform submission permissions.
+ */
+function avt_conference_update_9004() {
+  $messages = [];
+  
+  // Create or update Participant role
+  $participant_role = \Drupal\user\Entity\Role::load('participant');
+  if (!$participant_role) {
+    $participant_role = \Drupal\user\Entity\Role::create([
+      'id' => 'participant',
+      'label' => 'Participant',
+      'weight' => 3,
+    ]);
+    $participant_role->save();
+    $messages[] = 'Created Participant role.';
+  }
+  
+  // Define permissions for participants
+  $participant_permissions = [
+    // Basic content access
+    'access content',
+    'access user profiles',
+    'access user contact forms',
+    
+    // Conference-specific permissions
+    'access conference content',
+    'access participant dashboard',
+    'view own conference registrations',
+    'submit conference forms',
+    'view conference details',
+    
+    // Webform submission permissions
+    'view own webform submission',
+    'edit own webform submission',
+    'delete own webform submission',
+    'create webform submission',
+    
+    // Toolbar access (optional - for better UX)
+    'access toolbar',
+  ];
+  
+  foreach ($participant_permissions as $permission) {
+    if (!\Drupal::service('user.permissions')->getPermissions()[$permission] ?? FALSE) {
+      // Skip if permission doesn't exist
+      continue;
+    }
+    $participant_role->grantPermission($permission);
+  }
+  $participant_role->save();
+  $messages[] = 'Configured Participant role with enhanced webform and conference form submission permissions.';
+  
+  // Update Conference Admin role if it exists
+  $admin_role = \Drupal\user\Entity\Role::load('conference_admin');
+  if ($admin_role) {
+    $admin_additional_permissions = [
+      'access webform overview',
+      'access webform submission user',
+      'view any webform submission',
+      'edit any webform submission',
+      'delete any webform submission',
+    ];
+    
+    foreach ($admin_additional_permissions as $permission) {
+      if (!\Drupal::service('user.permissions')->getPermissions()[$permission] ?? FALSE) {
+        continue;
+      }
+      $admin_role->grantPermission($permission);
+    }
+    $admin_role->save();
+    $messages[] = 'Updated Conference Admin role with additional webform permissions.';
+  }
+  
+  return implode(' ', $messages);
+}
+
+/**
+ * Add enhanced permissions for conference form submissions.
+ */
+function avt_conference_update_9005() {
+  $messages = [];
+  
+  // Update Participant role with additional permissions
+  $participant_role = \Drupal\user\Entity\Role::load('participant');
+  if ($participant_role) {
+    $new_permissions = [
+      'access user contact forms',
+      'submit conference forms',
+      'view conference details',
+      'create webform submission',
+    ];
+    
+    foreach ($new_permissions as $permission) {
+      if (!\Drupal::service('user.permissions')->getPermissions()[$permission] ?? FALSE) {
+        continue;
+      }
+      $participant_role->grantPermission($permission);
+    }
+    $participant_role->save();
+    $messages[] = 'Added enhanced conference form submission permissions to Participant role.';
+  }
+  
+  return implode(' ', $messages);
 }

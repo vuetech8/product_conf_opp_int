@@ -746,3 +746,235 @@ function avt_conference_menu_local_tasks_alter(&$data, $route_name) {
     }
   }
 }
+
+/**
+ * Implements hook_mail().
+ * 
+ * Defines email templates for the abstract review system.
+ */
+function avt_conference_mail($key, &$message, $params) {
+  $site_name = \Drupal::config('system.site')->get('name');
+  $site_mail = \Drupal::config('system.site')->get('mail');
+  
+  switch ($key) {
+    case 'abstract_review_invitation':
+      $review = $params['review'];
+      $abstract_title = $params['abstract_title'];
+      $conference_name = $params['conference_name'];
+      $personal_message = $params['personal_message'] ?? '';
+      
+      $message['subject'] = t('Invitation to Review Abstract: @title', [
+        '@title' => $abstract_title,
+      ]);
+      
+      // Build review URL
+      if ($review->reviewer_type === 'link_based') {
+        $review_url = \Drupal\Core\Url::fromRoute('avt_conference.review_form_token', 
+          ['token' => $review->review_token], 
+          ['absolute' => TRUE]
+        )->toString();
+        
+        $expiry_date = date('F j, Y', $review->token_expires_at);
+        
+        $message['body'][] = t('Dear @name,', ['@name' => $review->reviewer_name]);
+        $message['body'][] = '';
+        $message['body'][] = t('You have been invited to review an abstract submission for @conference.', [
+          '@conference' => $conference_name,
+        ]);
+        $message['body'][] = '';
+        $message['body'][] = t('Abstract Title: @title', ['@title' => $abstract_title]);
+        
+        if ($personal_message) {
+          $message['body'][] = '';
+          $message['body'][] = t('Personal Message from Organizer:');
+          $message['body'][] = $personal_message;
+        }
+        
+        $message['body'][] = '';
+        $message['body'][] = t('To access the review form, please click the link below:');
+        $message['body'][] = $review_url;
+        $message['body'][] = '';
+        $message['body'][] = t('This review link will expire on @date. No login is required - the link provides secure access to the review form.', [
+          '@date' => $expiry_date,
+        ]);
+        
+        if ($review->review_deadline) {
+          $deadline_date = date('F j, Y', $review->review_deadline);
+          $message['body'][] = '';
+          $message['body'][] = t('Review Deadline: @date', ['@date' => $deadline_date]);
+        }
+      }
+      else {
+        // User-based review
+        $review_url = \Drupal\Core\Url::fromRoute('avt_conference.review_form', 
+          ['review_id' => $review->id], 
+          ['absolute' => TRUE]
+        )->toString();
+        
+        $message['body'][] = t('Dear @name,', ['@name' => $review->reviewer_name]);
+        $message['body'][] = '';
+        $message['body'][] = t('You have been assigned to review an abstract submission for @conference.', [
+          '@conference' => $conference_name,
+        ]);
+        $message['body'][] = '';
+        $message['body'][] = t('Abstract Title: @title', ['@title' => $abstract_title]);
+        
+        if ($personal_message) {
+          $message['body'][] = '';
+          $message['body'][] = t('Personal Message from Organizer:');
+          $message['body'][] = $personal_message;
+        }
+        
+        $message['body'][] = '';
+        $message['body'][] = t('To submit your review, please log in and visit:');
+        $message['body'][] = $review_url;
+        
+        if ($review->review_deadline) {
+          $deadline_date = date('F j, Y', $review->review_deadline);
+          $message['body'][] = '';
+          $message['body'][] = t('Review Deadline: @date', ['@date' => $deadline_date]);
+        }
+      }
+      
+      $message['body'][] = '';
+      $message['body'][] = t('Review Criteria:');
+      $message['body'][] = '- ' . t('Quality of Research');
+      $message['body'][] = '- ' . t('Originality & Innovation');
+      $message['body'][] = '- ' . t('Relevance to Conference');
+      $message['body'][] = '- ' . t('Clarity & Presentation');
+      $message['body'][] = '';
+      $message['body'][] = t('Please provide constructive feedback and a recommendation (Accept, Minor Revision, Major Revision, or Reject).');
+      $message['body'][] = '';
+      $message['body'][] = t('Thank you for your contribution to @conference!', [
+        '@conference' => $conference_name,
+      ]);
+      $message['body'][] = '';
+      $message['body'][] = t('Best regards,');
+      $message['body'][] = $conference_name . ' Organizing Committee';
+      break;
+      
+    case 'abstract_review_reminder':
+      $review = $params['review'];
+      $abstract_title = $params['abstract_title'];
+      $conference_name = $params['conference_name'];
+      
+      $message['subject'] = t('Reminder: Abstract Review Pending - @title', [
+        '@title' => $abstract_title,
+      ]);
+      
+      if ($review->reviewer_type === 'link_based') {
+        $review_url = \Drupal\Core\Url::fromRoute('avt_conference.review_form_token', 
+          ['token' => $review->review_token], 
+          ['absolute' => TRUE]
+        )->toString();
+      }
+      else {
+        $review_url = \Drupal\Core\Url::fromRoute('avt_conference.review_form', 
+          ['review_id' => $review->id], 
+          ['absolute' => TRUE]
+        )->toString();
+      }
+      
+      $message['body'][] = t('Dear @name,', ['@name' => $review->reviewer_name]);
+      $message['body'][] = '';
+      $message['body'][] = t('This is a friendly reminder that your review for the following abstract is still pending:');
+      $message['body'][] = '';
+      $message['body'][] = t('Abstract Title: @title', ['@title' => $abstract_title]);
+      $message['body'][] = t('Conference: @conference', ['@conference' => $conference_name]);
+      
+      if ($review->review_deadline) {
+        $deadline_date = date('F j, Y', $review->review_deadline);
+        $days_remaining = floor(($review->review_deadline - time()) / 86400);
+        
+        if ($days_remaining > 0) {
+          $message['body'][] = '';
+          $message['body'][] = t('Deadline: @date (@days days remaining)', [
+            '@date' => $deadline_date,
+            '@days' => $days_remaining,
+          ]);
+        }
+        else {
+          $message['body'][] = '';
+          $message['body'][] = t('⚠ Deadline: @date (OVERDUE)', ['@date' => $deadline_date]);
+        }
+      }
+      
+      $message['body'][] = '';
+      $message['body'][] = t('Review Link:');
+      $message['body'][] = $review_url;
+      $message['body'][] = '';
+      $message['body'][] = t('If you are unable to complete this review, please decline it through the system so another reviewer can be assigned.');
+      $message['body'][] = '';
+      $message['body'][] = t('Thank you for your time and expertise!');
+      $message['body'][] = '';
+      $message['body'][] = t('Best regards,');
+      $message['body'][] = $conference_name . ' Organizing Committee';
+      break;
+      
+    case 'abstract_review_completed':
+      $review = $params['review'];
+      $abstract_title = $params['abstract_title'];
+      $conference_name = $params['conference_name'];
+      
+      $message['subject'] = t('Review Submitted Successfully - @title', [
+        '@title' => $abstract_title,
+      ]);
+      
+      $message['body'][] = t('Dear @name,', ['@name' => $review->reviewer_name]);
+      $message['body'][] = '';
+      $message['body'][] = t('Thank you for submitting your review for:');
+      $message['body'][] = '';
+      $message['body'][] = t('Abstract Title: @title', ['@title' => $abstract_title]);
+      $message['body'][] = t('Conference: @conference', ['@conference' => $conference_name]);
+      $message['body'][] = '';
+      $message['body'][] = t('Your feedback has been recorded and will be used in the evaluation process.');
+      $message['body'][] = '';
+      $message['body'][] = t('We greatly appreciate your contribution to the quality and success of @conference!', [
+        '@conference' => $conference_name,
+      ]);
+      $message['body'][] = '';
+      $message['body'][] = t('Best regards,');
+      $message['body'][] = $conference_name . ' Organizing Committee';
+      break;
+      
+    case 'abstract_review_declined':
+      $review = $params['review'];
+      $abstract_title = $params['abstract_title'];
+      $conference_name = $params['conference_name'];
+      $admin_email = $params['admin_email'] ?? $site_mail;
+      
+      $message['subject'] = t('Review Declined - @title', [
+        '@title' => $abstract_title,
+      ]);
+      
+      $message['body'][] = t('Notification: Reviewer Declined Assignment');
+      $message['body'][] = '';
+      $message['body'][] = t('Reviewer: @name (@email)', [
+        '@name' => $review->reviewer_name,
+        '@email' => $review->reviewer_email,
+      ]);
+      $message['body'][] = t('Abstract: @title', ['@title' => $abstract_title]);
+      $message['body'][] = t('Conference: @conference', ['@conference' => $conference_name]);
+      
+      if ($review->confidential_comments) {
+        $message['body'][] = '';
+        $message['body'][] = t('Reason provided:');
+        $message['body'][] = $review->confidential_comments;
+      }
+      
+      $message['body'][] = '';
+      $message['body'][] = t('Please assign another reviewer for this submission.');
+      $message['body'][] = '';
+      $message['body'][] = t('View submission:');
+      $view_url = \Drupal\Core\Url::fromRoute('avt_conference.view_reviews', 
+        ['submission_id' => $review->submission_id], 
+        ['absolute' => TRUE]
+      )->toString();
+      $message['body'][] = $view_url;
+      break;
+  }
+  
+  $message['headers']['Content-Type'] = 'text/plain; charset=UTF-8';
+  $message['headers']['From'] = $site_name . ' <' . $site_mail . '>';
+  $message['headers']['Reply-To'] = $site_mail;
+}

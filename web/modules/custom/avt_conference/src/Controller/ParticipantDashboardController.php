@@ -639,6 +639,36 @@ class ParticipantDashboardController extends ControllerBase {
       }
     }
     
+    // Accommodations form
+    if ($conference->hasField('field_accommodations_form') && !$conference->get('field_accommodations_form')->isEmpty()) {
+      $webform = $conference->get('field_accommodations_form')->entity;
+      if ($webform) {
+        $forms[] = [
+          'type' => 'accommodations',
+          'label' => 'Accommodations',
+          'icon' => '🏨',
+          'webform' => $webform,
+          'required' => false,
+        ];
+        $webform_ids_added[] = $webform->id();
+      }
+    }
+    
+    // Payment form
+    if ($conference->hasField('field_payment_form') && !$conference->get('field_payment_form')->isEmpty()) {
+      $webform = $conference->get('field_payment_form')->entity;
+      if ($webform) {
+        $forms[] = [
+          'type' => 'payment',
+          'label' => 'Payment Proof',
+          'icon' => '💳',
+          'webform' => $webform,
+          'required' => false,
+        ];
+        $webform_ids_added[] = $webform->id();
+      }
+    }
+    
     // Get additional forms assigned via webform settings (third_party_settings)
     $webform_storage = \Drupal::entityTypeManager()->getStorage('webform');
     $all_webforms = $webform_storage->loadMultiple();
@@ -675,24 +705,72 @@ class ParticipantDashboardController extends ControllerBase {
       $status_text = $completed ? 'Completed' : 'Not Started';
       $required_badge = $form_info['required'] ? '<span class="badge bg-danger">Required</span>' : '';
       
+      // Define route map for all forms
+      $route_map = [
+        'registration' => '/conference/' . $nid . '/register',
+        'abstract' => '/conference/' . $nid . '/abstract',
+        'travel' => '/conference/' . $nid . '/travel',
+        'accommodations' => '/conference/' . $nid . '/accommodations',
+        'payment' => '/conference/' . $nid . '/payment',
+      ];
+      
       $action_button = '';
       if ($completed) {
-        $action_button = '<a href="/webform/' . $webform->id() . '/submissions" class="btn btn-outline-secondary w-100">
+        // Try to detect form type from webform ID for completed forms
+        $webform_id_lower = strtolower($webform->id());
+        $detected_type = null;
+        
+        if (strpos($webform_id_lower, 'accommodat') !== false) {
+          $detected_type = 'accommodations';
+        } elseif (strpos($webform_id_lower, 'payment') !== false || strpos($webform_id_lower, 'proof') !== false) {
+          $detected_type = 'payment';
+        } elseif (strpos($webform_id_lower, 'travel') !== false) {
+          $detected_type = 'travel';
+        } elseif (strpos($webform_id_lower, 'abstract') !== false) {
+          $detected_type = 'abstract';
+        } elseif (strpos($webform_id_lower, 'registration') !== false || strpos($webform_id_lower, 'register') !== false) {
+          $detected_type = 'registration';
+        }
+        
+        // Use detected type or original type
+        $form_type = $detected_type ?? $form_info['type'];
+        
+        // Use conference route if available, otherwise fall back to webform submissions
+        if (isset($route_map[$form_type])) {
+          $view_url = $route_map[$form_type];
+        } else {
+          $view_url = '/webform/' . $webform->id() . '/submissions';
+        }
+        
+        $action_button = '<a href="' . $view_url . '" class="btn btn-outline-secondary w-100">
           <i class="bi bi-eye"></i> View Submission
         </a>';
       } else {
-        // For predefined types, use specific routes
-        $route_map = [
-          'registration' => '/conference/' . $nid . '/register',
-          'abstract' => '/conference/' . $nid . '/abstract',
-          'travel' => '/conference/' . $nid . '/travel',
-        ];
         
-        // For custom forms or if route not found, use standard webform URL with conference entity reference
-        if ($form_info['type'] == 'custom' || !isset($route_map[$form_info['type']])) {
-          $form_url = '/webform/' . $webform->id() . '/add?conference=' . $nid;
+        // Try to detect form type from webform ID for custom forms
+        $webform_id_lower = strtolower($webform->id());
+        $detected_type = null;
+        
+        if (strpos($webform_id_lower, 'accommodat') !== false) {
+          $detected_type = 'accommodations';
+        } elseif (strpos($webform_id_lower, 'payment') !== false || strpos($webform_id_lower, 'proof') !== false) {
+          $detected_type = 'payment';
+        } elseif (strpos($webform_id_lower, 'travel') !== false) {
+          $detected_type = 'travel';
+        } elseif (strpos($webform_id_lower, 'abstract') !== false) {
+          $detected_type = 'abstract';
+        } elseif (strpos($webform_id_lower, 'registration') !== false || strpos($webform_id_lower, 'register') !== false) {
+          $detected_type = 'registration';
+        }
+        
+        // Use detected type or original type, fallback to custom URL
+        $form_type = $detected_type ?? $form_info['type'];
+        
+        if (isset($route_map[$form_type])) {
+          $form_url = $route_map[$form_type];
         } else {
-          $form_url = $route_map[$form_info['type']];
+          // For custom forms that don't match any type, use standard webform URL with conference parameter
+          $form_url = '/webform/' . $webform->id() . '/add?conference=' . $nid;
         }
         
         $action_button = '<a href="' . $form_url . '" class="btn btn-primary w-100">

@@ -1,0 +1,480 @@
+<?php
+
+namespace Drupal\avt_conference\Helper;
+
+use Drupal\Core\Render\Markup;
+
+/**
+ * Helper class for conference abstract review functionality.
+ * 
+ * Provides reusable static methods for:
+ * - Review status checking
+ * - Review progress calculation
+ * - Token generation and validation
+ * - Display formatting
+ */
+class AbstractReviewHelper {
+
+  /**
+   * Generate a secure random token for review access.
+   * 
+   * @return string
+   *   A cryptographically secure random token (32 characters).
+   */
+  public static function generateReviewToken() {
+    return bin2hex(random_bytes(32));
+  }
+
+  /**
+   * Validate if a review token is valid and not expired.
+   * 
+   * @param string $token
+   *   The review token to validate.
+   * 
+   * @return array|false
+   *   Review record if valid, FALSE otherwise.
+   */
+  public static function validateReviewToken($token) {
+    if (empty($token)) {
+      return FALSE;
+    }
+
+    $database = \Drupal::database();
+    $query = $database->select('conference_abstract_reviews', 'r')
+      ->fields('r')
+      ->condition('review_token', $token)
+      ->condition('status', ['pending', 'in_progress'], 'IN');
+    
+    $review = $query->execute()->fetchObject();
+    
+    if (!$review) {
+      return FALSE;
+    }
+
+    // Check if token has expired
+    if ($review->token_expires_at && $review->token_expires_at < time()) {
+      // Update status to expired
+      $database->update('conference_abstract_reviews')
+        ->fields(['status' => 'expired'])
+        ->condition('id', $review->id)
+        ->execute();
+      
+      return FALSE;
+    }
+
+    return (array) $review;
+  }
+
+  /**
+   * Get all reviews for a specific submission.
+   * 
+   * @param int $submission_id
+   *   The webform submission ID.
+   * 
+   * @return array
+   *   Array of review records.
+   */
+  public static function getReviewsBySubmission($submission_id) {
+    $database = \Drupal::database();
+    $query = $database->select('conference_abstract_reviews', 'r')
+      ->fields('r')
+      ->condition('submission_id', $submission_id)
+      ->orderBy('assigned_at', 'DESC');
+    
+    return $query->execute()->fetchAll();
+  }
+
+  /**
+   * Get reviews assigned to a specific reviewer.
+   * 
+   * @param mixed $reviewer_identifier
+   *   Either reviewer UID (int) or email (string).
+   * @param string $status
+   *   Optional status filter (pending, completed, etc.).
+   * 
+   * @return array
+   *   Array of review records.
+   */
+  public static function getReviewsByReviewer($reviewer_identifier, $status = NULL) {
+    $database = \Drupal::database();
+    $query = $database->select('conference_abstract_reviews', 'r')
+      ->fields('r');
+    
+    // Determine if identifier is UID or email
+    if (is_numeric($reviewer_identifier)) {
+      $query->condition('reviewer_uid', $reviewer_identifier);
+    } else {
+      $query->condition('reviewer_email', $reviewer_identifier);
+    }
+    
+    if ($status) {
+      $query->condition('status', $status);
+    }
+    
+    $query->orderBy('assigned_at', 'DESC');
+    
+    return $query->execute()->fetchAll();
+  }
+
+  /**
+   * Get pending reviews for a reviewer.
+   * 
+   * @param mixed $reviewer_identifier
+   *   Either reviewer UID or email.
+   * 
+   * @return array
+   *   Array of pending review records.
+   */
+  public static function getPendingReviews($reviewer_identifier) {
+    return self::getReviewsByReviewer($reviewer_identifier, 'pending');
+  }
+
+  /**
+   * Calculate review progress for a submission.
+   * 
+   * @param int $submission_id
+   *   The webform submission ID.
+   * 
+   * @return array
+   *   Array with keys:
+   *   - total: Total reviewers assigned
+   *   - completed: Number of completed reviews
+   *   - pending: Number of pending reviews
+   *   - expired: Number of expired reviews
+   *   - declined: Number of declined reviews
+   *   - percentage: Completion percentage
+   *   - status: Overall status (pending/partial/complete)
+   */
+  public static function getReviewProgress($submission_id) {
+    $reviews = self::getReviewsBySubmission($submission_id);
+    
+    $stats = [
+      'total' => count($reviews),
+      'completed' => 0,
+      'pending' => 0,
+      'in_progress' => 0,
+      'expired' => 0,
+      'declined' => 0,
+      'percentage' => 0,
+      'status' => 'pending',
+    ];
+    
+    foreach ($reviews as $review) {
+      switch ($review->status) {
+        case 'completed':
+          $stats['completed']++;
+          break;
+        case 'pending':
+          $stats['pending']++;
+          break;
+        case 'in_progress':
+          $stats['in_progress']++;
+          break;
+        case 'expired':
+          $stats['expired']++;
+          break;
+        case 'declined':
+          $stats['declined']++;
+          break;
+      }
+    }
+    
+    // Calculate completion percentage
+    if ($stats['total'] > 0) {
+      $stats['percentage'] = round(($stats['completed'] / $stats['total']) * 100);
+    }
+    
+    // Determine overall status
+    if ($stats['completed'] === $stats['total'] && $stats['total'] > 0) {
+      $stats['status'] = 'complete';
+    } elseif ($stats['completed'] > 0) {
+      $stats['status'] = 'partial';
+    }
+    
+    return $stats;
+  }
+
+  /**
+   * Check if a reviewer has already been assigned to a submission.
+   * 
+   * @param int $submission_id
+   *   The webform submission ID.
+   * @param string $reviewer_email
+   *   The reviewer's email address.
+   * 
+   * @return bool
+   *   TRUE if already assigned, FALSE otherwise.
+   */
+  public static function isReviewerAssigned($submission_id, $reviewer_email) {
+    $database = \Drupal::database();
+    $count = $database->select('conference_abstract_reviews', 'r')
+      ->condition('submission_id', $submission_id)
+      ->condition('reviewer_email', $reviewer_email)
+      ->countQuery()
+      ->execute()
+      ->fetchField();
+    
+    return $count > 0;
+  }
+
+  /**
+   * Get review statistics for a conference.
+   * 
+   * @param int $conference_id
+   *   The conference node ID.
+   * 
+   * @return array
+   *   Array with review statistics.
+   */
+  public static function getConferenceReviewStatistics($conference_id) {
+    $database = \Drupal::database();
+    
+    $stats = [
+      'total_reviews' => 0,
+      'completed_reviews' => 0,
+      'pending_reviews' => 0,
+      'expired_reviews' => 0,
+      'declined_reviews' => 0,
+      'average_rating' => 0,
+      'total_submissions' => 0,
+      'reviewed_submissions' => 0,
+    ];
+    
+    // Get review counts by status
+    $query = $database->select('conference_abstract_reviews', 'r')
+      ->fields('r', ['status'])
+      ->condition('conference_id', $conference_id);
+    $query->addExpression('COUNT(*)', 'count');
+    $query->groupBy('status');
+    
+    $results = $query->execute()->fetchAllKeyed();
+    
+    $stats['total_reviews'] = array_sum($results);
+    $stats['completed_reviews'] = $results['completed'] ?? 0;
+    $stats['pending_reviews'] = $results['pending'] ?? 0;
+    $stats['expired_reviews'] = $results['expired'] ?? 0;
+    $stats['declined_reviews'] = $results['declined'] ?? 0;
+    
+    // Get average rating for completed reviews
+    $avg_query = $database->select('conference_abstract_reviews', 'r')
+      ->condition('conference_id', $conference_id)
+      ->condition('status', 'completed')
+      ->condition('overall_rating', NULL, 'IS NOT NULL');
+    $avg_query->addExpression('AVG(overall_rating)', 'avg_rating');
+    
+    $avg_result = $avg_query->execute()->fetchField();
+    $stats['average_rating'] = $avg_result ? round($avg_result, 2) : 0;
+    
+    // Get unique submissions count
+    $submissions_query = $database->select('conference_abstract_reviews', 'r')
+      ->condition('conference_id', $conference_id);
+    $submissions_query->addExpression('COUNT(DISTINCT submission_id)', 'unique_submissions');
+    
+    $stats['total_submissions'] = $submissions_query->execute()->fetchField();
+    
+    // Get submissions with at least one completed review
+    $reviewed_query = $database->select('conference_abstract_reviews', 'r')
+      ->condition('conference_id', $conference_id)
+      ->condition('status', 'completed');
+    $reviewed_query->addExpression('COUNT(DISTINCT submission_id)', 'reviewed_submissions');
+    
+    $stats['reviewed_submissions'] = $reviewed_query->execute()->fetchField();
+    
+    return $stats;
+  }
+
+  /**
+   * Get reviewer workload statistics.
+   * 
+   * @param mixed $reviewer_identifier
+   *   Either reviewer UID or email.
+   * 
+   * @return array
+   *   Array with workload statistics.
+   */
+  public static function getReviewerWorkload($reviewer_identifier) {
+    $reviews = self::getReviewsByReviewer($reviewer_identifier);
+    
+    $workload = [
+      'total_assigned' => count($reviews),
+      'completed' => 0,
+      'pending' => 0,
+      'overdue' => 0,
+      'average_time' => 0,
+      'average_rating' => 0,
+    ];
+    
+    $total_duration = 0;
+    $total_rating = 0;
+    $rating_count = 0;
+    $current_time = time();
+    
+    foreach ($reviews as $review) {
+      if ($review->status === 'completed') {
+        $workload['completed']++;
+        
+        if ($review->review_duration) {
+          $total_duration += $review->review_duration;
+        }
+        
+        if ($review->overall_rating) {
+          $total_rating += $review->overall_rating;
+          $rating_count++;
+        }
+      } elseif ($review->status === 'pending') {
+        $workload['pending']++;
+        
+        if ($review->review_deadline && $review->review_deadline < $current_time) {
+          $workload['overdue']++;
+        }
+      }
+    }
+    
+    // Calculate averages
+    if ($workload['completed'] > 0) {
+      $workload['average_time'] = round($total_duration / $workload['completed']);
+    }
+    
+    if ($rating_count > 0) {
+      $workload['average_rating'] = round($total_rating / $rating_count, 2);
+    }
+    
+    return $workload;
+  }
+
+  /**
+   * Format review status as colored badge.
+   * 
+   * @param string $status
+   *   The review status.
+   * 
+   * @return \Drupal\Core\Render\Markup
+   *   Formatted HTML badge.
+   */
+  public static function formatStatusBadge($status) {
+    $badges = [
+      'pending' => '<span class="badge badge-warning" style="background: #ffc107; color: #000; padding: 5px 10px; border-radius: 3px;">⏳ Pending</span>',
+      'in_progress' => '<span class="badge badge-info" style="background: #17a2b8; color: #fff; padding: 5px 10px; border-radius: 3px;">🔄 In Progress</span>',
+      'completed' => '<span class="badge badge-success" style="background: #28a745; color: #fff; padding: 5px 10px; border-radius: 3px;">✅ Completed</span>',
+      'expired' => '<span class="badge badge-danger" style="background: #dc3545; color: #fff; padding: 5px 10px; border-radius: 3px;">⏰ Expired</span>',
+      'declined' => '<span class="badge badge-secondary" style="background: #6c757d; color: #fff; padding: 5px 10px; border-radius: 3px;">❌ Declined</span>',
+    ];
+    
+    return Markup::create($badges[$status] ?? $status);
+  }
+
+  /**
+   * Format recommendation as colored badge.
+   * 
+   * @param string $recommendation
+   *   The review recommendation.
+   * 
+   * @return \Drupal\Core\Render\Markup
+   *   Formatted HTML badge.
+   */
+  public static function formatRecommendationBadge($recommendation) {
+    $badges = [
+      'accept' => '<span class="badge badge-success" style="background: #28a745; color: #fff; padding: 5px 10px; border-radius: 3px;">✓ Accept</span>',
+      'minor_revision' => '<span class="badge badge-info" style="background: #17a2b8; color: #fff; padding: 5px 10px; border-radius: 3px;">↻ Minor Revision</span>',
+      'major_revision' => '<span class="badge badge-warning" style="background: #ffc107; color: #000; padding: 5px 10px; border-radius: 3px;">⚠ Major Revision</span>',
+      'reject' => '<span class="badge badge-danger" style="background: #dc3545; color: #fff; padding: 5px 10px; border-radius: 3px;">✗ Reject</span>',
+    ];
+    
+    return Markup::create($badges[$recommendation] ?? $recommendation);
+  }
+
+  /**
+   * Format star rating display.
+   * 
+   * @param int $rating
+   *   Rating value (1-5).
+   * @param int $max
+   *   Maximum rating value (default: 5).
+   * 
+   * @return \Drupal\Core\Render\Markup
+   *   Formatted HTML stars.
+   */
+  public static function formatStarRating($rating, $max = 5) {
+    if ($rating === NULL) {
+      return Markup::create('<span style="color: #ccc;">Not rated</span>');
+    }
+    
+    $stars = '';
+    for ($i = 1; $i <= $max; $i++) {
+      if ($i <= $rating) {
+        $stars .= '<span style="color: #ffc107; font-size: 1.2em;">★</span>';
+      } else {
+        $stars .= '<span style="color: #ccc; font-size: 1.2em;">☆</span>';
+      }
+    }
+    
+    $stars .= ' <span style="color: #6c757d;">(' . $rating . '/' . $max . ')</span>';
+    
+    return Markup::create($stars);
+  }
+
+  /**
+   * Check if a review deadline has passed.
+   * 
+   * @param int $deadline
+   *   Unix timestamp of deadline.
+   * 
+   * @return bool
+   *   TRUE if deadline has passed, FALSE otherwise.
+   */
+  public static function isDeadlinePassed($deadline) {
+    if (!$deadline) {
+      return FALSE;
+    }
+    
+    return $deadline < time();
+  }
+
+  /**
+   * Get days until deadline.
+   * 
+   * @param int $deadline
+   *   Unix timestamp of deadline.
+   * 
+   * @return int
+   *   Number of days (negative if overdue).
+   */
+  public static function getDaysUntilDeadline($deadline) {
+    if (!$deadline) {
+      return 0;
+    }
+    
+    $diff = $deadline - time();
+    return floor($diff / 86400);
+  }
+
+  /**
+   * Format deadline display with urgency indicator.
+   * 
+   * @param int $deadline
+   *   Unix timestamp of deadline.
+   * 
+   * @return \Drupal\Core\Render\Markup
+   *   Formatted deadline string.
+   */
+  public static function formatDeadline($deadline) {
+    if (!$deadline) {
+      return Markup::create('<span style="color: #6c757d;">No deadline set</span>');
+    }
+    
+    $days = self::getDaysUntilDeadline($deadline);
+    $date = date('F j, Y', $deadline);
+    
+    if ($days < 0) {
+      $overdue = abs($days);
+      return Markup::create('<span style="color: #dc3545; font-weight: bold;">⚠ Overdue by ' . $overdue . ' day(s)</span><br><small>' . $date . '</small>');
+    } elseif ($days === 0) {
+      return Markup::create('<span style="color: #dc3545; font-weight: bold;">⚠ Due Today</span><br><small>' . $date . '</small>');
+    } elseif ($days <= 3) {
+      return Markup::create('<span style="color: #ffc107; font-weight: bold;">⚡ ' . $days . ' day(s) remaining</span><br><small>' . $date . '</small>');
+    } else {
+      return Markup::create('<span style="color: #28a745;">' . $days . ' day(s) remaining</span><br><small>' . $date . '</small>');
+    }
+  }
+
+}
