@@ -60,7 +60,11 @@ class ConferenceGuideController extends ControllerBase {
         <li><a href="#quick-start">🚀 Quick Start Guide</a></li>
         <li><a href="#overview">1. System Overview</a></li>
         <li><a href="#architecture">2. System Architecture</a></li>
-        <li><a href="#user-roles">3. User Roles & Permissions</a></li>
+        <li><a href="#user-roles">3. User Roles & Permissions</a>
+          <ul>
+            <li><a href="#user-roles">⭐ Conference Admin - Full Webform Management</a></li>
+          </ul>
+        </li>
         <li><a href="#single-webform">4. Single Webform Approach (RECOMMENDED)</a></li>
         <li><a href="#webform-structure">5. Webform Structure & Sections</a></li>
         <li><a href="#webform-management">6. Webform Management & Conference Assignment</a>
@@ -149,7 +153,7 @@ class ConferenceGuideController extends ControllerBase {
         <ol>
           <li><strong>Access Admin Dashboard:</strong> Navigate to <a href="/admin/conference">/admin/conference</a></li>
           <li><strong>Create First Conference:</strong> Go to Content → Add content → Conference</li>
-          <li><strong>Review Webforms:</strong> Check webforms at <a href="/admin/structure/webform">/admin/structure/webform</a></li>
+          <li><strong>Review Webforms:</strong> Check webforms at <a href="/admin/webform">/admin/webform</a></li>
           <li><strong>Configure Email Handlers:</strong> Add email notifications to each webform</li>
           <li><strong>Test Workflows:</strong> Submit test forms and review approval process</li>
         </ol>
@@ -195,6 +199,11 @@ class ConferenceGuideController extends ControllerBase {
               <td>/admin/conference</td>
             </tr>
             <tr>
+              <td><strong>Conference Admin</strong> ⭐</td>
+              <td><strong>Manage assigned conferences, Full webform management</strong></td>
+              <td>/conference-admin/dashboard</td>
+            </tr>
+            <tr>
               <td>Organizer</td>
               <td>Conference organization, approvals</td>
               <td>/organizer/conference-dashboard</td>
@@ -216,6 +225,272 @@ class ConferenceGuideController extends ControllerBase {
             </tr>
           </tbody>
         </table>
+        
+        <div class="info-box mt-4">
+          <h3>⭐ Conference Admin Role - Full Webform Management</h3>
+          <p><strong>NEW:</strong> Conference admins now have full access to Drupal\'s native webform management system!</p>
+          
+          <h4>What Conference Admins Can Do:</h4>
+          <ul>
+            <li>✅ Access <code>/admin/webform</code> - Full Drupal webform interface</li>
+            <li>✅ Create, edit, delete webforms for their assigned conferences</li>
+            <li>✅ Build forms with drag-and-drop interface</li>
+            <li>✅ Configure advanced settings (scheduling, limits, conditional logic)</li>
+            <li>✅ Set up email handlers and notifications</li>
+            <li>✅ View and manage all submissions</li>
+            <li>✅ Export data (Excel, CSV, JSON)</li>
+            <li>✅ Access all webform features (file uploads, multi-page, etc.)</li>
+            <li>✅ Manage speakers and committee members</li>
+            <li>❌ Cannot access other conference admins\' webforms</li>
+          </ul>
+          
+          <h4>Required Permissions (Auto-Granted on Deployment):</h4>
+          <p><strong>⚠️ CRITICAL:</strong> Role must have <code>is_admin: false</code> - Setting to <code>true</code> grants ALL site permissions!</p>
+          
+          <div class="permissions-grid">
+            <div class="permission-group">
+              <h5>🔐 Admin Interface Access (4 permissions)</h5>
+              <ul>
+                <li><code>access administration pages</code></li>
+                <li><code>access toolbar</code></li>
+                <li><code>view the administration theme</code> ⭐ <em>Required for Gin admin theme</em></li>
+                <li><code>access user dashboard</code></li>
+              </ul>
+            </div>
+            
+            <div class="permission-group">
+              <h5>📋 Core Webform Administration (13 permissions)</h5>
+              <ul>
+                <li><code>administer webform</code> ⭐ <em>Master permission for full webform UI</em></li>
+                <li><code>administer webform element access</code></li>
+                <li><code>administer webform submission</code></li>
+                <li><code>access any webform configuration</code></li>
+                <li><code>access webform overview</code></li>
+                <li><code>access webform submission user</code></li>
+                <li><code>access webform submissions</code></li>
+                <li><code>access webform help</code></li>
+                <li><code>create webform</code></li>
+                <li><code>edit own webform</code></li>
+                <li><code>edit any webform</code></li>
+                <li><code>delete own webform</code></li>
+                <li><code>delete any webform</code></li>
+              </ul>
+            </div>
+            
+            <div class="permission-group">
+              <h5>📊 Webform Submission Management (8 permissions)</h5>
+              <ul>
+                <li><code>view any webform submission</code></li>
+                <li><code>view own webform submission</code></li>
+                <li><code>edit any webform submission</code></li>
+                <li><code>edit own webform submission</code></li>
+                <li><code>delete any webform submission</code></li>
+                <li><code>delete own webform submission</code></li>
+                <li><code>manage webform submissions</code> <em>(Custom permission)</em></li>
+                <li><code>entity print access type webform_submission</code></li>
+              </ul>
+            </div>
+            
+            <div class="permission-group">
+              <h5>🏛️ Conference-Specific Permissions (4 permissions)</h5>
+              <ul>
+                <li><code>access conference admin dashboard</code> <em>(Custom)</em></li>
+                <li><code>manage assigned conference webforms</code> <em>(Custom)</em></li>
+                <li><code>view assigned conference submissions</code> <em>(Custom)</em></li>
+                <li><code>edit assigned conference submissions</code> <em>(Custom)</em></li>
+                <li><code>delete assigned conference submissions</code> <em>(Custom)</em></li>
+              </ul>
+            </div>
+            
+            <div class="permission-group">
+              <h5>📝 Conference Content Types (9 permissions)</h5>
+              <ul>
+                <li><code>create conference content</code></li>
+                <li><code>edit own conference content</code></li>
+                <li><code>delete own conference content</code></li>
+                <li><code>create conference_speaker content</code></li>
+                <li><code>edit own conference_speaker content</code></li>
+                <li><code>delete own conference_speaker content</code></li>
+                <li><code>create conference_committee content</code></li>
+                <li><code>edit own conference_committee content</code></li>
+                <li><code>delete own conference_committee content</code></li>
+              </ul>
+            </div>
+            
+            <div class="permission-group">
+              <h5>👥 Content & User Access (6 permissions)</h5>
+              <ul>
+                <li><code>access content</code></li>
+                <li><code>access content overview</code></li>
+                <li><code>access conference content</code> <em>(Custom)</em></li>
+                <li><code>access user profiles</code></li>
+                <li><code>view own conference registrations</code> <em>(Custom)</em></li>
+              </ul>
+            </div>
+          </div>
+          
+          <div class="alert alert-warning mt-3">
+            <h5>⚠️ Total Permissions: 44</h5>
+            <p><strong>What Conference Admins CANNOT Do:</strong></p>
+            <ul>
+              <li>❌ No access to site administration (blocks, menus, taxonomy, etc.)</li>
+              <li>❌ No user management (cannot create/edit/delete users)</li>
+              <li>❌ No permissions management (cannot modify roles)</li>
+              <li>❌ No module/theme management</li>
+              <li>❌ No comment/media/file system administration</li>
+              <li>❌ Limited to webform and conference content only</li>
+            </ul>
+          </div>
+          
+          <div class="alert alert-info mt-3">
+            <h5>🔧 Technical Implementation Details</h5>
+            <ul>
+              <li><strong>Update Hook:</strong> <code>avt_conference_update_9002()</code> in <code>avt_conference.install</code></li>
+              <li><strong>Role ID:</strong> <code>conference_admin</code></li>
+              <li><strong>is_admin Flag:</strong> <code>false</code> (must NOT be <code>true</code>)</li>
+              <li><strong>Config File:</strong> <code>config/sync/user.role.conference_admin.yml</code></li>
+              <li><strong>Route Subscriber:</strong> <code>src/Routing/RouteSubscriber.php</code> (forces admin theme on webform routes)</li>
+              <li><strong>Service:</strong> Registered in <code>avt_conference.services.yml</code></li>
+            </ul>
+          </div>
+          
+          <h4>How Access Control Works:</h4>
+          <ol>
+            <li>Site admin assigns conference admins to conferences via <code>field_assigned_conference_admins</code> field</li>
+            <li>Conference admin logs in and navigates to <code>/admin/webform</code></li>
+            <li>System checks which conferences the user is assigned to</li>
+            <li>Admin can only manage webforms assigned to their conferences</li>
+            <li>Multi-admin support: Each admin sees only their conferences</li>
+          </ol>
+          
+          <h4>Setting Up Conference Admins:</h4>
+          <pre><code># Step 1: Create user with conference_admin role
+# Go to /admin/people/create
+
+# Step 2: Assign to conference
+# Edit conference node → "Assigned Conference Admins" field → Select user
+
+# Step 3: User can now access /admin/webform
+          </code></pre>
+          
+          <h4>Deployment to Production:</h4>
+          <pre><code># Automatic deployment - runs update hook
+drush updb -y    # Runs avt_conference_update_9002() - grants all 44 permissions
+drush cr         # Clear all caches
+
+# Verify permissions were set correctly
+drush config:get user.role.conference_admin permissions
+drush config:get user.role.conference_admin is_admin  # Must be: false
+
+# Manual permission reset (if needed)
+drush php:eval "\\$role = \\Drupal\\user\\Entity\\Role::load(\'conference_admin\'); \\$role->set(\'is_admin\', false); \\$role->save();"
+drush cr
+          </code></pre>
+          
+          <h4>🐛 Troubleshooting Common Issues:</h4>
+          
+          <div class="troubleshooting-box">
+            <h5>Issue 1: Permission page shows ALL checkboxes checked</h5>
+            <p><strong>Cause:</strong> <code>is_admin: true</code> grants all site permissions automatically</p>
+            <p><strong>Solution:</strong></p>
+            <pre><code># Check current value
+drush config:get user.role.conference_admin is_admin
+
+# If it shows "true", fix it:
+drush php:eval "\\$config = \\Drupal::configFactory()->getEditable(\'user.role.conference_admin\'); \\$config->set(\'is_admin\', false); \\$config->save();"
+drush cr
+
+# Verify fix
+drush config:get user.role.conference_admin is_admin  # Should show: false</code></pre>
+          </div>
+          
+          <div class="troubleshooting-box">
+            <h5>Issue 2: Admin theme (Gin) not loading on /admin/webform</h5>
+            <p><strong>Cause:</strong> Missing <code>view the administration theme</code> permission or route not marked as admin route</p>
+            <p><strong>Solution:</strong></p>
+            <pre><code># Check if permission exists
+drush config:get user.role.conference_admin permissions | grep "view the administration theme"
+
+# If missing, grant it:
+drush php:eval "\\$role = \\Drupal\\user\\Entity\\Role::load(\'conference_admin\'); \\$role->grantPermission(\'view the administration theme\'); \\$role->save();"
+drush cr
+
+# Verify RouteSubscriber is registered
+drush debug:event-subscriber | grep avt_conference
+
+# Check if service exists
+grep -A 5 "avt_conference.route_subscriber" web/modules/custom/avt_conference/avt_conference.services.yml</code></pre>
+          </div>
+          
+          <div class="troubleshooting-box">
+            <h5>Issue 3: Conference admin sees "Access Denied" on /admin/webform</h5>
+            <p><strong>Cause:</strong> Missing <code>administer webform</code> or <code>access administration pages</code> permissions</p>
+            <p><strong>Solution:</strong></p>
+            <pre><code># Run the update hook to grant all permissions
+drush updb -y
+drush cr
+
+# Or manually verify critical permissions exist
+drush role:perm:list conference_admin | grep -E "(administer webform|access administration)"</code></pre>
+          </div>
+          
+          <div class="troubleshooting-box">
+            <h5>Issue 4: Webform tabs (Templates, Add-ons, etc.) not visible</h5>
+            <p><strong>Cause:</strong> Incomplete webform permissions or custom access hooks interfering</p>
+            <p><strong>Solution:</strong></p>
+            <pre><code># Ensure custom access hooks are commented out
+grep -n "hook_webform_access" web/modules/custom/avt_conference/avt_conference.module
+
+# Should show commented lines (// or /* */)
+# If not commented, disable them and clear cache
+drush cr</code></pre>
+          </div>
+          
+          <div class="troubleshooting-box">
+            <h5>Issue 5: After config import, permissions revert to old values</h5>
+            <p><strong>Cause:</strong> Config sync file has outdated permissions or <code>is_admin: true</code></p>
+            <p><strong>Solution:</strong></p>
+            <pre><code># Export current (correct) config to sync directory
+drush config:export -y
+
+# Verify sync file is correct
+cat config/sync/user.role.conference_admin.yml | grep "is_admin:"  # Should be false
+cat config/sync/user.role.conference_admin.yml | grep -c "permissions:" -A 50 | grep "  - " | wc -l  # Should be 44
+
+# Commit the corrected config
+git add config/sync/user.role.conference_admin.yml
+git commit -m "Fix: Set conference_admin is_admin to false, 44 permissions only"</code></pre>
+          </div>
+          
+          <h4>✅ Verification Checklist:</h4>
+          <ol>
+            <li>✅ <code>is_admin</code> is <code>false</code> (check: <code>drush config:get user.role.conference_admin is_admin</code>)</li>
+            <li>✅ Exactly 44 permissions granted (check: <code>drush config:get user.role.conference_admin permissions | grep -c "  - "</code>)</li>
+            <li>✅ Gin admin theme loads on <code>/admin/webform</code> (check visually)</li>
+            <li>✅ All webform tabs visible: Forms, Templates, Submissions, Options, Configuration, Add-ons, Help</li>
+            <li>✅ Permission page shows ONLY webform and conference content permissions checked</li>
+            <li>✅ No block/comment/media/user/module admin permissions</li>
+            <li>✅ RouteSubscriber service registered (check: <code>drush debug:event-subscriber | grep avt_conference</code>)</li>
+            <li>✅ Config sync file is up to date (check: <code>git status config/sync/user.role.conference_admin.yml</code>)</li>
+          </ol>
+          
+          <p><strong>Documentation References:</strong></p>
+          <ul>
+            <li>📖 <code>DEPLOYMENT_GUIDE.md</code> - Production deployment steps</li>
+            <li>📋 <code>ROLE_PERMISSION_CHECKLIST.md</code> - Complete permission checklist</li>
+            <li>🚀 <code>QUICK_START_WEBFORM_MANAGEMENT.md</code> - User quick reference</li>
+            <li>📚 <code>CONFERENCE_ADMIN_WEBFORM_MANAGEMENT.md</code> - Detailed guide</li>
+            <li>🔧 <code>FACULTY_ACCESS_SYSTEM_ARCHITECTURE.md</code> - Similar implementation in internship system</li>
+          </ul>
+          
+          <p><strong>Key Files:</strong></p>
+          <ul>
+            <li><code>web/modules/custom/avt_conference/avt_conference.install</code> - Update hook 9002</li>
+            <li><code>web/modules/custom/avt_conference/src/Routing/RouteSubscriber.php</code> - Admin route marking</li>
+            <li><code>web/modules/custom/avt_conference/avt_conference.services.yml</code> - Service registration</li>
+            <li><code>config/sync/user.role.conference_admin.yml</code> - Role configuration</li>
+          </ul>
+        </div>
       </section>
       
       <section id="single-webform" class="guide-section">
@@ -288,11 +563,11 @@ class ConferenceGuideController extends ControllerBase {
           
           <div class="method-box">
             <h4>✅ Method 1: Direct Webform Assignment (RECOMMENDED)</h4>
-            <p><strong>Location:</strong> Webform Settings Page (<code>/admin/structure/webform/manage/[webform-id]/settings</code>)</p>
+            <p><strong>Location:</strong> Webform Settings Page (<code>/admin/webform/manage/[webform-id]/settings</code>)</p>
             
             <h5>How to Use:</h5>
             <ol>
-              <li>Navigate to <a href="/admin/structure/webform">/admin/structure/webform</a></li>
+              <li>Navigate to <a href="/admin/webform">/admin/webform</a></li>
               <li>Click <strong>Settings</strong> for any webform</li>
               <li>Find the <strong>"Conference Assignment"</strong> section at the top of the settings page</li>
               <li>Select which conference this webform belongs to from the dropdown</li>
@@ -439,7 +714,7 @@ class ConferenceGuideController extends ControllerBase {
           
           <h5>New Way (Simple with Method 1):</h5>
           <ol>
-            <li>Go to <a href="/admin/structure/webform/add">/admin/structure/webform/add</a></li>
+            <li>Go to <a href="/admin/webform/add">/admin/webform/add</a></li>
             <li>Create "Accommodation Request" webform</li>
             <li>Add your form fields (hotel preferences, dates, special requests, etc.)</li>
             <li>Click <strong>Save</strong></li>

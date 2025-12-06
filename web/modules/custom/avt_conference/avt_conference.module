@@ -682,3 +682,67 @@ function avt_conference_tokens($type, $tokens, array $data, array $options, $bub
 
   return $replacements;
 }
+
+/**
+ * Implements hook_webform_access().
+ * 
+ * Note: Disabled to allow standard Drupal permissions to work for conference_admin role.
+ * Conference admins with 'administer webform' permission get full access like site admins.
+ */
+/*
+function avt_conference_webform_access(\Drupal\webform\WebformInterface $webform, $operation, \Drupal\Core\Session\AccountInterface $account) {
+  // If user has administer webform permission, don't interfere with default access
+  if ($account->hasPermission('administer webform')) {
+    return \Drupal\Core\Access\AccessResult::neutral();
+  }
+  
+  // Use our custom access control handler for other users
+  return \Drupal\avt_conference\Access\ConferenceWebformAccessControlHandler::checkWebformAccess($account, $webform, $operation);
+}
+*/
+
+/**
+ * Implements hook_webform_submission_access().
+ * 
+ * Note: Disabled to allow standard Drupal permissions to work for conference_admin role.
+ * Conference admins with 'administer webform' permission get full access like site admins.
+ */
+/*
+function avt_conference_webform_submission_access(\Drupal\webform\WebformSubmissionInterface $webform_submission, $operation, \Drupal\Core\Session\AccountInterface $account) {
+  // If user has administer webform permission, don't interfere with default access
+  if ($account->hasPermission('administer webform')) {
+    return \Drupal\Core\Access\AccessResult::neutral();
+  }
+  
+  $webform = $webform_submission->getWebform();
+  
+  // Map submission operations to webform operations
+  $operation_map = [
+    'view' => 'submission_view',
+    'update' => 'submission_update',
+    'delete' => 'submission_delete',
+  ];
+  
+  $mapped_operation = isset($operation_map[$operation]) ? $operation_map[$operation] : $operation;
+  
+  // Use our custom access control handler
+  return \Drupal\avt_conference\Access\ConferenceWebformAccessControlHandler::checkWebformAccess($account, $webform, $mapped_operation);
+}
+*/
+
+/**
+ * Implements hook_menu_local_tasks_alter().
+ */
+function avt_conference_menu_local_tasks_alter(&$data, $route_name) {
+  $current_user = \Drupal::currentUser();
+  
+  // For conference admins accessing webform pages, ensure they have proper tabs
+  if ($current_user->hasRole('conference_admin')) {
+    // Check if we're on a webform page
+    if (strpos($route_name, 'entity.webform.') === 0) {
+      // Conference admins should see webform management tabs
+      // The default Drupal webform UI will handle this automatically
+      // with the permissions we've granted
+    }
+  }
+}

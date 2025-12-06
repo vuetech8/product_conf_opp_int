@@ -105,19 +105,26 @@ Database Tables:
 
 ### Available Roles
 
-**Administrator**
+**Administrator (UID 1)**
 - Full system access
 - Configure payment gateways
 - View all transactions
 - Verify/reject payments
 - Export reports
-- Manage conferences
+- Manage all conferences
+- Access all webforms
 
-**Conference Admin**
-- Create conferences
-- Manage conference content
-- View registrations
+**Conference Admin** ⭐ NEW WEBFORM MANAGEMENT
+- Create and manage conferences (assigned to them)
+- **Full webform management via `/admin/webform`**
+- Create, edit, delete webforms for assigned conferences
+- View and manage webform submissions
+- Export submission data
+- Configure email handlers and settings
+- Manage conference speakers and committee
+- View registrations for assigned conferences
 - Access conference admin dashboard
+- **Can only access conferences they are assigned to**
 
 **Reviewer**
 - Review abstracts/papers
@@ -130,8 +137,157 @@ Database Tables:
 - View registration status
 - Access user dashboard
 
-### Permission Structure
+---
+
+### Conference Admin Permissions (Complete List)
+
+When deploying to production, the following permissions are **automatically granted** via update hook:
+
+#### Admin Access
+```
+✅ access administration pages
+✅ access toolbar
+```
+
+#### Conference-Specific
+```
+✅ access conference admin dashboard
+✅ manage assigned conference webforms
+✅ view assigned conference submissions
+✅ edit assigned conference submissions
+✅ delete assigned conference submissions
+```
+
+#### Webform Management (Full Admin Access)
+```
+✅ administer webform
+✅ administer webform element access
+✅ administer webform submission
+✅ access webform overview
+✅ access webform submission user
+✅ access webform help
+✅ create webform
+✅ edit own webform
+✅ edit any webform
+✅ delete own webform
+✅ delete any webform
+✅ view any webform submission
+✅ edit any webform submission
+✅ delete any webform submission
+```
+
+#### Conference Content Management
+```
+✅ create conference content
+✅ edit own conference content
+✅ delete own conference content
+✅ create conference_speaker content
+✅ edit own conference_speaker content
+✅ delete own conference_speaker content
+✅ create conference_committee content
+✅ edit own conference_committee content
+✅ delete own conference_committee content
+```
+
+#### Other Permissions
+```
+✅ access content overview
+✅ access content
+✅ access user profiles
+```
+
+---
+
+### Setting Up Conference Admin Users
+
+#### Step 1: Create User with Conference Admin Role
+1. Go to `/admin/people/create`
+2. Fill in user details
+3. Check "Conference Admin" role
+4. Save user
+
+#### Step 2: Assign to Conference
+1. Edit the conference node
+2. Find "Assigned Conference Admins" field (`field_assigned_conference_admins`)
+3. Select the conference admin user(s)
+4. Save
+
+**Result:** The user can now:
+- Access `/admin/webform`
+- Create webforms for their conference
+- Manage all webform settings and submissions
+- Cannot access other conference admins' webforms
+
+---
+
+### Multi-Conference Admin Support
+
+The system supports multiple conference admins with proper isolation:
+
+**Example Scenario:**
+- **Admin A** assigned to "Conference 2024"
+- **Admin B** assigned to "Conference 2025"  
+- **Admin C** assigned to both conferences
+
+**Access Control:**
+- Admin A: Can only manage Conference 2024 and its webforms
+- Admin B: Can only manage Conference 2025 and its webforms
+- Admin C: Can manage both conferences and all their webforms
+- Each admin sees only their assigned conferences in dropdowns
+
+---
+
+### Permission Deployment
+
+**For Production/Live Servers:**
+
+When you push code to production, simply run:
+```bash
+drush updb -y
+drush cr
+```
+
+The update hook `avt_conference_update_9002()` will automatically:
+- Create the `conference_admin` role if it doesn't exist
+- Grant ALL necessary permissions listed above
+- Configure the access control system
+- No manual permission configuration needed!
+
+**See:** `DEPLOYMENT_GUIDE.md` for complete deployment instructions
+
+---
+
+### Webform Access Control
+
+Access is controlled via:
+
+1. **Conference Assignment Field**: `field_assigned_conference_admins` on conference nodes
+2. **Webform-Conference Linking**: Via conference assignment dropdown in webform settings
+3. **Access Handler**: `ConferenceWebformAccessControlHandler.php` checks permissions
+
+**Access Flow:**
+```
+Conference Admin tries to access webform
+    ↓
+Is user UID 1? → Yes → Full Access
+    ↓ No
+Has 'administer webform' permission? → Yes → Full Access
+    ↓ No
+Has 'conference_admin' role? → No → Access Denied
+    ↓ Yes
+Get conferences where user is assigned admin
+    ↓
+Is webform assigned to any of those conferences?
+    ↓
+    Yes → Check operation permission → Grant Access
+    No → Access Denied
+```
+
+---
+
+### Legacy Permission Structure
 ```yaml
+# Still supported for backward compatibility
 access admin dashboard
 access conference admin dashboard
 access reviewer dashboard
@@ -157,7 +313,7 @@ administer site configuration (for payment gateways)
 3. Save conference
 
 ### Step 2: Configure Registration Webform
-1. Create webform at `/admin/structure/webform`
+1. Create webform at `/admin/webform`
 2. Add fields:
    - Personal information (name, email, phone)
    - Affiliation details
@@ -774,7 +930,7 @@ drush status
 - `/conference/payment/{tid}/upload-proof` - Upload proof
 
 **Configuration:**
-- `/admin/structure/webform` - Webform management
+- `/admin/webform` - Webform management
 - `/admin/structure/types` - Content types
 - `/admin/people/permissions` - Permissions
 

@@ -6,6 +6,7 @@ dependencies:
     - avt_conference
     - system
     - toolbar
+    - webform
 id: participant
 label: Participant
 weight: 2
@@ -17,3 +18,4 @@ permissions:
   - 'access toolbar'
   - 'access user dashboard'
   - 'view own conference registrations'
+  - 'view own webform submission'

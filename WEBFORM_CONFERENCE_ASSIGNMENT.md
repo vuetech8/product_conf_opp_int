@@ -9,7 +9,7 @@ This system allows flexible assignment of webforms to conferences, supporting un
 **Location:** Webform Settings Page
 
 **How to Use:**
-1. Go to `/admin/structure/webform`
+1. Go to `/admin/webform`
 2. Click **Settings** for any webform
 3. Find **"Conference Assignment"** section at the top
 4. Select which conference this webform belongs to
@@ -117,7 +117,7 @@ The webform listing page (`/conference-admin/webforms`) shows webforms based on:
 - Still limited to specific types
 
 **New Way (Simple):**
-1. Create "Accommodation Request" webform at `/admin/structure/webform/add`
+1. Create "Accommodation Request" webform at `/admin/webform/add`
 2. Build your form elements
 3. Go to webform **Settings**
 4. Select conference in **"Conference Assignment"** dropdown

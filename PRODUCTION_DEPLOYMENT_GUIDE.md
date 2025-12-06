@@ -136,10 +136,10 @@ lando drush config:set system.site mail "conference@iist.ac.in" -y
 ```
 
 **Webforms to update**:
-1. `/admin/structure/webform/manage/conference_registration/handlers`
-2. `/admin/structure/webform/manage/abstract_submission/handlers`
-3. `/admin/structure/webform/manage/payment_proof/handlers`
-4. `/admin/structure/webform/manage/travel_request/handlers`
+1. `/admin/webform/manage/conference_registration/handlers`
+2. `/admin/webform/manage/abstract_submission/handlers`
+3. `/admin/webform/manage/payment_proof/handlers`
+4. `/admin/webform/manage/travel_request/handlers`
 
 Change organizer email from `conference@iist.ac.in` to actual coordinator email.
 
@@ -203,10 +203,10 @@ Key pages administrators should know:
 - Permissions: `/admin/people/permissions`
 
 **Webform Management:**
-- Conference Registration: `/admin/structure/webform/manage/conference_registration`
-- Abstract Submissions: `/admin/structure/webform/manage/abstract_submission`
-- Payment Proofs: `/admin/structure/webform/manage/payment_proof`
-- Travel Requests: `/admin/structure/webform/manage/travel_request`
+- Conference Registration: `/admin/webform/manage/conference_registration`
+- Abstract Submissions: `/admin/webform/manage/abstract_submission`
+- Payment Proofs: `/admin/webform/manage/payment_proof`
+- Travel Requests: `/admin/webform/manage/travel_request`
 
 **Reports:**
 - Recent Submissions: `/admin/structure/webform/results/table`

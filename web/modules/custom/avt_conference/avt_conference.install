@@ -234,3 +234,86 @@ function avt_conference_update_9001() {
   
   return t('Created payment transactions and attendance tables.');
 }
+
+/**
+ * Configure Conference Admin role with webform management permissions.
+ */
+function avt_conference_update_9002() {
+  $role_id = 'conference_admin';
+  
+  // Load or create the conference admin role
+  $role = \Drupal\user\Entity\Role::load($role_id);
+  if (!$role) {
+    $role = \Drupal\user\Entity\Role::create([
+      'id' => $role_id,
+      'label' => 'Conference Admin',
+    ]);
+    $role->save();
+  }
+  
+  // Define permissions for conference admins
+  $permissions = [
+    // Admin access permissions
+    'access administration pages',
+    'access toolbar',
+    'view the administration theme',
+    
+    // Conference-specific permissions
+    'access conference admin dashboard',
+    'manage assigned conference webforms',
+    'view assigned conference submissions',
+    'edit assigned conference submissions',
+    'delete assigned conference submissions',
+    'access webform submissions',
+    'manage webform submissions',
+    
+    // Core Drupal Webform permissions (full administrative access)
+    'administer webform',
+    'administer webform element access',
+    'administer webform submission',
+    'access any webform configuration',
+    'access webform overview',
+    'access webform submission user',
+    'access webform help',
+    'create webform',
+    'edit own webform',
+    'edit any webform',
+    'delete own webform',
+    'delete any webform',
+    'view any webform submission',
+    'view own webform submission',
+    'edit any webform submission',
+    'edit own webform submission',
+    'delete any webform submission',
+    'delete own webform submission',
+    
+    // Content permissions for conference-related content types
+    'create conference content',
+    'edit own conference content',
+    'delete own conference content',
+    'create conference_speaker content',
+    'edit own conference_speaker content',
+    'delete own conference_speaker content',
+    'create conference_committee content',
+    'edit own conference_committee content',
+    'delete own conference_committee content',
+    
+    // Other useful permissions
+    'access content overview',
+    'access content',
+    'access user profiles',
+  ];
+  
+  // Grant permissions to the role
+  foreach ($permissions as $permission) {
+    if (!\Drupal::service('user.permissions')->getPermissions()[$permission] ?? FALSE) {
+      // Skip if permission doesn't exist
+      continue;
+    }
+    $role->grantPermission($permission);
+  }
+  
+  $role->save();
+  
+  return t('Configured Conference Admin role with webform management permissions.');
+}

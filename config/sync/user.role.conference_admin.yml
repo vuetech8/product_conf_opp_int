@@ -4,22 +4,61 @@ status: true
 dependencies:
   config:
     - node.type.conference
+    - node.type.conference_committee
+    - node.type.conference_speaker
   module:
     - avt_conference
+    - entity_print
     - node
     - system
     - toolbar
+    - webform
 id: conference_admin
 label: 'Conference Admin'
 weight: 4
 is_admin: false
 permissions:
+  - 'access administration pages'
+  - 'access any webform configuration'
   - 'access conference admin dashboard'
   - 'access conference content'
   - 'access content'
+  - 'access content overview'
   - 'access toolbar'
   - 'access user dashboard'
+  - 'access user profiles'
+  - 'access webform help'
+  - 'access webform overview'
+  - 'access webform submission user'
+  - 'access webform submissions'
+  - 'administer webform'
+  - 'administer webform element access'
+  - 'administer webform submission'
   - 'create conference content'
+  - 'create conference_committee content'
+  - 'create conference_speaker content'
+  - 'create webform'
+  - 'delete any webform'
+  - 'delete any webform submission'
+  - 'delete assigned conference submissions'
   - 'delete own conference content'
+  - 'delete own conference_committee content'
+  - 'delete own conference_speaker content'
+  - 'delete own webform'
+  - 'delete own webform submission'
+  - 'edit any webform'
+  - 'edit any webform submission'
+  - 'edit assigned conference submissions'
   - 'edit own conference content'
+  - 'edit own conference_committee content'
+  - 'edit own conference_speaker content'
+  - 'edit own webform'
+  - 'edit own webform submission'
+  - 'entity print access type webform_submission'
+  - 'manage assigned conference webforms'
+  - 'manage webform submissions'
+  - 'view any webform submission'
+  - 'view assigned conference submissions'
   - 'view own conference registrations'
+  - 'view own webform submission'
+  - 'view the administration theme'

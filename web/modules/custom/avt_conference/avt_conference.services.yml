@@ -37,3 +37,9 @@ services:
   avt_conference.webform_redirect:
     class: Drupal\avt_conference\Service\WebformRedirectService
     arguments: ['@entity_type.manager', '@messenger']
+
+  avt_conference.route_subscriber:
+    class: Drupal\avt_conference\Routing\RouteSubscriber
+    tags:
+      - { name: event_subscriber }
+

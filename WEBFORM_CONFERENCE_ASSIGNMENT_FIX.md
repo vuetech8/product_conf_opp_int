@@ -49,7 +49,7 @@ function avt_conference_webform_settings_entity_builder($entity_type, $webform, 
 
 ## How to Test
 
-1. Go to `/admin/structure/webform`
+1. Go to `/admin/webform`
 2. Click **Settings** for any webform (e.g., "Accommodations")
 3. Expand the **Conference Assignment** section at the top
 4. Select a conference from the dropdown

@@ -153,8 +153,8 @@ settings:
   draft_pending_multiple_message: ''
   confirmation_type: page
   confirmation_url: ''
-  confirmation_title: ''
-  confirmation_message: ''
+  confirmation_title: 'Thank You'
+  confirmation_message: '<div style="background:linear-gradient(135deg, #d4edda 0%, #c3e6cb 100%);border-radius:12px;border:2px solid #28a745;box-shadow:0 4px 6px rgba(0,0,0,0.1);margin:20px 0;padding:40px 30px;text-align:center;"><div style="font-size:48px;margin-bottom:15px;">✅</div><h2 style="color:#155724;font-size:28px;margin:0 0 15px 0;">Your Abstract Has Been Submitted!</h2><p style="color:#155724;font-size:18px;line-height:1.6;margin:10px 0 25px 0;">Thank you for submitting your abstract to<br><strong style="font-size:20px;">[webform:conference_title]</strong></p><p style="color:#0d5b21;font-size:15px;margin:20px 0;">We will review your submission and notify you about the status soon.</p><div style="margin-top:30px;"><a style="background:#28a745;border-radius:8px;box-shadow:0 2px 4px rgba(0,0,0,0.2);color:white;display:inline-block;font-size:16px;padding:14px 32px;text-decoration:none;" href="[webform:conference_url]"><strong>Return to Conference Dashboard →</strong></a></div></div>'
   confirmation_attributes: {  }
   confirmation_back: true
   confirmation_back_label: ''
@@ -169,7 +169,7 @@ settings:
   limit_user: null
   limit_user_interval: null
   limit_user_message: ''
-  limit_user_unique: false
+  limit_user_unique: true
   entity_limit_total: null
   entity_limit_total_interval: null
   entity_limit_user: null
