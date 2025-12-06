@@ -201,8 +201,8 @@
       {% endif %}
     </div>
 
-      <!-- Lifecycle Section -->
-      {% if data.application_status == 'approved' %}
+      <!-- Lifecycle Section - Show if offer has been sent or if application is approved -->
+      {% if offer_status or data.application_status == 'approved' %}
       <div style="border-top: 3px solid #dee2e6; margin-top: 30px; padding-top: 25px;">
         <h3 style="color: #6f42c1; margin: 0 0 15px 0; font-size: 18px;">🎓 Step 4-6: Lifecycle & Certificate Management</h3>
       {% set lifecycle_status = data.internship_lifecycle_status|default('not_applicable') %}
