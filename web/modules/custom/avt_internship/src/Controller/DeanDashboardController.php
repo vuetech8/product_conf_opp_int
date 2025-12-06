@@ -227,10 +227,8 @@ class DeanDashboardController extends ControllerBase {
           $has_faculty_review = $this->multiPreferenceService->hasAnyReview($submission->id());
           $faculty_status = $has_faculty_review ? 'reviewed' : 'pending';
           
-          // Check Dean/SA processing status - treat blank/empty as pending
-          $dean_sa_status = isset($data['application_status']) && !empty($data['application_status']) 
-            ? $data['application_status'] 
-            : 'pending';
+          // Check Dean/SA processing status from custom table
+          $dean_sa_status = $this->getDeanDecision($submission->id());
           
           // Count as pending based on workflow stage
           $needs_faculty_review = !$has_faculty_review;
@@ -337,7 +335,8 @@ class DeanDashboardController extends ControllerBase {
           $has_faculty_review = $this->multiPreferenceService->hasAnyReview($submission->id());
           $faculty_status = $has_faculty_review ? 'reviewed' : 'pending';
           
-          $dean_sa_status = $data['application_status'] ?? 'pending';
+          // Get dean decision from custom table
+          $dean_sa_status = $this->getDeanDecision($submission->id());
           $dean_status = $data['dean_review_status'] ?? 'pending';
           
           $total_submissions++;
@@ -500,10 +499,8 @@ class DeanDashboardController extends ControllerBase {
           // Get faculty review progress
           $review_progress = $this->multiPreferenceService->getFacultyReviewProgress($submission->id());
           
-          // Check dean/SA review status
-          $dean_sa_status = isset($data['application_status']) && !empty($data['application_status']) 
-            ? $data['application_status'] 
-            : 'pending';
+          // Check dean/SA review status from custom table
+          $dean_sa_status = $this->getDeanDecision($submission->id());
           
           // Count faculty pending (not all reviews complete)
           if (!$review_progress['complete']) {
@@ -1007,7 +1004,8 @@ class DeanDashboardController extends ControllerBase {
         $faculty_status = (isset($data['faculty_review_status']) && !empty($data['faculty_review_status'])) 
           ? $data['faculty_review_status'] 
           : 'pending';
-        $dean_sa_status = $data['application_status'] ?? 'pending';
+        // Get dean decision from custom table
+        $dean_sa_status = $this->getDeanDecision($submission->id());
         $created = $submission->getCreatedTime();
         
         // Count faculty reviews
@@ -1188,9 +1186,8 @@ class DeanDashboardController extends ControllerBase {
               $dean_status = $multi_pref_service->getOverallDeanStatus($submission->id());
             } else {
               // For regular internships, use webform submission data
-              $dean_status = (isset($data['application_status']) && !empty($data['application_status'])) 
-                ? $data['application_status'] 
-                : 'pending';
+              // Get dean decision from custom table
+              $dean_status = $this->getDeanDecision($submission->id());
             }
             
             if ($dean_filter === 'reviewed') {
@@ -1309,9 +1306,8 @@ class DeanDashboardController extends ControllerBase {
         if ($is_summer_internship) {
           $dean_sa_status = $this->multiPreferenceService->getOverallDeanStatus($submission->id());
         } else {
-          $dean_sa_status = (isset($data['application_status']) && !empty($data['application_status'])) 
-            ? $data['application_status'] 
-            : 'pending';
+          // Get dean decision from custom table
+          $dean_sa_status = $this->getDeanDecision($submission->id());
         }
         
         if (!isset($dean_sa_statuses[$dean_sa_status])) {
@@ -1539,9 +1535,8 @@ class DeanDashboardController extends ControllerBase {
           $dean_sa_review_status = $this->multiPreferenceService->getOverallDeanStatus($submission->id());
         } else {
           // For regular internships, use webform submission data
-          $dean_sa_review_status = (isset($data['application_status']) && !empty($data['application_status'])) 
-            ? $data['application_status'] 
-            : 'pending';
+          // Get dean decision from custom table
+          $dean_sa_review_status = $this->getDeanDecision($submission->id());
         }
         
         $lifecycle_status = (isset($data['internship_lifecycle_status']) && !empty($data['internship_lifecycle_status']))
@@ -1972,7 +1967,8 @@ class DeanDashboardController extends ControllerBase {
     }
 
     // Dean SA Review Section - Consolidated view
-    $application_status = $data['application_status'] ?? 'pending';
+    // Get dean decision from custom table
+    $application_status = $this->getDeanDecision($submission_id);
     $admin_reviewer = $data['admin_reviewer'] ?? '';
     $admin_review_date = $data['admin_review_date'] ?? '';
     $admin_comments = $data['admin_comments'] ?? '';
@@ -2000,7 +1996,7 @@ class DeanDashboardController extends ControllerBase {
         </div>';
       
       // Add detailed status display
-      $review_content .= $this->getAdminStatusDisplay($data);
+      $review_content .= $this->getAdminStatusDisplay($data, $submission_id);
       
     } else {
       // Show review prompt for pending applications
@@ -2466,8 +2462,9 @@ class DeanDashboardController extends ControllerBase {
   /**
    * Get administrative status display for dean review.
    */
-  protected function getAdminStatusDisplay($data) {
-    $application_status = $data['application_status'] ?? 'pending';
+  protected function getAdminStatusDisplay($data, $submission_id = NULL) {
+    // Get dean decision from custom table if submission_id provided
+    $application_status = $submission_id ? $this->getDeanDecision($submission_id) : ($data['application_status'] ?? 'pending');
     $admin_comments = $data['admin_comments'] ?? '';
     $admin_reviewer = $data['admin_reviewer'] ?? '';
     $admin_review_date = $data['admin_review_date'] ?? '';
@@ -3132,8 +3129,8 @@ class DeanDashboardController extends ControllerBase {
         $submission = \Drupal\webform\Entity\WebformSubmission::load($submission_id);
         $data = $submission->getData();
         
-        // Only show approved applications
-        $status = $data['application_status'] ?? 'pending';
+        // Only show approved applications - get from custom table
+        $status = $this->getDeanDecision($submission_id);
         if ($status !== 'approved') {
           continue;
         }
@@ -3459,7 +3456,8 @@ class DeanDashboardController extends ControllerBase {
         
         $data = $submission->getData();
         $faculty_status = $data['faculty_review_status'] ?? '';
-        $application_status = $data['application_status'] ?? '';
+        // Get dean decision from custom table
+        $application_status = $this->getDeanDecision($sid);
         
         // Only show accepted by faculty AND approved by dean
         if ($faculty_status === 'accept' && $application_status === 'approved') {
@@ -3632,7 +3630,8 @@ class DeanDashboardController extends ControllerBase {
     }
     
     $faculty_status = $data['faculty_review_status'] ?? '';
-    $application_status = $data['application_status'] ?? '';
+    // Get dean decision from custom table
+    $application_status = $this->getDeanDecision($submission_id);
     
     // Must be accepted by faculty and approved by dean
     if ($faculty_status !== 'accept' || $application_status !== 'approved') {
@@ -4029,6 +4028,41 @@ class DeanDashboardController extends ControllerBase {
     $output .= '</div>';
     
     return $output;
+  }
+
+  /**
+   * Get dean decision from custom table (delegates to InternshipHelper).
+   */
+  protected function getDeanDecision($submission_id) {
+    return \Drupal\avt_internship\Helper\InternshipHelper::getDeanDecision($submission_id);
+  }
+
+  /**
+   * Get faculty review status (delegates to InternshipHelper).
+   */
+  protected function getFacultyReviewStatus($submission_id, $is_multi_preference = FALSE) {
+    return \Drupal\avt_internship\Helper\InternshipHelper::getFacultyReviewStatus($submission_id, $is_multi_preference);
+  }
+
+  /**
+   * Check if faculty review exists (delegates to InternshipHelper).
+   */
+  protected function hasFacultyReview($submission_id) {
+    return \Drupal\avt_internship\Helper\InternshipHelper::hasFacultyReview($submission_id);
+  }
+
+  /**
+   * Check if multi-faculty review is complete (delegates to InternshipHelper).
+   */
+  protected function isMultiFacultyReviewComplete($submission_id, $data) {
+    return \Drupal\avt_internship\Helper\InternshipHelper::isMultiFacultyReviewComplete($submission_id, $data);
+  }
+
+  /**
+   * Get comprehensive review status (delegates to InternshipHelper).
+   */
+  protected function getComprehensiveReviewStatus($submission_id, $data) {
+    return \Drupal\avt_internship\Helper\InternshipHelper::getComprehensiveReviewStatus($submission_id, $data);
   }
 
 }

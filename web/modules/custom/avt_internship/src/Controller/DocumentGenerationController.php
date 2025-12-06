@@ -727,20 +727,35 @@ class DocumentGenerationController extends ControllerBase {
     // Get submission date
     $submitted_date = date('M d, Y H:i', $submission->getCreatedTime());
     
-    // Get faculty review status
-    $faculty_status = $raw_data['faculty_review_status'] ?? 'Pending';
+    // Get faculty review status from custom table
+    $faculty_review = $this->database->select('avt_internship_faculty_reviews', 'fr')
+      ->fields('fr', ['review_status', 'dean_decision'])
+      ->condition('submission_id', $submission_id)
+      ->execute()
+      ->fetchAssoc();
     
-    // Get dean/admin review status
-    $dean_status = $raw_data['application_status'] ?? 'Pending';
+    $faculty_status = $faculty_review ? ucfirst(str_replace('_', ' ', $faculty_review['review_status'])) : 'Pending';
+    
+    // Get dean/admin review status from faculty_reviews table (dean_decision field)
+    $dean_status = $faculty_review && !empty($faculty_review['dean_decision']) 
+      ? ucfirst(str_replace('_', ' ', $faculty_review['dean_decision'])) 
+      : 'Pending';
 
+    // Check if dean approved from custom table
+    $dean_approved = $faculty_review && !empty($faculty_review['dean_decision']) && $faculty_review['dean_decision'] === 'approved';
+    
     // Prepare display data - merge custom display fields with raw submission data
     $data = array_merge($raw_data, [
       'name' => $applicant_name,
       'email' => $email,
       'programme' => $webform_title,
       'submitted_date' => $submitted_date,
-      'faculty_status' => ucfirst(str_replace('_', ' ', $faculty_status)),
-      'dean_status' => ucfirst(str_replace('_', ' ', $dean_status)),
+      'faculty_status' => $faculty_status,
+      'dean_status' => $dean_status,
+      // Add dean_decision for template compatibility
+      'application_status' => $faculty_review && !empty($faculty_review['dean_decision']) 
+        ? $faculty_review['dean_decision'] 
+        : null,
     ]);
 
     $build = [
@@ -750,6 +765,7 @@ class DocumentGenerationController extends ControllerBase {
       '#document' => $document,
       '#certificateData' => $certificateData,
       '#offer_status' => $offer_status,
+      '#dean_approved' => $dean_approved,
       '#can_resend' => $can_resend,
       '#config' => $config,
       '#attached' => [
@@ -1441,9 +1457,17 @@ class DocumentGenerationController extends ControllerBase {
     // Get submission date
     $submitted_date = date('M d, Y H:i', $submission->getCreatedTime());
     
-    // Get faculty and dean status
-    $faculty_status = $raw_data['faculty_review_status'] ?? 'Pending';
-    $dean_status = $raw_data['application_status'] ?? 'Pending';
+    // Get faculty and dean status from custom table
+    $faculty_review = $this->database->select('avt_internship_faculty_reviews', 'fr')
+      ->fields('fr', ['review_status', 'dean_decision'])
+      ->condition('submission_id', $submission_id)
+      ->execute()
+      ->fetchAssoc();
+    
+    $faculty_status = $faculty_review ? ucfirst(str_replace('_', ' ', $faculty_review['review_status'])) : 'Pending';
+    $dean_status = $faculty_review && !empty($faculty_review['dean_decision']) 
+      ? ucfirst(str_replace('_', ' ', $faculty_review['dean_decision'])) 
+      : 'Pending';
     
     // Determine lifecycle status based on offer state
     $lifecycle_status = 'offer_sent';
@@ -1954,6 +1978,27 @@ class DocumentGenerationController extends ControllerBase {
       $this->messenger()->addError($this->t('Error: @error', ['@error' => $e->getMessage()]));
       return new RedirectResponse('/dean/offer-letters-overview');
     }
+  }
+
+  /**
+   * Get dean decision from custom table (delegates to InternshipHelper).
+   */
+  protected function getDeanDecisionFromTable($submission_id) {
+    return \Drupal\avt_internship\Helper\InternshipHelper::getDeanDecision($submission_id);
+  }
+
+  /**
+   * Get faculty review status (delegates to InternshipHelper).
+   */
+  protected function getFacultyReviewStatusFromTable($submission_id, $is_multi_preference = FALSE) {
+    return \Drupal\avt_internship\Helper\InternshipHelper::getFacultyReviewStatus($submission_id, $is_multi_preference);
+  }
+
+  /**
+   * Check if dean approved (delegates to InternshipHelper).
+   */
+  protected function isDeanApproved($submission_id) {
+    return \Drupal\avt_internship\Helper\InternshipHelper::isDeanApproved($submission_id);
   }
 
 }

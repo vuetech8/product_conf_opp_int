@@ -753,4 +753,225 @@ class InternshipHelper {
     return Markup::create($output);
   }
 
+  /**
+   * Get dean decision from custom table for a submission.
+   * 
+   * @param int $submission_id
+   *   The webform submission ID.
+   * 
+   * @return string
+   *   The dean decision status (approved/rejected/etc.) or 'pending' if not found.
+   */
+  public static function getDeanDecision($submission_id) {
+    $database = \Drupal::database();
+    $query = $database->select('avt_internship_faculty_reviews', 'fr')
+      ->fields('fr', ['dean_decision'])
+      ->condition('submission_id', $submission_id);
+    
+    // Get any review with dean_decision (preference doesn't matter for overall status)
+    $result = $query->execute()->fetchField();
+    
+    return $result && !empty($result) ? $result : 'pending';
+  }
+
+  /**
+   * Get faculty review status from custom table.
+   * Handles both single and multi-preference reviews.
+   * 
+   * @param int $submission_id
+   *   The webform submission ID.
+   * @param bool $is_multi_preference
+   *   TRUE if this is a multi-preference submission.
+   * 
+   * @return string|array
+   *   For single review: Returns status string (accept/reject/pending)
+   *   For multi-preference: Returns array keyed by preference number with status
+   */
+  public static function getFacultyReviewStatus($submission_id, $is_multi_preference = FALSE) {
+    $database = \Drupal::database();
+    $query = $database->select('avt_internship_faculty_reviews', 'fr')
+      ->fields('fr', ['preference_number', 'review_status', 'selection_priority'])
+      ->condition('submission_id', $submission_id);
+    
+    $results = $query->execute()->fetchAll();
+    
+    if (empty($results)) {
+      return $is_multi_preference ? [] : 'pending';
+    }
+    
+    if ($is_multi_preference) {
+      // Return array keyed by preference number
+      $statuses = [];
+      foreach ($results as $review) {
+        $statuses[$review->preference_number] = [
+          'status' => $review->review_status,
+          'priority' => $review->selection_priority,
+        ];
+      }
+      return $statuses;
+    } else {
+      // Single preference - return first review status
+      return $results[0]->review_status ?? 'pending';
+    }
+  }
+
+  /**
+   * Check if any faculty review exists for a submission.
+   * 
+   * @param int $submission_id
+   *   The webform submission ID.
+   * 
+   * @return bool
+   *   TRUE if at least one faculty review exists.
+   */
+  public static function hasFacultyReview($submission_id) {
+    $database = \Drupal::database();
+    $count = $database->select('avt_internship_faculty_reviews', 'fr')
+      ->condition('submission_id', $submission_id)
+      ->countQuery()
+      ->execute()
+      ->fetchField();
+    
+    return $count > 0;
+  }
+
+  /**
+   * Check if all multi-preference faculty reviews are complete.
+   * 
+   * @param int $submission_id
+   *   The webform submission ID.
+   * @param array $data
+   *   The submission data containing preference selections.
+   * 
+   * @return bool
+   *   TRUE if all selected preferences have been reviewed.
+   */
+  public static function isMultiFacultyReviewComplete($submission_id, array $data) {
+    // Get all selected preferences from submission data
+    $selected_preferences = [];
+    for ($i = 1; $i <= 3; $i++) {
+      $pref_key = 'preference_' . $i;
+      if (!empty($data[$pref_key])) {
+        $selected_preferences[] = $i;
+      }
+    }
+    
+    if (empty($selected_preferences)) {
+      return FALSE;
+    }
+    
+    // Get all faculty reviews for this submission
+    $database = \Drupal::database();
+    $query = $database->select('avt_internship_faculty_reviews', 'fr')
+      ->fields('fr', ['preference_number', 'review_status'])
+      ->condition('submission_id', $submission_id);
+    
+    $results = $query->execute()->fetchAll();
+    
+    // Check if all selected preferences have been reviewed
+    $reviewed_preferences = [];
+    foreach ($results as $review) {
+      if (!empty($review->review_status) && $review->review_status !== 'pending') {
+        $reviewed_preferences[] = $review->preference_number;
+      }
+    }
+    
+    // All selected preferences must have been reviewed
+    foreach ($selected_preferences as $pref_num) {
+      if (!in_array($pref_num, $reviewed_preferences)) {
+        return FALSE;
+      }
+    }
+    
+    return TRUE;
+  }
+
+  /**
+   * Get comprehensive review status for a submission.
+   * Single source of truth for all status checking.
+   * 
+   * @param int $submission_id
+   *   The webform submission ID.
+   * @param array $data
+   *   The submission data.
+   * 
+   * @return array
+   *   Array with keys:
+   *   - is_multi_preference: Boolean
+   *   - faculty_status: String or array depending on type
+   *   - faculty_reviewed: Boolean if any review exists
+   *   - faculty_complete: Boolean if all reviews complete
+   *   - dean_decision: String status
+   *   - dean_reviewed: Boolean if dean has reviewed
+   *   - overall_status: String (pending/faculty_review/dean_review/approved/rejected)
+   */
+  public static function getComprehensiveReviewStatus($submission_id, array $data) {
+    // Determine if multi-preference
+    $internship_type = $data['internship_type'] ?? '';
+    $is_multi_preference = ($internship_type === 'summer_internship');
+    
+    // Get faculty status
+    $faculty_status = self::getFacultyReviewStatus($submission_id, $is_multi_preference);
+    $faculty_reviewed = self::hasFacultyReview($submission_id);
+    $faculty_complete = $is_multi_preference 
+      ? self::isMultiFacultyReviewComplete($submission_id, $data)
+      : ($faculty_reviewed && $faculty_status !== 'pending');
+    
+    // Get dean decision
+    $dean_decision = self::getDeanDecision($submission_id);
+    $dean_reviewed = ($dean_decision !== 'pending');
+    
+    // Determine overall status
+    $overall_status = 'pending';
+    if ($dean_reviewed) {
+      $overall_status = $dean_decision; // approved/rejected/etc
+    } elseif ($faculty_complete) {
+      $overall_status = 'dean_review'; // Ready for dean review
+    } elseif ($faculty_reviewed) {
+      $overall_status = 'faculty_review'; // Faculty review in progress
+    }
+    
+    return [
+      'is_multi_preference' => $is_multi_preference,
+      'faculty_status' => $faculty_status,
+      'faculty_reviewed' => $faculty_reviewed,
+      'faculty_complete' => $faculty_complete,
+      'dean_decision' => $dean_decision,
+      'dean_reviewed' => $dean_reviewed,
+      'overall_status' => $overall_status,
+    ];
+  }
+
+  /**
+   * Check if dean approved the submission.
+   * 
+   * @param int $submission_id
+   *   The webform submission ID.
+   * 
+   * @return bool
+   *   TRUE if dean_decision is 'approved'.
+   */
+  public static function isDeanApproved($submission_id) {
+    $decision = self::getDeanDecision($submission_id);
+    return $decision === 'approved';
+  }
+
+  /**
+   * Get all faculty reviews for a submission.
+   * 
+   * @param int $submission_id
+   *   The webform submission ID.
+   * 
+   * @return array
+   *   Array of review records from custom table.
+   */
+  public static function getAllFacultyReviews($submission_id) {
+    $database = \Drupal::database();
+    $query = $database->select('avt_internship_faculty_reviews', 'fr')
+      ->fields('fr')
+      ->condition('submission_id', $submission_id);
+    
+    return $query->execute()->fetchAll();
+  }
+
 }

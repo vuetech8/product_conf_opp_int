@@ -46,6 +46,13 @@ class DeanReviewForm extends FormBase {
   protected $waitlistManagement;
 
   /**
+   * The database connection.
+   *
+   * @var \Drupal\Core\Database\Connection
+   */
+  protected $database;
+
+  /**
    * Constructs a new DeanReviewForm object.
    */
   public function __construct(AccountProxyInterface $current_user, EntityTypeManagerInterface $entity_type_manager, MessengerInterface $messenger, $waitlist_management = NULL) {
@@ -53,6 +60,7 @@ class DeanReviewForm extends FormBase {
     $this->entityTypeManager = $entity_type_manager;
     $this->messenger = $messenger;
     $this->waitlistManagement = $waitlist_management;
+    $this->database = \Drupal::database();
   }
 
   /**
@@ -93,8 +101,8 @@ class DeanReviewForm extends FormBase {
     $webform = $submission->getWebform();
     $data = $submission->getData();
 
-    // Check if already reviewed
-    $application_status = $data['application_status'] ?? 'pending';
+    // Check if already reviewed - get from custom table
+    $application_status = $this->getDeanDecisionFromTable($submission_id);
     $is_reviewed = !empty($application_status) && $application_status !== 'pending';
     $admin_reviewer = $data['admin_reviewer'] ?? '';
     $admin_review_date = $data['admin_review_date'] ?? '';
@@ -445,7 +453,9 @@ class DeanReviewForm extends FormBase {
     $faculty_status = (isset($data['faculty_review_status']) && !empty($data['faculty_review_status'])) 
       ? $data['faculty_review_status'] 
       : 'pending';
-    $current_admin_status = $data['application_status'] ?? 'pending';
+    // Get dean decision from custom table instead of webform data
+    $submission_id = \Drupal::request()->get('submission_id');
+    $current_admin_status = $submission_id ? $this->getDeanDecisionFromTable($submission_id) : 'pending';
     
     // Show different fields based on workflow stage
     if ($faculty_status === 'accept') {
@@ -812,6 +822,13 @@ class DeanReviewForm extends FormBase {
       // For rejected, on hold, or other statuses, redirect back to applications list
       $form_state->setRedirect('avt_internship.dean_webform_applications', ['webform_id' => $webform_id]);
     }
+  }
+
+  /**
+   * Get dean decision from custom table (delegates to InternshipHelper).
+   */
+  protected function getDeanDecisionFromTable($submission_id) {
+    return \Drupal\avt_internship\Helper\InternshipHelper::getDeanDecision($submission_id);
   }
 
 }

@@ -9,6 +9,7 @@
  * - document: Document record (offer letter)
  * - certificateData: Certificate document data (array with document_number, generated_at, file_id)
  * - offer_status: Offer tracking record
+ * - dean_approved: Boolean - TRUE if dean approved (from avt_internship_faculty_reviews.dean_decision)
  * - can_resend: Array with resend permission status
  * - config: Configuration object
  */
@@ -34,7 +35,7 @@
 
   <!-- Workflow Progress Guide -->
   {% set lifecycle_status = data.internship_lifecycle_status|default('pending') %}
-  {% if data.application_status == 'approved' %}
+  {% if dean_approved %}
     <div class="workflow-progress">
       <h3>📊 Internship Lifecycle Progress</h3>
       <div class="progress-steps">
@@ -201,10 +202,8 @@
       {% endif %}
     </div>
 
-      <!-- Lifecycle Section - Show if offer has been sent or if application is approved -->
-      aaa {{offer_status}}
-      bbb {{data.application_status}}
-      {% if offer_status or data.application_status == 'approved' %}
+      <!-- Lifecycle Section - Show if offer has been sent OR if dean approved (from faculty_reviews table) -->
+      {% if offer_status or dean_approved %}
       <div style="border-top: 3px solid #dee2e6; margin-top: 30px; padding-top: 25px;">
         <h3 style="color: #6f42c1; margin: 0 0 15px 0; font-size: 18px;">🎓 Step 4-6: Lifecycle & Certificate Management</h3>
       {% set lifecycle_status = data.internship_lifecycle_status|default('not_applicable') %}
