@@ -842,4 +842,256 @@ class MultiPreferenceReviewService {
     ];
   }
 
+  /**
+   * Save Dean review decision on a faculty-reviewed preference.
+   *
+   * @param int $review_id
+   *   The faculty review ID.
+   * @param string $decision
+   *   Dean decision: approved, rejected, waitlisted, on_hold.
+   * @param string|null $comments
+   *   Optional dean comments.
+   *
+   * @return bool
+   *   TRUE on success, FALSE on failure.
+   */
+  public function saveDeanDecision($review_id, $decision, $comments = NULL) {
+    try {
+      $this->database->update('avt_internship_faculty_reviews')
+        ->fields([
+          'dean_decision' => $decision,
+          'dean_comments' => $comments,
+          'dean_uid' => $this->currentUser->id(),
+          'dean_reviewed_at' => time(),
+        ])
+        ->condition('id', $review_id)
+        ->execute();
+      
+      return TRUE;
+    }
+    catch (\Exception $e) {
+      \Drupal::logger('avt_internship')->error('Failed to save Dean decision: @error', [
+        '@error' => $e->getMessage(),
+      ]);
+      return FALSE;
+    }
+  }
+
+  /**
+   * Get overall Dean status for a submission based on preference reviews.
+   *
+   * @param int $submission_id
+   *   The webform submission ID.
+   *
+   * @return string
+   *   Overall status: approved, rejected, partially_approved, pending.
+   */
+  public function getOverallDeanStatus($submission_id) {
+    $query = $this->database->select('avt_internship_faculty_reviews', 'fr')
+      ->fields('fr', ['dean_decision'])
+      ->condition('fr.submission_id', $submission_id)
+      ->condition('fr.review_status', 'accept'); // Only consider faculty-accepted preferences
+    
+    $results = $query->execute()->fetchAll();
+    
+    if (empty($results)) {
+      return 'pending';
+    }
+    
+    $approved_count = 0;
+    $rejected_count = 0;
+    $pending_count = 0;
+    
+    foreach ($results as $row) {
+      if (empty($row->dean_decision)) {
+        $pending_count++;
+      }
+      elseif ($row->dean_decision === 'approved') {
+        $approved_count++;
+      }
+      elseif ($row->dean_decision === 'rejected') {
+        $rejected_count++;
+      }
+    }
+    
+    $total = count($results);
+    
+    // If any pending, overall is pending
+    if ($pending_count > 0) {
+      return 'pending';
+    }
+    
+    // If at least one approved
+    if ($approved_count > 0) {
+      if ($rejected_count == 0) {
+        return 'approved';
+      }
+      else {
+        return 'partially_approved';
+      }
+    }
+    
+    // If all rejected
+    if ($rejected_count == $total) {
+      return 'rejected';
+    }
+    
+    return 'pending';
+  }
+
+  /**
+   * Check if all faculty-accepted preferences have been reviewed by Dean.
+   *
+   * @param int $submission_id
+   *   The webform submission ID.
+   *
+   * @return bool
+   *   TRUE if all reviewed, FALSE otherwise.
+   */
+  public function areAllDeanReviewsComplete($submission_id) {
+    $query = $this->database->select('avt_internship_faculty_reviews', 'fr')
+      ->condition('fr.submission_id', $submission_id)
+      ->condition('fr.review_status', 'accept');
+    
+    $query->addExpression('COUNT(*)', 'total');
+    $query->addExpression('COUNT(dean_decision)', 'reviewed');
+    
+    $result = $query->execute()->fetch();
+    
+    return $result && $result->total > 0 && $result->total == $result->reviewed;
+  }
+
+  /**
+   * Get the highest priority approved preference by Dean.
+   *
+   * @param int $submission_id
+   *   The webform submission ID.
+   *
+   * @return object|null
+   *   The review record or NULL if none approved.
+   */
+  public function getHighestPriorityApprovedPreference($submission_id) {
+    $query = $this->database->select('avt_internship_faculty_reviews', 'fr')
+      ->fields('fr')
+      ->condition('fr.submission_id', $submission_id)
+      ->condition('fr.review_status', 'accept')
+      ->condition('fr.dean_decision', 'approved')
+      ->orderBy('fr.selection_priority', 'ASC')
+      ->range(0, 1);
+    
+    return $query->execute()->fetch();
+  }
+
+  /**
+   * Get all preferences with faculty and dean review status for dean review form.
+   *
+   * @param int $submission_id
+   *   The webform submission ID.
+   *
+   * @return array
+   *   Array of preferences with complete review information.
+   */
+  public function getPreferencesWithDeanReviewStatus($submission_id) {
+    $submission = WebformSubmission::load($submission_id);
+    if (!$submission) {
+      return [];
+    }
+
+    $data = $submission->getData();
+    $preferences = [];
+    
+    // Map preference fields to numbers
+    $preference_fields = [
+      1 => 'first_preference',
+      2 => 'second_preference',
+      3 => 'third_preference',
+    ];
+
+    foreach ($preference_fields as $pref_num => $field_name) {
+      if (!empty($data[$field_name])) {
+        $topic_id = is_array($data[$field_name]) ? $data[$field_name][0] : $data[$field_name];
+        
+        if ($topic_id) {
+          $topic = Node::load($topic_id);
+          if ($topic) {
+            // Get faculty review
+            $faculty_review = $this->database->select('avt_internship_faculty_reviews', 'fr')
+              ->fields('fr')
+              ->condition('fr.submission_id', $submission_id)
+              ->condition('fr.preference_number', $pref_num)
+              ->execute()
+              ->fetch();
+            
+            // Get faculty info
+            $faculty_name = 'N/A';
+            if ($topic->hasField('field_faculty_supervisor')) {
+              $faculty_id = $topic->get('field_faculty_supervisor')->target_id;
+              if ($faculty_id) {
+                $faculty_user = \Drupal\user\Entity\User::load($faculty_id);
+                if ($faculty_user) {
+                  $faculty_name = $faculty_user->getDisplayName();
+                }
+              }
+            }
+            
+            $preferences[$pref_num] = [
+              'preference_number' => $pref_num,
+              'topic_id' => $topic_id,
+              'topic_title' => $topic->getTitle(),
+              'topic_code' => $topic->hasField('field_topic_code') ? $topic->get('field_topic_code')->value : '',
+              'faculty_name' => $faculty_name,
+              'faculty_review' => $faculty_review ? [
+                'status' => $faculty_review->review_status,
+                'selection_priority' => $faculty_review->selection_priority,
+                'comments' => $faculty_review->faculty_comments,
+                'reviewed_at' => $faculty_review->reviewed_at,
+                'dean_decision' => $faculty_review->dean_decision ?? NULL,
+                'dean_comments' => $faculty_review->dean_comments ?? NULL,
+              ] : NULL,
+            ];
+          }
+        }
+      }
+    }
+
+    return $preferences;
+  }
+
+  /**
+   * Save Dean review for a specific preference.
+   *
+   * @param int $submission_id
+   *   The webform submission ID.
+   * @param int $preference_number
+   *   The preference number (1, 2, or 3).
+   * @param array $data
+   *   Review data containing dean_decision and dean_comments.
+   *
+   * @return bool
+   *   TRUE on success, FALSE on failure.
+   */
+  public function saveDeanReview($submission_id, $preference_number, array $data) {
+    try {
+      // Update the faculty review record with dean decision
+      $affected = $this->database->update('avt_internship_faculty_reviews')
+        ->fields([
+          'dean_decision' => $data['dean_decision'],
+          'dean_comments' => $data['dean_comments'] ?? NULL,
+          'dean_uid' => $this->currentUser->id(),
+          'dean_reviewed_at' => time(),
+        ])
+        ->condition('submission_id', $submission_id)
+        ->condition('preference_number', $preference_number)
+        ->execute();
+      
+      return $affected > 0;
+    }
+    catch (\Exception $e) {
+      \Drupal::logger('avt_internship')->error('Failed to save Dean review: @error', [
+        '@error' => $e->getMessage(),
+      ]);
+      return FALSE;
+    }
+  }
+
 }

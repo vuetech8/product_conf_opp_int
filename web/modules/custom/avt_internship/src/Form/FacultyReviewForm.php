@@ -112,7 +112,7 @@ class FacultyReviewForm extends FormBase {
     $form_state->set('submission_id', $submission_id);
     $form_state->set('webform_id', $webform_id);
 
-    // Check for multi-preference scenario (summer internship with multiple topics from same faculty)
+    // Check for multi-preference scenario (summer internship - use multi-preference form for ALL summer internships)
     $is_summer = ($data['internship_type'] ?? '') === 'summer_internship';
     $multi_pref_service = \Drupal::service('avt_internship.multi_preference_review');
     
@@ -122,11 +122,21 @@ class FacultyReviewForm extends FormBase {
         $this->currentUser->id()
       );
       
-      if (count($faculty_preferences) > 1) {
+      // Always use multi-preference form for summer internships (even if only 1 preference)
+      // This ensures consistent UI and proper read-only handling
+      if (count($faculty_preferences) >= 1) {
         // Multi-preference review mode
         return $this->buildMultiPreferenceReview($form, $form_state, $submission_id, $faculty_preferences, $data);
       }
     }
+
+    // Check if this review has already been submitted (read-only protection for regular internships)
+    $is_already_reviewed = !empty($data['faculty_review_status']) && 
+                           !empty($data['faculty_reviewer_id']) &&
+                           $data['faculty_reviewer_id'] == $this->currentUser->id();
+    
+    // Store review status
+    $form_state->set('is_already_reviewed', $is_already_reviewed);
 
     // Get webform elements and find faculty review section
     $elements = $webform->getElementsInitialized();
@@ -136,26 +146,50 @@ class FacultyReviewForm extends FormBase {
     $form['#attached']['library'][] = 'avt_internship/faculty-form';
     $form['#attributes']['class'][] = 'faculty-review-form';
 
-    $form['header'] = [
-      '#type' => 'markup',
-      '#markup' => '<h3>Faculty Review</h3><p>Review this internship application and provide your decision.</p>',
-    ];
+    // Add header with read-only notice if already reviewed
+    if ($is_already_reviewed) {
+      $status_icon = $data['faculty_review_status'] === 'accept' ? '✅' : '❌';
+      $status_text = $data['faculty_review_status'] === 'accept' ? 'Accepted' : 'Rejected';
+      $review_date = $data['faculty_review_date'] ?? 'N/A';
+      
+      $form['header'] = [
+        '#type' => 'markup',
+        '#markup' => '<div class="alert alert-info" style="background-color: #cfe2ff; border: 1px solid #b6d4fe; padding: 15px; border-radius: 4px; margin-bottom: 20px;">
+          <h3>📋 Faculty Review ' . $status_icon . ' ' . $status_text . '</h3>
+          <p><strong>ℹ️ Already Reviewed:</strong> You submitted this review on ' . htmlspecialchars($review_date) . '. All fields are now read-only. Contact admin if changes are needed.</p>
+        </div>',
+      ];
+    } else {
+      $form['header'] = [
+        '#type' => 'markup',
+        '#markup' => '<h3>Faculty Review</h3><p>Review this internship application and provide your decision.</p>',
+      ];
+    }
 
     // Check if faculty review section exists in webform
     if (isset($elements[$faculty_section_key])) {
       $faculty_section = $elements[$faculty_section_key];
-      $this->buildFacultyReviewFields($form, $faculty_section, $data);
+      $this->buildFacultyReviewFields($form, $faculty_section, $data, $is_already_reviewed);
     } else {
       // Fallback to default fields
-      $this->buildDefaultFacultyFields($form, $data);
+      $this->buildDefaultFacultyFields($form, $data, $is_already_reviewed);
     }
 
     $form['actions'] = [
       '#type' => 'actions',
     ];
 
-    // Disable submit button if references aren't all approved
-    if ($can_review) {
+    // Show appropriate submit button based on status
+    if ($is_already_reviewed) {
+      // Already reviewed - hide submit button, show info message
+      $form['reviewed_notice'] = [
+        '#type' => 'markup',
+        '#markup' => '<div class="alert alert-success" style="background-color: #d1e7dd; border: 1px solid #badbcc; padding: 15px; border-radius: 4px; margin: 20px 0;">
+          <strong>✅ Review Completed:</strong> Your review has been submitted and is now read-only.
+        </div>',
+        '#weight' => 99,
+      ];
+    } elseif ($can_review) {
       $form['actions']['submit'] = [
         '#type' => 'submit',
         '#value' => $this->t('Save Review'),
@@ -185,7 +219,7 @@ class FacultyReviewForm extends FormBase {
   /**
    * Build faculty review fields dynamically from webform configuration.
    */
-  protected function buildFacultyReviewFields(&$form, $faculty_section, $data) {
+  protected function buildFacultyReviewFields(&$form, $faculty_section, $data, $is_already_reviewed = FALSE) {
     $current_user = $this->currentUser;
     $internship_type = $data['internship_type'] ?? '';
     $is_summer_internship = ($internship_type === 'summer_internship');
@@ -214,6 +248,10 @@ class FacultyReviewForm extends FormBase {
       $form_element = $this->createFormElement($field_key, $field_config, $current_value);
       
       if ($form_element) {
+        // Disable field if already reviewed
+        if ($is_already_reviewed) {
+          $form_element['#disabled'] = TRUE;
+        }
         $form[$field_key] = $form_element;
       }
     }
@@ -246,7 +284,7 @@ class FacultyReviewForm extends FormBase {
   /**
    * Build default faculty review fields.
    */
-  protected function buildDefaultFacultyFields(&$form, $data) {
+  protected function buildDefaultFacultyFields(&$form, $data, $is_already_reviewed = FALSE) {
     // Check if this is a summer internship for priority ranking
     $internship_type = $data['internship_type'] ?? '';
     $is_summer_internship = ($internship_type === 'summer_internship');
@@ -260,7 +298,8 @@ class FacultyReviewForm extends FormBase {
         'reject' => '❌ Reject',
       ],
       '#default_value' => $data['faculty_review_status'] ?? '',
-      '#required' => TRUE,
+      '#required' => !$is_already_reviewed,
+      '#disabled' => $is_already_reviewed,
       '#description' => $this->t('Accept or Reject this application.'),
     ];
     
@@ -273,6 +312,7 @@ class FacultyReviewForm extends FormBase {
         '#max' => 10,
         '#step' => 1,
         '#default_value' => $data['selection_priority'] ?? '',
+        '#disabled' => $is_already_reviewed,
         '#description' => $this->t('Rank this candidate (1 = highest priority, 10 = lowest). <strong>Required when approving.</strong> This helps Dean SA identify top candidates for first batch of offers.'),
         '#states' => [
           'visible' => [
@@ -292,6 +332,7 @@ class FacultyReviewForm extends FormBase {
       '#title' => $this->t('Faculty Comments'),
       '#default_value' => $data['faculty_comments'] ?? '',
       '#rows' => 6,
+      '#disabled' => $is_already_reviewed,
       '#description' => $this->t('Provide constructive feedback to help the student.'),
     ];
 
@@ -300,6 +341,7 @@ class FacultyReviewForm extends FormBase {
       '#title' => $this->t('Review Date'),
       '#default_value' => date('Y-m-d'),
       '#attributes' => ['readonly' => 'readonly'],
+      '#disabled' => $is_already_reviewed,
       '#description' => $this->t('Date of this review (automatically set to today).'),
     ];
   }
@@ -382,6 +424,13 @@ class FacultyReviewForm extends FormBase {
    * {@inheritdoc}
    */
   public function validateForm(array &$form, FormStateInterface $form_state) {
+    // Check if already reviewed (prevent resubmission)
+    $is_already_reviewed = $form_state->get('is_already_reviewed');
+    if ($is_already_reviewed === TRUE) {
+      $form_state->setErrorByName('', $this->t('This review has already been submitted and cannot be modified. Contact admin if changes are needed.'));
+      return;
+    }
+    
     // Check if review is allowed (all references approved)
     $can_review = $form_state->get('can_review');
     if ($can_review === FALSE) {
@@ -395,6 +444,13 @@ class FacultyReviewForm extends FormBase {
       
       foreach ($preferences as $preference) {
         $pref_num = $preference['preference_number'];
+        
+        // Skip validation for already-reviewed preferences
+        $is_reviewed = $form_state->getValue("is_reviewed_{$pref_num}");
+        if ($is_reviewed === '1') {
+          continue;
+        }
+        
         $status = $form_state->getValue("status_{$pref_num}");
         $priority = $form_state->getValue("priority_{$pref_num}");
         
@@ -582,7 +638,10 @@ class FacultyReviewForm extends FormBase {
 
     $form['header'] = [
       '#type' => 'markup',
-      '#markup' => '<div class="alert alert-info"><h3>🎯 Multi-Preference Review</h3><p><strong>This student selected ' . count($faculty_preferences) . ' of your topics.</strong> Please review each preference independently below.</p></div>',
+      '#markup' => '<div style="background: linear-gradient(135deg, #667eea 0%, #764ba2 100%); padding: 25px; border-radius: 12px; margin-bottom: 30px; box-shadow: 0 4px 15px rgba(102, 126, 234, 0.3);">
+        <h3 style="margin: 0 0 10px 0; font-size: 1.5em; font-weight: 600; color: white;">🎯 Multi-Preference Review</h3>
+        <p style="margin: 0; color: rgba(255, 255, 255, 0.95); font-size: 1.05em;"><strong>This student selected ' . count($faculty_preferences) . ' of your topics.</strong> Please review each preference independently below.</p>
+      </div>',
       '#weight' => -100,
     ];
 
@@ -593,6 +652,8 @@ class FacultyReviewForm extends FormBase {
     $form_state->set('faculty_preferences', $faculty_preferences);
 
     // Build separate review section for each preference
+    $has_any_editable = FALSE; // Track if any preference is editable
+    
     foreach ($faculty_preferences as $index => $preference) {
       $pref_num = $preference['preference_number'];
       $topic_id = $preference['topic_id'];
@@ -603,17 +664,49 @@ class FacultyReviewForm extends FormBase {
       // Get existing review if any
       $existing_review = $multi_pref_service->getBestReviewForPreference($submission_id, $pref_num);
       
-      $form["preference_{$pref_num}"] = [
-        '#type' => 'fieldset',
-        '#title' => $this->t('@label: @topic', [
+      // Check if this preference has already been reviewed
+      $is_reviewed = !empty($existing_review) && !empty($existing_review->review_status);
+      
+      if (!$is_reviewed) {
+        $has_any_editable = TRUE;
+      }
+      
+      // Add visual indicator if already reviewed
+      $fieldset_classes = ['preference-review-fieldset', "preference-{$pref_num}"];
+      $fieldset_title = $this->t('@label: @topic', [
+        '@label' => $pref_label,
+        '@topic' => $topic_title,
+      ]);
+      
+      if ($is_reviewed) {
+        $fieldset_classes[] = 'reviewed-preference';
+        $status_icon = $existing_review->review_status === 'accept' ? '✅' : '❌';
+        $status_text = $existing_review->review_status === 'accept' ? 'Accepted' : 'Rejected';
+        $fieldset_title = $this->t('@label: @topic @icon @status', [
           '@label' => $pref_label,
           '@topic' => $topic_title,
-        ]),
+          '@icon' => $status_icon,
+          '@status' => "({$status_text})",
+        ]);
+      }
+      
+      $form["preference_{$pref_num}"] = [
+        '#type' => 'fieldset',
+        '#title' => $fieldset_title,
         '#weight' => $pref_num,
         '#attributes' => [
-          'class' => ['preference-review-fieldset', "preference-{$pref_num}"],
+          'class' => $fieldset_classes,
         ],
       ];
+      
+      // Add reviewed notice if already reviewed
+      if ($is_reviewed) {
+        $form["preference_{$pref_num}"]["reviewed_notice"] = [
+          '#type' => 'markup',
+          '#markup' => '<div class="alert alert-info"><strong>ℹ️ Already Reviewed:</strong> This preference has been reviewed and is now read-only. Contact admin if changes are needed.</div>',
+          '#weight' => -10,
+        ];
+      }
 
       $form["preference_{$pref_num}"]["status_{$pref_num}"] = [
         '#type' => 'select',
@@ -624,7 +717,8 @@ class FacultyReviewForm extends FormBase {
           'reject' => '❌ Reject',
         ],
         '#default_value' => $existing_review->review_status ?? '',
-        '#required' => TRUE,
+        '#required' => !$is_reviewed, // Not required if already reviewed (disabled field)
+        '#disabled' => $is_reviewed, // Disable if already reviewed
         '#description' => $this->t('Accept or Reject this topic preference.'),
       ];
 
@@ -635,6 +729,7 @@ class FacultyReviewForm extends FormBase {
         '#max' => 10,
         '#step' => 1,
         '#default_value' => $existing_review->selection_priority ?? '',
+        '#disabled' => $is_reviewed, // Disable if already reviewed
         '#description' => $this->t('Rank this candidate (1 = highest priority, 10 = lowest). <strong>Required when approving.</strong>'),
         '#states' => [
           'visible' => [
@@ -651,6 +746,7 @@ class FacultyReviewForm extends FormBase {
         '#title' => $this->t('Comments for this Topic'),
         '#default_value' => $existing_review->faculty_comments ?? '',
         '#rows' => 4,
+        '#disabled' => $is_reviewed, // Disable if already reviewed
         '#description' => $this->t('Provide specific feedback for this topic preference.'),
       ];
 
@@ -659,19 +755,38 @@ class FacultyReviewForm extends FormBase {
         '#type' => 'hidden',
         '#value' => $topic_id,
       ];
+      
+      // Hidden field to track if this preference is already reviewed
+      $form["preference_{$pref_num}"]["is_reviewed_{$pref_num}"] = [
+        '#type' => 'hidden',
+        '#value' => $is_reviewed ? '1' : '0',
+      ];
     }
+    
+    // Store if there are any editable preferences
+    $form_state->set('has_any_editable', $has_any_editable);
 
     $form['actions'] = [
       '#type' => 'actions',
       '#weight' => 100,
     ];
 
-    $form['actions']['submit'] = [
-      '#type' => 'submit',
-      '#value' => $this->t('Save All Reviews'),
-      '#button_type' => 'primary',
-      '#attributes' => ['class' => ['btn', 'btn-primary', 'mb-2']],
-    ];
+    // Only show submit button if there are editable preferences
+    if ($has_any_editable) {
+      $form['actions']['submit'] = [
+        '#type' => 'submit',
+        '#value' => $this->t('Save Reviews'),
+        '#button_type' => 'primary',
+        '#attributes' => ['class' => ['btn', 'btn-primary', 'mb-2']],
+      ];
+    } else {
+      // All preferences already reviewed - show info message
+      $form['all_reviewed_notice'] = [
+        '#type' => 'markup',
+        '#markup' => '<div class="alert alert-success" style="margin: 20px 0;"><strong>✅ All Reviews Complete:</strong> You have reviewed all your assigned preferences for this application. All fields are now read-only.</div>',
+        '#weight' => 99,
+      ];
+    }
 
     $form['actions']['cancel'] = [
       '#type' => 'link',
@@ -711,10 +826,19 @@ class FacultyReviewForm extends FormBase {
     
     $multi_pref_service = \Drupal::service('avt_internship.multi_preference_review');
     $saved_count = 0;
+    $skipped_count = 0;
 
     try {
       foreach ($preferences as $preference) {
         $pref_num = $preference['preference_number'];
+        
+        // Skip already-reviewed preferences
+        $is_reviewed = $form_state->getValue("is_reviewed_{$pref_num}");
+        if ($is_reviewed === '1') {
+          $skipped_count++;
+          continue;
+        }
+        
         $topic_id = $form_state->getValue("topic_id_{$pref_num}");
         $status = $form_state->getValue("status_{$pref_num}");
         $priority = $form_state->getValue("priority_{$pref_num}");
@@ -790,15 +914,24 @@ class FacultyReviewForm extends FormBase {
         $submission->save();
       }
       
-      $this->messenger->addMessage($this->t('✅ Successfully saved reviews for @count preferences.', [
-        '@count' => $saved_count,
-      ]));
+      if ($saved_count > 0) {
+        $this->messenger->addMessage($this->t('✅ Successfully saved reviews for @count preference(s).', [
+          '@count' => $saved_count,
+        ]));
+      }
+      
+      if ($skipped_count > 0) {
+        $this->messenger->addMessage($this->t('ℹ️ Skipped @count already-reviewed preference(s).', [
+          '@count' => $skipped_count,
+        ]));
+      }
 
       // Log the action
-      \Drupal::logger('avt_internship')->notice('Multi-preference review submitted by @user for submission @sid (@count preferences)', [
+      \Drupal::logger('avt_internship')->notice('Multi-preference review submitted by @user for submission @sid (@count new, @skipped skipped)', [
         '@user' => $this->currentUser->getDisplayName(),
         '@sid' => $submission_id,
         '@count' => $saved_count,
+        '@skipped' => $skipped_count,
       ]);
 
     } catch (\Exception $e) {

@@ -8,6 +8,9 @@
 
   Drupal.behaviors.offerManager = {
     attach: function (context, settings) {
+      // Initialize accordion for multi-preference view
+      initAccordion(context);
+      
       // Initialize lifecycle forms
       initLifecycleForms(context);
       
@@ -57,6 +60,43 @@
       });
     }
   };
+
+  /**
+   * Initialize accordion for multi-preference view.
+   */
+  function initAccordion(context) {
+    // Handle accordion toggle
+    var accordionButtons = context.querySelectorAll('.accordion-button');
+    accordionButtons.forEach(function(button) {
+      if (!button.dataset.accordionAttached) {
+        button.dataset.accordionAttached = 'true';
+        button.addEventListener('click', function(e) {
+          e.preventDefault();
+          
+          var target = this.getAttribute('data-bs-target') || this.getAttribute('aria-controls');
+          if (target) {
+            target = target.replace('#', '');
+            var collapseElement = document.getElementById(target);
+            
+            if (collapseElement) {
+              var isExpanded = this.getAttribute('aria-expanded') === 'true';
+              
+              // Toggle this accordion
+              if (isExpanded) {
+                collapseElement.classList.remove('show');
+                this.classList.add('collapsed');
+                this.setAttribute('aria-expanded', 'false');
+              } else {
+                collapseElement.classList.add('show');
+                this.classList.remove('collapsed');
+                this.setAttribute('aria-expanded', 'true');
+              }
+            }
+          }
+        });
+      }
+    });
+  }
 
   /**
    * Initialize lifecycle forms.

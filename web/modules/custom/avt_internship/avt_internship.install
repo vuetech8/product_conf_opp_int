@@ -1071,3 +1071,70 @@ function avt_internship_update_9010() {
     '@details' => implode(' | ', $all_messages)
   ]);
 }
+
+/**
+ * Update 9011: Add Dean/SA review fields to faculty reviews table.
+ */
+function avt_internship_update_9011() {
+  $database = \Drupal::database();
+  $schema = $database->schema();
+  $table = 'avt_internship_faculty_reviews';
+  
+  if (!$schema->tableExists($table)) {
+    return t('Table @table does not exist. Skipping update.', ['@table' => $table]);
+  }
+  
+  $messages = [];
+  
+  // Add dean_decision column
+  if (!$schema->fieldExists($table, 'dean_decision')) {
+    $schema->addField($table, 'dean_decision', [
+      'type' => 'varchar',
+      'length' => 20,
+      'not null' => FALSE,
+      'description' => 'Dean decision: approved, rejected, waitlisted, on_hold',
+    ]);
+    $messages[] = 'Added dean_decision field';
+  }
+  
+  // Add dean_comments column
+  if (!$schema->fieldExists($table, 'dean_comments')) {
+    $schema->addField($table, 'dean_comments', [
+      'type' => 'text',
+      'not null' => FALSE,
+      'description' => 'Dean comments for this preference',
+    ]);
+    $messages[] = 'Added dean_comments field';
+  }
+  
+  // Add dean_uid column
+  if (!$schema->fieldExists($table, 'dean_uid')) {
+    $schema->addField($table, 'dean_uid', [
+      'type' => 'int',
+      'unsigned' => TRUE,
+      'not null' => FALSE,
+      'description' => 'User ID of Dean/SA who reviewed',
+    ]);
+    $messages[] = 'Added dean_uid field';
+  }
+  
+  // Add dean_reviewed_at column
+  if (!$schema->fieldExists($table, 'dean_reviewed_at')) {
+    $schema->addField($table, 'dean_reviewed_at', [
+      'type' => 'int',
+      'unsigned' => TRUE,
+      'not null' => FALSE,
+      'description' => 'Unix timestamp when Dean reviewed',
+    ]);
+    $messages[] = 'Added dean_reviewed_at field';
+  }
+  
+  if (empty($messages)) {
+    return t('All Dean/SA review fields already exist in @table.', ['@table' => $table]);
+  }
+  
+  return t('Updated @table: @changes', [
+    '@table' => $table,
+    '@changes' => implode(', ', $messages),
+  ]);
+}

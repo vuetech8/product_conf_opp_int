@@ -1398,29 +1398,320 @@ class DocumentGenerationController extends ControllerBase {
     
     // Get applicant info
     $applicant_name = $raw_data['name'] ?? $raw_data['full_name'] ?? 'Unknown Applicant';
+    $email = $raw_data['email'] ?? $raw_data['email_address'] ?? 'N/A';
+    
+    // Get webform information
+    $webform = $submission->getWebform();
+    $webform_title = $webform ? $webform->label() : 'N/A';
+    
+    // Get submission date
+    $submitted_date = date('M d, Y H:i', $submission->getCreatedTime());
+    
+    // Get faculty and dean status
+    $faculty_status = $raw_data['faculty_review_status'] ?? 'Pending';
+    $dean_status = $raw_data['application_status'] ?? 'Pending';
+    
+    // Determine lifecycle status based on offer state
+    $lifecycle_status = 'offer_sent';
+    $accepted_pref = null;
+    foreach ([1, 2, 3] as $pref_num) {
+      if (isset($state['offers'][$pref_num]) && $state['offers'][$pref_num]['status'] == 'accepted') {
+        $lifecycle_status = 'offer_accepted';
+        $accepted_pref = $pref_num;
+        break;
+      }
+    }
     
     $build = [];
     $build['#attached']['library'][] = 'avt_internship/offer_manager';
     
-    $build['header'] = [
-      '#markup' => '<div class="offer-manager-header">
-        <h1>🎯 Multi-Preference Offer Management</h1>
-        <p><strong>Student:</strong> ' . htmlspecialchars($applicant_name) . ' | <strong>Submission:</strong> #' . $submission_id . '</p>
-      </div>',
-    ];
+    $html = '<div class="offer-manager-dashboard" data-submission-id="' . $submission_id . '">
+      <div class="page-header">
+        <div class="header-content">
+          <div class="header-left">
+            <h1>Offer Letter Management</h1>
+            <p class="subtitle">Submission ID: ' . $submission_id . '</p>
+          </div>
+          <div class="header-actions">
+            <a href="/dean/webform/' . $webform->id() . '/offer_letters" class="btn-back">← Back to Offer Letters</a>
+            <a href="/dean/internship-dashboard" class="btn-dashboard">🏠 Dashboard</a>
+          </div>
+        </div>
+      </div>';
     
-    // Progressive offer UI
-    $build['progressive_offers'] = [
-      '#markup' => $this->buildProgressiveOfferUI($state, $submission_id, $raw_data),
-    ];
+    // Workflow Progress Guide
+    $html .= '<div class="workflow-progress">
+      <h3>📊 Internship Lifecycle Progress</h3>
+      <div class="progress-steps">
+        <div class="step ' . ($lifecycle_status != 'pending' ? 'completed' : 'pending') . '">
+          <div class="step-icon">1</div>
+          <div class="step-label">Offer Sent</div>
+        </div>
+        <div class="step ' . ($lifecycle_status == 'offer_accepted' ? 'completed' : 'pending') . '">
+          <div class="step-icon">2</div>
+          <div class="step-label">Accepted</div>
+        </div>
+        <div class="step pending">
+          <div class="step-icon">3</div>
+          <div class="step-label">Joined</div>
+        </div>
+        <div class="step pending">
+          <div class="step-icon">4</div>
+          <div class="step-label">Completed</div>
+        </div>
+      </div>
+    </div>';
     
-    $build['back_link'] = [
-      '#markup' => '<div style="margin-top: 30px;">
-        <a href="/dean/offer-letters-overview" class="btn btn-secondary">← Back to Overview</a>
-      </div>',
+    $html .= '<div class="dashboard-grid">';
+    
+    // Left side: Main workflow with preferences accordion
+    $html .= '<div class="workflow-container">';
+    $html .= $this->buildPreferenceAccordion($state, $submission_id, $raw_data);
+    $html .= '</div>';
+    
+    // Right sidebar: Applicant information
+    $html .= '<div class="applicant-info">
+      <h2>👤 Applicant Information</h2>
+      <div class="info-item">
+        <span class="info-label">Name:</span>
+        <span class="info-value"><strong>' . htmlspecialchars($applicant_name) . '</strong></span>
+      </div>
+      <div class="info-item">
+        <span class="info-label">Email:</span>
+        <span class="info-value">' . htmlspecialchars($email) . '</span>
+      </div>
+      <div class="info-item">
+        <span class="info-label">Application Form:</span>
+        <span class="info-value">' . htmlspecialchars($webform_title) . '</span>
+      </div>
+      <div class="info-item">
+        <span class="info-label">Submitted Date:</span>
+        <span class="info-value">' . $submitted_date . '</span>
+      </div>
+      <div class="info-item">
+        <span class="info-label">Faculty Status:</span>
+        <span class="info-value">' . ucfirst(str_replace('_', ' ', $faculty_status)) . '</span>
+      </div>
+      <div class="info-item">
+        <span class="info-label">Dean Status:</span>
+        <span class="info-value">' . ucfirst(str_replace('_', ' ', $dean_status)) . '</span>
+      </div>
+    </div>';
+    
+    $html .= '</div></div>';
+    
+    $build['content'] = [
+      '#markup' => $html,
     ];
     
     return $build;
+  }
+
+  /**
+   * Build preference accordion with workflow steps.
+   */
+  protected function buildPreferenceAccordion($state, $submission_id, $raw_data) {
+    if (!$state['is_multi_preference']) {
+      return '<p>Not a multi-preference application.</p>';
+    }
+    
+    $html = '<div class="card workflow-card" style="border-left: 4px solid #007bff;">
+      <h2>📋 Multi-Preference Offer Management</h2>
+      <p style="color: #666; margin-bottom: 25px; font-size: 14px;">Offers are sent sequentially. If student accepts first preference, other preferences are locked.</p>';
+    
+    // Find which preference has been accepted (if any)
+    $accepted_pref = null;
+    foreach ([1, 2, 3] as $pref_num) {
+      if (isset($state['offers'][$pref_num]) && $state['offers'][$pref_num]['status'] == 'accepted') {
+        $accepted_pref = $pref_num;
+        break;
+      }
+    }
+    
+    // Build accordion for each preference
+    $accordion_id = 'preference-accordion-' . $submission_id;
+    $html .= '<div class="accordion" id="' . $accordion_id . '">';
+    
+    foreach ([1, 2, 3] as $pref_num) {
+      if (empty($state['preferences'][$pref_num]['topic_id'])) {
+        continue;
+      }
+      
+      $topic_id = $state['preferences'][$pref_num]['topic_id'];
+      $topic = \Drupal\node\Entity\Node::load($topic_id);
+      $topic_title = $topic ? $topic->getTitle() : 'Unknown Topic';
+      
+      $has_offer = isset($state['offers'][$pref_num]);
+      $is_current = ($state['current_preference'] == $pref_num);
+      $is_locked = ($accepted_pref && $pref_num > $accepted_pref);
+      
+      // Determine if this should be expanded by default
+      $is_expanded = false;
+      if ($accepted_pref == $pref_num) {
+        $is_expanded = true; // Expand accepted preference
+      } elseif (!$accepted_pref && $is_current) {
+        $is_expanded = true; // Expand current preference if none accepted
+      }
+      
+      $pref_label = ['', '1st Preference', '2nd Preference', '3rd Preference'][$pref_num];
+      
+      // Determine status badge
+      $status_badge = '';
+      $header_color = '#f8f9fa';
+      if ($has_offer) {
+        $offer = $state['offers'][$pref_num];
+        $status = $offer['status'];
+        
+        if ($status == 'accepted') {
+          $status_badge = '<span class="badge bg-success">✅ Accepted</span>';
+          $header_color = '#d4edda';
+        } elseif ($status == 'rejected') {
+          $status_badge = '<span class="badge bg-danger">❌ Rejected</span>';
+          $header_color = '#f8d7da';
+        } elseif ($status == 'pending') {
+          $status_badge = '<span class="badge bg-warning">⏳ Pending Response</span>';
+          $header_color = '#fff3cd';
+        }
+      } elseif ($is_locked) {
+        $status_badge = '<span class="badge bg-secondary">🔒 Locked</span>';
+        $header_color = '#e2e3e5';
+      } elseif ($is_current) {
+        $status_badge = '<span class="badge bg-primary">📧 Ready to Send</span>';
+        $header_color = '#cfe2ff';
+      } else {
+        $status_badge = '<span class="badge bg-secondary">⏳ Waiting</span>';
+      }
+      
+      $collapse_class = $is_expanded ? 'show' : '';
+      $button_collapsed = $is_expanded ? '' : 'collapsed';
+      
+      $html .= '<div class="accordion-item" style="border: 1px solid #dee2e6; margin-bottom: 10px; border-radius: 8px;">
+        <h2 class="accordion-header" id="heading-pref-' . $pref_num . '">
+          <button class="accordion-button ' . $button_collapsed . '" type="button" data-bs-toggle="collapse" data-bs-target="#collapse-pref-' . $pref_num . '" aria-expanded="' . ($is_expanded ? 'true' : 'false') . '" aria-controls="collapse-pref-' . $pref_num . '" style="background: ' . $header_color . '; font-weight: 600;">
+            <span style="flex: 1;">' . $pref_label . ': ' . htmlspecialchars($topic_title) . '</span>
+            ' . $status_badge . '
+          </button>
+        </h2>
+        <div id="collapse-pref-' . $pref_num . '" class="accordion-collapse collapse ' . $collapse_class . '" aria-labelledby="heading-pref-' . $pref_num . '" data-bs-parent="#' . $accordion_id . '">
+          <div class="accordion-body">';
+      
+      // Build workflow steps for this preference
+      if ($is_locked) {
+        $html .= '<div style="background: #e2e3e5; border: 1px solid #6c757d; padding: 20px; border-radius: 5px; text-align: center;">
+          <strong style="color: #383d41; font-size: 16px;">🔒 Preference Locked</strong>
+          <p style="color: #383d41; margin: 10px 0 0 0;">Student has already accepted ' . ['', '1st', '2nd', '3rd'][$accepted_pref] . ' preference. This preference is no longer available.</p>
+        </div>';
+      } else {
+        $html .= $this->buildPreferenceWorkflowSteps($state, $pref_num, $submission_id);
+      }
+      
+      $html .= '</div></div></div>';
+    }
+    
+    $html .= '</div></div>';
+    return $html;
+  }
+  
+  /**
+   * Build workflow steps for a specific preference.
+   */
+  protected function buildPreferenceWorkflowSteps($state, $pref_num, $submission_id) {
+    $html = '<h3 style="color: #007bff; margin: 0 0 15px 0; font-size: 18px;">📄 Step 1-3: Offer Letter & Student Response</h3>';
+    
+    $has_offer = isset($state['offers'][$pref_num]);
+    
+    if (!$has_offer) {
+      // Step 1: Generate offer letter (ready to send)
+      $html .= '<div class="workflow-step" style="background: #e7f3ff; padding: 20px; border-radius: 8px; margin-bottom: 15px; border-left: 4px solid #007bff;">
+        <div style="display: flex; align-items: center; gap: 15px; margin-bottom: 10px;">
+          <span style="background: #007bff; color: white; width: 40px; height: 40px; border-radius: 50%; display: flex; align-items: center; justify-content: center; font-weight: bold; font-size: 18px;">1</span>
+          <h3 style="margin: 0;">Send Offer Letter</h3>
+        </div>
+        <p style="margin-left: 55px; color: #004085; margin-bottom: 10px;">Generate and send the offer letter to the student for this preference.</p>';
+      
+      if ($state['can_send_next'] && $state['current_preference'] == $pref_num) {
+        $pref_label = ['', '1st Preference', '2nd Preference', '3rd Preference'][$pref_num];
+        $html .= '<a href="/dean/send-offer/' . $submission_id . '/preference/' . $pref_num . '" class="btn btn-lg btn-success" style="margin-left: 55px;">
+          📧 Send Offer Letter for ' . $pref_label . '
+        </a>';
+      } else {
+        $html .= '<p style="margin-left: 55px; color: #6c757d;"><em>Waiting for previous preference to be resolved...</em></p>';
+      }
+      
+      $html .= '</div>';
+    } else {
+      $offer = $state['offers'][$pref_num];
+      $status = $offer['status'];
+      
+      // Step 1: Offer sent
+      $html .= '<div class="workflow-step" style="background: #d4edda; padding: 15px; border-radius: 8px; margin-bottom: 15px; border-left: 4px solid #28a745;">
+        <div style="display: flex; align-items: center; gap: 15px; margin-bottom: 10px;">
+          <span style="background: #28a745; color: white; width: 40px; height: 40px; border-radius: 50%; display: flex; align-items: center; justify-content: center; font-weight: bold;">✓</span>
+          <h3 style="margin: 0;">Offer Letter Sent</h3>
+        </div>
+        <div style="margin-left: 55px;">
+          <div class="status-item" style="margin-bottom: 8px;">
+            <span class="status-label">Sent At:</span>
+            <span class="status-value">' . date('F d, Y H:i', $offer['sent_at']) . '</span>
+          </div>
+          <div class="status-item" style="margin-bottom: 10px;">
+            <span class="status-label">Expires At:</span>
+            <span class="status-value">' . date('F d, Y H:i', $offer['expires_at']) . '</span>
+          </div>
+        </div>
+      </div>';
+      
+      // Step 2: Student response
+      if ($status == 'accepted') {
+        $html .= '<div class="workflow-step" style="background: #d4edda; padding: 20px; border-radius: 8px; border-left: 4px solid #28a745;">
+          <div style="display: flex; align-items: center; gap: 15px; margin-bottom: 10px;">
+            <span style="background: #28a745; color: white; width: 40px; height: 40px; border-radius: 50%; display: flex; align-items: center; justify-content: center; font-weight: bold;">✓</span>
+            <h3 style="margin: 0;">Student Response</h3>
+          </div>
+          <div style="margin-left: 55px;">
+            <div style="background: #155724; color: white; padding: 15px; border-radius: 5px; margin-bottom: 10px;">
+              <strong style="font-size: 16px;">✅ OFFER ACCEPTED</strong>
+              <p style="margin: 5px 0 0 0;">🎉 Student accepted the offer on ' . date('F d, Y H:i', $offer['responded_at']) . '</p>
+            </div>
+            <p style="color: #155724; font-weight: 500;">✓ Proceed to lifecycle management to mark student as joined.</p>
+          </div>
+        </div>';
+      } elseif ($status == 'rejected') {
+        $html .= '<div class="workflow-step" style="background: #f8d7da; padding: 20px; border-radius: 8px; border-left: 4px solid #dc3545;">
+          <div style="display: flex; align-items: center; gap: 15px; margin-bottom: 10px;">
+            <span style="background: #dc3545; color: white; width: 40px; height: 40px; border-radius: 50%; display: flex; align-items: center; justify-content: center; font-weight: bold;">✗</span>
+            <h3 style="margin: 0;">Student Response</h3>
+          </div>
+          <div style="margin-left: 55px;">
+            <div style="background: #721c24; color: white; padding: 15px; border-radius: 5px; margin-bottom: 10px;">
+              <strong style="font-size: 16px;">❌ OFFER REJECTED</strong>
+              <p style="margin: 5px 0 0 0;">Student declined the offer on ' . date('F d, Y H:i', $offer['responded_at']) . '</p>';
+        
+        if (!empty($offer['rejection_reason'])) {
+          $html .= '<p style="margin: 5px 0 0 0;"><strong>Reason:</strong> ' . htmlspecialchars($offer['rejection_reason']) . '</p>';
+        }
+        
+        $html .= '</div>
+            <p style="color: #721c24;">Moving to next preference...</p>
+          </div>
+        </div>';
+      } elseif ($status == 'pending') {
+        $html .= '<div class="workflow-step" style="background: #fff3cd; padding: 20px; border-radius: 8px; border-left: 4px solid #ffc107;">
+          <div style="display: flex; align-items: center; gap: 15px; margin-bottom: 10px;">
+            <span style="background: #ffc107; color: #000; width: 40px; height: 40px; border-radius: 50%; display: flex; align-items: center; justify-content: center; font-weight: bold;">!</span>
+            <h3 style="margin: 0;">Student Response</h3>
+          </div>
+          <div style="margin-left: 55px;">
+            <div style="background: #fff3cd; border: 1px solid #ffc107; padding: 15px; border-radius: 5px; margin-bottom: 15px;">
+              <strong style="color: #856404; font-size: 16px;">⏳ PENDING STUDENT RESPONSE</strong>
+              <p style="color: #856404; margin: 5px 0 0 0;">Waiting for student to accept or reject the offer.</p>
+            </div>
+          </div>
+        </div>';
+      }
+    }
+    
+    return $html;
   }
 
   /**
@@ -1431,17 +1722,30 @@ class DocumentGenerationController extends ControllerBase {
       return '<p>Not a multi-preference application.</p>';
     }
     
-    $html = '<div class="progressive-offer-container">';
+    $html = '<div class="dashboard-grid"><div class="workflow-container">';
     
-    // Show state information
+    // Main workflow card
+    $html .= '<div class="card workflow-card" style="border-left: 4px solid #007bff;">
+      <h2>📋 Complete Internship Workflow</h2>
+      <p style="color: #666; margin-bottom: 25px; font-size: 14px;">Follow this step-by-step process for multi-preference offer management</p>';
+    
+    // Show overall state information
     if ($state['completed']) {
-      $html .= '<div class="alert alert-success">
-        <h3>✅ Offer Process Complete</h3>
-        <p>This application has been fully processed.</p>
+      $html .= '<div style="background: #d4edda; padding: 20px; border-radius: 8px; margin-bottom: 20px; border-left: 4px solid #28a745;">
+        <div style="display: flex; align-items: center; gap: 15px;">
+          <span style="background: #28a745; color: white; width: 40px; height: 40px; border-radius: 50%; display: flex; align-items: center; justify-content: center; font-weight: bold;">✓</span>
+          <div>
+            <h3 style="margin: 0;">Offer Process Complete</h3>
+            <p style="margin: 5px 0 0 0; color: #155724;">This application has been fully processed.</p>
+          </div>
+        </div>
       </div>';
     }
     
+    $html .= '<h3 style="color: #007bff; margin: 20px 0 15px 0; font-size: 18px;">📄 Preference-Based Offer Process</h3>';
+    
     // Display each preference with its state
+    $step_num = 1;
     foreach ([1, 2, 3] as $pref_num) {
       if (empty($state['preferences'][$pref_num]['topic_id'])) {
         continue;
@@ -1455,58 +1759,113 @@ class DocumentGenerationController extends ControllerBase {
       $is_locked = in_array($pref_num, $state['locked_preferences'] ?? []);
       $has_offer = isset($state['offers'][$pref_num]);
       
-      $border_color = ['', '#4CAF50', '#2196F3', '#FF9800'][$pref_num];
-      $bg_color = $is_current ? '#fffbf0' : ($is_locked ? '#f5f5f5' : '#f9f9f9');
-      
-      $html .= '<div class="preference-offer-box" style="border: 2px solid ' . $border_color . '; padding: 20px; margin-bottom: 20px; background: ' . $bg_color . '; border-radius: 8px; position: relative;">';
-      
-      // Preference header
-      $pref_label = ['', '1st Preference', '2nd Preference', '3rd Preference'][$pref_num];
-      $html .= '<h3 style="margin-top: 0;">' . $pref_label . ': ' . htmlspecialchars($topic_title) . '</h3>';
+      // Determine status and styling
+      $status_style = 'background: #f8f9fa; border-left: 4px solid #6c757d;'; // Default/pending
+      $icon_bg = '#6c757d';
+      $icon_text = $step_num;
       
       if ($has_offer) {
         $offer = $state['offers'][$pref_num];
         $status = $offer['status'];
         
-        $status_badges = [
-          'pending' => '<span class="badge bg-warning">⏳ Pending Response</span>',
-          'accepted' => '<span class="badge bg-success">✅ Accepted</span>',
-          'rejected' => '<span class="badge bg-danger">❌ Rejected</span>',
-          'expired' => '<span class="badge bg-secondary">⌛ Expired</span>',
-        ];
-        
-        $html .= '<p><strong>Offer Status:</strong> ' . ($status_badges[$status] ?? $status) . '</p>';
+        if ($status == 'accepted') {
+          $status_style = 'background: #d4edda; border-left: 4px solid #28a745;';
+          $icon_bg = '#28a745';
+          $icon_text = '✓';
+        } elseif ($status == 'rejected') {
+          $status_style = 'background: #f8d7da; border-left: 4px solid #dc3545;';
+          $icon_bg = '#dc3545';
+          $icon_text = '✗';
+        } elseif ($status == 'pending') {
+          $status_style = 'background: #fff3cd; border-left: 4px solid #ffc107;';
+          $icon_bg = '#ffc107';
+          $icon_text = '!';
+        }
+      } elseif ($is_current && $state['can_send_next']) {
+        $status_style = 'background: #e7f3ff; border-left: 4px solid #007bff;';
+        $icon_bg = '#007bff';
+      } elseif ($is_locked) {
+        $icon_text = '🔒';
+      }
+      
+      $pref_label = ['', '1st Preference', '2nd Preference', '3rd Preference'][$pref_num];
+      
+      $html .= '<div class="workflow-step" style="' . $status_style . ' padding: 20px; border-radius: 8px; margin-bottom: 15px;">';
+      
+      // Step header
+      $html .= '<div style="display: flex; align-items: center; gap: 15px; margin-bottom: 10px;">
+        <span style="background: ' . $icon_bg . '; color: white; width: 40px; height: 40px; border-radius: 50%; display: flex; align-items: center; justify-content: center; font-weight: bold; font-size: 18px;">' . $icon_text . '</span>
+        <div>
+          <h3 style="margin: 0;">' . $pref_label . '</h3>
+          <p style="margin: 0; color: #666; font-size: 14px;">' . htmlspecialchars($topic_title) . '</p>
+        </div>
+      </div>';
+      
+      $html .= '<div style="margin-left: 55px;">';
+      
+      if ($has_offer) {
+        $offer = $state['offers'][$pref_num];
+        $status = $offer['status'];
         
         if ($status == 'pending') {
           $expires_at = date('M j, Y g:i A', $offer['expires_at']);
-          $html .= '<p><strong>Expires:</strong> ' . $expires_at . '</p>';
-          $html .= '<p><em>Waiting for student response...</em></p>';
+          $sent_at = date('M j, Y g:i A', $offer['sent_at']);
+          $html .= '<div class="status-item" style="margin-bottom: 8px;">
+            <span class="status-label">Status:</span>
+            <span class="status-value"><span class="badge bg-warning">⏳ Pending Response</span></span>
+          </div>';
+          $html .= '<div class="status-item" style="margin-bottom: 8px;">
+            <span class="status-label">Sent At:</span>
+            <span class="status-value">' . $sent_at . '</span>
+          </div>';
+          $html .= '<div class="status-item" style="margin-bottom: 8px;">
+            <span class="status-label">Expires At:</span>
+            <span class="status-value">' . $expires_at . '</span>
+          </div>';
+          $html .= '<p style="color: #856404; margin-top: 10px;"><em>Waiting for student response...</em></p>';
         } elseif ($status == 'rejected') {
-          $html .= '<p><em>Student rejected this offer.</em></p>';
+          $responded_at = date('M j, Y g:i A', $offer['responded_at']);
+          $html .= '<div style="background: #721c24; color: white; padding: 15px; border-radius: 5px; margin-bottom: 10px;">
+            <strong style="font-size: 16px;">❌ OFFER REJECTED</strong>
+            <p style="margin: 5px 0 0 0;">Student declined this offer on ' . $responded_at . '</p>
+          </div>';
+          if (!empty($offer['rejection_reason'])) {
+            $html .= '<p style="color: #666;"><strong>Reason:</strong> ' . htmlspecialchars($offer['rejection_reason']) . '</p>';
+          }
         } elseif ($status == 'accepted') {
-          $html .= '<p><em>🎉 Student accepted this offer!</em></p>';
+          $responded_at = date('M j, Y g:i A', $offer['responded_at']);
+          $html .= '<div style="background: #155724; color: white; padding: 15px; border-radius: 5px; margin-bottom: 10px;">
+            <strong style="font-size: 16px;">✅ OFFER ACCEPTED</strong>
+            <p style="margin: 5px 0 0 0;">🎉 Student accepted this offer on ' . $responded_at . '</p>
+          </div>';
+          $html .= '<p style="color: #155724; font-weight: 500;">✓ This preference has been finalized. No further action needed.</p>';
+        } elseif ($status == 'expired') {
+          $html .= '<div style="background: #6c757d; color: white; padding: 15px; border-radius: 5px; margin-bottom: 10px;">
+            <strong style="font-size: 16px;">⌛ OFFER EXPIRED</strong>
+            <p style="margin: 5px 0 0 0;">The response deadline has passed.</p>
+          </div>';
         }
       } elseif ($is_locked) {
-        $html .= '<div class="alert alert-secondary">
-          <p>🔒 <strong>Locked</strong> - Cannot send offer until previous preference is resolved.</p>
+        $html .= '<div style="background: #e2e3e5; border: 1px solid #6c757d; padding: 15px; border-radius: 5px; margin-bottom: 15px;">
+          <p style="color: #383d41; margin: 0;"><strong>🔒 Locked</strong> - Cannot send offer until previous preference is resolved.</p>
         </div>';
       } elseif ($is_current && $state['can_send_next']) {
         // Show send button
-        $html .= '<div class="alert alert-primary">
-          <p><strong>Ready to send offer for this preference</strong></p>
+        $html .= '<div style="background: #cce5ff; border: 1px solid #007bff; padding: 15px; border-radius: 5px; margin-bottom: 15px;">
+          <strong style="color: #004085;">✓ Ready to send offer for this preference</strong>
         </div>';
-        $html .= '<a href="/dean/send-offer/' . $submission_id . '/preference/' . $pref_num . '" 
-                     class="btn btn-primary btn-lg">
-                     📧 Send Offer Letter for ' . $pref_label . '
-                  </a>';
+        $html .= '<a href="/dean/send-offer/' . $submission_id . '/preference/' . $pref_num . '" class="btn btn-lg btn-success">
+          📧 Send Offer Letter for ' . $pref_label . '
+        </a>';
       } else {
-        $html .= '<p><em>Not yet available</em></p>';
+        $html .= '<p style="color: #666;"><em>Not yet available</em></p>';
       }
       
-      $html .= '</div>';
+      $html .= '</div></div>';
+      $step_num++;
     }
     
-    $html .= '</div>';
+    $html .= '</div></div></div>';
     return $html;
   }
 

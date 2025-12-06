@@ -155,16 +155,63 @@ class DeanReviewForm extends FormBase {
       return $form;
     }
 
-    // Display current faculty review status
-    $this->addFacultyStatusDisplay($form, $data);
+    // Check if all faculty reviews are complete (for summer internships)
+    $internship_type = $data['internship_type'] ?? '';
+    $is_summer = $internship_type === 'summer_internship';
+    $all_faculty_reviews_complete = TRUE; // Default for non-summer
+    
+    if ($is_summer) {
+      $multi_pref_service = \Drupal::service('avt_internship.multi_preference_review');
+      $review_progress = $multi_pref_service->getFacultyReviewProgress($submission_id);
+      $all_faculty_reviews_complete = $review_progress['complete'] ?? FALSE;
+    }
 
-    // Check if admin processing section exists in webform
-    if (isset($elements[$admin_section_key])) {
-      $admin_section = $elements[$admin_section_key];
-      $this->buildDeanSAReviewFields($form, $admin_section, $data);
-    } else {
-      // Fallback to default admin fields
-      $this->buildDefaultAdminFields($form, $data);
+    // Display current faculty review status
+    $this->addFacultyStatusDisplay($form, $data, $submission_id);
+
+    // If faculty reviews are not complete, block the form
+    if (!$all_faculty_reviews_complete) {
+      $review_progress_text = '';
+      if ($is_summer && isset($review_progress)) {
+        $review_progress_text = ' Currently ' . $review_progress['reviewed_count'] . ' out of ' . $review_progress['total_count'] . ' faculty reviews completed.';
+      }
+      
+      $form['faculty_pending'] = [
+        '#type' => 'markup',
+        '#markup' => '
+        <div class="alert alert-warning" style="background-color: #fff3cd; border: 1px solid #ffc107; padding: 20px; margin: 20px 0; border-radius: 5px;">
+          <h4 style="color: #856404; margin-top: 0;">⏳ Waiting for Faculty Reviews</h4>
+          <p>All faculty members must complete their reviews before Dean SA review can begin.' . $review_progress_text . '</p>
+          <p style="margin-bottom: 0;"><em>Please check back once all faculty reviews are complete.</em></p>
+        </div>',
+      ];
+      
+      $form['actions'] = [
+        '#type' => 'actions',
+      ];
+      
+      $form['actions']['back'] = [
+        '#type' => 'link',
+        '#title' => $this->t('← Back to Applications'),
+        '#url' => Url::fromRoute('avt_internship.dean_webform_applications', ['webform_id' => $webform->id()]),
+        '#attributes' => ['class' => ['btn', 'btn-secondary']],
+      ];
+      
+      return $form;
+    }
+
+    // All faculty reviews complete - show the dean review form
+    // For summer internships, use preference-based review (already built in addFacultyStatusDisplay)
+    // For regular internships, show traditional single review fields
+    if (!$is_summer) {
+      // Check if admin processing section exists in webform
+      if (isset($elements[$admin_section_key])) {
+        $admin_section = $elements[$admin_section_key];
+        $this->buildDeanSAReviewFields($form, $admin_section, $data);
+      } else {
+        // Fallback to default admin fields
+        $this->buildDefaultAdminFields($form, $data);
+      }
     }
 
     $form['actions'] = [
@@ -191,65 +238,169 @@ class DeanReviewForm extends FormBase {
   /**
    * Add faculty review status display section.
    */
-  protected function addFacultyStatusDisplay(&$form, $data) {
-    $faculty_status = (isset($data['faculty_review_status']) && !empty($data['faculty_review_status'])) 
-      ? $data['faculty_review_status'] 
-      : 'pending';
-    $faculty_comments = $data['faculty_comments'] ?? '';
-    $faculty_reviewer = $data['faculty_reviewer'] ?? '';
-    $faculty_review_date = $data['faculty_review_date'] ?? '';
-    $selection_priority = $data['selection_priority'] ?? '';
+  protected function addFacultyStatusDisplay(&$form, $data, $submission_id) {
     $internship_type = $data['internship_type'] ?? '';
-
-    $status_icons = [
-      'accept' => '✅',
-      'reject' => '❌',
-      'pending' => '⏳'
-    ];
-
-    $status_labels = [
-      'accept' => 'Accepted',
-      'reject' => 'Rejected',
-      'pending' => 'Pending Review'
-    ];
-
-    $icon = $status_icons[$faculty_status] ?? '⏳';
-    $label = $status_labels[$faculty_status] ?? 'Unknown Status';
-
-    $faculty_info = '';
-    if ($faculty_reviewer) {
-      $faculty_info .= '<p><strong>Reviewed by:</strong> ' . htmlspecialchars($faculty_reviewer) . '</p>';
-    }
-    if ($faculty_review_date) {
-      $faculty_info .= '<p><strong>Review date:</strong> ' . htmlspecialchars($faculty_review_date) . '</p>';
-    }
+    $is_summer = $internship_type === 'summer_internship';
     
-    // Add priority for summer internship
-    if ($internship_type === 'summer_internship' && !empty($selection_priority)) {
-      $faculty_info .= '<p><strong>🎯 Faculty Priority Ranking:</strong> <span style="background: #28a745; color: white; padding: 4px 12px; border-radius: 20px; font-weight: bold; display: inline-block;">#' . htmlspecialchars($selection_priority) . '</span></p>';
-      $faculty_info .= '<p style="color: #666; font-size: 0.9em; margin-top: 5px;"><em>Lower number = Higher priority (1 is highest)</em></p>';
-    }
-    
-    if ($faculty_comments) {
-      $faculty_info .= '<p><strong>Faculty Comments:</strong></p><div class="faculty-comments">' . nl2br(htmlspecialchars($faculty_comments)) . '</div>';
-    }
+    // For summer internships, show preference-based dean review form
+    if ($is_summer) {
+      $this->buildPreferenceBasedReviewForm($form, $submission_id);
+    } else {
+      // For regular internships, show standard single review
+      $faculty_status = (isset($data['faculty_review_status']) && !empty($data['faculty_review_status'])) 
+        ? $data['faculty_review_status'] 
+        : 'pending';
+      $faculty_comments = $data['faculty_comments'] ?? '';
+      $faculty_reviewer = $data['faculty_reviewer'] ?? '';
+      $faculty_review_date = $data['faculty_review_date'] ?? '';
 
-    $form['faculty_status_display'] = [
-      '#type' => 'markup',
-      '#markup' => '
-      <div class="faculty-status-display">
-        <h4>🎓 Faculty Review Status</h4>
-        <div class="status-info">
-          <div class="status-badge ' . strtolower(str_replace('_', '-', $faculty_status)) . '">
-            ' . $icon . ' ' . htmlspecialchars($label) . '
+      $status_icons = [
+        'accept' => '✅',
+        'reject' => '❌',
+        'pending' => '⏳'
+      ];
+
+      $status_labels = [
+        'accept' => 'Accepted',
+        'reject' => 'Rejected',
+        'pending' => 'Pending Review'
+      ];
+
+      $icon = $status_icons[$faculty_status] ?? '⏳';
+      $label = $status_labels[$faculty_status] ?? 'Unknown Status';
+
+      $faculty_info = '';
+      if ($faculty_reviewer) {
+        $faculty_info .= '<p><strong>Reviewed by:</strong> ' . htmlspecialchars($faculty_reviewer) . '</p>';
+      }
+      if ($faculty_review_date) {
+        $faculty_info .= '<p><strong>Review date:</strong> ' . htmlspecialchars($faculty_review_date) . '</p>';
+      }
+      
+      if ($faculty_comments) {
+        $faculty_info .= '<p><strong>Faculty Comments:</strong></p><div class="faculty-comments">' . nl2br(htmlspecialchars($faculty_comments)) . '</div>';
+      }
+
+      $form['faculty_status_display'] = [
+        '#type' => 'markup',
+        '#markup' => '
+        <div class="faculty-status-display">
+          <h4>🎓 Faculty Review Status</h4>
+          <div class="status-info">
+            <div class="status-badge ' . strtolower(str_replace('_', '-', $faculty_status)) . '">
+              ' . $icon . ' ' . htmlspecialchars($label) . '
+            </div>
+            ' . $faculty_info . '
           </div>
-          ' . $faculty_info . '
-        </div>
-      </div>',
-    ];
+        </div>',
+      ];
+    }
   }
 
   /**
+   * Build preference-based review form for summer internships.
+   */
+  protected function buildPreferenceBasedReviewForm(&$form, $submission_id) {
+    $multi_pref_service = \Drupal::service('avt_internship.multi_preference_review');
+    $preferences = $multi_pref_service->getPreferencesWithDeanReviewStatus($submission_id);
+    
+    if (empty($preferences)) {
+      $form['no_preferences'] = [
+        '#type' => 'markup',
+        '#markup' => '<div class="alert alert-warning">No preferences found for this application.</div>',
+      ];
+      return;
+    }
+
+    $form['#tree'] = TRUE;
+    
+    $form['preferences_header'] = [
+      '#type' => 'markup',
+      '#markup' => '<div class="preferences-header"><h4>🎓 Preference-Based Dean Review</h4><p>Review and decide on each preference separately:</p></div>',
+    ];
+
+    foreach ($preferences as $pref_num => $pref_data) {
+      $faculty_review = $pref_data['faculty_review'];
+      $dean_review = $pref_data['dean_review'];
+      
+      // Faculty status badge
+      $faculty_status_badge = '';
+      if ($faculty_review) {
+        $status_icon = $faculty_review['status'] === 'accept' ? '✅' : '❌';
+        $status_text = $faculty_review['status'] === 'accept' ? 'Accepted' : ($faculty_review['status'] === 'reject' ? 'Rejected' : ucfirst($faculty_review['status']));
+        $priority = $faculty_review['selection_priority'] ?? 'N/A';
+        $badge_class = $faculty_review['status'] === 'accept' ? 'success' : ($faculty_review['status'] === 'reject' ? 'danger' : 'secondary');
+        $faculty_status_badge = '<span class="badge bg-' . $badge_class . '">' 
+          . $status_icon . ' ' . $status_text . '</span> <span class="badge bg-secondary">Priority: #' . $priority . '</span>';
+      } else {
+        $faculty_status_badge = '<span class="badge bg-warning">⚠️ Not Reviewed Yet</span>';
+      }
+
+      $form['preference_' . $pref_num] = [
+        '#type' => 'details',
+        '#title' => 'Preference #' . $pref_num . ': ' . $pref_data['topic_title'],
+        '#open' => TRUE,
+      ];
+
+      $form['preference_' . $pref_num]['info'] = [
+        '#type' => 'markup',
+        '#markup' => '
+          <div class="preference-info" style="background-color: #f8f9fa; padding: 15px; margin-bottom: 15px; border-radius: 5px;">
+            <p><strong>Topic:</strong> ' . htmlspecialchars($pref_data['topic_title']) . ' (' . htmlspecialchars($pref_data['topic_code']) . ')</p>
+            <p><strong>Faculty:</strong> ' . htmlspecialchars($pref_data['faculty_name']) . '</p>
+            <p><strong>Faculty Decision:</strong> ' . $faculty_status_badge . '</p>
+          </div>',
+      ];
+
+      // Dean review fields for this preference
+      $current_dean_decision = '';
+      if ($faculty_review && !empty($faculty_review['dean_decision'])) {
+        $current_dean_decision = $faculty_review['dean_decision'];
+      }
+      
+      $form['preference_' . $pref_num]['dean_decision'] = [
+        '#type' => 'select',
+        '#title' => $this->t('Dean Decision'),
+        '#options' => [
+          '' => '-- Select Decision --',
+          'approved' => '✅ Approve',
+          'rejected' => '❌ Reject',
+        ],
+        '#default_value' => $current_dean_decision,
+        '#required' => TRUE,
+        '#attributes' => ['class' => ['form-select']],
+        '#description' => $this->t('Approve or reject this preference. Waitlist and other statuses will be managed in the offer letter stage.'),
+      ];
+
+      $current_dean_comments = '';
+      if ($faculty_review && !empty($faculty_review['dean_comments'])) {
+        $current_dean_comments = $faculty_review['dean_comments'];
+      }
+
+      $form['preference_' . $pref_num]['dean_comments'] = [
+        '#type' => 'textarea',
+        '#title' => $this->t('Dean Comments'),
+        '#rows' => 3,
+        '#default_value' => $current_dean_comments,
+        '#description' => $this->t('Optional comments for this preference.'),
+      ];
+
+      // Hidden field to store topic_id
+      $form['preference_' . $pref_num]['topic_id'] = [
+        '#type' => 'hidden',
+        '#value' => $pref_data['topic_id'],
+      ];
+    }
+  }
+
+  /**
+   * Build multi-preference review display for summer internships.
+   * 
+   * Uses the unified display method from DeanDashboardController.
+   */
+  protected function buildMultiPreferenceReviewDisplay($submission_id) {
+    return \Drupal\avt_internship\Helper\InternshipHelper::buildReviewDisplay($submission_id);
+  }  /**
    * Build dean/SA review fields dynamically from webform configuration.
    */
   protected function buildDeanSAReviewFields(&$form, $admin_section, $data) {
@@ -299,20 +450,18 @@ class DeanReviewForm extends FormBase {
     // Show different fields based on workflow stage
     if ($faculty_status === 'accept') {
       if ($current_admin_status === 'pending' || in_array($current_admin_status, ['submitted', 'under_review'])) {
-        // Admin processing stage
+        // Admin processing stage - simplified to Approve/Reject only
         $form['application_status'] = [
           '#type' => 'select',
           '#title' => $this->t('Administrative Decision'),
           '#options' => [
             '' => '-- Select Administrative Decision --',
-            'approved' => '✅ Approve for Dean Review',
-            'rejected' => '❌ Reject Application',
-            'on_hold' => '⏸️ Place On Hold',
-            'withdrawn' => '🚫 Mark as Withdrawn',
+            'approved' => '✅ Approve',
+            'rejected' => '❌ Reject',
           ],
           '#default_value' => $data['application_status'] ?? '',
           '#required' => TRUE,
-          '#description' => $this->t('Administrative decision on the faculty-accepted application.'),
+          '#description' => $this->t('Approve or reject this application. Other statuses will be managed in the offer letter stage.'),
         ];
 
         $form['admin_comments'] = [
@@ -320,24 +469,22 @@ class DeanReviewForm extends FormBase {
           '#title' => $this->t('Administrative Comments'),
           '#default_value' => $data['admin_comments'] ?? '',
           '#rows' => 4,
-          '#description' => $this->t('Administrative notes regarding this decision.'),
+          '#description' => $this->t('Optional comments regarding this decision.'),
         ];
         
       } elseif ($current_admin_status === 'approved') {
-        // Dean review stage
+        // Dean review stage - simplified to Approve/Reject only
         $form['dean_review_status'] = [
           '#type' => 'select',
           '#title' => $this->t('Dean Review Decision'),
           '#options' => [
             '' => '-- Select Dean Decision --',
-            'dean_approved' => '🎓 Approve Application',
-            'dean_rejected' => '❌ Reject Application',
-            'dean_on_hold' => '⏸️ Place On Hold',
-            'dean_needs_info' => '📋 Request Additional Information',
+            'dean_approved' => '✅ Approve',
+            'dean_rejected' => '❌ Reject',
           ],
           '#default_value' => $data['dean_review_status'] ?? '',
           '#required' => TRUE,
-          '#description' => $this->t('Final dean approval decision for this application.'),
+          '#description' => $this->t('Approve or reject this application. Other statuses will be managed in the offer letter stage.'),
         ];
 
         $form['dean_comments'] = [
@@ -345,7 +492,7 @@ class DeanReviewForm extends FormBase {
           '#title' => $this->t('Dean Comments'),
           '#default_value' => $data['dean_comments'] ?? '',
           '#rows' => 4,
-          '#description' => $this->t('Dean-level notes and final decision comments.'),
+          '#description' => $this->t('Optional comments regarding this decision.'),
         ];
         
         // Show current admin status as read-only
@@ -498,62 +645,105 @@ class DeanReviewForm extends FormBase {
     // Get current data and update with new values
     $current_data = $submission->getData();
     $form_values = $form_state->getValues();
+    
+    $internship_type = $current_data['internship_type'] ?? '';
+    $is_summer = $internship_type === 'summer_internship';
 
     // Remove form API elements
     unset($form_values['form_build_id'], $form_values['form_token'], $form_values['form_id'], $form_values['op'], $form_values['submit']);
 
-    // Update submission data with dean/SA review data
-    foreach ($form_values as $key => $value) {
-      if ($key !== 'actions' && !empty($value)) {
-        $current_data[$key] = $value;
-      }
-    }
-
-    // Add auto-populated fields based on what type of review this is
-    $current_data['admin_reviewer'] = $this->currentUser->getDisplayName();
-    $current_data['admin_reviewer_id'] = $this->currentUser->id();
-    $current_data['admin_review_timestamp'] = time();
-    $current_data['admin_review_date'] = date('Y-m-d H:i:s');
-
-    // If dean review status was set, also update dean reviewer info
-    if (!empty($form_values['dean_review_status'])) {
-      $current_data['dean_reviewer'] = $this->currentUser->getDisplayName();
-      $current_data['dean_reviewer_id'] = $this->currentUser->id();
-      $current_data['dean_review_timestamp'] = time();
-      $current_data['dean_review_date'] = date('Y-m-d H:i:s');
-    }
-
     try {
-      // Save updated data to webform submission
-      $submission->setData($current_data);
-      $submission->save();
-
-      // Add success message based on the type of review and status
-      $message = 'Review has been saved successfully.';
-      
-      if (!empty($form_values['application_status'])) {
-        $status = $form_values['application_status'];
-        $status_messages = [
-          'approved' => 'Application has been approved for dean review.',
-          'rejected' => 'Application has been rejected.',
-          'on_hold' => 'Application has been placed on hold.',
-          'withdrawn' => 'Application marked as withdrawn.',
-        ];
-        $message = $status_messages[$status] ?? $message;
+      // Handle preference-based reviews for summer internships
+      if ($is_summer) {
+        $multi_pref_service = \Drupal::service('avt_internship.multi_preference_review');
+        $preferences_saved = 0;
+        
+        foreach ($form_values as $key => $value) {
+          if (strpos($key, 'preference_') === 0 && is_array($value)) {
+            $pref_num = str_replace('preference_', '', $key);
+            
+            // Save dean review to faculty review record
+            $review_data = [
+              'dean_decision' => $value['dean_decision'],
+              'dean_comments' => $value['dean_comments'] ?? NULL,
+            ];
+            
+            $multi_pref_service->saveDeanReview($submission_id, $pref_num, $review_data);
+            $preferences_saved++;
+          }
+        }
+        
+        // Calculate overall status from preference reviews
+        $overall_status = $multi_pref_service->getOverallDeanStatus($submission_id);
+        
+        // Update submission with overall status
+        $current_data['application_status'] = $overall_status;
+        $current_data['admin_reviewer'] = $this->currentUser->getDisplayName();
+        $current_data['admin_reviewer_id'] = $this->currentUser->id();
+        $current_data['admin_review_timestamp'] = time();
+        $current_data['admin_review_date'] = date('Y-m-d H:i:s');
+        
+        $submission->setData($current_data);
+        $submission->save();
+        
+        $this->messenger->addStatus($this->t('Saved @count preference reviews. Overall status: @status', [
+          '@count' => $preferences_saved,
+          '@status' => ucfirst(str_replace('_', ' ', $overall_status)),
+        ]));
       }
-      
-      if (!empty($form_values['dean_review_status'])) {
-        $dean_status = $form_values['dean_review_status'];
-        $dean_messages = [
-          'dean_approved' => 'Application has been approved by the dean.',
-          'dean_rejected' => 'Application has been rejected by the dean.',
-          'dean_on_hold' => 'Application has been placed on hold by the dean.',
-          'dean_needs_info' => 'Additional information has been requested.',
-        ];
-        $message = $dean_messages[$dean_status] ?? $message;
-      }
+      else {
+        // Handle regular (non-summer) internship reviews
+        foreach ($form_values as $key => $value) {
+          if ($key !== 'actions' && !empty($value)) {
+            $current_data[$key] = $value;
+          }
+        }
 
-      $this->messenger->addStatus($message);
+        // Add auto-populated fields
+        $current_data['admin_reviewer'] = $this->currentUser->getDisplayName();
+        $current_data['admin_reviewer_id'] = $this->currentUser->id();
+        $current_data['admin_review_timestamp'] = time();
+        $current_data['admin_review_date'] = date('Y-m-d H:i:s');
+
+        // If dean review status was set, also update dean reviewer info
+        if (!empty($form_values['dean_review_status'])) {
+          $current_data['dean_reviewer'] = $this->currentUser->getDisplayName();
+          $current_data['dean_reviewer_id'] = $this->currentUser->id();
+          $current_data['dean_review_timestamp'] = time();
+          $current_data['dean_review_date'] = date('Y-m-d H:i:s');
+        }
+
+        // Save updated data to webform submission
+        $submission->setData($current_data);
+        $submission->save();
+
+        // Add success message for regular internships
+        $message = 'Review has been saved successfully.';
+        
+        if (!empty($form_values['application_status'])) {
+          $status = $form_values['application_status'];
+          $status_messages = [
+            'approved' => 'Application has been approved for dean review.',
+            'rejected' => 'Application has been rejected.',
+            'on_hold' => 'Application has been placed on hold.',
+            'withdrawn' => 'Application marked as withdrawn.',
+          ];
+          $message = $status_messages[$status] ?? $message;
+        }
+        
+        if (!empty($form_values['dean_review_status'])) {
+          $dean_status = $form_values['dean_review_status'];
+          $dean_messages = [
+            'dean_approved' => 'Application has been approved by the dean.',
+            'dean_rejected' => 'Application has been rejected by the dean.',
+            'dean_on_hold' => 'Application has been placed on hold by the dean.',
+            'dean_needs_info' => 'Additional information has been requested.',
+          ];
+          $message = $dean_messages[$dean_status] ?? $message;
+        }
+
+        $this->messenger->addStatus($message);
+      }
 
       // Log the review action
       $log_status = $form_values['dean_review_status'] ?? $form_values['application_status'] ?? 'unknown';

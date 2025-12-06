@@ -1461,9 +1461,17 @@ class FacultyDashboardController extends ControllerBase {
     
     $data = $submission->getData();
     $applicant_name = $data['name'] ?? $data['full_name'] ?? 'Unknown Applicant';
-    $faculty_review_status = (isset($data['faculty_review_status']) && !empty($data['faculty_review_status'])) 
-      ? $data['faculty_review_status'] 
-      : 'pending';
+    
+    // Check internship type to determine review display
+    $internship_type = $data['internship_type'] ?? '';
+    $is_summer = $internship_type === 'summer_internship';
+    
+    // Use the new helper function to check if faculty can/should review
+    $faculty_review_check = $this->canFacultyReview($submission_id, $current_user->id(), $data);
+    $all_faculty_preferences_reviewed = $faculty_review_check['all_preferences_reviewed'];
+    $can_faculty_review = $faculty_review_check['can_review'];
+    
+    $faculty_review_status = $all_faculty_preferences_reviewed ? 'reviewed' : 'pending';
     
     $build['header'] = [
       '#markup' => '<div class="dashboard-header faculty-header">
@@ -1502,6 +1510,8 @@ class FacultyDashboardController extends ControllerBase {
         // Check if all references are approved
         $expected_count = $this->referenceApprovalService->countReferenceApprovalFields($webform_id);
         // Must check: all references in DB approved AND matches expected count
+        // echo $expected_count;
+        // echo '<pre>';print_r($approval_stats);echo '</pre>';die();
         if ($approval_stats['total'] > 0 && ($approval_stats['approved'] < $approval_stats['total'] || $approval_stats['approved'] < $expected_count)) {
           $can_review = FALSE;
           if ($approval_stats['rejected'] > 0) {
@@ -1518,62 +1528,92 @@ class FacultyDashboardController extends ControllerBase {
       }
     }
     
-    // Faculty review section - conditional based on review status and reference approvals
-    $review_section_content = '';
-    if ($faculty_review_status === 'pending') {
-      if ($can_review) {
-        // All references approved - show review button
-        $review_section_content = '
-          <div class="review-actions">
-            <p>✅ All references have been approved. You can now provide your review and recommendation for this internship application.</p>
-            <a href="/faculty/review/' . $submission_id . '/form" class="btn btn-primary btn-lg">
-              📝 Start Review
-            </a>
-          </div>
-          ' . $this->displayCurrentReviewStatus($submission, $webform_id);
+    // Faculty review section - use unified multi-preference display for summer internships
+    if ($is_summer) {
+      // For summer internships, show multi-preference review display (filtered to current faculty only)
+      $current_user_uid = \Drupal::currentUser()->id();
+      $build['faculty_review'] = [
+        '#type' => 'container',
+        '#attributes' => ['class' => ['dashboard-section', 'multi-preference-reviews']],
+        'content' => [
+          '#markup' => \Drupal\avt_internship\Helper\InternshipHelper::buildReviewDisplay($submission_id, $current_user_uid),
+        ],
+      ];
+      
+      // Add action buttons below the multi-preference display - centered and side-by-side with clean styling
+      $action_buttons = '<div class="faculty-actions mb-5 text-center">';
+      if (!$can_review) {
+        // References not approved - show blocking message
+        $action_buttons .= '<div>' . $reference_blocking_message . '</div>';
+        $action_buttons .= '<a href="/faculty/webform/' . $webform_id . '/applications" class="btn btn-secondary btn-lg">← Back to Applications</a>';
+      } elseif ($all_faculty_preferences_reviewed) {
+        // All faculty's assigned preferences have been reviewed
+        $total_count = $faculty_review_check['total_faculty_topics'];
+        $action_buttons .= '<div class="alert alert-success" style="margin: 20px 0;">';
+        $action_buttons .= '<strong>✅ Review Complete:</strong> You have reviewed all ' . $total_count . ' preference' . ($total_count != 1 ? 's' : '') . ' assigned to you.';
+        $action_buttons .= '</div>';
+        $action_buttons .= '<div>';
+        $action_buttons .= '<a href="/faculty/review/' . $submission_id . '/form" class="btn btn-secondary btn-lg">👁️ View/Update Your Reviews</a>';
+        $action_buttons .= '<a href="/faculty/webform/' . $webform_id . '/applications" class="btn btn-secondary btn-lg">← Back to Applications</a>';
+        $action_buttons .= '</div>';
       } else {
-        // References not all approved - show view mode with message
-        $review_section_content = $reference_blocking_message . '
-          <div class="alert alert-info" style="margin: 20px 0;">
-            <strong>👁️ View Mode:</strong> You can view the application details and reference status below. 
-            Use the "Resend" button in the reference section if needed to remind referees.
-          </div>
-          ' . $this->displayCurrentReviewStatus($submission, $webform_id);
+        // Faculty still has preferences to review
+        $pending_count = $faculty_review_check['pending_count'];
+        $total_count = $faculty_review_check['total_faculty_topics'];
+        $reviewed_count = $total_count - $pending_count;
+        
+        $action_buttons .= '<div class="alert alert-info" style="margin: 20px 0;">';
+        $action_buttons .= '<strong>⏳ Pending Review:</strong> You have reviewed ' . $reviewed_count . ' of ' . $total_count . ' preference' . ($total_count != 1 ? 's' : '') . '. ';
+        $action_buttons .= $pending_count . ' preference' . ($pending_count != 1 ? 's' : '') . ' still need' . ($pending_count == 1 ? 's' : '') . ' your review.';
+        $action_buttons .= '</div>';
+        $action_buttons .= '<div>';
+        $action_buttons .= '<a href="/faculty/review/' . $submission_id . '/form" class="btn btn-primary btn-lg">📝 Review/Update Your Reviews</a>';
+        $action_buttons .= '<a href="/faculty/webform/' . $webform_id . '/applications" class="btn btn-secondary btn-lg">← Back to Applications</a>';
+        $action_buttons .= '</div>';
       }
+      $action_buttons .= '</div>';
+      
+      $build['faculty_actions'] = [
+        '#markup' => $action_buttons,
+      ];
     } else {
-      // Show only status for reviewed applications
-      $review_section_content = '
-        <div class="review-completed">
-          <p><strong>This application has been reviewed.</strong> You can view the details and status below.</p>
-        </div>
-        ' . $this->displayCurrentReviewStatus($submission, $webform_id);
+      // Regular internship - use unified InternshipHelper display
+      $build['faculty_review'] = [
+        '#type' => 'container',
+        '#attributes' => ['class' => ['dashboard-section', 'faculty-review-container']],
+        'content' => [
+          '#markup' => \Drupal\avt_internship\Helper\InternshipHelper::buildReviewDisplay($submission_id, $current_user_uid),
+        ],
+      ];
+      
+      // Add action buttons for regular internships matching summer internship style
+      $action_buttons = '<div class="faculty-actions mb-5 text-center">';
+      if ($faculty_review_status === 'pending' && $can_review) {
+        // All references approved - show review button
+        $action_buttons .= '<div>';
+        $action_buttons .= '<a href="/faculty/review/' . $submission_id . '/form" class="btn btn-primary btn-lg">📝 Start Review</a>';
+        $action_buttons .= '<a href="/faculty/webform/' . $webform_id . '/applications" class="btn btn-secondary btn-lg">← Back to Applications</a>';
+        $action_buttons .= '</div>';
+      } elseif ($faculty_review_status === 'pending' && !$can_review) {
+        // References pending - viewing only, no review button shown
+        $action_buttons .= '<div class="alert alert-warning" style="margin: 20px 0;">';
+        $action_buttons .= '<strong>👁️ View Mode:</strong> Waiting for all references to be approved before you can review this application.';
+        $action_buttons .= '</div>';
+        $action_buttons .= '<a href="/faculty/webform/' . $webform_id . '/applications" class="btn btn-secondary btn-lg">← Back to Applications</a>';
+      } else {
+        // Already reviewed
+        $action_buttons .= '<div>';
+        $action_buttons .= '<a href="/faculty/webform/' . $webform_id . '/applications" class="btn btn-secondary btn-lg">← Back to Applications</a>';
+        $action_buttons .= '</div>';
+      }
+      $action_buttons .= '</div>';
+      
+      $build['links'] = [
+        '#markup' => $action_buttons,
+      ];
     }
     
-    $build['faculty_review'] = [
-      '#type' => 'container',
-      '#attributes' => ['class' => ['dashboard-section', 'faculty-review-container']],
-      'title' => ['#markup' => '<h2>👩‍🏫 Faculty Review</h2>'],
-      'content' => [
-        '#markup' => $review_section_content,
-      ],
-    ];
-    
-    // Conditional links based on review status and reference approvals
-    $links_content = '<a href="/faculty/webform/' . $webform_id . '/applications" class="btn btn-secondary">← Back to Applications</a>';
-    if ($faculty_review_status === 'pending' && $can_review) {
-      // All references approved - show review button
-      $links_content .= ' <a href="/faculty/review/' . $submission_id . '/form" class="btn btn-primary">📝 Review Application</a>';
-    } elseif ($faculty_review_status === 'pending' && !$can_review) {
-      // References pending - viewing only, no review button shown
-      $links_content .= ' <span class="text-muted ms-2" style="padding: 8px;">👁️ View Mode - Waiting for all references to be approved</span>';
-    }
-    
-    $build['links'] = [
-      '#markup' => '
-      <div class="review-links">
-        ' . $links_content . '
-      </div>',
-    ];
+    // Note: Button section already added above for both summer and regular internships
 
     return $build;
   }
@@ -1773,5 +1813,217 @@ class FacultyDashboardController extends ControllerBase {
   protected function formatFieldLabel($key) {
     // Convert underscores to spaces and capitalize words
     return ucwords(str_replace('_', ' ', $key));
+  }
+
+  /**
+   * Check if faculty can review this submission.
+   * 
+   * For summer internships:
+   * - Checks if faculty has reviewed ALL their assigned preference topics
+   * - Faculty can only review topics they own (as author or supervisor)
+   * 
+   * For regular internships:
+   * - Checks if faculty has provided any review
+   * 
+   * @param int $submission_id
+   *   The submission ID.
+   * @param int $faculty_uid
+   *   The faculty user ID.
+   * @param array $data
+   *   The submission data.
+   * 
+   * @return array
+   *   Array with:
+   *   - 'can_review': TRUE if faculty can/should review, FALSE if already complete
+   *   - 'all_preferences_reviewed': TRUE if all faculty's preferences reviewed
+   *   - 'faculty_preferences': Array of topic IDs this faculty should review
+   *   - 'reviewed_topics': Array of topic IDs faculty has already reviewed
+   *   - 'pending_topics': Array of topic IDs faculty still needs to review
+   */
+  protected function canFacultyReview($submission_id, $faculty_uid, $data) {
+    $result = [
+      'can_review' => TRUE,
+      'all_preferences_reviewed' => FALSE,
+      'faculty_preferences' => [],
+      'reviewed_topics' => [],
+      'pending_topics' => [],
+      'total_faculty_topics' => 0, // How many topics belong to this faculty
+      'pending_count' => 0, // How many still need review
+    ];
+
+    // Check internship type
+    $internship_type = $data['internship_type'] ?? '';
+    $is_summer = $internship_type === 'summer_internship';
+
+    if ($is_summer) {
+      // Get all preferences from submission
+      $preferences = [];
+      if (!empty($data['first_preference'])) $preferences[] = $data['first_preference'];
+      if (!empty($data['second_preference'])) $preferences[] = $data['second_preference'];
+      if (!empty($data['third_preference'])) $preferences[] = $data['third_preference'];
+
+      // Get faculty's topic IDs (topics they own or supervise)
+      $faculty_topic_query = \Drupal::entityQuery('node')
+        ->condition('type', 'internship_topic')
+        ->condition('status', 1) // Only published topics
+        ->accessCheck(FALSE);
+
+      // Topics where faculty is author OR supervisor
+      // Try both author (uid) and supervisor field if it exists
+      $group = $faculty_topic_query->orConditionGroup()
+        ->condition('uid', $faculty_uid);
+      
+      // Safely try to add supervisor condition
+      try {
+        $group->condition('field_faculty_supervisor', $faculty_uid);
+      } catch (\Exception $e) {
+        // Field might not exist, that's okay - we still check uid
+      }
+      
+      $faculty_topic_query->condition($group);
+      $faculty_topic_ids = $faculty_topic_query->execute();
+
+      // Find which preferences belong to this faculty
+      $faculty_preferences = array_intersect($preferences, $faculty_topic_ids);
+      $result['faculty_preferences'] = array_values($faculty_preferences);
+      $result['total_faculty_topics'] = count($faculty_preferences);
+
+      if (!empty($faculty_preferences)) {
+        // Get faculty's reviews for this submission
+        $faculty_reviews = $this->multiPreferenceService->getFacultyReviewsForSubmission($submission_id, $faculty_uid);
+        $reviewed_topic_ids = [];
+        foreach ($faculty_reviews as $review) {
+          // Reviews are returned as associative arrays
+          $reviewed_topic_ids[] = $review['topic_id'];
+        }
+        $result['reviewed_topics'] = $reviewed_topic_ids;
+
+        // Find pending topics
+        $pending = array_diff($faculty_preferences, $reviewed_topic_ids);
+        $result['pending_topics'] = array_values($pending);
+        $result['pending_count'] = count($pending);
+
+        // Check if all faculty preferences have been reviewed
+        $result['all_preferences_reviewed'] = empty($pending);
+        $result['can_review'] = !$result['all_preferences_reviewed'];
+      } else {
+        // If no preferences belong to this faculty, they shouldn't review
+        $result['all_preferences_reviewed'] = TRUE;
+        $result['can_review'] = FALSE;
+        $result['pending_count'] = 0;
+      }
+    } else {
+      // Regular internship - check if faculty has any review
+      $has_reviewed = $this->multiPreferenceService->hasReviewed($submission_id, $faculty_uid);
+      $result['all_preferences_reviewed'] = $has_reviewed;
+      $result['can_review'] = !$has_reviewed;
+    }
+
+    return $result;
+  }
+
+  /**
+   * Check if Dean SA can review this submission.
+   * 
+   * For summer internships:
+   * - Gets all preference topics from submission
+   * - Checks if ALL preferences have been reviewed by their respective faculty
+   * - Dean can only review after all faculty reviews are complete
+   * 
+   * For regular internships:
+   * - Checks if faculty has provided their review
+   * 
+   * @param int $submission_id
+   *   The submission ID.
+   * @param array $data
+   *   The submission data.
+   * 
+   * @return array
+   *   Array with:
+   *   - 'can_review': TRUE if Dean can review, FALSE if waiting for faculty
+   *   - 'all_faculty_reviews_complete': TRUE if all faculty reviewed
+   *   - 'preferences': Array of all preference topic IDs
+   *   - 'review_status': Array of review status per preference
+   *   - 'pending_count': Number of preferences still pending
+   *   - 'reviewed_count': Number of preferences reviewed
+   */
+  protected function canDeanSAReview($submission_id, $data) {
+    $result = [
+      'can_review' => FALSE,
+      'all_faculty_reviews_complete' => FALSE,
+      'preferences' => [],
+      'review_status' => [],
+      'pending_count' => 0,
+      'reviewed_count' => 0,
+    ];
+
+    // Check internship type
+    $internship_type = $data['internship_type'] ?? '';
+    $is_summer = $internship_type === 'summer_internship';
+
+    if ($is_summer) {
+      // Get all preferences from submission
+      $preferences = [];
+      if (!empty($data['first_preference'])) $preferences[] = $data['first_preference'];
+      if (!empty($data['second_preference'])) $preferences[] = $data['second_preference'];
+      if (!empty($data['third_preference'])) $preferences[] = $data['third_preference'];
+
+      $result['preferences'] = $preferences;
+
+      if (empty($preferences)) {
+        // No preferences selected - Dean can review
+        $result['can_review'] = TRUE;
+        $result['all_faculty_reviews_complete'] = TRUE;
+        return $result;
+      }
+
+      // Get all faculty reviews for this submission (from ALL faculty)
+      // Query directly since service method requires faculty_uid
+      $database = \Drupal::database();
+      $all_reviews = $database->select('avt_internship_faculty_reviews', 'r')
+        ->fields('r', ['topic_id'])
+        ->condition('submission_id', $submission_id)
+        ->execute()
+        ->fetchAll();
+      
+      $reviewed_topic_ids = [];
+      foreach ($all_reviews as $review) {
+        $reviewed_topic_ids[] = $review->topic_id;
+      }
+
+      // Check each preference
+      foreach ($preferences as $pref_num => $topic_id) {
+        if (in_array($topic_id, $reviewed_topic_ids)) {
+          $result['review_status'][$topic_id] = 'reviewed';
+          $result['reviewed_count']++;
+        } else {
+          $result['review_status'][$topic_id] = 'pending';
+          $result['pending_count']++;
+        }
+      }
+
+      // Dean can review only if ALL preferences have faculty reviews
+      $result['all_faculty_reviews_complete'] = ($result['pending_count'] === 0);
+      $result['can_review'] = $result['all_faculty_reviews_complete'];
+
+    } else {
+      // Regular internship - check if any faculty has reviewed
+      // Query directly since service method requires faculty_uid
+      $database = \Drupal::database();
+      $review_count = $database->select('avt_internship_faculty_reviews', 'r')
+        ->condition('submission_id', $submission_id)
+        ->countQuery()
+        ->execute()
+        ->fetchField();
+      
+      $has_faculty_review = $review_count > 0;
+
+      $result['all_faculty_reviews_complete'] = $has_faculty_review;
+      $result['can_review'] = $has_faculty_review;
+      $result['reviewed_count'] = $has_faculty_review ? 1 : 0;
+      $result['pending_count'] = $has_faculty_review ? 0 : 1;
+    }
+
+    return $result;
   }
 }

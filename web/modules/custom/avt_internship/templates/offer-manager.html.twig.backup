@@ -22,7 +22,7 @@
         <p class="subtitle">Submission ID: {{ submission.id() }}</p>
       </div>
       <div class="header-actions">
-        <a href="/dean/webform/{{ submission.getWebform().id() }}/offer_letters" class="btn btn-back">
+        <a href="/dean/webform/{{ submission.getWebform().id() }}/offer_letters" class="btn-back">
           ← Back to Offer Letters
         </a>
         <a href="/dean/internship-dashboard" class="btn btn-dashboard">
