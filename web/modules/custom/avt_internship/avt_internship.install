@@ -14,15 +14,26 @@ function avt_internship_install() {
   // Ensure all required roles exist with proper permissions
   _avt_internship_setup_roles();
   
-  // Create reference approvals table
+  // Create all custom tables
   $schema = avt_internship_schema();
   $schema_service = \Drupal::database()->schema();
   
-  if (!$schema_service->tableExists('avt_internship_reference_approvals')) {
-    $schema_service->createTable('avt_internship_reference_approvals', $schema['avt_internship_reference_approvals']);
+  $tables = [
+    'avt_internship_reference_approvals',
+    'avt_internship_documents',
+    'avt_internship_offer_tracking',
+    'avt_internship_topic_submissions',
+    'avt_internship_activity_log',
+    'avt_internship_faculty_reviews',
+  ];
+  
+  foreach ($tables as $table) {
+    if (!$schema_service->tableExists($table)) {
+      $schema_service->createTable($table, $schema[$table]);
+    }
   }
   
-  \Drupal::messenger()->addStatus(t('AVT Internship module installed successfully. All user roles and permissions have been configured.'));
+  \Drupal::messenger()->addStatus(t('AVT Internship module installed successfully. All user roles, permissions, and custom tables have been configured.'));
 }
 
 /**
