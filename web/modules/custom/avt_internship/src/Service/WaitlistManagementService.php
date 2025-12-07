@@ -99,8 +99,8 @@ class WaitlistManagementService {
         continue;
       }
 
-      $faculty_status = $data['faculty_review_status'] ?? '';
-      $application_status = $data['application_status'] ?? '';
+      $faculty_status = \Drupal\avt_internship\Helper\InternshipHelper::getFacultyReviewStatus($sid, false);
+      $application_status = \Drupal\avt_internship\Helper\InternshipHelper::getDeanDecision($sid);
 
       // Check if approved but no offer sent
       if ($faculty_status === 'accept' && $application_status === 'approved') {
@@ -292,8 +292,8 @@ class WaitlistManagementService {
         continue;
       }
 
-      $faculty_status = $data['faculty_review_status'] ?? '';
-      $application_status = $data['application_status'] ?? '';
+      $faculty_status = \Drupal\avt_internship\Helper\InternshipHelper::getFacultyReviewStatus($sid, false);
+      $application_status = \Drupal\avt_internship\Helper\InternshipHelper::getDeanDecision($sid);
 
       // Only accepted and approved candidates
       if ($faculty_status === 'accept' && $application_status === 'approved') {
@@ -472,6 +472,15 @@ class WaitlistManagementService {
    *   TRUE if email sent successfully, FALSE otherwise.
    */
   protected function sendOfferEmail($submission_id, $document_id, $token, $expires_at) {
+    // Check if we're in development mode - skip email sending
+    if (avt_internship_is_development_mode()) {
+      $this->logger->info('DEV MODE: Skipped sending waitlist offer email for submission @sid, document @did', [
+        '@sid' => $submission_id,
+        '@did' => $document_id,
+      ]);
+      return TRUE; // Simulate successful send
+    }
+    
     $submission = WebformSubmission::load($submission_id);
     if (!$submission) {
       return FALSE;

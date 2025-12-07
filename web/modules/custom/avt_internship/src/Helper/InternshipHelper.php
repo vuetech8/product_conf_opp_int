@@ -639,8 +639,8 @@ class InternshipHelper {
     $student_name = $data['name'] ?? $data['full_name'] ?? 'Student';
     $internship_type = $data['internship_type'] ?? $data['phd_visiting'] ?? 'Internship';
     
-    // Get faculty review information (check both old and new field names)
-    $faculty_status = $data['faculty_status'] ?? $data['faculty_review_status'] ?? '';
+    // Get faculty review information from custom table
+    $faculty_status = self::getFacultyReviewStatus($submission_id, false);
     $faculty_comments = $data['faculty_comments'] ?? '';
     $reviewed_at = $data['faculty_reviewed_at'] ?? $data['faculty_review_timestamp'] ?? '';
     $reviewer_uid = $data['faculty_reviewer_id'] ?? NULL;
@@ -972,6 +972,72 @@ class InternshipHelper {
       ->condition('submission_id', $submission_id);
     
     return $query->execute()->fetchAll();
+  }
+
+  /**
+   * Save dean decision for regular (non-summer) internships to custom table.
+   * For regular internships, there's only one preference, so we use preference_number = 0.
+   * 
+   * @param int $submission_id
+   *   The webform submission ID.
+   * @param string $dean_decision
+   *   The dean decision (approved/rejected/etc.).
+   * @param string|null $dean_comments
+   *   Optional dean comments.
+   * @param int $dean_uid
+   *   The dean user ID.
+   * 
+   * @return bool
+   *   TRUE on success, FALSE on failure.
+   */
+  public static function saveDeanDecision($submission_id, $dean_decision, $dean_comments = NULL, $dean_uid = NULL) {
+    $database = \Drupal::database();
+    
+    try {
+      // For regular internships, check if a review record exists (preference_number = 0)
+      $existing = $database->select('avt_internship_faculty_reviews', 'fr')
+        ->fields('fr', ['id'])
+        ->condition('submission_id', $submission_id)
+        ->condition('preference_number', 0)
+        ->execute()
+        ->fetchField();
+      
+      if ($existing) {
+        // Update existing record
+        $database->update('avt_internship_faculty_reviews')
+          ->fields([
+            'dean_decision' => $dean_decision,
+            'dean_comments' => $dean_comments,
+            'dean_uid' => $dean_uid,
+            'dean_reviewed_at' => time(),
+          ])
+          ->condition('id', $existing)
+          ->execute();
+      } else {
+        // Create new record for regular internship (preference_number = 0)
+        $database->insert('avt_internship_faculty_reviews')
+          ->fields([
+            'submission_id' => $submission_id,
+            'preference_number' => 0, // Regular internships use 0
+            'topic_id' => NULL, // Will be populated if needed
+            'faculty_uid' => NULL, // Will be populated if needed
+            'review_status' => 'accept', // Regular internships assume faculty accepted
+            'dean_decision' => $dean_decision,
+            'dean_comments' => $dean_comments,
+            'dean_uid' => $dean_uid,
+            'dean_reviewed_at' => time(),
+          ])
+          ->execute();
+      }
+      
+      return TRUE;
+    }
+    catch (\Exception $e) {
+      \Drupal::logger('avt_internship')->error('Failed to save dean decision: @error', [
+        '@error' => $e->getMessage(),
+      ]);
+      return FALSE;
+    }
   }
 
 }

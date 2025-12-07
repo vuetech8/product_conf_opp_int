@@ -447,6 +447,18 @@ class DocumentGenerationController extends ControllerBase {
    */
   public function sendCertificateEmail($submission_id) {
     try {
+      // Check if we're in development mode - skip email sending
+      if (avt_internship_is_development_mode()) {
+        \Drupal::logger('avt_internship')->info('DEV MODE: Skipped sending certificate email for submission @sid', [
+          '@sid' => $submission_id,
+        ]);
+        $this->messenger()->addStatus($this->t('DEV MODE: Certificate email skipped (would send in production)'));
+        
+        $submission = \Drupal::entityTypeManager()->getStorage('webform_submission')->load($submission_id);
+        $webform_id = $submission ? $submission->getWebform()->id() : 'unknown';
+        return new RedirectResponse('/dean/webform/' . $webform_id . '/offer_letters/' . $submission_id);
+      }
+      
       // Get webform_id from submission
       $submission = \Drupal::entityTypeManager()->getStorage('webform_submission')->load($submission_id);
       if (!$submission) {
@@ -744,6 +756,9 @@ class DocumentGenerationController extends ControllerBase {
     // Check if dean approved from custom table
     $dean_approved = $faculty_review && !empty($faculty_review['dean_decision']) && $faculty_review['dean_decision'] === 'approved';
     
+    // Get multi-preference state for summer internships
+    $multi_pref_state = $this->offerManagement->getOfferState($submission_id);
+    
     // Prepare display data - merge custom display fields with raw submission data
     $data = array_merge($raw_data, [
       'name' => $applicant_name,
@@ -768,6 +783,7 @@ class DocumentGenerationController extends ControllerBase {
       '#dean_approved' => $dean_approved,
       '#can_resend' => $can_resend,
       '#config' => $config,
+      '#multi_pref_state' => $multi_pref_state,
       '#attached' => [
         'library' => [
           'avt_internship/offer_manager',
@@ -853,7 +869,7 @@ class DocumentGenerationController extends ControllerBase {
       $data = $submission->getData();
       
       // Only show approved applications
-      $status = $data['application_status'] ?? 'pending';
+      $status = \Drupal\avt_internship\Helper\InternshipHelper::getDeanDecision($submission_id);
       if ($status !== 'approved') {
         continue;
       }
@@ -1275,7 +1291,7 @@ class DocumentGenerationController extends ControllerBase {
 
       // Check if application is approved
       $data = $submission->getData();
-      if (($data['application_status'] ?? '') !== 'approved') {
+      if (!\Drupal\avt_internship\Helper\InternshipHelper::isDeanApproved($submission_id)) {
         if ($request->isXmlHttpRequest()) {
           return new JsonResponse(['success' => FALSE, 'message' => 'Lifecycle status can only be updated for approved applications.'], 400);
         }
@@ -1558,8 +1574,169 @@ class DocumentGenerationController extends ControllerBase {
     
     $html .= '</div></div>';
     
+    // Add Resend Modal
+    $config = $this->config('avt_internship.offer_letter_settings');
+    $resend_reasons = $config->get('resend_reason_options');
+    
+    // If config is empty, use default reasons
+    if (empty($resend_reasons)) {
+      $resend_reasons = "Student didn't receive email\nEmail went to spam folder\nStudent requested new link\nOther (please specify)";
+    }
+    
+    $reason_options = array_filter(array_map('trim', explode("\n", $resend_reasons)));
+    $max_resend_limit = $config->get('max_resend_limit') ?? 3;
+    
+    $html .= '<div id="resend-modal-multi-pref" class="modal" style="display: none; position: fixed; z-index: 1000; left: 0; top: 0; width: 100%; height: 100%; background-color: rgba(0,0,0,0.5);">
+      <div class="modal-content" style="background-color: #fefefe; margin: 5% auto; padding: 20px; border: 1px solid #888; width: 80%; max-width: 600px; border-radius: 8px; box-shadow: 0 4px 8px rgba(0,0,0,0.2);">
+        <div class="modal-header" style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 20px; border-bottom: 1px solid #dee2e6; padding-bottom: 10px;">
+          <h3 style="margin: 0; color: #007bff;">🔄 Resend Offer Letter</h3>
+          <button type="button" class="close-modal" style="background: none; border: none; font-size: 28px; font-weight: bold; color: #aaa; cursor: pointer;">&times;</button>
+        </div>
+        <div class="modal-body">
+          <form id="resend-form-multi-pref">
+            <input type="hidden" id="resend-offer-id" name="offer_id">
+            <input type="hidden" id="resend-pref-num" name="preference_number">
+            <input type="hidden" id="resend-submission-id" name="submission_id">
+            
+            <div class="form-group" style="margin-bottom: 15px;">
+              <label for="resend-reason" style="display: block; font-weight: bold; margin-bottom: 5px;">Reason for Resending: *</label>
+              <select name="reason" id="resend-reason" class="form-control" required style="width: 100%; padding: 8px; border: 1px solid #ddd; border-radius: 4px;">
+                <option value="">-- Select a reason --</option>';
+    
+    foreach ($reason_options as $reason) {
+      $html .= '<option value="' . htmlspecialchars($reason) . '">' . htmlspecialchars($reason) . '</option>';
+    }
+    
+    $html .= '</select>
+            </div>
+            
+            <div class="form-group" id="other-reason-group-multi-pref" style="display: none; margin-bottom: 15px;">
+              <label for="other-reason-text-multi-pref" style="display: block; font-weight: bold; margin-bottom: 5px;">Please specify the reason: *</label>
+              <textarea name="other_reason_text" id="other-reason-text-multi-pref" class="form-control" rows="3" placeholder="Please provide details..." style="width: 100%; padding: 8px; border: 1px solid #ddd; border-radius: 4px;"></textarea>
+            </div>
+            
+            <div class="form-group" style="margin-bottom: 15px;">
+              <label for="expiry-days-multi-pref" style="display: block; font-weight: bold; margin-bottom: 5px;">New Expiry Duration:</label>
+              <select name="expiry_days" id="expiry-days-multi-pref" class="form-control" style="width: 100%; padding: 8px; border: 1px solid #ddd; border-radius: 4px;">
+                <option value="">Use default (' . ($config->get('default_expiry_days') ?? 7) . ' days)</option>
+                <option value="7">7 days</option>
+                <option value="10">10 days</option>
+                <option value="15">15 days</option>
+                <option value="21">21 days</option>
+                <option value="30">30 days</option>
+              </select>
+            </div>
+            
+            <div class="info-box" style="background: #e7f3ff; border-left: 4px solid #007bff; padding: 15px; margin-bottom: 20px; border-radius: 4px;">
+              <strong style="color: #004085;">Note:</strong> Resending will generate a new secure link and invalidate the previous one. The student will receive a new email with the updated link.
+            </div>
+            
+            <div class="modal-actions" style="display: flex; gap: 10px; justify-content: flex-end;">
+              <button type="button" class="btn btn-secondary close-modal" style="padding: 8px 16px; border: 1px solid #6c757d; background: #6c757d; color: white; border-radius: 4px; cursor: pointer;">
+                Cancel
+              </button>
+              <button type="submit" class="btn btn-primary" style="padding: 8px 16px; border: none; background: #007bff; color: white; border-radius: 4px; cursor: pointer;">
+                Send New Offer
+              </button>
+            </div>
+            
+            <div id="resend-form-message" style="margin-top: 15px; display: none;"></div>
+          </form>
+        </div>
+      </div>
+    </div>';
+    
     $build['content'] = [
       '#markup' => $html,
+      '#allowed_tags' => ['div', 'h1', 'h2', 'h3', 'h4', 'p', 'a', 'span', 'strong', 'em', 'ul', 'li', 'br', 'button', 'form', 'input', 'select', 'option', 'textarea', 'label', 'table', 'tr', 'td', 'th', 'thead', 'tbody'],
+    ];
+    
+    // Add inline JavaScript using Drupal's proper method
+    $build['#attached']['html_head'][] = [
+      [
+        '#tag' => 'script',
+        '#value' => "
+        function openResendModal(offerId, prefNum, submissionId) {
+          const modal = document.getElementById('resend-modal-multi-pref');
+          document.getElementById('resend-offer-id').value = offerId;
+          document.getElementById('resend-pref-num').value = prefNum;
+          document.getElementById('resend-submission-id').value = submissionId;
+          modal.style.display = 'block';
+        }
+        
+        document.addEventListener('DOMContentLoaded', function() {
+          // Close modal handlers
+          document.querySelectorAll('.close-modal').forEach(btn => {
+            btn.onclick = function() {
+              document.getElementById('resend-modal-multi-pref').style.display = 'none';
+            };
+          });
+          
+          // Close on outside click
+          window.onclick = function(event) {
+            const modal = document.getElementById('resend-modal-multi-pref');
+            if (event.target == modal) {
+              modal.style.display = 'none';
+            }
+          };
+          
+          // Show/hide other reason text field
+          const resendReason = document.getElementById('resend-reason');
+          if (resendReason) {
+            resendReason.addEventListener('change', function() {
+              const otherGroup = document.getElementById('other-reason-group-multi-pref');
+              if (this.value.toLowerCase().includes('other')) {
+                otherGroup.style.display = 'block';
+                document.getElementById('other-reason-text-multi-pref').required = true;
+              } else {
+                otherGroup.style.display = 'none';
+                document.getElementById('other-reason-text-multi-pref').required = false;
+              }
+            });
+          }
+          
+          // Form submission handler
+          const resendForm = document.getElementById('resend-form-multi-pref');
+          if (resendForm) {
+            resendForm.addEventListener('submit', function(e) {
+              e.preventDefault();
+              
+              const formData = new FormData(this);
+              const messageDiv = document.getElementById('resend-form-message');
+              
+              // Show loading
+              messageDiv.style.display = 'block';
+              messageDiv.innerHTML = '<div style=\"color: #007bff;\">⏳ Processing...</div>';
+              
+              // AJAX request to resend endpoint
+              fetch('/dean/resend-offer-preference', {
+                method: 'POST',
+                body: formData,
+                headers: {
+                  'X-Requested-With': 'XMLHttpRequest'
+                }
+              })
+              .then(response => response.json())
+              .then(data => {
+                if (data.success) {
+                  messageDiv.innerHTML = '<div style=\"color: #28a745; padding: 10px; background: #d4edda; border-radius: 4px;\">✅ ' + data.message + '</div>';
+                  setTimeout(() => {
+                    location.reload();
+                  }, 2000);
+                } else {
+                  messageDiv.innerHTML = '<div style=\"color: #dc3545; padding: 10px; background: #f8d7da; border-radius: 4px;\">❌ Error: ' + data.error + '</div>';
+                }
+              })
+              .catch(error => {
+                messageDiv.innerHTML = '<div style=\"color: #dc3545; padding: 10px; background: #f8d7da; border-radius: 4px;\">❌ An error occurred. Please try again.</div>';
+                console.error('Error:', error);
+              });
+            });
+          }
+        });
+        ",
+      ],
+      'multi-pref-modal-js',
     ];
     
     return $build;
@@ -1675,58 +1852,195 @@ class DocumentGenerationController extends ControllerBase {
    */
   protected function buildPreferenceWorkflowSteps($state, $pref_num, $submission_id) {
     $html = '<h3 style="color: #007bff; margin: 0 0 15px 0; font-size: 18px;">📄 Step 1-3: Offer Letter & Student Response</h3>';
-    
+    //echo '<pre>'; print_r($state); echo '</pre>';
     $has_offer = isset($state['offers'][$pref_num]);
     
+    // Check if document exists for this preference
+    $document = $this->getDocumentForPreference($submission_id, $pref_num);
+    
     if (!$has_offer) {
-      // Step 1: Generate offer letter (ready to send)
-      $html .= '<div class="workflow-step" style="background: #e7f3ff; padding: 20px; border-radius: 8px; margin-bottom: 15px; border-left: 4px solid #007bff;">
-        <div style="display: flex; align-items: center; gap: 15px; margin-bottom: 10px;">
-          <span style="background: #007bff; color: white; width: 40px; height: 40px; border-radius: 50%; display: flex; align-items: center; justify-content: center; font-weight: bold; font-size: 18px;">1</span>
-          <h3 style="margin: 0;">Send Offer Letter</h3>
-        </div>
-        <p style="margin-left: 55px; color: #004085; margin-bottom: 10px;">Generate and send the offer letter to the student for this preference.</p>';
-      
+      // Check if this is the active preference
       if ($state['can_send_next'] && $state['current_preference'] == $pref_num) {
         $pref_label = ['', '1st Preference', '2nd Preference', '3rd Preference'][$pref_num];
-        $html .= '<a href="/dean/send-offer/' . $submission_id . '/preference/' . $pref_num . '" class="btn btn-lg btn-success" style="margin-left: 55px;">
-          📧 Send Offer Letter for ' . $pref_label . '
-        </a>';
+        
+        if (!$document) {
+          // Step 1: Generate Offer Letter
+          $html .= '<div class="workflow-step workflow-step-primary">
+            <div class="workflow-step-header">
+              <div class="workflow-step-icon workflow-step-icon-primary">1</div>
+              <h4 class="workflow-step-title">Generate Offer Letter</h4>
+            </div>
+            <p class="workflow-step-description">Create the offer letter document for this preference before sending.</p>
+            <a href="/dean/generate-offer/' . $submission_id . '/preference/' . $pref_num . '" class="btn btn-lg btn-primary">
+              ➕ Generate Offer Letter for ' . $pref_label . '
+            </a>
+          </div>';
+        } else {
+          // Step 1: Document generated - show preview/download
+          $html .= '<div class="workflow-step workflow-step-success">
+            <div class="workflow-step-header">
+              <div class="workflow-step-icon workflow-step-icon-success">✓</div>
+              <h4 class="workflow-step-title">Offer Letter Generated</h4>
+            </div>
+            <div class="workflow-step-content">
+              <div class="workflow-info-row">
+                <div class="workflow-info-item">
+                  <span class="workflow-info-label">Document Number:</span>
+                  <span class="workflow-info-value">' . htmlspecialchars($document->document_number) . '</span>
+                </div>
+              </div>
+              <div class="workflow-info-row">
+                <div class="workflow-info-item">
+                  <span class="workflow-info-label">Generated:</span>
+                  <span class="workflow-info-value">' . date('F d, Y H:i', $document->generated_at) . '</span>
+                </div>
+              </div>
+              <div class="workflow-actions">
+                <a href="/dean/preview-offer/' . $submission_id . '/preference/' . $pref_num . '" class="btn btn-sm btn-outline-secondary" target="_blank">
+                  👁️ Preview
+                </a>
+                <a href="/dean/download-offer/' . $submission_id . '/preference/' . $pref_num . '" class="btn btn-sm btn-primary">
+                  📥 Download
+                </a>
+              </div>
+            </div>
+          </div>';
+          
+          // Step 2: Send Offer Letter
+          $html .= '<div class="workflow-step workflow-step-primary">
+            <div class="workflow-step-header">
+              <div class="workflow-step-icon workflow-step-icon-primary">2</div>
+              <h4 class="workflow-step-title">Send Offer to Student</h4>
+            </div>
+            <p class="workflow-step-description">Email the offer letter to the student and start tracking their response.</p>
+            <a href="/dean/send-offer/' . $submission_id . '/preference/' . $pref_num . '" class="btn btn-lg btn-success">
+              📧 Send Offer Letter for ' . $pref_label . '
+            </a>
+          </div>';
+        }
       } else {
-        $html .= '<p style="margin-left: 55px; color: #6c757d;"><em>Waiting for previous preference to be resolved...</em></p>';
+        // Preference is locked - waiting for previous
+        $html .= '<div class="workflow-step workflow-step-primary">
+          <div class="workflow-step-header">
+            <div class="workflow-step-icon workflow-step-icon-secondary">🔒</div>
+            <h4 class="workflow-step-title">Waiting for Previous Preference</h4>
+          </div>
+          <p class="workflow-step-description" style="color: #6c757d;">This preference is locked until the previous preference is resolved.</p>
+        </div>';
       }
-      
-      $html .= '</div>';
     } else {
       $offer = $state['offers'][$pref_num];
       $status = $offer['status'];
+      $document = $this->getDocumentForPreference($submission_id, $pref_num);
+      $pref_label = ['', '1st Preference', '2nd Preference', '3rd Preference'][$pref_num];
       
-      // Step 1: Offer sent
-      $html .= '<div class="workflow-step" style="background: #d4edda; padding: 15px; border-radius: 8px; margin-bottom: 15px; border-left: 4px solid #28a745;">
-        <div style="display: flex; align-items: center; gap: 15px; margin-bottom: 10px;">
-          <span style="background: #28a745; color: white; width: 40px; height: 40px; border-radius: 50%; display: flex; align-items: center; justify-content: center; font-weight: bold;">✓</span>
-          <h3 style="margin: 0;">Offer Letter Sent</h3>
-        </div>
-        <div style="margin-left: 55px;">
-          <div class="status-item" style="margin-bottom: 8px;">
-            <span class="status-label">Sent At:</span>
-            <span class="status-value">' . date('F d, Y H:i', $offer['sent_at']) . '</span>
+      // Check if status is 'generated' (document created but not sent yet)
+      if ($status === 'generated') {
+        // Step 1: Document generated - matching Year Round design exactly
+        $html .= '<div class="workflow-step workflow-step-success">
+          <div class="workflow-step-header">
+            <div class="workflow-step-icon workflow-step-icon-success">✓</div>
+            <h4 class="workflow-step-title">Offer Letter Generated</h4>
+          </div>';
+        
+        if ($document) {
+          $html .= '<div class="workflow-step-content">
+            <div class="workflow-info-row">
+              <div class="workflow-info-item">
+                <span class="workflow-info-label">Document Number:</span>
+                <span class="workflow-info-value">' . htmlspecialchars($document->document_number) . '</span>
+              </div>
+            </div>
+            <div class="workflow-info-row">
+              <div class="workflow-info-item">
+                <span class="workflow-info-label">Generated:</span>
+                <span class="workflow-info-value">' . date('F d, Y H:i', $document->generated_at) . '</span>
+              </div>
+            </div>
+            <div class="workflow-actions">
+              <a href="/dean/preview-offer/' . $submission_id . '/preference/' . $pref_num . '" class="btn btn-sm btn-outline-secondary" target="_blank">
+                👁️ Preview
+              </a>
+              <a href="/dean/download-offer/' . $submission_id . '/preference/' . $pref_num . '" class="btn btn-sm btn-primary">
+                📥 Download
+              </a>
+            </div>
+          </div>';
+        }
+        
+        $html .= '</div>';
+        
+        // Step 2: Send Offer Letter - matching Year Round design
+        $html .= '<div class="workflow-step workflow-step-primary">
+          <div class="workflow-step-header">
+            <div class="workflow-step-icon workflow-step-icon-primary">2</div>
+            <h4 class="workflow-step-title">Review & Send Offer to Student</h4>
           </div>
-          <div class="status-item" style="margin-bottom: 10px;">
-            <span class="status-label">Expires At:</span>
-            <span class="status-value">' . date('F d, Y H:i', $offer['expires_at']) . '</span>
+          <p class="workflow-step-description">Review the generated offer letter and send it to the student via email.</p>
+          <div class="workflow-actions">
+            <a href="/dean/preview-offer/' . $submission_id . '/preference/' . $pref_num . '" class="btn btn-secondary" target="_blank">
+              👁️ View Letter
+            </a>
+            <a href="/dean/send-offer/' . $submission_id . '/preference/' . $pref_num . '" class="btn btn-success">
+              📧 Send Offer Letter
+            </a>
+          </div>
+          <p class="workflow-step-tip">
+            💡 Tip: Review the offer letter before sending to ensure all details are correct.
+          </p>
+        </div>';
+        
+        return $html;
+      }
+      
+      // Step 1: Offer sent - show document details
+      $html .= '<div class="workflow-step workflow-step-success">
+        <div class="workflow-step-header">
+          <div class="workflow-step-icon workflow-step-icon-success">✓</div>
+          <h4 class="workflow-step-title">Offer Letter Sent</h4>
+        </div>
+        <div class="workflow-step-content">';
+      
+      if ($document) {
+        $html .= '<div class="workflow-info-row">
+            <div class="workflow-info-item">
+              <span class="workflow-info-label">Document Number:</span>
+              <span class="workflow-info-value">' . htmlspecialchars($document->document_number) . '</span>
+            </div>
+          </div>';
+      }
+      
+      $html .= '<div class="workflow-info-row">
+            <div class="workflow-info-item">
+              <span class="workflow-info-label">Sent At:</span>
+              <span class="workflow-info-value">' . date('F d, Y H:i', $offer['sent_at']) . '</span>
+            </div>
+          </div>
+          <div class="workflow-info-row">
+            <div class="workflow-info-item">
+              <span class="workflow-info-label">Expires At:</span>
+              <span class="workflow-info-value">' . date('F d, Y H:i', $offer['expires_at']) . '</span>
+            </div>
+          </div>
+          <div class="workflow-actions">
+            <a href="/dean/preview-offer/' . $submission_id . '/preference/' . $pref_num . '" class="btn btn-sm btn-outline-secondary" target="_blank">
+              👁️ Preview
+            </a>
+            <a href="/dean/download-offer/' . $submission_id . '/preference/' . $pref_num . '" class="btn btn-sm btn-primary">
+              📥 Download
+            </a>
           </div>
         </div>
       </div>';
       
       // Step 2: Student response
       if ($status == 'accepted') {
-        $html .= '<div class="workflow-step" style="background: #d4edda; padding: 20px; border-radius: 8px; border-left: 4px solid #28a745;">
-          <div style="display: flex; align-items: center; gap: 15px; margin-bottom: 10px;">
-            <span style="background: #28a745; color: white; width: 40px; height: 40px; border-radius: 50%; display: flex; align-items: center; justify-content: center; font-weight: bold;">✓</span>
-            <h3 style="margin: 0;">Student Response</h3>
+        $html .= '<div class="workflow-step workflow-step-success">
+          <div class="workflow-step-header">
+            <div class="workflow-step-icon workflow-step-icon-success">✓</div>
+            <h4 class="workflow-step-title">Student Response</h4>
           </div>
-          <div style="margin-left: 55px;">
+          <div class="workflow-step-content">
             <div style="background: #155724; color: white; padding: 15px; border-radius: 5px; margin-bottom: 10px;">
               <strong style="font-size: 16px;">✅ OFFER ACCEPTED</strong>
               <p style="margin: 5px 0 0 0;">🎉 Student accepted the offer on ' . date('F d, Y H:i', $offer['responded_at']) . '</p>
@@ -1735,12 +2049,12 @@ class DocumentGenerationController extends ControllerBase {
           </div>
         </div>';
       } elseif ($status == 'rejected') {
-        $html .= '<div class="workflow-step" style="background: #f8d7da; padding: 20px; border-radius: 8px; border-left: 4px solid #dc3545;">
-          <div style="display: flex; align-items: center; gap: 15px; margin-bottom: 10px;">
-            <span style="background: #dc3545; color: white; width: 40px; height: 40px; border-radius: 50%; display: flex; align-items: center; justify-content: center; font-weight: bold;">✗</span>
-            <h3 style="margin: 0;">Student Response</h3>
+        $html .= '<div class="workflow-step workflow-step-danger">
+          <div class="workflow-step-header">
+            <div class="workflow-step-icon workflow-step-icon-danger">✗</div>
+            <h4 class="workflow-step-title">Student Response</h4>
           </div>
-          <div style="margin-left: 55px;">
+          <div class="workflow-step-content">
             <div style="background: #721c24; color: white; padding: 15px; border-radius: 5px; margin-bottom: 10px;">
               <strong style="font-size: 16px;">❌ OFFER REJECTED</strong>
               <p style="margin: 5px 0 0 0;">Student declined the offer on ' . date('F d, Y H:i', $offer['responded_at']) . '</p>';
@@ -1754,17 +2068,42 @@ class DocumentGenerationController extends ControllerBase {
           </div>
         </div>';
       } elseif ($status == 'pending') {
-        $html .= '<div class="workflow-step" style="background: #fff3cd; padding: 20px; border-radius: 8px; border-left: 4px solid #ffc107;">
-          <div style="display: flex; align-items: center; gap: 15px; margin-bottom: 10px;">
-            <span style="background: #ffc107; color: #000; width: 40px; height: 40px; border-radius: 50%; display: flex; align-items: center; justify-content: center; font-weight: bold;">!</span>
-            <h3 style="margin: 0;">Student Response</h3>
+        $html .= '<div class="workflow-step workflow-step-warning">
+          <div class="workflow-step-header">
+            <div class="workflow-step-icon workflow-step-icon-warning">!</div>
+            <h4 class="workflow-step-title">Student Response</h4>
           </div>
-          <div style="margin-left: 55px;">
+          <div class="workflow-step-content">
             <div style="background: #fff3cd; border: 1px solid #ffc107; padding: 15px; border-radius: 5px; margin-bottom: 15px;">
               <strong style="color: #856404; font-size: 16px;">⏳ PENDING STUDENT RESPONSE</strong>
               <p style="color: #856404; margin: 5px 0 0 0;">Waiting for student to accept or reject the offer.</p>
+            </div>';
+        
+        // Check if resend is available
+        $can_resend = $this->checkCanResendOffer($offer['id']);
+        
+        $html .= '<div class="workflow-info-row">
+              <div class="workflow-info-item">
+                <span class="workflow-info-label">Resend Count:</span>
+                <span class="workflow-info-value">' . ($offer['resend_count'] ?? 0) . ' / 3</span>
+              </div>
             </div>
-          </div>
+            <div class="workflow-info-row">
+              <div class="workflow-info-item">
+                <span class="workflow-info-label">Reminders Sent:</span>
+                <span class="workflow-info-value">' . ($offer['reminder_sent_count'] ?? 0) . '</span>
+              </div>
+            </div>';
+        
+        if ($can_resend['allowed']) {
+          $html .= '<button type="button" class="btn btn-warning" onclick="openResendModal(' . $offer['id'] . ', ' . $pref_num . ', ' . $submission_id . ')">
+              🔄 Resend Offer Letter
+            </button>';
+        } else {
+          $html .= '<p class="help-text" style="color: #856404;">' . htmlspecialchars($can_resend['reason']) . '</p>';
+        }
+        
+        $html .= '</div>
         </div>';
       }
     }
@@ -1928,7 +2267,59 @@ class DocumentGenerationController extends ControllerBase {
   }
 
   /**
+   * Generate offer letter for specific preference (without sending).
+   */
+  public function generateOfferForPreference($submission_id, $preference_number) {
+    try {
+      $result = $this->offerManagement->generateOfferForPreference($submission_id, $preference_number);
+      
+      if ($result['success']) {
+        $pref_label = ['1' => '1st', '2' => '2nd', '3' => '3rd'][$preference_number] ?? $preference_number;
+        
+        $this->messenger()->addStatus($this->t('✅ Offer letter generated successfully for @pref preference: @topic. Document Number: @doc_num', [
+          '@pref' => $pref_label,
+          '@topic' => $result['topic'],
+          '@doc_num' => $result['document_number'],
+        ]));
+        
+        // Log activity
+        if ($this->activityLog) {
+          $this->activityLog->logActivity(
+            $submission_id,
+            'offer_generated_preference',
+            'offer_generated',
+            'offer_pending',
+            [
+              'preference_number' => $preference_number,
+              'topic_title' => $result['topic'],
+              'document_number' => $result['document_number'],
+            ]
+          );
+        }
+      } else {
+        $this->messenger()->addError($this->t('❌ Failed to generate offer: @error', [
+          '@error' => $result['error'],
+        ]));
+      }
+      
+      $submission = WebformSubmission::load($submission_id);
+      $webform_id = $submission->getWebform()->id();
+      
+      return new RedirectResponse('/dean/webform/' . $webform_id . '/offer_letters/' . $submission_id);
+      
+    } catch (\Exception $e) {
+      \Drupal::logger('avt_internship')->error('Error generating preference offer: @error', [
+        '@error' => $e->getMessage()
+      ]);
+      
+      $this->messenger()->addError($this->t('Error: @error', ['@error' => $e->getMessage()]));
+      return new RedirectResponse('/dean/offer-letters-overview');
+    }
+  }
+
+  /**
    * Send offer letter for specific preference.
+   * Note: This automatically generates the offer document if it doesn't exist.
    */
   public function sendOfferForPreference($submission_id, $preference_number) {
     try {
@@ -1981,6 +2372,180 @@ class DocumentGenerationController extends ControllerBase {
   }
 
   /**
+   * Preview offer letter for specific preference.
+   */
+  public function previewOfferForPreference($submission_id, $preference_number) {
+    try {
+      $document = $this->getDocumentForPreference($submission_id, $preference_number);
+      
+      if (!$document) {
+        $this->messenger()->addError($this->t('No offer letter found for this preference.'));
+        return new RedirectResponse('/dean/offer-letters-overview');
+      }
+      
+      // Load the file and return PDF response
+      $file = File::load($document->file_id);
+      if (!$file) {
+        $this->messenger()->addError($this->t('File not found.'));
+        return new RedirectResponse('/dean/offer-letters-overview');
+      }
+
+      $uri = $file->getFileUri();
+      $content = file_get_contents($uri);
+
+      $response = new Response($content);
+      $response->headers->set('Content-Type', 'application/pdf');
+      $response->headers->set('Content-Disposition', 'inline; filename="preview.pdf"');
+
+      return $response;
+      
+    } catch (\Exception $e) {
+      \Drupal::logger('avt_internship')->error('Error previewing preference offer: @error', [
+        '@error' => $e->getMessage()
+      ]);
+      
+      $this->messenger()->addError($this->t('Error: @error', ['@error' => $e->getMessage()]));
+      return new RedirectResponse('/dean/offer-letters-overview');
+    }
+  }
+
+  /**
+   * Download offer letter for specific preference.
+   */
+  public function downloadOfferForPreference($submission_id, $preference_number) {
+    try {
+      $document = $this->getDocumentForPreference($submission_id, $preference_number);
+      
+      if (!$document) {
+        $this->messenger()->addError($this->t('No offer letter found for this preference.'));
+        return new RedirectResponse('/dean/offer-letters-overview');
+      }
+      
+      // Use the existing downloadDocument method
+      return $this->downloadDocument($document->id);
+      
+    } catch (\Exception $e) {
+      \Drupal::logger('avt_internship')->error('Error downloading preference offer: @error', [
+        '@error' => $e->getMessage()
+      ]);
+      
+      $this->messenger()->addError($this->t('Error: @error', ['@error' => $e->getMessage()]));
+      return new RedirectResponse('/dean/offer-letters-overview');
+    }
+  }
+
+  /**
+   * Resend offer letter for specific preference.
+   */
+  public function resendOfferForPreference() {
+    try {
+      $request = \Drupal::request();
+      $offer_id = $request->request->get('offer_id');
+      $preference_number = $request->request->get('preference_number');
+      $submission_id = $request->request->get('submission_id');
+      $reason = $request->request->get('reason');
+      $other_reason = $request->request->get('other_reason_text');
+      $expiry_days = $request->request->get('expiry_days');
+      
+      if (!$offer_id || !$preference_number || !$submission_id) {
+        return new JsonResponse([
+          'success' => FALSE,
+          'error' => 'Missing required parameters',
+        ], 400);
+      }
+      
+      // Get the offer
+      $offer = $this->database->select('avt_internship_offer_tracking', 'ot')
+        ->fields('ot')
+        ->condition('id', $offer_id)
+        ->execute()
+        ->fetchObject();
+      
+      if (!$offer) {
+        return new JsonResponse([
+          'success' => FALSE,
+          'error' => 'Offer not found',
+        ], 404);
+      }
+      
+      // Check if can resend
+      $can_resend = $this->checkCanResendOffer($offer_id);
+      if (!$can_resend['allowed']) {
+        return new JsonResponse([
+          'success' => FALSE,
+          'error' => $can_resend['reason'],
+        ], 400);
+      }
+      
+      // Determine final reason
+      $final_reason = $reason;
+      if (stripos($reason, 'other') !== FALSE && !empty($other_reason)) {
+        $final_reason = $other_reason;
+      }
+      
+      // Determine expiry
+      $config = $this->configFactory->get('avt_internship.settings');
+      $default_expiry = $config->get('offer_expiry_days') ?? 7;
+      $expiry_days = !empty($expiry_days) ? intval($expiry_days) : $default_expiry;
+      $new_expires_at = strtotime("+{$expiry_days} days");
+      
+      // Generate new token
+      $new_token = bin2hex(random_bytes(32));
+      
+      // Update offer tracking
+      $this->database->update('avt_internship_offer_tracking')
+        ->fields([
+          'offer_token' => $new_token,
+          'expires_at' => $new_expires_at,
+          'resend_count' => ($offer->resend_count ?? 0) + 1,
+          'last_resent_at' => time(),
+          'resend_reason' => $final_reason,
+        ])
+        ->condition('id', $offer_id)
+        ->execute();
+      
+      // Send new email
+      $email_sent = $this->offerManagement->sendOfferLetterEmail($submission_id, $offer->document_id, $new_token);
+      
+      // Log activity
+      if ($this->activityLog) {
+        $submission = WebformSubmission::load($submission_id);
+        $data = $submission->getData();
+        
+        $this->activityLog->logActivity(
+          $submission_id,
+          'offer_resent_preference',
+          'offer_resent',
+          NULL,
+          [
+            'preference_number' => $preference_number,
+            'reason' => $final_reason,
+            'resend_count' => ($offer->resend_count ?? 0) + 1,
+          ]
+        );
+      }
+      
+      $pref_label = ['1' => '1st', '2' => '2nd', '3' => '3rd'][$preference_number] ?? $preference_number;
+      
+      return new JsonResponse([
+        'success' => TRUE,
+        'message' => "Offer letter resent successfully for {$pref_label} preference!",
+        'new_expiry' => date('F d, Y H:i', $new_expires_at),
+      ]);
+      
+    } catch (\Exception $e) {
+      \Drupal::logger('avt_internship')->error('Error resending preference offer: @error', [
+        '@error' => $e->getMessage()
+      ]);
+      
+      return new JsonResponse([
+        'success' => FALSE,
+        'error' => 'An error occurred: ' . $e->getMessage(),
+      ], 500);
+    }
+  }
+
+  /**
    * Get dean decision from custom table (delegates to InternshipHelper).
    */
   protected function getDeanDecisionFromTable($submission_id) {
@@ -1999,6 +2564,87 @@ class DocumentGenerationController extends ControllerBase {
    */
   protected function isDeanApproved($submission_id) {
     return \Drupal\avt_internship\Helper\InternshipHelper::isDeanApproved($submission_id);
+  }
+
+  /**
+   * Get document record for a specific preference offer.
+   * 
+   * @param int $submission_id
+   *   The submission ID.
+   * @param int $preference_number
+   *   The preference number (1, 2, or 3).
+   * 
+   * @return object|null
+   *   The document record or NULL if not found.
+   */
+  protected function getDocumentForPreference($submission_id, $preference_number) {
+    // Get the offer tracking record for this preference
+    $offer = $this->database->select('avt_internship_offer_tracking', 'ot')
+      ->fields('ot', ['document_id'])
+      ->condition('submission_id', $submission_id)
+      ->condition('offered_preference', $preference_number)
+      ->orderBy('id', 'DESC')
+      ->range(0, 1)
+      ->execute()
+      ->fetchObject();
+    
+    if (!$offer || !isset($offer->document_id) || $offer->document_id === NULL) {
+      return NULL;
+    }
+    
+    // Get the document record
+    $document = $this->database->select('avt_internship_documents', 'd')
+      ->fields('d')
+      ->condition('id', $offer->document_id)
+      ->execute()
+      ->fetchObject();
+    
+    return $document;
+  }
+
+  /**
+   * Check if an offer can be resent.
+   * 
+   * @param int $offer_id
+   *   The offer tracking ID.
+   * 
+   * @return array
+   *   Array with 'allowed' (bool) and 'reason' (string) keys.
+   */
+  protected function checkCanResendOffer($offer_id) {
+    $offer = $this->database->select('avt_internship_offer_tracking', 'ot')
+      ->fields('ot')
+      ->condition('id', $offer_id)
+      ->execute()
+      ->fetchObject();
+    
+    if (!$offer) {
+      return ['allowed' => FALSE, 'reason' => 'Offer not found'];
+    }
+    
+    if ($offer->status !== 'pending') {
+      return ['allowed' => FALSE, 'reason' => 'Offer has already been responded to'];
+    }
+    
+    $config = $this->configFactory ? $this->configFactory->get('avt_internship.settings') : NULL;
+    $max_resend = $config ? $config->get('max_resend_limit') ?? 3 : 3;
+    $cooldown_hours = $config ? $config->get('resend_cooldown_hours') ?? 24 : 24;
+    
+    $resend_count = $offer->resend_count ?? 0;
+    
+    if ($resend_count >= $max_resend) {
+      return ['allowed' => FALSE, 'reason' => 'Maximum resend limit reached'];
+    }
+    
+    if ($offer->last_resent_at) {
+      $hours_since_last = (time() - $offer->last_resent_at) / 3600;
+      if ($hours_since_last < $cooldown_hours) {
+        $hours_remaining = ceil($cooldown_hours - $hours_since_last);
+        return ['allowed' => FALSE, 'reason' => "Please wait {$hours_remaining} hours before resending"];
+      }
+    }
+    
+    return ['allowed' => TRUE, 'reason' => ''];
   }
 
 }

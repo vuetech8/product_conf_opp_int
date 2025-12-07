@@ -364,6 +364,18 @@ avt_internship.generate_offer_letter:
     _role: 'dean_sa+faculty'
   methods: [GET]
 
+# Dean: Generate offer for specific preference
+avt_internship.generate_offer_preference:
+  path: '/dean/generate-offer/{submission_id}/preference/{preference_number}'
+  defaults:
+    _controller: '\Drupal\avt_internship\Controller\DocumentGenerationController::generateOfferForPreference'
+    _title: 'Generate Offer Letter'
+  requirements:
+    _role: 'dean_sa'
+    submission_id: '\d+'
+    preference_number: '[1-3]'
+  methods: [GET]
+
 # Dean: Send offer letter email with token
 avt_internship.send_offer_letter:
   path: '/dean/send-offer/{submission_id}'
@@ -374,12 +386,36 @@ avt_internship.send_offer_letter:
     _role: 'dean_sa+faculty'
   methods: [GET]
 
-# Dean: Send offer for specific preference (multi-preference workflow)
+# Dean: Send offer for specific preference (multi-preference workflow - auto-generates document)
 avt_internship.send_offer_preference:
   path: '/dean/send-offer/{submission_id}/preference/{preference_number}'
   defaults:
     _controller: '\Drupal\avt_internship\Controller\DocumentGenerationController::sendOfferForPreference'
     _title: 'Send Offer Letter'
+  requirements:
+    _role: 'dean_sa'
+    submission_id: '\d+'
+    preference_number: '[1-3]'
+  methods: [GET]
+
+# Dean: Preview offer for specific preference
+avt_internship.preview_offer_preference:
+  path: '/dean/preview-offer/{submission_id}/preference/{preference_number}'
+  defaults:
+    _controller: '\Drupal\avt_internship\Controller\DocumentGenerationController::previewOfferForPreference'
+    _title: 'Preview Offer Letter'
+  requirements:
+    _role: 'dean_sa'
+    submission_id: '\d+'
+    preference_number: '[1-3]'
+  methods: [GET]
+
+# Dean: Download offer for specific preference
+avt_internship.download_offer_preference:
+  path: '/dean/download-offer/{submission_id}/preference/{preference_number}'
+  defaults:
+    _controller: '\Drupal\avt_internship\Controller\DocumentGenerationController::downloadOfferForPreference'
+    _title: 'Download Offer Letter'
   requirements:
     _role: 'dean_sa'
     submission_id: '\d+'
@@ -394,6 +430,16 @@ avt_internship.resend_offer_letter:
     _title: 'Resend Offer Letter'
   requirements:
     _role: 'dean_sa+faculty'
+  methods: [POST]
+
+# Dean: Resend offer for specific preference
+avt_internship.resend_offer_preference:
+  path: '/dean/resend-offer-preference'
+  defaults:
+    _controller: '\Drupal\avt_internship\Controller\DocumentGenerationController::resendOfferForPreference'
+    _title: 'Resend Offer Letter'
+  requirements:
+    _role: 'dean_sa'
   methods: [POST]
 
 # Dean: Download offer letter PDF

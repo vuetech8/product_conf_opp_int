@@ -557,7 +557,13 @@ class ReferenceApprovalForm extends FormBase {
       </div>
     ';
 
-    if (function_exists('avt_send_email')) {
+    // Check if we're in development mode - skip email sending
+    if (avt_internship_is_development_mode()) {
+      \Drupal::logger('avt_internship')->info('DEV MODE: Skipped sending reference confirmation email to @email', [
+        '@email' => $approval['approver_email'],
+      ]);
+    }
+    elseif (function_exists('avt_send_email')) {
       avt_send_email($approval['approver_email'], $subject, $body, ['name' => $approval['approver_name']]);
     }
   }

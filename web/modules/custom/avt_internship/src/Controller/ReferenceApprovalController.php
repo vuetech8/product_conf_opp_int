@@ -214,7 +214,15 @@ class ReferenceApprovalController extends ControllerBase {
     $result = FALSE;
     $to = $approval['approver_email'];
     
-    if (function_exists('avt_send_email')) {
+    // Check if we're in development mode - skip email sending
+    if (avt_internship_is_development_mode()) {
+      \Drupal::logger('avt_internship')->info('DEV MODE: Skipped sending reference approval email to @email for approval @id', [
+        '@email' => $to,
+        '@id' => $approval_id,
+      ]);
+      $result = TRUE; // Simulate success
+    }
+    elseif (function_exists('avt_send_email')) {
       $result = avt_send_email(
         $to,
         $subject,

@@ -598,6 +598,14 @@ class DeanTopicReviewController extends ControllerBase {
    * Send approval email to faculty.
    */
   protected function sendApprovalEmail($submission, $node) {
+    // Check if we're in development mode - skip email sending
+    if (avt_internship_is_development_mode()) {
+      \Drupal::logger('avt_internship')->info('DEV MODE: Skipped sending topic approval email for topic @code', [
+        '@code' => $submission->topic_code,
+      ]);
+      return;
+    }
+    
     $faculty = $this->entityTypeManager->getStorage('user')->load($submission->faculty_uid);
     
     if ($faculty) {

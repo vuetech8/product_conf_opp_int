@@ -19,6 +19,35 @@ use Drupal\Core\Form\FormStateInterface;
 require_once __DIR__ . '/avt_internship_confirmation.inc';
 
 /**
+ * Global constant for development mode.
+ * Set to TRUE to skip email sending (useful for local development).
+ * Set to FALSE for production to enable email sending.
+ */
+define('AVT_INTERNSHIP_DEVELOPMENT_MODE', TRUE);
+
+/**
+ * Helper function to check if we're in development mode.
+ * 
+ * @return bool
+ *   TRUE if in development mode (skip emails), FALSE for production.
+ */
+function avt_internship_is_development_mode() {
+  // Check constant first
+  if (defined('AVT_INTERNSHIP_DEVELOPMENT_MODE') && AVT_INTERNSHIP_DEVELOPMENT_MODE) {
+    return TRUE;
+  }
+  
+  // Check if site is running on .lndo.site domain (Lando local development)
+  $request = \Drupal::request();
+  $host = $request->getHost();
+  if (strpos($host, '.lndo.site') !== FALSE || strpos($host, 'localhost') !== FALSE) {
+    return TRUE;
+  }
+  
+  return FALSE;
+}
+
+/**
  * Implements hook_help().
  */
 function avt_internship_help($route_name, RouteMatchInterface $route_match) {

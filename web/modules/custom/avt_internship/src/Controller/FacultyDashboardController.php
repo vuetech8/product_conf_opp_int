@@ -1628,13 +1628,13 @@ class FacultyDashboardController extends ControllerBase {
     // Render the submission in 'html' view mode
     $build = $view_builder->view($submission, 'html');
     
-    // Remove faculty review fields from the rendered output
+    // Remove faculty review fields from the rendered output (these are managed in custom table)
     $faculty_fields = [
       'faculty_review_section', 
       'faculty_review_status', 
       'faculty_comments', 
       'admin_processing_section', 
-      'application_status', 
+      'application_status',  // Stored in avt_internship_faculty_reviews, not webform data
       'admin_comments'
     ];
     

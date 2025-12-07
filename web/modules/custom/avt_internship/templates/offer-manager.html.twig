@@ -68,139 +68,231 @@
   <div class="dashboard-grid">
     <!-- Left: Complete Workflow -->
     <div class="workflow-container">
-      <!-- Complete Workflow: Offer → Response → Lifecycle → Certificate -->
-      <div class="card workflow-card" style="border-left: 4px solid #007bff;">
-        <h2>📋 Complete Internship Workflow</h2>
-        <p style="color: #666; margin-bottom: 25px; font-size: 14px;">Follow this step-by-step process from offer generation to certificate issuance</p>
-        
-        <h3 style="color: #007bff; margin: 0 0 15px 0; font-size: 18px;">📄 Step 1-3: Offer Letter & Student Response</h3>
       
-      {% if not document %}
-        {# Step 1: Generate Offer Letter #}
-        <div class="workflow-step" style="background: #f8f9fa; padding: 20px; border-radius: 8px; margin-bottom: 15px;">
-          <div style="display: flex; align-items: center; gap: 15px; margin-bottom: 10px;">
-            <span style="background: #007bff; color: white; width: 40px; height: 40px; border-radius: 50%; display: flex; align-items: center; justify-content: center; font-weight: bold; font-size: 18px;">1</span>
-            <h3 style="margin: 0;">Generate Offer Letter</h3>
-          </div>
-          <p style="margin-left: 55px; color: #666;">Create the offer letter document before sending to student.</p>
-          <a href="/dean/generate-offer/{{ submission.id() }}" class="btn btn-lg btn-primary" style="margin-left: 55px;">
-            ➕ Generate Offer Letter Now
-          </a>
-        </div>
-      {% elseif not offer_status %}
-        {# Step 2: Send Offer Letter #}
-        <div class="workflow-step" style="background: #d4edda; padding: 15px; border-radius: 8px; margin-bottom: 15px; border-left: 4px solid #28a745;">
-          <div style="display: flex; align-items: center; gap: 15px; margin-bottom: 10px;">
-            <span style="background: #28a745; color: white; width: 40px; height: 40px; border-radius: 50%; display: flex; align-items: center; justify-content: center; font-weight: bold;">✓</span>
-            <h3 style="margin: 0;">Offer Letter Generated</h3>
-          </div>
-          <div style="margin-left: 55px;">
-            <div class="status-item" style="margin-bottom: 8px;">
-              <span class="status-label">Document Number:</span>
-              <span class="status-value"><strong>{{ document.document_number }}</strong></span>
-            </div>
-            <div class="status-item" style="margin-bottom: 10px;">
-              <span class="status-label">Generated:</span>
-              <span class="status-value">{{ document.generated_at|date('F d, Y H:i') }}</span>
-            </div>
-            <div class="document-actions" style="margin: 10px 0;">
-              <a href="/dean/preview-offer/{{ submission.id() }}" class="btn btn-sm btn-secondary" target="_blank">
-                👁️ Preview
-              </a>
-              <a href="/dean/download-offer/{{ submission.id() }}" class="btn btn-sm btn-primary">
-                📥 Download
-              </a>
-            </div>
-          </div>
-        </div>
-        
-        <div class="workflow-step" style="background: #f8f9fa; padding: 20px; border-radius: 8px;">
-          <div style="display: flex; align-items: center; gap: 15px; margin-bottom: 10px;">
-            <span style="background: #007bff; color: white; width: 40px; height: 40px; border-radius: 50%; display: flex; align-items: center; justify-content: center; font-weight: bold; font-size: 18px;">2</span>
-            <h3 style="margin: 0;">Send Offer to Student</h3>
-          </div>
-          <p style="margin-left: 55px; color: #666;">Email the offer letter to the student and start tracking their response.</p>
-          <a href="/dean/send-offer/{{ submission.id() }}" class="btn btn-lg btn-success" style="margin-left: 55px;">
-            📧 Send Offer Letter
-          </a>
-        </div>
-      {% else %}
-        {# Offer Sent - Show Status and Response #}
-        <div class="workflow-step" style="background: #d4edda; padding: 15px; border-radius: 8px; margin-bottom: 15px; border-left: 4px solid #28a745;">
-          <div style="display: flex; align-items: center; gap: 15px; margin-bottom: 10px;">
-            <span style="background: #28a745; color: white; width: 40px; height: 40px; border-radius: 50%; display: flex; align-items: center; justify-content: center; font-weight: bold;">✓</span>
-            <h3 style="margin: 0;">Offer Letter Sent</h3>
-          </div>
-          <div style="margin-left: 55px;">
-            <div class="status-item" style="margin-bottom: 8px;">
-              <span class="status-label">Document Number:</span>
-              <span class="status-value"><strong>{{ document.document_number }}</strong></span>
-            </div>
-            <div class="status-item" style="margin-bottom: 8px;">
-              <span class="status-label">Sent At:</span>
-              <span class="status-value">{{ offer_status.sent_at|date('F d, Y H:i') }}</span>
-            </div>
-            <div class="status-item" style="margin-bottom: 10px;">
-              <span class="status-label">Expires At:</span>
-              <span class="status-value">{{ offer_status.expires_at|date('F d, Y H:i') }}</span>
-            </div>
-            <div class="document-actions" style="margin: 10px 0;">
-              <a href="/dean/preview-offer/{{ submission.id() }}" class="btn btn-sm btn-secondary" target="_blank">
-                👁️ Preview
-              </a>
-              <a href="/dean/download-offer/{{ submission.id() }}" class="btn btn-sm btn-primary">
-                📥 Download
-              </a>
-            </div>
-          </div>
-        </div>
-        
-        <div class="workflow-step" style="background: {{ offer_status.status == 'accepted' ? '#d4edda' : (offer_status.status == 'rejected' ? '#f8d7da' : '#f8f9fa') }}; padding: 20px; border-radius: 8px; border-left: 4px solid {{ offer_status.status == 'accepted' ? '#28a745' : (offer_status.status == 'rejected' ? '#dc3545' : '#ffc107') }};">
-          <div style="display: flex; align-items: center; gap: 15px; margin-bottom: 10px;">
-            <span style="background: {{ offer_status.status == 'accepted' ? '#28a745' : (offer_status.status == 'rejected' ? '#dc3545' : '#ffc107') }}; color: white; width: 40px; height: 40px; border-radius: 50%; display: flex; align-items: center; justify-content: center; font-weight: bold;">{{ offer_status.status == 'accepted' or offer_status.status == 'rejected' ? '✓' : '!' }}</span>
-            <h3 style="margin: 0;">Student Response</h3>
-          </div>
+      {# Multi-Preference Offer Management Section #}
+      {% if multi_pref_state.is_multi_preference %}
+        <div class="card" style="border-left: 4px solid #6f42c1; margin-bottom: 25px;">
+          <h2 style="color: #6f42c1;">📋 Multi-Preference Offer Management</h2>
+          <p style="color: #666; margin-bottom: 15px;">Offers are sent sequentially. If student accepts first preference, other preferences are locked.</p>
           
-          <div style="margin-left: 55px;">
-            {% if offer_status.status == 'accepted' %}
-              <div style="background: #155724; color: white; padding: 15px; border-radius: 5px; margin-bottom: 10px;">
-                <strong style="font-size: 16px;">✅ OFFER ACCEPTED</strong>
-                <p style="margin: 5px 0 0 0;">Student accepted the offer on {{ offer_status.responded_at|date('F d, Y H:i') }}</p>
-              </div>
-              <p style="color: #155724; font-weight: 500;">✓ Proceed to lifecycle management below to mark student as joined.</p>
-            {% elseif offer_status.status == 'rejected' %}
-              <div style="background: #721c24; color: white; padding: 15px; border-radius: 5px; margin-bottom: 10px;">
-                <strong style="font-size: 16px;">❌ OFFER REJECTED</strong>
-                <p style="margin: 5px 0 0 0;">Student declined the offer on {{ offer_status.responded_at|date('F d, Y H:i') }}</p>
-                {% if offer_status.rejection_reason %}
-                  <p style="margin: 5px 0 0 0;"><strong>Reason:</strong> {{ offer_status.rejection_reason }}</p>
+          {% for pref_num in [1, 2, 3] %}
+            {% if multi_pref_state.preferences[pref_num].topic_id %}
+              {% set pref = multi_pref_state.preferences[pref_num] %}
+              {% set offer = multi_pref_state.offers[pref_num] ?? null %}
+              {% set pref_label = pref_num == 1 ? '1st' : (pref_num == 2 ? '2nd' : '3rd') %}
+              {% set topic = drupal_entity('node', pref.topic_id) %}
+              {% set is_current = multi_pref_state.current_preference == pref_num %}
+              {% set is_locked = pref_num in multi_pref_state.locked_preferences %}
+              
+              <div class="workflow-step" style="background: {{ is_locked ? '#e9ecef' : '#f8f9fa' }}; padding: 15px; border-radius: 8px; margin-bottom: 10px; {{ is_locked ? 'opacity: 0.6;' : '' }}">
+                <h3 style="margin: 0 0 10px 0; color: {{ is_current ? '#6f42c1' : '#666' }};">
+                  {{ pref_label }} Preference: {{ topic ? topic.getTitle() : 'Unknown Topic' }}
+                  {% if is_locked %} <span style="color: #dc3545;">🔒 Locked</span>{% endif %}
+                  {% if offer and offer.status == 'accepted' %} <span style="color: #28a745;">✓ Ready to Send</span>{% endif %}
+                </h3>
+                
+                {% if not offer %}
+                  {# Not sent yet #}
+                  {% if not document %}
+                    <p style="margin: 5px 0;">Status: <strong>Not Generated</strong></p>
+                    <a href="/dean/generate-offer/{{ submission.id() }}/preference/{{ pref_num }}" class="btn btn-primary btn-sm">
+                      ➕ Generate Offer Letter for {{ pref_label }} Preference
+                    </a>
+                  {% elseif document and is_current and (pref_num == 1 or multi_pref_state.can_send_next) %}
+                    <p style="margin: 5px 0;">Status: <strong style="color: #28a745;">✓ Generated - Ready to Send</strong></p>
+                    <div style="display: flex; gap: 10px; margin-top: 10px;">
+                      <a href="/dean/preview-offer/{{ submission.id() }}" class="btn btn-sm btn-secondary" target="_blank">👁️ Preview</a>
+                      <a href="/dean/download-offer/{{ submission.id() }}" class="btn btn-sm btn-secondary">📥 Download</a>
+                      <a href="/dean/send-offer/{{ submission.id() }}/preference/{{ pref_num }}" class="btn btn-success btn-sm">
+                        📧 Send Offer Letter for {{ pref_label }} Preference
+                      </a>
+                    </div>
+                  {% elseif document %}
+                    <p style="margin: 5px 0; color: #856404;">Status: <strong>Generated - Waiting for previous preference response</strong></p>
+                  {% else %}
+                    <p style="margin: 5px 0; color: #666;">Status: <strong>Waiting</strong></p>
+                  {% endif %}
+                {% else %}
+                  {# Offer sent #}
+                  <p style="margin: 5px 0;">Sent: {{ offer.sent_at|date('M d, Y H:i') }}</p>
+                  <p style="margin: 5px 0;">Status: 
+                    <strong style="color: {{ offer.status == 'accepted' ? '#28a745' : (offer.status == 'rejected' ? '#dc3545' : '#ffc107') }};">
+                      {{ offer.status|upper }}
+                    </strong>
+                  </p>
+                  {% if offer.status == 'accepted' %}
+                    <p style="color: #28a745; margin: 5px 0;"><strong>✓ Student accepted this preference!</strong></p>
+                  {% elseif offer.status == 'rejected' %}
+                    <p style="color: #dc3545; margin: 5px 0;">Student rejected. {% if pref_num < 3 %}Moving to next preference.{% else %}All preferences exhausted.{% endif %}</p>
+                  {% elseif offer.status == 'pending' %}
+                    <p style="color: #856404; margin: 5px 0;">Waiting for student response...</p>
+                    <p style="font-size: 13px; color: #666;">Expires: {{ offer.expires_at|date('M d, Y H:i') }}</p>
+                  {% endif %}
                 {% endif %}
               </div>
-            {% else %}
-              <div style="background: #fff3cd; border: 1px solid #ffc107; padding: 15px; border-radius: 5px; margin-bottom: 15px;">
-                <strong style="color: #856404; font-size: 16px;">⏳ PENDING STUDENT RESPONSE</strong>
-                <p style="color: #856404; margin: 5px 0 0 0;">Waiting for student to accept or reject the offer.</p>
-              </div>
-              <div class="status-item" style="margin-bottom: 8px;">
-                <span class="status-label">Resend Count:</span>
-                <span class="status-value">{{ offer_status.resend_count }} / {{ config.get('max_resend_limit') }}</span>
-              </div>
-              <div class="status-item" style="margin-bottom: 15px;">
-                <span class="status-label">Reminders Sent:</span>
-                <span class="status-value">{{ offer_status.reminder_sent_count }}</span>
-              </div>
-              {% if can_resend.allowed %}
-                <button type="button" class="btn btn-warning" id="resend-btn">
-                  🔄 Resend Offer Letter
-                </button>
-              {% else %}
-                <p class="help-text" style="color: #856404;">{{ can_resend.reason }}</p>
-              {% endif %}
             {% endif %}
-          </div>
+          {% endfor %}
         </div>
-      {% endif %}
-    </div>
+      {% else %}
+        {# Regular Single Offer Workflow #}
+        <div class="card workflow-card" style="border-left: 4px solid #007bff;">
+          <h2>📋 Complete Internship Workflow</h2>
+          <p style="color: #666; margin-bottom: 25px; font-size: 14px;">Follow this step-by-step process from offer generation to certificate issuance</p>
+          
+          <h3 style="color: #007bff; margin: 0 0 15px 0; font-size: 18px;">📄 Step 1-3: Offer Letter & Student Response</h3>
+        
+        {% if not document %}
+          {# Step 1: Generate Offer Letter #}
+          <div class="workflow-step workflow-step-primary">
+            <div class="workflow-step-header">
+              <div class="workflow-step-icon workflow-step-icon-primary">1</div>
+              <h4 class="workflow-step-title">Generate Offer Letter</h4>
+            </div>
+            <p class="workflow-step-description">Create the offer letter document before sending to student.</p>
+            <a href="/dean/generate-offer/{{ submission.id() }}" class="btn btn-lg btn-primary">
+              ➕ Generate Offer Letter Now
+            </a>
+            <p class="workflow-step-tip">
+              💡 Tip: After generating, you'll be able to preview and download the offer letter before sending.
+            </p>
+          </div>
+        {% elseif not offer_status %}
+          {# Step 2: Send Offer Letter #}
+          <div class="workflow-step workflow-step-success">
+            <div class="workflow-step-header">
+              <div class="workflow-step-icon workflow-step-icon-success">✓</div>
+              <h4 class="workflow-step-title">Offer Letter Generated</h4>
+            </div>
+            <div class="workflow-step-content">
+              <div class="workflow-info-row">
+                <div class="workflow-info-item">
+                  <span class="workflow-info-label">Document Number:</span>
+                  <span class="workflow-info-value">{{ document.document_number }}</span>
+                </div>
+              </div>
+              <div class="workflow-info-row">
+                <div class="workflow-info-item">
+                  <span class="workflow-info-label">Generated:</span>
+                  <span class="workflow-info-value">{{ document.generated_at|date('F d, Y H:i') }}</span>
+                </div>
+              </div>
+              <div class="workflow-actions">
+                <a href="/dean/preview-offer/{{ submission.id() }}" class="btn btn-sm btn-outline-secondary" target="_blank">
+                  👁️ Preview
+                </a>
+                <a href="/dean/download-offer/{{ submission.id() }}" class="btn btn-sm btn-primary">
+                  📥 Download
+                </a>
+              </div>
+            </div>
+          </div>
+          
+          <div class="workflow-step workflow-step-primary">
+            <div class="workflow-step-header">
+              <div class="workflow-step-icon workflow-step-icon-primary">2</div>
+              <h4 class="workflow-step-title">Review & Send Offer to Student</h4>
+            </div>
+            <p class="workflow-step-description">Review the generated offer letter and send it to the student via email.</p>
+            <div class="workflow-actions">
+              <a href="/dean/preview-offer/{{ submission.id() }}" class="btn btn-secondary" target="_blank">
+                👁️ View Letter
+              </a>
+              <a href="/dean/send-offer/{{ submission.id() }}" class="btn btn-success">
+                📧 Send Offer Letter
+              </a>
+            </div>
+            <p class="workflow-step-tip">
+              💡 Tip: Review the offer letter before sending to ensure all details are correct.
+            </p>
+          </div>
+        {% else %}
+          {# Offer Sent - Show Status and Response #}
+          <div class="workflow-step workflow-step-success">
+            <div class="workflow-step-header">
+              <div class="workflow-step-icon workflow-step-icon-success">✓</div>
+              <h4 class="workflow-step-title">Offer Letter Sent</h4>
+            </div>
+            <div class="workflow-step-content">
+              <div class="workflow-info-row">
+                <div class="workflow-info-item">
+                  <span class="workflow-info-label">Document Number:</span>
+                  <span class="workflow-info-value">{{ document.document_number }}</span>
+                </div>
+              </div>
+              <div class="workflow-info-row">
+                <div class="workflow-info-item">
+                  <span class="workflow-info-label">Sent At:</span>
+                  <span class="workflow-info-value">{{ offer_status.sent_at|date('F d, Y H:i') }}</span>
+                </div>
+              </div>
+              <div class="workflow-info-row">
+                <div class="workflow-info-item">
+                  <span class="workflow-info-label">Expires At:</span>
+                  <span class="workflow-info-value">{{ offer_status.expires_at|date('F d, Y H:i') }}</span>
+                </div>
+              </div>
+              <div class="workflow-actions">
+                <a href="/dean/preview-offer/{{ submission.id() }}" class="btn btn-sm btn-outline-secondary" target="_blank">
+                  👁️ Preview
+                </a>
+                <a href="/dean/download-offer/{{ submission.id() }}" class="btn btn-sm btn-primary">
+                  📥 Download
+                </a>
+              </div>
+            </div>
+          </div>
+          
+          <div class="workflow-step {{ offer_status.status == 'accepted' ? 'workflow-step-success' : (offer_status.status == 'rejected' ? 'workflow-step-danger' : 'workflow-step-warning') }}">
+            <div class="workflow-step-header">
+              <div class="workflow-step-icon {{ offer_status.status == 'accepted' ? 'workflow-step-icon-success' : (offer_status.status == 'rejected' ? 'workflow-step-icon-danger' : 'workflow-step-icon-warning') }}">{{ offer_status.status == 'accepted' or offer_status.status == 'rejected' ? '✓' : '!' }}</div>
+              <h4 class="workflow-step-title">Student Response</h4>
+            </div>
+            
+            <div class="workflow-step-content">
+              {% if offer_status.status == 'accepted' %}
+                <div style="background: #155724; color: white; padding: 15px; border-radius: 5px; margin-bottom: 10px;">
+                  <strong style="font-size: 16px;">✅ OFFER ACCEPTED</strong>
+                  <p style="margin: 5px 0 0 0;">Student accepted the offer on {{ offer_status.responded_at|date('F d, Y H:i') }}</p>
+                </div>
+                <p style="color: #155724; font-weight: 500;">✓ Proceed to lifecycle management below to mark student as joined.</p>
+              {% elseif offer_status.status == 'rejected' %}
+                <div style="background: #721c24; color: white; padding: 15px; border-radius: 5px; margin-bottom: 10px;">
+                  <strong style="font-size: 16px;">❌ OFFER REJECTED</strong>
+                  <p style="margin: 5px 0 0 0;">Student declined the offer on {{ offer_status.responded_at|date('F d, Y H:i') }}</p>
+                  {% if offer_status.rejection_reason %}
+                    <p style="margin: 5px 0 0 0;"><strong>Reason:</strong> {{ offer_status.rejection_reason }}</p>
+                  {% endif %}
+                </div>
+              {% else %}
+                <div style="background: #fff3cd; border: 1px solid #ffc107; padding: 15px; border-radius: 5px; margin-bottom: 15px;">
+                  <strong style="color: #856404; font-size: 16px;">⏳ PENDING STUDENT RESPONSE</strong>
+                  <p style="color: #856404; margin: 5px 0 0 0;">Waiting for student to accept or reject the offer.</p>
+                </div>
+                <div class="workflow-info-row">
+                  <div class="workflow-info-item">
+                    <span class="workflow-info-label">Resend Count:</span>
+                    <span class="workflow-info-value">{{ offer_status.resend_count }} / {{ config.get('max_resend_limit') }}</span>
+                  </div>
+                </div>
+                <div class="workflow-info-row">
+                  <div class="workflow-info-item">
+                    <span class="workflow-info-label">Reminders Sent:</span>
+                    <span class="workflow-info-value">{{ offer_status.reminder_sent_count }}</span>
+                  </div>
+                </div>
+                {% if can_resend.allowed %}
+                  <button type="button" class="btn btn-warning" id="resend-btn">
+                    🔄 Resend Offer Letter
+                  </button>
+                {% else %}
+                  <p class="help-text" style="color: #856404;">{{ can_resend.reason }}</p>
+                {% endif %}
+              {% endif %}
+            </div>
+          </div>
+        {% endif %}
+        </div> {# Close regular workflow card #}
+      {% endif %} {# End multi-preference check #}
 
       <!-- Lifecycle Section - Show if offer has been sent OR if dean approved (from faculty_reviews table) -->
       {% if offer_status or dean_approved %}

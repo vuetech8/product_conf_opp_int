@@ -882,6 +882,200 @@
   }
 }
 
+/* Workflow step base styles - applies to all workflow steps (Year Round and Multi-Preference) */
+.workflow-step {
+  background: #f8f9fa !important;
+  padding: 20px !important;
+  border-radius: 8px !important;
+  margin-bottom: 15px !important;
+  border: 1px solid #dee2e6 !important;
+}
+
+/* Success workflow step (green) */
+.workflow-step.workflow-step-success {
+  background: #d4edda !important;
+  border: 1px solid #c3e6cb !important;
+  margin-bottom: 20px !important;
+}
+
+/* Primary workflow step (blue) */
+.workflow-step.workflow-step-primary {
+  background: #f8f9fa !important;
+  border: 1px solid #dee2e6 !important;
+}
+
+/* Warning workflow step (yellow) */
+.workflow-step.workflow-step-warning {
+  background: #fff3cd !important;
+  border: 1px solid #ffc107 !important;
+}
+
+/* Danger workflow step (red) */
+.workflow-step.workflow-step-danger {
+  background: #f8d7da !important;
+  border: 1px solid #f5c6cb !important;
+}
+
+/* Workflow step header */
+.workflow-step-header {
+  display: flex !important;
+  align-items: center !important;
+  gap: 12px !important;
+  margin-bottom: 15px !important;
+}
+
+/* Workflow step icons */
+.workflow-step-icon {
+  width: 36px !important;
+  height: 36px !important;
+  border-radius: 50% !important;
+  display: flex !important;
+  align-items: center !important;
+  justify-content: center !important;
+  font-size: 20px !important;
+  font-weight: bold !important;
+  flex-shrink: 0 !important;
+  color: white !important;
+}
+
+.workflow-step-icon-success {
+  background: #28a745 !important;
+}
+
+.workflow-step-icon-primary {
+  background: #007bff !important;
+  font-size: 18px !important;
+}
+
+.workflow-step-icon-warning {
+  background: #ffc107 !important;
+  color: #000 !important;
+}
+
+.workflow-step-icon-danger {
+  background: #dc3545 !important;
+}
+
+.workflow-step-icon-secondary {
+  background: #6c757d !important;
+}
+
+/* Workflow step title */
+.workflow-step-title {
+  margin: 0 !important;
+  font-size: 18px !important;
+  font-weight: 600 !important;
+  color: #212529 !important;
+}
+
+.workflow-step-success .workflow-step-title {
+  color: #155724 !important;
+}
+
+/* Workflow step description */
+.workflow-step-description {
+  margin: 0 0 15px 0 !important;
+  color: #6c757d !important;
+  line-height: 1.6 !important;
+}
+
+/* Workflow step tip */
+.workflow-step-tip {
+  margin: 15px 0 0 0 !important;
+  color: #6c757d !important;
+  font-size: 13px !important;
+  font-style: italic !important;
+}
+
+/* Workflow step content */
+.workflow-step-content {
+  margin-left: 0 !important;
+  background: white !important;
+  padding: 15px !important;
+  border-radius: 6px !important;
+  border: 1px solid #c3e6cb !important;
+}
+
+/* Workflow info rows */
+.workflow-info-row {
+  margin-bottom: 12px !important;
+}
+
+.workflow-info-row:last-of-type {
+  margin-bottom: 0 !important;
+}
+
+.workflow-info-item {
+  display: flex !important;
+  justify-content: space-between !important;
+  padding-bottom: 8px !important;
+  border-bottom: 1px solid #e9ecef !important;
+}
+
+.workflow-info-item:last-child {
+  border-bottom: none !important;
+  padding-bottom: 0 !important;
+}
+
+.workflow-info-label {
+  color: #6c757d !important;
+  font-weight: 500 !important;
+}
+
+.workflow-info-value {
+  color: #212529 !important;
+  font-weight: 600 !important;
+}
+
+/* Workflow actions */
+.workflow-actions {
+  margin-top: 15px !important;
+  display: flex !important;
+  gap: 10px !important;
+  flex-wrap: wrap !important;
+}
+
+.workflow-actions a.btn {
+  flex: 1 !important;
+  text-align: center !important;
+  text-decoration: none !important;
+  display: inline-block !important;
+}
+
+/* Legacy attribute selector overrides (for backward compatibility) */
+.workflow-step[style*="background: #d4edda"] {
+  background: #d4edda !important;
+  border-color: #c3e6cb !important;
+}
+
+.workflow-step[style*="background: #fff3cd"] {
+  background: #fff3cd !important;
+  border-color: #ffc107 !important;
+}
+
+.workflow-step[style*="background: #f8d7da"] {
+  background: #f8d7da !important;
+  border-color: #f5c6cb !important;
+}
+
+.workflow-step div[style*="display: flex"] {
+  display: flex !important;
+}
+
+.workflow-step div[style*="background: #28a745"],
+.workflow-step div[style*="background: #007bff"],
+.workflow-step div[style*="background: #6c757d"],
+.workflow-step div[style*="background: #ffc107"],
+.workflow-step div[style*="background: #dc3545"] {
+  flex-shrink: 0 !important;
+  border-radius: 50% !important;
+}
+
+.workflow-step a.btn {
+  text-decoration: none !important;
+  display: inline-block !important;
+}
+
 /* Print styles */
 @media print {
   .quick-actions,

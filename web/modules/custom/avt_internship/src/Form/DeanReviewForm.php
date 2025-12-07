@@ -329,7 +329,7 @@ class DeanReviewForm extends FormBase {
 
     foreach ($preferences as $pref_num => $pref_data) {
       $faculty_review = $pref_data['faculty_review'];
-      $dean_review = $pref_data['dean_review'];
+      $dean_review = $pref_data['dean_review'] ?? NULL;
       
       // Faculty status badge
       $faculty_status_badge = '';
@@ -417,8 +417,8 @@ class DeanReviewForm extends FormBase {
     // Skip non-field elements
     $skip_keys = ['#type', '#title', '#description', '#access_create_roles', '#access_update_roles', '#access_view_roles'];
     
-    // Skip internship lifecycle status field - managed only from offer manager page
-    $skip_fields = ['internship_lifecycle_status', 'lifecycle_updated_by', 'lifecycle_updated_at'];
+    // Skip fields managed elsewhere: lifecycle from offer manager, dean decisions from custom table
+    $skip_fields = ['internship_lifecycle_status', 'lifecycle_updated_by', 'lifecycle_updated_at', 'application_status', 'dean_review_status', 'admin_comments', 'dean_comments'];
     
     foreach ($admin_section as $field_key => $field_config) {
       if (in_array($field_key, $skip_keys) || in_array($field_key, $skip_fields) || strpos($field_key, '#') === 0) {
@@ -461,7 +461,7 @@ class DeanReviewForm extends FormBase {
     if ($faculty_status === 'accept') {
       if ($current_admin_status === 'pending' || in_array($current_admin_status, ['submitted', 'under_review'])) {
         // Admin processing stage - simplified to Approve/Reject only
-        $form['application_status'] = [
+        $form['dean_decision_field'] = [
           '#type' => 'select',
           '#title' => $this->t('Administrative Decision'),
           '#options' => [
@@ -469,7 +469,7 @@ class DeanReviewForm extends FormBase {
             'approved' => '✅ Approve',
             'rejected' => '❌ Reject',
           ],
-          '#default_value' => $data['application_status'] ?? '',
+          '#default_value' => '',
           '#required' => TRUE,
           '#description' => $this->t('Approve or reject this application. Other statuses will be managed in the offer letter stage.'),
         ];
@@ -492,7 +492,7 @@ class DeanReviewForm extends FormBase {
             'dean_approved' => '✅ Approve',
             'dean_rejected' => '❌ Reject',
           ],
-          '#default_value' => $data['dean_review_status'] ?? '',
+          '#default_value' => '',
           '#required' => TRUE,
           '#description' => $this->t('Approve or reject this application. Other statuses will be managed in the offer letter stage.'),
         ];
@@ -632,9 +632,12 @@ class DeanReviewForm extends FormBase {
     // Add any custom validation logic here
     $values = $form_state->getValues();
     
-    // Example validation: ensure status is selected
-    if (isset($values['application_status']) && empty($values['application_status'])) {
-      $form_state->setErrorByName('application_status', $this->t('Please select an application status.'));
+    // Validate that a decision is selected (either dean_decision_field or dean_review_status)
+    $has_decision = isset($values['dean_decision_field']) && !empty($values['dean_decision_field']);
+    $has_dean_status = isset($values['dean_review_status']) && !empty($values['dean_review_status']);
+    
+    if (!$has_decision && !$has_dean_status) {
+      $form_state->setErrorByName('dean_decision_field', $this->t('Please select a decision.'));
     }
   }
 
@@ -686,8 +689,7 @@ class DeanReviewForm extends FormBase {
         // Calculate overall status from preference reviews
         $overall_status = $multi_pref_service->getOverallDeanStatus($submission_id);
         
-        // Update submission with overall status
-        $current_data['application_status'] = $overall_status;
+        // Update submission metadata (status is now in custom table, not webform data)
         $current_data['admin_reviewer'] = $this->currentUser->getDisplayName();
         $current_data['admin_reviewer_id'] = $this->currentUser->id();
         $current_data['admin_review_timestamp'] = time();
@@ -700,38 +702,52 @@ class DeanReviewForm extends FormBase {
           '@count' => $preferences_saved,
           '@status' => ucfirst(str_replace('_', ' ', $overall_status)),
         ]));
+        
+        // Redirect to offer manager if any preference is approved
+        if ($overall_status === 'approved' || $overall_status === 'partially_approved') {
+          $form_state->setRedirect('avt_internship.offer_manager', [
+            'webform_id' => $webform_id,
+            'submission_id' => $submission_id,
+          ]);
+        } else {
+          // Rejected or other status - redirect to applications list
+          $form_state->setRedirect('avt_internship.dean_webform_applications', ['webform_id' => $webform_id]);
+        }
+        
+        // Early return for summer internships - redirect already set
+        return;
       }
       else {
         // Handle regular (non-summer) internship reviews
-        foreach ($form_values as $key => $value) {
-          if ($key !== 'actions' && !empty($value)) {
-            $current_data[$key] = $value;
-          }
+        // Save dean decision to custom table (field name is dean_decision_field, not saved to webform data)
+        $dean_decision = $form_values['dean_decision_field'] ?? $form_values['dean_review_status'] ?? NULL;
+        $dean_comments = $form_values['admin_comments'] ?? $form_values['dean_comments'] ?? NULL;
+        
+        if ($dean_decision) {
+          // Save to custom table (InternshipHelper will handle the storage)
+          \Drupal\avt_internship\Helper\InternshipHelper::saveDeanDecision(
+            $submission_id,
+            $dean_decision,
+            $dean_comments,
+            $this->currentUser->id()
+          );
         }
 
-        // Add auto-populated fields
+        // Update only metadata in webform submission (not decision/status)
         $current_data['admin_reviewer'] = $this->currentUser->getDisplayName();
         $current_data['admin_reviewer_id'] = $this->currentUser->id();
         $current_data['admin_review_timestamp'] = time();
         $current_data['admin_review_date'] = date('Y-m-d H:i:s');
 
-        // If dean review status was set, also update dean reviewer info
-        if (!empty($form_values['dean_review_status'])) {
-          $current_data['dean_reviewer'] = $this->currentUser->getDisplayName();
-          $current_data['dean_reviewer_id'] = $this->currentUser->id();
-          $current_data['dean_review_timestamp'] = time();
-          $current_data['dean_review_date'] = date('Y-m-d H:i:s');
-        }
-
-        // Save updated data to webform submission
+        // Save updated metadata to webform submission
         $submission->setData($current_data);
         $submission->save();
 
         // Add success message for regular internships
         $message = 'Review has been saved successfully.';
         
-        if (!empty($form_values['application_status'])) {
-          $status = $form_values['application_status'];
+        if (!empty($form_values['dean_decision_field'])) {
+          $status = $form_values['dean_decision_field'];
           $status_messages = [
             'approved' => 'Application has been approved for dean review.',
             'rejected' => 'Application has been rejected.',
@@ -756,7 +772,7 @@ class DeanReviewForm extends FormBase {
       }
 
       // Log the review action
-      $log_status = $form_values['dean_review_status'] ?? $form_values['application_status'] ?? 'unknown';
+      $log_status = $form_values['dean_review_status'] ?? $form_values['dean_decision_field'] ?? 'unknown';
       \Drupal::logger('avt_internship')->notice('Dean administrative review submitted by @user for submission @sid with status @status', [
         '@user' => $this->currentUser->getDisplayName(),
         '@sid' => $submission_id,
@@ -765,7 +781,7 @@ class DeanReviewForm extends FormBase {
 
       // Check if this is a summer internship rejection - trigger waitlist promotion
       if ($this->waitlistManagement) {
-        $is_rejection = ($form_values['application_status'] ?? '') === 'rejected' || 
+        $is_rejection = ($form_values['dean_decision_field'] ?? '') === 'rejected' || 
                        ($form_values['dean_review_status'] ?? '') === 'dean_rejected';
         
         if ($is_rejection) {
@@ -807,12 +823,12 @@ class DeanReviewForm extends FormBase {
       return;
     }
 
-    // Determine redirect based on application status
-    $application_status = $form_values['application_status'] ?? '';
+    // Determine redirect based on dean decision
+    $dean_decision = $form_values['dean_decision_field'] ?? '';
     $dean_review_status = $form_values['dean_review_status'] ?? '';
     
     // Redirect to offer manager page if approved, otherwise back to applications list
-    if ($application_status === 'approved' || $dean_review_status === 'dean_approved') {
+    if ($dean_decision === 'approved' || $dean_review_status === 'dean_approved') {
       // Redirect to offer manager page where user can generate and send offer letter
       $form_state->setRedirect('avt_internship.offer_manager', [
         'webform_id' => $webform_id,

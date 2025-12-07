@@ -45,7 +45,7 @@ services:
 
   avt_internship.offer_management:
     class: Drupal\avt_internship\Service\OfferManagementService
-    arguments: ['@database', '@config.factory', '@current_user', '@plugin.manager.mail', '@request_stack', '@avt_internship.activity_log', '@avt_internship.waitlist_management']
+    arguments: ['@database', '@config.factory', '@current_user', '@plugin.manager.mail', '@request_stack', '@avt_internship.activity_log', '@avt_internship.waitlist_management', '@avt_internship.document_generation']
     tags:
       - { name: service }
 

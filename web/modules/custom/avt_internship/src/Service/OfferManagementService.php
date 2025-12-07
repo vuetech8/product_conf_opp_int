@@ -68,9 +68,16 @@ class OfferManagementService {
   protected $waitlistManagement;
 
   /**
+   * The document generation service.
+   *
+   * @var \Drupal\avt_internship\Service\DocumentGenerationService
+   */
+  protected $documentGeneration;
+
+  /**
    * Constructs an OfferManagementService object.
    */
-  public function __construct(Connection $database, ConfigFactoryInterface $config_factory, AccountProxyInterface $current_user, MailManagerInterface $mail_manager, RequestStack $request_stack, ActivityLogService $activity_log = NULL, WaitlistManagementService $waitlist_management = NULL) {
+  public function __construct(Connection $database, ConfigFactoryInterface $config_factory, AccountProxyInterface $current_user, MailManagerInterface $mail_manager, RequestStack $request_stack, ActivityLogService $activity_log = NULL, WaitlistManagementService $waitlist_management = NULL, DocumentGenerationService $document_generation = NULL) {
     $this->database = $database;
     $this->configFactory = $config_factory;
     $this->currentUser = $current_user;
@@ -78,6 +85,7 @@ class OfferManagementService {
     $this->requestStack = $request_stack;
     $this->activityLog = $activity_log;
     $this->waitlistManagement = $waitlist_management;
+    $this->documentGeneration = $document_generation;
   }
 
   /**
@@ -105,6 +113,7 @@ class OfferManagementService {
     $expires_at = strtotime("+{$expiry_days} days");
 
     // Insert into tracking table
+    // Note: offered_preference is NULL for non-multi-preference applications
     $this->database->insert('avt_internship_offer_tracking')
       ->fields([
         'submission_id' => $submission_id,
@@ -115,6 +124,7 @@ class OfferManagementService {
         'expires_at' => $expires_at,
         'reminder_sent_count' => 0,
         'resend_count' => 0,
+        'offered_preference' => NULL,
       ])
       ->execute();
 
@@ -139,6 +149,31 @@ class OfferManagementService {
    *   TRUE if email sent successfully.
    */
   public function sendOfferLetterEmail($submission_id, $document_id, $token) {
+    // Check if we're in development mode - skip email sending
+    if (avt_internship_is_development_mode()) {
+      \Drupal::logger('avt_internship')->info('DEV MODE: Skipped sending offer letter email for submission @sid, document @did', [
+        '@sid' => $submission_id,
+        '@did' => $document_id,
+      ]);
+      
+      // Update sent_at timestamp even in dev mode
+      $this->database->update('avt_internship_documents')
+        ->fields(['sent_at' => time()])
+        ->condition('id', $document_id)
+        ->execute();
+      
+      // Update lifecycle status
+      $submission = WebformSubmission::load($submission_id);
+      if ($submission && \Drupal\avt_internship\Helper\InternshipHelper::isDeanApproved($submission_id)) {
+        $submission_data = $submission->getData();
+        $submission_data['internship_lifecycle_status'] = 'offer_sent';
+        $submission->setData($submission_data);
+        $submission->save();
+      }
+      
+      return TRUE; // Simulate successful send
+    }
+    
     $submission = WebformSubmission::load($submission_id);
     if (!$submission) {
       return FALSE;
@@ -281,7 +316,7 @@ class OfferManagementService {
 
       // Update internship_lifecycle_status to 'offer_sent'
       $submission_data = $submission->getData();
-      if (($submission_data['application_status'] ?? '') === 'approved') {
+      if (\Drupal\avt_internship\Helper\InternshipHelper::isDeanApproved($submission_id)) {
         $submission_data['internship_lifecycle_status'] = 'offer_sent';
         $submission->setData($submission_data);
         $submission->save();
@@ -535,8 +570,26 @@ class OfferManagementService {
     $submission = WebformSubmission::load($tracking->submission_id);
     if ($submission) {
       $submission_data = $submission->getData();
-      if (($submission_data['application_status'] ?? '') === 'approved') {
+      if (\Drupal\avt_internship\Helper\InternshipHelper::isDeanApproved($tracking->submission_id)) {
         $submission_data['internship_lifecycle_status'] = 'offer_accepted';
+        
+        // Store accepted preference details for multi-preference applications
+        if (!empty($tracking->offered_preference)) {
+          $submission_data['accepted_preference_number'] = $tracking->offered_preference;
+          $submission_data['accepted_topic_id'] = $tracking->offered_topic_id;
+          $submission_data['accepted_faculty_uid'] = $tracking->offered_faculty_uid;
+          
+          // Load topic to get title for logging
+          $topic = \Drupal\node\Entity\Node::load($tracking->offered_topic_id);
+          $topic_title = $topic ? $topic->getTitle() : 'Unknown';
+          
+          \Drupal::logger('avt_internship')->info('Student accepted preference @pref for topic @topic (ID: @tid)', [
+            '@pref' => $tracking->offered_preference,
+            '@topic' => $topic_title,
+            '@tid' => $tracking->offered_topic_id,
+          ]);
+        }
+        
         $submission->setData($submission_data);
         $submission->save();
 
@@ -551,6 +604,8 @@ class OfferManagementService {
               'student_name' => $submission_data['student_name'] ?? '',
               'accepted_at' => date('Y-m-d H:i:s'),
               'ip_address' => $ip_address,
+              'accepted_preference' => $tracking->offered_preference ?? NULL,
+              'accepted_topic_id' => $tracking->offered_topic_id ?? NULL,
             ]
           );
         }
@@ -618,7 +673,7 @@ class OfferManagementService {
     $submission = WebformSubmission::load($tracking->submission_id);
     if ($submission) {
       $submission_data = $submission->getData();
-      if (($submission_data['application_status'] ?? '') === 'approved') {
+      if (\Drupal\avt_internship\Helper\InternshipHelper::isDeanApproved($tracking->submission_id)) {
         $submission_data['internship_lifecycle_status'] = 'offer_rejected';
         $submission->setData($submission_data);
         $submission->save();
@@ -1097,7 +1152,14 @@ class OfferManagementService {
       $offer = $offer_map[$pref];
       $status = $offer['status'];
 
-      if ($status === 'accepted') {
+      if ($status === 'generated') {
+        // Document generated but not sent yet - allow sending
+        $state['current_preference'] = $pref;
+        $state['current_status'] = 'generated';
+        $state['can_send_next'] = ($pref == 1) || (isset($offer_map[$pref - 1]) && in_array($offer_map[$pref - 1]['status'], ['rejected', 'expired']));
+        break;
+      }
+      elseif ($status === 'accepted') {
         $state['current_preference'] = $pref;
         $state['current_status'] = 'accepted';
         $state['completed'] = TRUE;
@@ -1132,6 +1194,122 @@ class OfferManagementService {
    *
    * @param int $submission_id
    *   The webform submission ID.
+   * @param int $preference_number
+   *   The preference number (1, 2, or 3).
+   *
+   * @return array
+   *   Result with success status and details.
+   */
+  public function generateOfferForPreference($submission_id, $preference_number) {
+    // Load submission
+    $submission = \Drupal\webform\Entity\WebformSubmission::load($submission_id);
+    if (!$submission) {
+      return ['success' => FALSE, 'error' => 'Submission not found'];
+    }
+
+    $data = $submission->getData();
+    
+    // Get topic for this preference
+    $field_map = [
+      1 => 'first_preference',
+      2 => 'second_preference',
+      3 => 'third_preference',
+    ];
+
+    $field_name = $field_map[$preference_number];
+    $topic_id = $data[$field_name] ?? NULL;
+
+    if (!$topic_id) {
+      return ['success' => FALSE, 'error' => "No topic selected for preference {$preference_number}"];
+    }
+
+    $topic = \Drupal\node\Entity\Node::load($topic_id);
+    if (!$topic) {
+      return ['success' => FALSE, 'error' => 'Topic not found'];
+    }
+
+    $topic_title = $topic->getTitle();
+
+    // Get faculty for this topic
+    $faculty_uid = $topic->hasField('field_faculty_supervisor') ? $topic->get('field_faculty_supervisor')->target_id : NULL;
+
+    // Check if already generated for this preference
+    $existing_offer = $this->database->select('avt_internship_offer_tracking', 'ot')
+      ->fields('ot')
+      ->condition('submission_id', $submission_id)
+      ->condition('offered_preference', $preference_number)
+      ->orderBy('id', 'DESC')
+      ->range(0, 1)
+      ->execute()
+      ->fetchObject();
+
+    if ($existing_offer && $existing_offer->document_id) {
+      // Get document details
+      $existing_doc = $this->database->select('avt_internship_documents', 'd')
+        ->fields('d')
+        ->condition('id', $existing_offer->document_id)
+        ->execute()
+        ->fetchObject();
+      
+      if ($existing_doc) {
+        return [
+          'success' => TRUE,
+          'topic' => $topic_title,
+          'document_number' => $existing_doc->document_number,
+          'document_id' => $existing_doc->id,
+          'preference_number' => $preference_number,
+          'already_exists' => TRUE,
+        ];
+      }
+    }
+
+    // Generate the offer letter document
+    $result = $this->documentGeneration->generateOfferLetter($submission_id);
+    
+    if (!$result['success']) {
+      return [
+        'success' => FALSE,
+        'error' => $result['error'] ?? 'Failed to generate offer letter',
+      ];
+    }
+
+    // Create offer tracking record (status will be 'pending' until actually sent)
+    // This allows the UI to detect that document is generated and show the Send button
+    $expiry_days = $this->configFactory->get('avt_internship.settings')->get('offer_expiry_days') ?? 7;
+    $expires_at = strtotime("+{$expiry_days} days");
+    $token = bin2hex(random_bytes(32));
+
+    $offer_id = $this->database->insert('avt_internship_offer_tracking')
+      ->fields([
+        'submission_id' => $submission_id,
+        'document_id' => $result['document_id'],
+        'offer_token' => $token,
+        'status' => 'generated', // New status: generated but not sent yet
+        'sent_at' => NULL, // Not sent yet
+        'expires_at' => $expires_at,
+        'offered_preference' => $preference_number,
+        'offered_topic_id' => $topic_id,
+        'offered_faculty_uid' => $faculty_uid,
+        'can_fallback_to_next' => 1,
+        'previous_offer_id' => NULL,
+      ])
+      ->execute();
+
+    return [
+      'success' => TRUE,
+      'topic' => $topic_title,
+      'document_number' => $result['document_number'],
+      'document_id' => $result['document_id'],
+      'preference_number' => $preference_number,
+      'offer_id' => $offer_id,
+    ];
+  }
+
+  /**
+   * Send offer letter for specific preference in multi-preference workflow.
+   * 
+   * @param int $submission_id
+   *   The submission ID.
    * @param int $preference_number
    *   The preference number (1, 2, or 3).
    *
@@ -1197,38 +1375,38 @@ class OfferManagementService {
       $previous_offer_id = $state['offers'][$preference_number - 1]['id'];
     }
 
-    // Generate document (reuse existing document generation service)
-    $document_service = \Drupal::service('avt_internship.document_generation');
-    $document_result = $document_service->generateOfferLetter($submission_id);
+    // Check if offer tracking record already exists (created during generation)
+    $existing_offer = $this->database->select('avt_internship_offer_tracking', 'ot')
+      ->fields('ot')
+      ->condition('submission_id', $submission_id)
+      ->condition('offered_preference', $preference_number)
+      ->orderBy('id', 'DESC')
+      ->range(0, 1)
+      ->execute()
+      ->fetchObject();
 
-    if (!$document_result || !$document_result['success']) {
-      return ['success' => FALSE, 'error' => 'Failed to generate offer document'];
+    if ($existing_offer && $existing_offer->status === 'generated') {
+      // Update existing record to mark as sent
+      $expiry_days = $this->configFactory->get('avt_internship.settings')->get('offer_expiry_days') ?? 7;
+      $expires_at = strtotime("+{$expiry_days} days");
+      $token = bin2hex(random_bytes(32));
+
+      $this->database->update('avt_internship_offer_tracking')
+        ->fields([
+          'offer_token' => $token,
+          'status' => 'pending',
+          'sent_at' => time(),
+          'expires_at' => $expires_at,
+        ])
+        ->condition('id', $existing_offer->id)
+        ->execute();
+
+      $offer_id = $existing_offer->id;
+      $document_id = $existing_offer->document_id;
+    } else {
+      // No generated offer found - need to generate first
+      return ['success' => FALSE, 'error' => 'No offer letter found. Please generate the offer letter first.'];
     }
-
-    // Extract the actual document ID from the result
-    $document_id = $document_result['document_id'];
-
-    // Generate token with expiry
-    $expiry_days = $this->configFactory->get('avt_internship.settings')->get('offer_expiry_days') ?? 7;
-    $expires_at = strtotime("+{$expiry_days} days");
-    $token = bin2hex(random_bytes(32));
-
-    // Insert offer tracking with preference details
-    $offer_id = $this->database->insert('avt_internship_offer_tracking')
-      ->fields([
-        'submission_id' => $submission_id,
-        'document_id' => $document_id,
-        'offer_token' => $token,
-        'status' => 'pending',
-        'sent_at' => time(),
-        'expires_at' => $expires_at,
-        'offered_preference' => $preference_number,
-        'offered_topic_id' => $topic_id,
-        'offered_faculty_uid' => $faculty_uid,
-        'can_fallback_to_next' => 1,
-        'previous_offer_id' => $previous_offer_id,
-      ])
-      ->execute();
 
     // Send email with the correct document ID (integer)
     $result = $this->sendOfferLetterEmail($submission_id, $document_id, $token);

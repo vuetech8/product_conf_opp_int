@@ -337,7 +337,7 @@ class DeanDashboardController extends ControllerBase {
           
           // Get dean decision from custom table
           $dean_sa_status = $this->getDeanDecision($submission->id());
-          $dean_status = $data['dean_review_status'] ?? 'pending';
+          $dean_status = \Drupal\avt_internship\Helper\InternshipHelper::getDeanDecision($submission_id);
           
           $total_submissions++;
           
@@ -355,7 +355,7 @@ class DeanDashboardController extends ControllerBase {
           if ($is_faculty_accepted) {
             $faculty_accepted_total++;
             
-            // Count dean/SA reviews - based on application_status changes from default
+            // Count dean/SA reviews - from custom table (avt_internship_faculty_reviews)
             if ($dean_sa_status !== 'pending' && $dean_sa_status !== 'submitted') {
               $dean_sa_reviewed++;
             } else {
@@ -1021,7 +1021,7 @@ class DeanDashboardController extends ControllerBase {
         if ($is_faculty_accepted) {
           $stats['faculty_accepted_total']++;
           
-          // Count dean/SA reviews - based on application_status changes from default
+          // Count dean/SA reviews - from custom table (avt_internship_faculty_reviews)
           if ($dean_sa_status !== 'pending' && $dean_sa_status !== 'submitted') {
             $stats['dean_sa_reviewed']++;
           } else {
@@ -1252,26 +1252,22 @@ class DeanDashboardController extends ControllerBase {
         });
       }
       
-      // Get faculty review status options directly from webform configuration
-      $webform = \Drupal::entityTypeManager()->getStorage('webform')->load('application_for_phd_visiting');
-      $webform_status_options = [];
-      $dean_sa_status_options = [];
+      // Define status options directly (no longer stored in webform after custom table migration)
+      // Faculty review status options
+      $webform_status_options = [
+        'pending' => 'Pending Review',
+        'accept' => 'Accepted',
+        'reject' => 'Rejected',
+      ];
       
-      if ($webform) {
-        // Note: faculty_review_section and admin_processing_section removed from webforms
-        // Status options now come from custom table data
-        $webform_status_options = [
-          'pending' => 'Pending Review',
-          'accept' => 'Accepted',
-          'reject' => 'Rejected',
-        ];
-        
-        $elements = $webform->getElementsDecoded();
-        // Get Dean/SA status options from application_status field if exists
-        if (isset($elements['admin_processing_section']['application_status']['#options'])) {
-          $dean_sa_status_options = $elements['admin_processing_section']['application_status']['#options'];
-        }
-      }
+      // Dean/SA status options (independent of webform configuration)
+      $dean_sa_status_options = [
+        'pending' => 'Pending Review',
+        'approved' => 'Approved',
+        'rejected' => 'Rejected',
+        'on_hold' => 'On Hold',
+        'withdrawn' => 'Withdrawn',
+      ];
       
       // Count actual submissions by status
       $faculty_statuses = [];
@@ -2048,13 +2044,13 @@ class DeanDashboardController extends ControllerBase {
     // Render the submission in 'html' view mode
     $build = $view_builder->view($submission, 'html');
     
-    // Remove faculty review fields from the rendered output
+    // Remove faculty review fields from the rendered output (these are managed in custom table)
     $faculty_fields = [
       'faculty_review_section', 
       'faculty_review_status', 
       'faculty_comments', 
       'admin_processing_section', 
-      'application_status', 
+      'application_status',  // Stored in avt_internship_faculty_reviews, not webform data
       'admin_comments'
     ];
     
@@ -2463,8 +2459,8 @@ class DeanDashboardController extends ControllerBase {
    * Get administrative status display for dean review.
    */
   protected function getAdminStatusDisplay($data, $submission_id = NULL) {
-    // Get dean decision from custom table if submission_id provided
-    $application_status = $submission_id ? $this->getDeanDecision($submission_id) : ($data['application_status'] ?? 'pending');
+    // Get dean decision from custom table (always use custom table, not webform data)
+    $application_status = $submission_id ? $this->getDeanDecision($submission_id) : 'pending';
     $admin_comments = $data['admin_comments'] ?? '';
     $admin_reviewer = $data['admin_reviewer'] ?? '';
     $admin_review_date = $data['admin_review_date'] ?? '';
