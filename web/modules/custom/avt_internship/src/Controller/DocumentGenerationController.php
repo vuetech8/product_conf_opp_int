@@ -985,8 +985,8 @@ class DocumentGenerationController extends ControllerBase {
 
     $build['actions'] = [
       '#markup' => '<div class="topic-actions-bar">
-        <a href="/dean/webform/' . $webform_id . '/applications" class="btn-back">← Applications</a>
-        <a href="/dean/webform/' . $webform_id . '/certificates" class="btn btn-info">🎓 Certificates</a>
+        <a href="/dean/webform/' . htmlspecialchars($webform_id, ENT_QUOTES) . '/applications" class="btn-back">← Applications</a>
+        <a href="/dean/webform/' . htmlspecialchars($webform_id, ENT_QUOTES) . '/certificates" class="btn btn-info">🎓 Certificates</a>
       </div>',
     ];
 
@@ -1034,7 +1034,7 @@ class DocumentGenerationController extends ControllerBase {
           <td>' . $item['created'] . '</td>
           <td>' . $status_badge . '</td>
           <td>
-            <a href="/dean/webform/' . $webform_id . '/offer_letters/' . $item['submission_id'] . '" class="btn btn-primary btn-sm">Manage</a>
+            <a href="/dean/webform/' . htmlspecialchars($webform_id, ENT_QUOTES) . '/offer_letters/' . (int)$item['submission_id'] . '" class="btn btn-primary btn-sm">Manage</a>
           </td>
         </tr>';
       }
@@ -1651,94 +1651,6 @@ class DocumentGenerationController extends ControllerBase {
       '#allowed_tags' => ['div', 'h1', 'h2', 'h3', 'h4', 'p', 'a', 'span', 'strong', 'em', 'ul', 'li', 'br', 'button', 'form', 'input', 'select', 'option', 'textarea', 'label', 'table', 'tr', 'td', 'th', 'thead', 'tbody'],
     ];
     
-    // Add inline JavaScript using Drupal's proper method
-    $build['#attached']['html_head'][] = [
-      [
-        '#tag' => 'script',
-        '#value' => "
-        function openResendModal(offerId, prefNum, submissionId) {
-          const modal = document.getElementById('resend-modal-multi-pref');
-          document.getElementById('resend-offer-id').value = offerId;
-          document.getElementById('resend-pref-num').value = prefNum;
-          document.getElementById('resend-submission-id').value = submissionId;
-          modal.style.display = 'block';
-        }
-        
-        document.addEventListener('DOMContentLoaded', function() {
-          // Close modal handlers
-          document.querySelectorAll('.close-modal').forEach(btn => {
-            btn.onclick = function() {
-              document.getElementById('resend-modal-multi-pref').style.display = 'none';
-            };
-          });
-          
-          // Close on outside click
-          window.onclick = function(event) {
-            const modal = document.getElementById('resend-modal-multi-pref');
-            if (event.target == modal) {
-              modal.style.display = 'none';
-            }
-          };
-          
-          // Show/hide other reason text field
-          const resendReason = document.getElementById('resend-reason');
-          if (resendReason) {
-            resendReason.addEventListener('change', function() {
-              const otherGroup = document.getElementById('other-reason-group-multi-pref');
-              if (this.value.toLowerCase().includes('other')) {
-                otherGroup.style.display = 'block';
-                document.getElementById('other-reason-text-multi-pref').required = true;
-              } else {
-                otherGroup.style.display = 'none';
-                document.getElementById('other-reason-text-multi-pref').required = false;
-              }
-            });
-          }
-          
-          // Form submission handler
-          const resendForm = document.getElementById('resend-form-multi-pref');
-          if (resendForm) {
-            resendForm.addEventListener('submit', function(e) {
-              e.preventDefault();
-              
-              const formData = new FormData(this);
-              const messageDiv = document.getElementById('resend-form-message');
-              
-              // Show loading
-              messageDiv.style.display = 'block';
-              messageDiv.innerHTML = '<div style=\"color: #007bff;\">⏳ Processing...</div>';
-              
-              // AJAX request to resend endpoint
-              fetch('/dean/resend-offer-preference', {
-                method: 'POST',
-                body: formData,
-                headers: {
-                  'X-Requested-With': 'XMLHttpRequest'
-                }
-              })
-              .then(response => response.json())
-              .then(data => {
-                if (data.success) {
-                  messageDiv.innerHTML = '<div style=\"color: #28a745; padding: 10px; background: #d4edda; border-radius: 4px;\">✅ ' + data.message + '</div>';
-                  setTimeout(() => {
-                    location.reload();
-                  }, 2000);
-                } else {
-                  messageDiv.innerHTML = '<div style=\"color: #dc3545; padding: 10px; background: #f8d7da; border-radius: 4px;\">❌ Error: ' + data.error + '</div>';
-                }
-              })
-              .catch(error => {
-                messageDiv.innerHTML = '<div style=\"color: #dc3545; padding: 10px; background: #f8d7da; border-radius: 4px;\">❌ An error occurred. Please try again.</div>';
-                console.error('Error:', error);
-              });
-            });
-          }
-        });
-        ",
-      ],
-      'multi-pref-modal-js',
-    ];
-    
     return $build;
   }
 
@@ -2096,7 +2008,7 @@ class DocumentGenerationController extends ControllerBase {
             </div>';
         
         if ($can_resend['allowed']) {
-          $html .= '<button type="button" class="btn btn-warning" onclick="openResendModal(' . $offer['id'] . ', ' . $pref_num . ', ' . $submission_id . ')">
+          $html .= '<button type="button" class="btn btn-warning" onclick="openResendModal(' . (int)$offer['id'] . ', ' . (int)$pref_num . ', ' . (int)$submission_id . ')">
               🔄 Resend Offer Letter
             </button>';
         } else {
@@ -2484,7 +2396,7 @@ class DocumentGenerationController extends ControllerBase {
       }
       
       // Determine expiry
-      $config = $this->configFactory->get('avt_internship.settings');
+      $config = $this->config('avt_internship.settings');
       $default_expiry = $config->get('offer_expiry_days') ?? 7;
       $expiry_days = !empty($expiry_days) ? intval($expiry_days) : $default_expiry;
       $new_expires_at = strtotime("+{$expiry_days} days");

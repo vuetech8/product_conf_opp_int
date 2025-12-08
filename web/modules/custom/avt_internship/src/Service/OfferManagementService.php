@@ -1411,6 +1411,20 @@ class OfferManagementService {
     // Send email with the correct document ID (integer)
     $result = $this->sendOfferLetterEmail($submission_id, $document_id, $token);
 
+    if (!$result) {
+      // Email failed but offer is in pending state - log error
+      \Drupal::logger('avt_internship')->error('Failed to send email for preference @pref, submission @sid', [
+        '@pref' => $preference_number,
+        '@sid' => $submission_id,
+      ]);
+      
+      return [
+        'success' => FALSE,
+        'error' => 'Offer letter was prepared but email failed to send. Please try resending.',
+        'offer_id' => $offer_id,
+      ];
+    }
+
     return [
       'success' => TRUE,
       'offer_id' => $offer_id,
@@ -1419,7 +1433,7 @@ class OfferManagementService {
       'topic' => $topic_title,
       'token' => $token,
       'expires_at' => $expires_at,
-      'email_sent' => $result,
+      'email_sent' => TRUE,
     ];
   }
 

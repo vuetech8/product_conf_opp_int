@@ -17,6 +17,9 @@
       // Initialize resend modal
       initResendModal(context);
       
+      // Initialize multi-preference resend modal
+      initMultiPrefResendModal(context);
+      
       // Auto-refresh status every 30 seconds
       var dashboard = context.querySelector('.offer-manager-dashboard');
       if (dashboard && dashboard.dataset.submissionId) {
@@ -440,6 +443,108 @@
     notification.fadeIn(300).delay(3000).fadeOut(300, function() {
       $(this).remove();
     });
+  }
+
+  /**
+   * Initialize multi-preference resend modal functionality.
+   */
+  function initMultiPrefResendModal(context) {
+    // Define global openResendModal function for multi-preference
+    if (!window.openResendModal) {
+      window.openResendModal = function(offerId, prefNum, submissionId) {
+        const modal = document.getElementById('resend-modal-multi-pref');
+        if (modal) {
+          document.getElementById('resend-offer-id').value = offerId;
+          document.getElementById('resend-pref-num').value = prefNum;
+          document.getElementById('resend-submission-id').value = submissionId;
+          modal.style.display = 'block';
+        }
+      };
+    }
+
+    // Close modal handlers
+    var closeButtons = context.querySelectorAll('#resend-modal-multi-pref .close-modal');
+    closeButtons.forEach(function(btn) {
+      if (!btn.dataset.multiPrefCloseAttached) {
+        btn.dataset.multiPrefCloseAttached = 'true';
+        btn.addEventListener('click', function() {
+          const modal = document.getElementById('resend-modal-multi-pref');
+          if (modal) modal.style.display = 'none';
+        });
+      }
+    });
+
+    // Close on outside click
+    var modal = context.querySelector('#resend-modal-multi-pref');
+    if (modal && !modal.dataset.outsideClickAttached) {
+      modal.dataset.outsideClickAttached = 'true';
+      window.addEventListener('click', function(event) {
+        if (event.target === modal) {
+          modal.style.display = 'none';
+        }
+      });
+    }
+
+    // Show/hide other reason text field
+    var resendReason = context.querySelector('#resend-reason');
+    if (resendReason && !resendReason.dataset.multiPrefChangeAttached) {
+      resendReason.dataset.multiPrefChangeAttached = 'true';
+      resendReason.addEventListener('change', function() {
+        const otherGroup = document.getElementById('other-reason-group-multi-pref');
+        const otherText = document.getElementById('other-reason-text-multi-pref');
+        if (otherGroup && otherText) {
+          if (this.value.toLowerCase().includes('other')) {
+            otherGroup.style.display = 'block';
+            otherText.required = true;
+          } else {
+            otherGroup.style.display = 'none';
+            otherText.required = false;
+          }
+        }
+      });
+    }
+
+    // Form submission handler
+    var resendForm = context.querySelector('#resend-form-multi-pref');
+    if (resendForm && !resendForm.dataset.multiPrefSubmitAttached) {
+      resendForm.dataset.multiPrefSubmitAttached = 'true';
+      resendForm.addEventListener('submit', function(e) {
+        e.preventDefault();
+        
+        const formData = new FormData(this);
+        const messageDiv = document.getElementById('resend-form-message');
+        
+        if (!messageDiv) return;
+        
+        // Show loading
+        messageDiv.style.display = 'block';
+        messageDiv.innerHTML = '<div style="color: #007bff;">⏳ Processing...</div>';
+        
+        // AJAX request to resend endpoint
+        fetch('/dean/resend-offer-preference', {
+          method: 'POST',
+          body: formData,
+          headers: {
+            'X-Requested-With': 'XMLHttpRequest'
+          }
+        })
+        .then(function(response) { return response.json(); })
+        .then(function(data) {
+          if (data.success) {
+            messageDiv.innerHTML = '<div style="color: #28a745; padding: 10px; background: #d4edda; border-radius: 4px;">✅ ' + data.message + '</div>';
+            setTimeout(function() {
+              location.reload();
+            }, 2000);
+          } else {
+            messageDiv.innerHTML = '<div style="color: #dc3545; padding: 10px; background: #f8d7da; border-radius: 4px;">❌ Error: ' + data.error + '</div>';
+          }
+        })
+        .catch(function(error) {
+          messageDiv.innerHTML = '<div style="color: #dc3545; padding: 10px; background: #f8d7da; border-radius: 4px;">❌ An error occurred. Please try again.</div>';
+          console.error('Error:', error);
+        });
+      });
+    }
   }
 
 })(jQuery, Drupal);
