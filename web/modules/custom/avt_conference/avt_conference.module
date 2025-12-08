@@ -972,6 +972,99 @@ function avt_conference_mail($key, &$message, $params) {
       )->toString();
       $message['body'][] = $view_url;
       break;
+      
+    case 'abstract_decision':
+      $author_name = $params['author_name'];
+      $conference_title = $params['conference_title'];
+      $abstract_title = $params['abstract_title'];
+      $decision = $params['decision'];
+      $decision_comments = $params['decision_comments'];
+      $revision_instructions = $params['revision_instructions'] ?? '';
+      $version_number = $params['version_number'];
+      
+      // Decision-specific subject and content
+      $decision_labels = [
+        'accept' => 'Accepted',
+        'reject' => 'Not Accepted',
+        'minor_revision' => 'Revision Required',
+        'major_revision' => 'Major Revision Required',
+      ];
+      
+      $decision_label = $decision_labels[$decision] ?? 'Decision Made';
+      
+      $message['subject'] = t('Abstract @decision - @title', [
+        '@decision' => $decision_label,
+        '@title' => $abstract_title,
+      ]);
+      
+      $message['body'][] = t('Dear @name,', ['@name' => $author_name]);
+      $message['body'][] = '';
+      $message['body'][] = t('We have completed the review of your abstract submission for @conference.', [
+        '@conference' => $conference_title,
+      ]);
+      $message['body'][] = '';
+      $message['body'][] = t('Abstract Title: @title', ['@title' => $abstract_title]);
+      $message['body'][] = t('Submission Version: @version', ['@version' => $version_number]);
+      $message['body'][] = '';
+      $message['body'][] = '═══════════════════════════════════════';
+      $message['body'][] = t('DECISION: @decision', ['@decision' => strtoupper($decision_label)]);
+      $message['body'][] = '═══════════════════════════════════════';
+      $message['body'][] = '';
+      
+      // Decision-specific messages
+      if ($decision === 'accept') {
+        $message['body'][] = t('Congratulations! Your abstract has been accepted for presentation at @conference.', [
+          '@conference' => $conference_title,
+        ]);
+        $message['body'][] = '';
+        $message['body'][] = t('We will send you further instructions regarding your presentation shortly.');
+      }
+      elseif ($decision === 'reject') {
+        $message['body'][] = t('We regret to inform you that your abstract was not selected for @conference.', [
+          '@conference' => $conference_title,
+        ]);
+        $message['body'][] = '';
+        $message['body'][] = t('We received many high-quality submissions, and the selection process was highly competitive.');
+        $message['body'][] = t('We encourage you to consider future submissions to our conference.');
+      }
+      elseif ($decision === 'minor_revision' || $decision === 'major_revision') {
+        $message['body'][] = t('Your abstract shows promise, but requires revisions before it can be accepted.');
+        $message['body'][] = '';
+        $message['body'][] = t('Please review the feedback below and submit a revised version through your conference dashboard.');
+      }
+      
+      // Add feedback
+      if ($decision_comments) {
+        $message['body'][] = '';
+        $message['body'][] = t('REVIEWER FEEDBACK:');
+        $message['body'][] = '───────────────────────────────────────';
+        $message['body'][] = $decision_comments;
+        $message['body'][] = '───────────────────────────────────────';
+      }
+      
+      // Add revision instructions
+      if ($revision_instructions) {
+        $message['body'][] = '';
+        $message['body'][] = t('REQUIRED CHANGES:');
+        $message['body'][] = '───────────────────────────────────────';
+        $message['body'][] = $revision_instructions;
+        $message['body'][] = '───────────────────────────────────────';
+        $message['body'][] = '';
+        $message['body'][] = t('To submit your revised abstract:');
+        $message['body'][] = t('1. Log in to your conference dashboard');
+        $message['body'][] = t('2. Click "Edit & Resubmit" on your abstract');
+        $message['body'][] = t('3. Make the required changes');
+        $message['body'][] = t('4. Submit the revised version');
+        $message['body'][] = '';
+        $message['body'][] = t('Your revised submission will be reviewed again.');
+      }
+      
+      $message['body'][] = '';
+      $message['body'][] = t('If you have any questions, please contact the conference organizing committee.');
+      $message['body'][] = '';
+      $message['body'][] = t('Best regards,');
+      $message['body'][] = $conference_title . ' Organizing Committee';
+      break;
   }
   
   $message['headers']['Content-Type'] = 'text/plain; charset=UTF-8';

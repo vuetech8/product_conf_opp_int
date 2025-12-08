@@ -47,3 +47,11 @@ services:
     class: Drupal\avt_conference\Service\AbstractReviewService
     arguments: ['@database', '@current_user', '@plugin.manager.mail']
 
+  avt_conference.abstract_status:
+    class: Drupal\avt_conference\Service\AbstractStatusService
+    arguments: ['@database', '@current_user', '@entity_type.manager', '@messenger', '@plugin.manager.mail']
+
+  avt_conference.decision_service:
+    class: Drupal\avt_conference\Service\AbstractDecisionService
+    arguments: ['@database', '@current_user', '@plugin.manager.mail', '@logger.factory', '@entity_type.manager', '@avt_conference.abstract_status']
+

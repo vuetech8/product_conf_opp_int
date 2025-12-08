@@ -74,29 +74,53 @@ class AssignReviewerForm extends FormBase {
     $data = $submission->getData();
     $abstract_title = $data['abstract_title'] ?? $data['title'] ?? 'Abstract #' . $submission_id;
 
+    // Header
+    $form['header'] = [
+      '#markup' => '<div class="dashboard-header conference-admin-header">
+        <div class="title-block">
+          <h1>👥 Assign Reviewers</h1>
+          <p>' . htmlspecialchars($abstract_title) . '</p>
+        </div>
+        <div class="dashboard-role-badge">
+          <span class="role-icon">🎯</span>
+          <span class="role-text">Conference Admin</span>
+        </div>
+      </div>',
+      '#weight' => -100,
+    ];
+
     // Display submission info
     $form['submission_info'] = [
-      '#type' => 'fieldset',
-      '#title' => $this->t('Abstract Information'),
-      '#attributes' => ['class' => ['submission-info-fieldset']],
+      '#type' => 'container',
+      '#attributes' => ['class' => ['dashboard-section', 'mb-4']],
     ];
 
-    $form['submission_info']['title'] = [
-      '#markup' => '<h3>' . $abstract_title . '</h3>',
-    ];
-
-    $form['submission_info']['sid'] = [
-      '#markup' => '<p><strong>' . $this->t('Submission ID:') . '</strong> ' . $submission_id . '</p>',
+    $form['submission_info']['content'] = [
+      '#markup' => '<div class="card">
+        <div class="card-body">
+          <h5 class="card-title">📋 Abstract Information</h5>
+          <div class="row">
+            <div class="col-md-6">
+              <p class="mb-0"><strong>Submission ID:</strong> <span class="badge bg-primary">' . $submission_id . '</span></p>
+            </div>
+            <div class="col-md-6">
+              <p class="mb-0"><strong>Conference ID:</strong> <span class="badge bg-info">' . $conference_id . '</span></p>
+            </div>
+          </div>
+        </div>
+      </div>',
     ];
 
     // Existing reviewers
     $existing_reviews = \Drupal\avt_conference\Helper\AbstractReviewHelper::getReviewsBySubmission($submission_id);
     if (!empty($existing_reviews)) {
       $form['existing_reviewers'] = [
-        '#type' => 'fieldset',
-        '#title' => $this->t('Currently Assigned Reviewers (@count)', ['@count' => count($existing_reviews)]),
-        '#collapsible' => TRUE,
-        '#collapsed' => FALSE,
+        '#type' => 'container',
+        '#attributes' => ['class' => ['dashboard-section', 'mb-4']],
+      ];
+
+      $form['existing_reviewers']['header'] = [
+        '#markup' => '<h5 class="mb-3">👥 Currently Assigned Reviewers (' . count($existing_reviews) . ')</h5>',
       ];
 
       $rows = [];
@@ -121,13 +145,30 @@ class AssignReviewerForm extends FormBase {
         ],
         '#rows' => $rows,
         '#empty' => $this->t('No reviewers assigned yet.'),
+        '#attributes' => ['class' => ['table', 'table-striped', 'table-hover']],
       ];
     }
 
-    // Dynamic reviewer section
-    $form['reviewers_container'] = [
+    // Two-column layout wrapper
+    $form['main_content'] = [
       '#type' => 'container',
-      '#prefix' => '<div id="reviewers-wrapper">',
+      '#attributes' => ['class' => ['row', 'dashboard-section']],
+    ];
+
+    // Left column - Reviewer forms
+    $form['main_content']['left_column'] = [
+      '#type' => 'container',
+      '#attributes' => ['class' => ['col-md-8']],
+    ];
+
+    // Dynamic reviewer section
+    $form['main_content']['left_column']['reviewers_section_header'] = [
+      '#markup' => '<div class="mb-3"><h5>➕ Add New Reviewers</h5></div>',
+    ];
+
+    $form['main_content']['left_column']['reviewers_container'] = [
+      '#type' => 'container',
+      '#prefix' => '<div id="reviewers-wrapper" class="reviewers-container">',
       '#suffix' => '</div>',
       '#tree' => TRUE,
     ];
@@ -141,75 +182,94 @@ class AssignReviewerForm extends FormBase {
 
     // Build reviewer fields
     for ($i = 0; $i < $reviewer_count; $i++) {
-      $form['reviewers_container'][$i] = $this->buildReviewerFieldset($form_state, $i);
+      $form['main_content']['left_column']['reviewers_container'][$i] = $this->buildReviewerFieldset($form_state, $i);
     }
 
     // Add more button
-    $form['add_reviewer'] = [
+    $form['main_content']['left_column']['add_reviewer'] = [
       '#type' => 'button',
       '#value' => $this->t('+ Add Another Reviewer'),
       '#ajax' => [
         'callback' => '::addReviewerCallback',
         'wrapper' => 'reviewers-wrapper',
       ],
-      '#attributes' => ['class' => ['btn-success']],
+      '#attributes' => ['class' => ['btn', 'btn-success', 'mb-4', 'w-100']],
+      '#prefix' => '<div class="my-3">',
+      '#suffix' => '</div>',
+    ];
+
+    // Right column - Global settings (sticky)
+    $form['main_content']['right_column'] = [
+      '#type' => 'container',
+      '#attributes' => ['class' => ['col-md-4']],
+    ];
+
+    $form['main_content']['right_column']['sticky_wrapper'] = [
+      '#type' => 'container',
+      '#attributes' => ['class' => ['sticky-top'], 'style' => 'top: 20px;'],
     ];
 
     // Global settings
-    $form['global_settings'] = [
+    $form['main_content']['right_column']['sticky_wrapper']['global_settings'] = [
       '#type' => 'details',
-      '#title' => $this->t('Review Settings (Applied to All)'),
+      '#title' => $this->t('⚙️ Review Settings'),
+      '#description' => $this->t('Settings applied to all reviewers'),
       '#open' => TRUE,
+      '#attributes' => ['class' => ['card', 'border-primary']],
     ];
 
-    $form['global_settings']['review_deadline'] = [
+    $form['main_content']['right_column']['sticky_wrapper']['global_settings']['review_deadline'] = [
       '#type' => 'date',
-      '#title' => $this->t('Review Deadline'),
+      '#title' => $this->t('📅 Review Deadline'),
       '#description' => $this->t('Optional deadline for completing reviews.'),
     ];
 
-    $form['global_settings']['token_expiry_days'] = [
+    $form['main_content']['right_column']['sticky_wrapper']['global_settings']['token_expiry_days'] = [
       '#type' => 'number',
-      '#title' => $this->t('Link Expiry (Days)'),
-      '#description' => $this->t('Number of days before review links expire (for link-based reviewers).'),
+      '#title' => $this->t('🔗 Link Expiry (Days)'),
+      '#description' => $this->t('Days before review links expire.'),
       '#default_value' => 30,
       '#min' => 1,
       '#max' => 365,
     ];
 
-    $form['global_settings']['send_invitation'] = [
+    $form['main_content']['right_column']['sticky_wrapper']['global_settings']['send_invitation'] = [
       '#type' => 'checkbox',
-      '#title' => $this->t('Send invitation emails immediately'),
+      '#title' => $this->t('📧 Send invitation emails immediately'),
       '#default_value' => TRUE,
     ];
 
-    $form['global_settings']['personal_message'] = [
+    $form['main_content']['right_column']['sticky_wrapper']['global_settings']['personal_message'] = [
       '#type' => 'textarea',
-      '#title' => $this->t('Personal Message (Optional)'),
-      '#description' => $this->t('Add a custom message to the invitation emails.'),
-      '#rows' => 3,
+      '#title' => $this->t('💬 Personal Message'),
+      '#description' => $this->t('Add a custom message to invitation emails.'),
+      '#rows' => 5,
+      '#placeholder' => $this->t('Enter your message here...'),
     ];
 
     // Actions
     $form['actions'] = [
       '#type' => 'actions',
+      '#attributes' => ['class' => ['form-actions', 'mt-4', 'mb-4']],
     ];
 
     $form['actions']['submit'] = [
       '#type' => 'submit',
-      '#value' => $this->t('Assign Reviewers'),
+      '#value' => $this->t('✅ Assign Reviewers'),
       '#button_type' => 'primary',
+      '#attributes' => ['class' => ['btn', 'btn-primary', 'btn-lg']],
     ];
 
     $form['actions']['cancel'] = [
       '#type' => 'link',
-      '#title' => $this->t('Cancel'),
-      '#url' => \Drupal\Core\Url::fromRoute('avt_conference.admin_dashboard'),
-      '#attributes' => ['class' => ['button']],
+      '#title' => $this->t('← Cancel'),
+      '#url' => \Drupal\Core\Url::fromRoute('avt_conference.admin_abstracts', ['node' => $conference_id]),
+      '#attributes' => ['class' => ['btn', 'btn-secondary', 'btn-lg', 'ms-2']],
     ];
 
     // Add CSS
     $form['#attached']['library'][] = 'avt_conference/assign_reviewer_form';
+    $form['#attached']['library'][] = 'avt_conference/dashboard-styles';
 
     return $form;
   }
@@ -228,10 +288,10 @@ class AssignReviewerForm extends FormBase {
   protected function buildReviewerFieldset(FormStateInterface $form_state, $index) {
     $fieldset = [
       '#type' => 'fieldset',
-      '#title' => $this->t('Reviewer @num', ['@num' => $index + 1]),
+      '#title' => $this->t('👤 Reviewer @num', ['@num' => $index + 1]),
       '#collapsible' => TRUE,
       '#collapsed' => FALSE,
-      '#attributes' => ['class' => ['reviewer-fieldset']],
+      '#attributes' => ['class' => ['reviewer-fieldset', 'card', 'mb-3', 'p-3']],
     ];
 
     $fieldset['reviewer_type'] = [
@@ -326,13 +386,13 @@ class AssignReviewerForm extends FormBase {
 
   /**
    * AJAX callback to add a reviewer.
-   */
   public function addReviewerCallback(array &$form, FormStateInterface $form_state) {
     $reviewer_count = $form_state->get('reviewer_count');
     $form_state->set('reviewer_count', $reviewer_count + 1);
     $form_state->setRebuild();
 
-    return $form['reviewers_container'];
+    return $form['main_content']['left_column']['reviewers_container'];
+  } return $form['reviewers_container'];
   }
 
   /**
@@ -347,21 +407,21 @@ class AssignReviewerForm extends FormBase {
     }
     
     $form_state->setRebuild();
-    return $form['reviewers_container'];
+    return $form['main_content']['left_column']['reviewers_container'];
   }
 
   /**
    * AJAX callback when reviewer type changes.
    */
   public function reviewerTypeCallback(array &$form, FormStateInterface $form_state) {
-    return $form['reviewers_container'];
+    return $form['main_content']['left_column']['reviewers_container'];
   }
 
   /**
    * {@inheritdoc}
    */
   public function validateForm(array &$form, FormStateInterface $form_state) {
-    $reviewers = $form_state->getValue('reviewers_container');
+    $reviewers = $form_state->getValue(['main_content', 'left_column', 'reviewers_container']);
     $submission_id = $form_state->get('submission_id');
 
     foreach ($reviewers as $index => $reviewer) {
@@ -372,7 +432,7 @@ class AssignReviewerForm extends FormBase {
       // Check if email is already assigned
       if (\Drupal\avt_conference\Helper\AbstractReviewHelper::isReviewerAssigned($submission_id, $reviewer['reviewer_email'])) {
         $form_state->setErrorByName(
-          "reviewers_container][$index][reviewer_email",
+          "main_content][left_column][reviewers_container][$index][reviewer_email",
           $this->t('Reviewer @email is already assigned to this abstract.', [
             '@email' => $reviewer['reviewer_email'],
           ])
@@ -382,7 +442,7 @@ class AssignReviewerForm extends FormBase {
       // Validate user-based reviewer
       if ($reviewer['reviewer_type'] === 'user_based' && empty($reviewer['reviewer_uid'])) {
         $form_state->setErrorByName(
-          "reviewers_container][$index][reviewer_uid",
+          "main_content][left_column][reviewers_container][$index][reviewer_uid",
           $this->t('Please select a Drupal user for user-based review.')
         );
       }
@@ -395,15 +455,16 @@ class AssignReviewerForm extends FormBase {
   public function submitForm(array &$form, FormStateInterface $form_state) {
     $submission_id = $form_state->get('submission_id');
     $conference_id = $form_state->get('conference_id');
-    $reviewers = $form_state->getValue('reviewers_container');
+    $reviewers = $form_state->getValue(['main_content', 'left_column', 'reviewers_container']);
     
     // Global settings
-    $review_deadline = $form_state->getValue('review_deadline');
+    $global_settings = $form_state->getValue(['main_content', 'right_column', 'sticky_wrapper', 'global_settings']);
+    $review_deadline = $global_settings['review_deadline'];
     $review_deadline_timestamp = $review_deadline ? strtotime($review_deadline) : NULL;
     
-    $token_expiry_days = $form_state->getValue('token_expiry_days');
-    $send_invitation = $form_state->getValue('send_invitation');
-    $personal_message = $form_state->getValue('personal_message');
+    $token_expiry_days = $global_settings['token_expiry_days'];
+    $send_invitation = $global_settings['send_invitation'];
+    $personal_message = $global_settings['personal_message'];
 
     $assigned_count = 0;
     $failed_count = 0;

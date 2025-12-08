@@ -115,10 +115,10 @@ avt_conference.conference_admin_webform_submissions:
 
 # Conference Admin conference details
 avt_conference.conference_admin_conference_details:
-  path: '/conference-admin/conference/{submission_id}'
+  path: '/conference-admin/submission/{submission_id}'
   defaults:
     _controller: '\Drupal\avt_conference\Controller\ConferenceAdminDashboardController::conferenceDetails'
-    _title: 'Conference Details'
+    _title: 'Submission Details'
   requirements:
     _role: 'conference_admin'
   methods: [GET]
@@ -505,7 +505,10 @@ avt_conference.conference_travel:
         type: entity:node
   methods: [GET, POST]
 
-# Conference accommodations
+# Conference accommodations - DEPRECATED
+# This route is deprecated. Accommodations now use the generic custom form route:
+# /conference/{node}/form/{webform_id}
+# Keeping this for backward compatibility but it will show "Not Available" message
 avt_conference.conference_accommodations:
   path: '/conference/{node}/accommodations'
   defaults:
@@ -525,6 +528,20 @@ avt_conference.conference_payment:
   defaults:
     _controller: '\Drupal\avt_conference\Controller\ConferenceRegistrationController::conferencePayment'
     _title: 'Payment Proof Upload'
+  requirements:
+    _custom_access: '\Drupal\avt_conference\Controller\ConferenceRegistrationController::access'
+  options:
+    parameters:
+      node:
+        type: entity:node
+  methods: [GET, POST]
+
+# Conference custom webform - generic handler for any webform associated with conference
+avt_conference.conference_custom_form:
+  path: '/conference/{node}/form/{webform_id}'
+  defaults:
+    _controller: '\Drupal\avt_conference\Controller\ConferenceRegistrationController::conferenceCustomForm'
+    _title_callback: '\Drupal\avt_conference\Controller\ConferenceRegistrationController::getCustomFormTitle'
   requirements:
     _custom_access: '\Drupal\avt_conference\Controller\ConferenceRegistrationController::access'
   options:
@@ -719,7 +736,7 @@ avt_conference.reject_payment:
 
 # Admin review management dashboard
 avt_conference.admin_review_dashboard:
-  path: '/admin/conference/reviews/{conference_id}'
+  path: '/conference-admin/reviews/{conference_id}'
   defaults:
     _controller: '\Drupal\avt_conference\Controller\AdminReviewController::adminDashboard'
     _title: 'Review Management'
@@ -730,7 +747,7 @@ avt_conference.admin_review_dashboard:
 
 # View reviews for a submission
 avt_conference.view_reviews:
-  path: '/admin/conference/reviews/submission/{submission_id}'
+  path: '/conference-admin/reviews/submission/{submission_id}'
   defaults:
     _controller: '\Drupal\avt_conference\Controller\AdminReviewController::viewReviews'
     _title: 'View Reviews'
@@ -740,7 +757,7 @@ avt_conference.view_reviews:
 
 # Assign reviewer form
 avt_conference.assign_reviewer:
-  path: '/admin/conference/reviews/assign/{submission_id}/{conference_id}'
+  path: '/conference-admin/reviews/assign/{submission_id}/{conference_id}'
   defaults:
     _form: '\Drupal\avt_conference\Form\AssignReviewerForm'
     _title: 'Assign Reviewers'
@@ -771,11 +788,69 @@ avt_conference.review_form_token:
 
 # Send bulk reminders
 avt_conference.send_bulk_reminders:
-  path: '/admin/conference/reviews/{conference_id}/send-reminders'
+  path: '/conference-admin/reviews/{conference_id}/send-reminders'
   defaults:
     _controller: '\Drupal\avt_conference\Controller\AdminReviewController::sendBulkReminders'
     _title: 'Send Reminders'
   requirements:
     _permission: 'access admin dashboard'
     _csrf_token: 'TRUE'
+  methods: [GET]
+
+# ============================================
+# Abstract Status Workflow & Version Management
+# ============================================
+
+# Admin: View all abstracts for a conference
+avt_conference.admin_abstracts:
+  path: '/conference-admin/conference/{node}/abstracts'
+  defaults:
+    _controller: '\Drupal\avt_conference\Controller\AdminAbstractsController::abstractsList'
+    _title: 'Manage Abstracts'
+  requirements:
+    _permission: 'access admin dashboard'
+  options:
+    parameters:
+      node:
+        type: entity:node
+  methods: [GET]
+
+# Admin: Make decision on abstract
+avt_conference.admin_decision:
+  path: '/conference-admin/abstract/{abstract_id}/decision'
+  defaults:
+    _form: '\Drupal\avt_conference\Form\AdminDecisionForm'
+    _title: 'Make Decision'
+  requirements:
+    _permission: 'access admin dashboard'
+  methods: [GET, POST]
+
+# View all versions of an abstract
+avt_conference.abstract_versions:
+  path: '/conference/abstract/{submission_id}/versions'
+  defaults:
+    _controller: '\Drupal\avt_conference\Controller\AbstractRevisionsController::viewVersions'
+    _title: 'Version History'
+  requirements:
+    _custom_access: '\Drupal\avt_conference\Controller\AbstractRevisionsController::accessViewVersions'
+  methods: [GET]
+
+# Compare two versions
+avt_conference.abstract_compare:
+  path: '/conference/abstract/{submission_id}/compare'
+  defaults:
+    _controller: '\Drupal\avt_conference\Controller\AbstractRevisionsController::compareVersions'
+    _title: 'Compare Versions'
+  requirements:
+    _custom_access: '\Drupal\avt_conference\Controller\AbstractRevisionsController::accessViewVersions'
+  methods: [GET]
+
+# View status timeline
+avt_conference.status_timeline:
+  path: '/conference/abstract/{abstract_id}/timeline'
+  defaults:
+    _controller: '\Drupal\avt_conference\Controller\AbstractRevisionsController::statusTimeline'
+    _title: 'Status History'
+  requirements:
+    _custom_access: '\Drupal\avt_conference\Controller\AbstractRevisionsController::accessStatusTimeline'
   methods: [GET]

@@ -5,6 +5,7 @@ namespace Drupal\avt_conference\Controller;
 use Drupal\Core\Controller\ControllerBase;
 use Drupal\Core\Form\FormBuilderInterface;
 use Drupal\node\Entity\Node;
+use Drupal\node\NodeInterface;
 use Symfony\Component\DependencyInjection\ContainerInterface;
 use Symfony\Component\HttpFoundation\RedirectResponse;
 use Symfony\Component\HttpKernel\Exception\NotFoundHttpException;
@@ -95,7 +96,7 @@ class ConferenceAdminContentController extends ControllerBase {
   /**
    * Edit conference.
    */
-  public function editConference(Node $node) {
+  public function editConference(NodeInterface $node) {
     // Verify this is a conference node
     if ($node->bundle() !== 'conference') {
       throw new NotFoundHttpException();
@@ -144,7 +145,7 @@ class ConferenceAdminContentController extends ControllerBase {
   /**
    * Delete conference.
    */
-  public function deleteConference(Node $node) {
+  public function deleteConference(NodeInterface $node) {
     // Verify this is a conference node
     if ($node->bundle() !== 'conference') {
       throw new NotFoundHttpException();
@@ -182,7 +183,7 @@ class ConferenceAdminContentController extends ControllerBase {
   /**
    * View conference details.
    */
-  public function viewConference(Node $node) {
+  public function viewConference(NodeInterface $node) {
     // Verify this is a conference node
     if ($node->bundle() !== 'conference') {
       throw new NotFoundHttpException();
@@ -193,43 +194,338 @@ class ConferenceAdminContentController extends ControllerBase {
       throw new AccessDeniedException('You are not assigned to manage this conference.');
     }
     
-    // Build the node view
-    $view_builder = \Drupal::entityTypeManager()->getViewBuilder('node');
-    $view = $view_builder->view($node, 'full');
-    
     $build = [];
     $build['#attached']['library'][] = 'avt_conference/dashboard-styles';
+    
+    $conference_id = $node->id();
+    $conference_title = $node->getTitle();
     
     $build['header'] = [
       '#markup' => '<div class="dashboard-header conference-admin-header">
         <div class="title-block">
-          <h1>🎪 ' . $node->getTitle() . '</h1>
-          <p>Conference Details</p>
+          <h1>🎪 ' . htmlspecialchars($conference_title) . '</h1>
+          <p>Conference Management Dashboard</p>
         </div>
         <div class="dashboard-role-badge">
           <span class="role-icon">🎯</span>
-          <span class="role-text">CONFERENCE ADMIN</span>
+          <span class="role-text">Conference Admin</span>
         </div>
       </div>',
     ];
     
     $build['actions'] = [
-      '#markup' => '<div class="admin-actions mb-3">
-        <a href="/conference-admin/conference/' . $node->id() . '/edit" class="btn btn-primary">✏️ Edit</a>
-        <a href="/conference-admin/conference/' . $node->id() . '/delete" class="btn btn-danger">🗑️ Delete</a>
-        <a href="/conference-admin/conferences" class="btn btn-secondary">← Back to List</a>
+      '#markup' => '<div class="dashboard-section">
+        <div class="admin-links mb-3">
+          <a href="/conference-admin/conference/' . $conference_id . '/abstracts" class="btn btn-primary">📋 Manage Abstracts</a>
+          <a href="/conference-admin/conference/' . $conference_id . '/edit" class="btn btn-outline-primary">✏️ Edit Conference</a>
+          <a href="/conference-admin/conferences" class="btn btn-secondary">← Back to List</a>
+        </div>
       </div>',
     ];
     
-    $build['content'] = $view;
+    // Get conference statistics
+    $stats = $this->getConferenceStatistics($node);
+    
+    $build['statistics'] = [
+      '#markup' => '<div class="dashboard-section">
+        <h2>📊 Conference Statistics</h2>
+        <div class="stats-grid">
+          <a href="/conference-admin/speakers" class="stat-card stat-card-success text-decoration-none">
+            <div class="stat-icon">🎤</div>
+            <div class="stat-content">
+              <div class="stat-number">' . $stats['speakers'] . '</div>
+              <div class="stat-label">Speakers</div>
+            </div>
+          </a>
+          <a href="/conference-admin/committee" class="stat-card stat-card-info text-decoration-none">
+            <div class="stat-icon">👥</div>
+            <div class="stat-content">
+              <div class="stat-number">' . $stats['committee'] . '</div>
+              <div class="stat-label">Committee Members</div>
+            </div>
+          </a>
+          <a href="#conference-forms" class="stat-card stat-card-warning text-decoration-none">
+            <div class="stat-icon">📋</div>
+            <div class="stat-content">
+              <div class="stat-number">' . $stats['webforms'] . '</div>
+              <div class="stat-label">Linked Webforms</div>
+            </div>
+          </a>
+          <a href="/conference-admin/conference/' . $conference_id . '/submissions" class="stat-card stat-card-danger text-decoration-none">
+            <div class="stat-icon">📝</div>
+            <div class="stat-content">
+              <div class="stat-number">' . $stats['total_submissions'] . '</div>
+              <div class="stat-label">Total Submissions</div>
+            </div>
+          </a>
+          <a href="/conference-admin/conference/' . $conference_id . '/abstracts" class="stat-card stat-card-primary text-decoration-none">
+            <div class="stat-icon">📄</div>
+            <div class="stat-content">
+              <div class="stat-number">' . $stats['abstracts'] . '</div>
+              <div class="stat-label">Abstract Submissions</div>
+            </div>
+          </a>
+        </div>
+      </div>',
+    ];
+    
+    // Conference details
+    $build['details'] = [
+      '#markup' => $this->renderConferenceDetails($node),
+    ];
+    
+    // Webforms section
+    $build['webforms'] = [
+      '#markup' => $this->renderConferenceWebforms($node, $stats['webform_details']),
+    ];
     
     return $build;
+  }
+  
+  /**
+   * Get statistics for a specific conference.
+   */
+  protected function getConferenceStatistics(NodeInterface $conference) {
+    $conference_id = $conference->id();
+    $stats = [
+      'speakers' => 0,
+      'committee' => 0,
+      'webforms' => 0,
+      'total_submissions' => 0,
+      'abstracts' => 0,
+      'webform_details' => [],
+    ];
+    
+    // Count speakers for this conference
+    $speaker_query = \Drupal::entityQuery('node')
+      ->condition('type', 'conference_speaker')
+      ->condition('field_speaker_conference', $conference_id)
+      ->accessCheck(FALSE);
+    $stats['speakers'] = count($speaker_query->execute());
+    
+    // Count committee members for this conference
+    $committee_query = \Drupal::entityQuery('node')
+      ->condition('type', 'committee_member')
+      ->accessCheck(FALSE);
+    $stats['committee'] = count($committee_query->execute());
+    
+    // Get webforms linked to this conference
+    $webform_storage = \Drupal::entityTypeManager()->getStorage('webform');
+    $webforms = $webform_storage->loadMultiple();
+    
+    $submission_storage = \Drupal::entityTypeManager()->getStorage('webform_submission');
+    
+    foreach ($webforms as $webform_id => $webform) {
+      $is_linked = FALSE;
+      
+      // Check if webform has conference field with this conference ID
+      $elements = $webform->getElementsDecoded();
+      if (isset($elements['conference']) && isset($elements['conference']['#default_value'])) {
+        if ($elements['conference']['#default_value'] == $conference_id) {
+          $is_linked = TRUE;
+        }
+      }
+      
+      // Also check third party settings
+      if (!$is_linked) {
+        $webform_conference = $webform->getThirdPartySetting('avt_conference', 'conference_id');
+        if ($webform_conference == $conference_id) {
+          $is_linked = TRUE;
+        }
+      }
+      
+      if ($is_linked) {
+        // Count submissions for this webform
+        $submission_query = $submission_storage->getQuery()
+          ->condition('webform_id', $webform_id)
+          ->accessCheck(FALSE);
+        $submission_count = count($submission_query->execute());
+        
+        $stats['webforms']++;
+        $stats['total_submissions'] += $submission_count;
+        
+        // Check if this is an abstract form
+        $is_abstract = FALSE;
+        if (stripos($webform->label(), 'abstract') !== FALSE || stripos($webform_id, 'abstract') !== FALSE) {
+          $is_abstract = TRUE;
+          $stats['abstracts'] += $submission_count;
+        }
+        
+        $stats['webform_details'][] = [
+          'id' => $webform_id,
+          'label' => $webform->label(),
+          'submissions' => $submission_count,
+          'is_abstract' => $is_abstract,
+        ];
+      }
+    }
+    
+    return $stats;
+  }
+  
+  /**
+   * Render conference details section.
+   */
+  protected function renderConferenceDetails(NodeInterface $conference) {
+    $start_date = 'Not set';
+    $end_date = 'Not set';
+    
+    if ($conference->hasField('field_conference_dates') && !$conference->get('field_conference_dates')->isEmpty()) {
+      $dates = $conference->get('field_conference_dates')->first();
+      if ($dates) {
+        $start_date = date('F d, Y', strtotime($dates->get('value')->getValue()));
+        $end_date = date('F d, Y', strtotime($dates->get('end_value')->getValue()));
+      }
+    }
+    
+    $location = $conference->hasField('field_venue') && !$conference->get('field_venue')->isEmpty() 
+      ? htmlspecialchars($conference->get('field_venue')->value)
+      : 'Not set';
+    
+    $description = $conference->hasField('body') && !$conference->get('body')->isEmpty() 
+      ? $conference->get('body')->value
+      : 'No description available.';
+    
+    $status = $conference->isPublished() 
+      ? '<span class="badge bg-success">✅ Published</span>' 
+      : '<span class="badge bg-warning">⚠️ Draft</span>';
+    
+    return '<div class="row mb-4">
+      <div class="col-12">
+        <div class="card shadow-sm border-0">
+          <div class="card-header bg-white border-bottom">
+            <h3 class="mb-0">📋 Conference Details</h3>
+          </div>
+          <div class="card-body">
+            <div class="row g-3">
+              <div class="col-md-3">
+                <div class="p-3 bg-light rounded">
+                  <small class="text-muted d-block mb-1">📅 Start Date</small>
+                  <strong>' . $start_date . '</strong>
+                </div>
+              </div>
+              <div class="col-md-3">
+                <div class="p-3 bg-light rounded">
+                  <small class="text-muted d-block mb-1">📅 End Date</small>
+                  <strong>' . $end_date . '</strong>
+                </div>
+              </div>
+              <div class="col-md-4">
+                <div class="p-3 bg-light rounded">
+                  <small class="text-muted d-block mb-1">📍 Location</small>
+                  <strong>' . $location . '</strong>
+                </div>
+              </div>
+              <div class="col-md-2">
+                <div class="p-3 bg-light rounded">
+                  <small class="text-muted d-block mb-1">🔖 Status</small>
+                  ' . $status . '
+                </div>
+              </div>
+            </div>
+            <hr class="my-4">
+            <div>
+              <h5 class="mb-3">📝 Description</h5>
+              <div class="text-muted">' . $description . '</div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>';
+  }
+  
+  /**
+   * Render conference webforms section.
+   */
+  protected function renderConferenceWebforms(NodeInterface $conference, array $webform_details) {
+    $conference_id = $conference->id();
+    
+    if (empty($webform_details)) {
+      return '<div class="row mb-4">
+        <div class="col-12">
+          <div class="card shadow-sm border-0">
+            <div class="card-body text-center py-5">
+              <div class="display-1 mb-3">📋</div>
+              <h3>No Forms Linked</h3>
+              <p class="text-muted">No webforms are currently linked to this conference.</p>
+              <a href="/admin/structure/webform" class="btn btn-primary">Create Webform</a>
+            </div>
+          </div>
+        </div>
+      </div></div><!-- Close container -->';
+    }
+    
+    $output = '<div class="row mb-4" id="conference-forms">
+      <div class="col-12">
+        <div class="card shadow-sm border-0">
+          <div class="card-header bg-white border-bottom">
+            <h3 class="mb-0">📋 Conference Forms & Submissions</h3>
+            <p class="text-muted mb-0 mt-2">Click on any form to view and manage its submissions.</p>
+          </div>
+          <div class="card-body">
+            <div class="row g-4">';
+    
+    foreach ($webform_details as $webform) {
+      $icon = $webform['is_abstract'] ? '📄' : '📝';
+      $badge_color = $webform['is_abstract'] ? 'primary' : 'info';
+      $border_color = $webform['is_abstract'] ? 'border-primary' : 'border-info';
+      
+      $output .= '<div class="col-md-6">
+        <div class="card h-100 shadow-sm ' . $border_color . ' border-2">
+          <div class="card-header bg-' . $badge_color . ' bg-opacity-10 border-bottom">
+            <h4 class="mb-0">' . $icon . ' ' . htmlspecialchars($webform['label']) . '</h4>
+          </div>
+          <div class="card-body">
+            <div class="text-center mb-3 p-4 bg-light rounded">
+              <div class="display-4 fw-bold text-' . $badge_color . '">' . $webform['submissions'] . '</div>
+              <div class="text-muted">Total Submissions</div>
+            </div>
+            <div class="d-grid gap-2">';
+      
+      // Different actions for abstract forms vs regular forms
+      if ($webform['is_abstract']) {
+        $output .= '
+              <a href="/conference-admin/conference/' . $conference_id . '/abstracts" class="btn btn-primary">
+                <i class="bi bi-card-checklist"></i> Manage Abstracts
+              </a>
+              <a href="/conference-admin/webforms/' . $webform['id'] . '" class="btn btn-outline-info">
+                <i class="bi bi-graph-up"></i> View Statistics
+              </a>
+              <a href="/admin/structure/webform/manage/' . $webform['id'] . '/results/submissions" class="btn btn-outline-secondary">
+                <i class="bi bi-table"></i> All Submissions
+              </a>';
+      } else {
+        $output .= '
+              <a href="/conference-admin/webforms/' . $webform['id'] . '" class="btn btn-primary">
+                <i class="bi bi-eye"></i> View Submissions
+              </a>
+              <a href="/admin/structure/webform/manage/' . $webform['id'] . '" class="btn btn-outline-info">
+                <i class="bi bi-gear"></i> Configure Form
+              </a>
+              <a href="/admin/structure/webform/manage/' . $webform['id'] . '/results/submissions" class="btn btn-outline-secondary">
+                <i class="bi bi-download"></i> Export Data
+              </a>';
+      }
+      
+      $output .= '</div>
+          </div>
+        </div>
+      </div>';
+    }
+    
+    $output .= '</div>
+          </div>
+        </div>
+      </div>
+    </div></div><!-- Close container -->';
+    
+    return $output;
   }
 
   /**
    * Get conference title for route title.
    */
-  public function getConferenceTitle(Node $node) {
+  public function getConferenceTitle(NodeInterface $node) {
     return $node->getTitle();
   }
 
@@ -277,7 +573,7 @@ class ConferenceAdminContentController extends ControllerBase {
   /**
    * Edit speaker.
    */
-  public function editSpeaker(Node $node) {
+  public function editSpeaker(NodeInterface $node) {
     // Verify this is a speaker node
     if ($node->bundle() !== 'conference_speaker') {
       throw new NotFoundHttpException();
@@ -321,7 +617,7 @@ class ConferenceAdminContentController extends ControllerBase {
   /**
    * Delete speaker.
    */
-  public function deleteSpeaker(Node $node) {
+  public function deleteSpeaker(NodeInterface $node) {
     // Verify this is a speaker node
     if ($node->bundle() !== 'conference_speaker') {
       throw new NotFoundHttpException();
@@ -354,7 +650,7 @@ class ConferenceAdminContentController extends ControllerBase {
   /**
    * View speaker details.
    */
-  public function viewSpeaker(Node $node) {
+  public function viewSpeaker(NodeInterface $node) {
     // Verify this is a speaker node
     if ($node->bundle() !== 'conference_speaker') {
       throw new NotFoundHttpException();
@@ -552,7 +848,7 @@ class ConferenceAdminContentController extends ControllerBase {
   /**
    * Get speaker title for route title.
    */
-  public function getSpeakerTitle(Node $node) {
+  public function getSpeakerTitle(NodeInterface $node) {
     return $node->getTitle();
   }
 
@@ -601,7 +897,7 @@ class ConferenceAdminContentController extends ControllerBase {
   /**
    * Edit committee member.
    */
-  public function editCommittee(Node $node) {
+  public function editCommittee(NodeInterface $node) {
     // Verify this is a committee node
     if ($node->bundle() !== 'conference_committee') {
       throw new NotFoundHttpException();
@@ -645,7 +941,7 @@ class ConferenceAdminContentController extends ControllerBase {
   /**
    * Delete committee member.
    */
-  public function deleteCommittee(Node $node) {
+  public function deleteCommittee(NodeInterface $node) {
     // Verify this is a committee node
     if ($node->bundle() !== 'conference_committee') {
       throw new NotFoundHttpException();
@@ -678,7 +974,7 @@ class ConferenceAdminContentController extends ControllerBase {
   /**
    * View committee member details.
    */
-  public function viewCommittee(Node $node) {
+  public function viewCommittee(NodeInterface $node) {
     // Verify this is a committee node
     if ($node->bundle() !== 'conference_committee') {
       throw new NotFoundHttpException();
@@ -866,20 +1162,20 @@ class ConferenceAdminContentController extends ControllerBase {
   /**
    * Get committee member title for route title.
    */
-  public function getCommitteeTitle(Node $node) {
+  public function getCommitteeTitle(NodeInterface $node) {
     return $node->getTitle();
   }
 
   /**
    * Check if current user has access to manage this conference.
    * 
-   * @param \Drupal\node\Entity\Node $node
+   * @param \Drupal\node\NodeInterface $node
    *   The conference node.
    * 
    * @return bool
    *   TRUE if user has access, FALSE otherwise.
    */
-  protected function hasConferenceAccess(Node $node) {
+  protected function hasConferenceAccess(NodeInterface $node) {
     $current_user = \Drupal::currentUser();
     
     // Admin (uid 1) always has access

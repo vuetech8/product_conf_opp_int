@@ -256,169 +256,134 @@ class ConferenceAdminController extends ControllerBase {
    */
   public function dashboard() {
     $build = [];
+    $build['#attached']['library'][] = 'avt_conference/dashboard-styles';
 
-    // Header for conference management system
+    // Header with consistent styling
     $build['header'] = [
-      '#markup' => '<div class="dashboard-header">
-        <h1>🎓 Conference Management System</h1>
-        <p>Manage multiple conferences, registrations, abstract submissions, and participant payments from this central dashboard.</p>
+      '#markup' => '<div class="dashboard-header conference-admin-header">
+        <div class="title-block">
+          <h1>🎓 Conference Management System</h1>
+          <p>Manage multiple conferences, registrations, abstract submissions, and participant payments</p>
+        </div>
+        <div class="dashboard-role-badge">
+          <span class="role-icon">🎯</span>
+          <span class="role-text">System Admin</span>
+        </div>
       </div>',
-    ];
-
-    // Dashboard container
-    $build['container'] = [
-      '#markup' => '<div class="dashboard-container">',
+      '#weight' => -100,
     ];
 
     // Quick Actions Section
     $build['quick_actions'] = [
-      '#type' => 'container',
-      '#attributes' => ['class' => ['dashboard-section', 'quick-actions']],
-      'title' => [
-        '#markup' => '<h2 class="section-title">🚀 Quick Actions</h2>',
-      ],
-      'actions' => [
-        '#type' => 'container',
-        '#attributes' => ['class' => ['action-buttons']],
-        'new_conference' => [
-          '#markup' => '<a href="/node/add/conference" class="btn btn-success">➕ Add New Conference</a>',
-        ],
-        'guide' => [
-          '#markup' => Link::createFromRoute('📖 User Guide', 'avt_conference.user_guide', [], [
-            'attributes' => ['class' => ['btn', 'btn-primary']],
-          ])->toString(),
-        ],
-        'conferences' => [
-          '#markup' => '<a href="/admin/content?type=conference" class="btn btn-outline-primary">🎯 All Conferences</a>',
-        ],
-        'webforms' => [
-          '#markup' => '<a href="/admin/structure/webform" class="btn btn-outline-info">📝 Webforms</a>',
-        ],
-        'settings' => [
-          '#markup' => '<a href="/admin/config" class="btn btn-outline-secondary">⚙️ Configuration</a>',
-        ],
-      ],
+      '#markup' => '<div class="dashboard-section">
+        <div class="card mb-4">
+          <div class="card-header bg-primary text-white">
+            <h2 class="mb-0">🚀 Quick Actions</h2>
+          </div>
+          <div class="card-body">
+            <div class="d-flex flex-wrap gap-2">
+              <a href="/node/add/conference" class="btn btn-success">➕ Add New Conference</a>
+              ' . Link::createFromRoute('📖 User Guide', 'avt_conference.user_guide', [], [
+                'attributes' => ['class' => ['btn', 'btn-primary']],
+              ])->toString() . '
+              <a href="/admin/content?type=conference" class="btn btn-outline-primary">🎯 All Conferences</a>
+              <a href="/admin/structure/webform" class="btn btn-outline-info">📝 Webforms</a>
+              <a href="/admin/config" class="btn btn-outline-secondary">⚙️ Configuration</a>
+            </div>
+          </div>
+        </div>
+      </div>',
     ];
 
     // Conference Management Section
     $build['conference_management'] = [
-      '#type' => 'container',
-      '#attributes' => ['class' => ['dashboard-section', 'conference-management']],
-      'title' => [
-        '#markup' => '<h2 class="section-title">📅 Conference Management</h2>',
-      ],
-      'description' => [
-        '#markup' => '<p style="margin-bottom: 15px; color: #666;">Create and manage conferences. Each conference can have registrations, abstracts, speakers, and committee members.</p>',
-      ],
-      'links' => [
-        '#type' => 'container',
-        '#attributes' => ['class' => ['conference-buttons']],
-        'add_conference' => [
-          '#markup' => '<a href="/node/add/conference" class="btn btn-primary">➕ Create New Conference</a>',
-        ],
-        'view_conferences' => [
-          '#markup' => '<a href="/admin/content?type=conference" class="btn btn-outline-primary">📋 Manage All Conferences</a>',
-        ],
-        'speakers' => [
-          '#markup' => '<a href="/admin/content?type=conference_speaker" class="btn btn-outline-success">🎤 Manage Speakers</a>',
-        ],
-        'committee' => [
-          '#markup' => '<a href="/admin/content?type=conference_committee" class="btn btn-outline-info">👥 Manage Committee</a>',
-        ],
-      ],
+      '#markup' => '<div class="dashboard-section">
+        <div class="card mb-4">
+          <div class="card-header bg-info text-white">
+            <h2 class="mb-0">📅 Conference Management</h2>
+          </div>
+          <div class="card-body">
+            <p class="text-muted mb-3">Create and manage conferences. Each conference can have registrations, abstracts, speakers, and committee members.</p>
+            <div class="d-flex flex-wrap gap-2">
+              <a href="/node/add/conference" class="btn btn-primary">➕ Create New Conference</a>
+              <a href="/admin/content?type=conference" class="btn btn-outline-primary">📋 Manage All Conferences</a>
+              <a href="/admin/content?type=conference_speaker" class="btn btn-outline-success">🎤 Manage Speakers</a>
+              <a href="/admin/content?type=conference_committee" class="btn btn-outline-info">👥 Manage Committee</a>
+            </div>
+          </div>
+        </div>
+      </div>',
     ];
 
     // Registration & Submissions Section
     $build['registration_management'] = [
-      '#type' => 'container',
-      '#attributes' => ['class' => ['dashboard-section', 'registration-management']],
-      'title' => [
-        '#markup' => '<h2 class="section-title">📋 Registration & Submissions</h2>',
-      ],
-      'description' => [
-        '#markup' => '<p style="margin-bottom: 15px; color: #666;">Manage participant registrations, abstract submissions, and payment proof uploads.</p>',
-      ],
-      'links' => [
-        '#type' => 'container',
-        '#attributes' => ['class' => ['webform-buttons']],
-        'webform_list' => [
-          '#markup' => '<a href="/admin/structure/webform" class="btn btn-primary">📝 All Forms</a>',
-        ],
-        'registrations' => [
-          '#markup' => '<a href="/admin/structure/webform/manage/conference_registration/results/submissions" class="btn btn-outline-primary">✅ Conference Registrations</a>',
-        ],
-        'abstracts' => [
-          '#markup' => '<a href="/admin/structure/webform/manage/abstract_submission/results/submissions" class="btn btn-outline-success">� Abstract Submissions</a>',
-        ],
-        'payments' => [
-          '#markup' => '<a href="/admin/structure/webform/manage/payment_proof/results/submissions" class="btn btn-outline-warning">💳 Payment Proofs</a>',
-        ],
-        'travel' => [
-          '#markup' => '<a href="/admin/structure/webform/manage/travel_request/results/submissions" class="btn btn-outline-info">✈️ Travel Requests</a>',
-        ],
-      ],
+      '#markup' => '<div class="dashboard-section">
+        <div class="card mb-4">
+          <div class="card-header bg-success text-white">
+            <h2 class="mb-0">📋 Registration & Submissions</h2>
+          </div>
+          <div class="card-body">
+            <p class="text-muted mb-3">Manage participant registrations, abstract submissions, and payment proof uploads.</p>
+            <div class="d-flex flex-wrap gap-2">
+              <a href="/admin/structure/webform" class="btn btn-primary">📝 All Forms</a>
+              <a href="/admin/structure/webform/manage/conference_registration/results/submissions" class="btn btn-outline-primary">✅ Conference Registrations</a>
+              <a href="/admin/structure/webform/manage/abstract_submission/results/submissions" class="btn btn-outline-success">📄 Abstract Submissions</a>
+              <a href="/admin/structure/webform/manage/payment_proof/results/submissions" class="btn btn-outline-warning">💳 Payment Proofs</a>
+              <a href="/admin/structure/webform/manage/travel_request/results/submissions" class="btn btn-outline-info">✈️ Travel Requests</a>
+            </div>
+          </div>
+        </div>
+      </div>',
     ];
 
     // Statistics Section
     $build['statistics'] = [
-      '#type' => 'container',
-      '#attributes' => ['class' => ['dashboard-section', 'statistics']],
-      'title' => [
-        '#markup' => '<h2 class="section-title">📊 System Statistics</h2>',
-      ],
-      'stats' => [
-        '#markup' => $this->getStatistics(),
-      ],
+      '#markup' => '<div class="dashboard-section">
+        <div class="card mb-4">
+          <div class="card-header bg-warning text-dark">
+            <h2 class="mb-0">📊 System Statistics</h2>
+          </div>
+          <div class="card-body">
+            ' . $this->getStatistics() . '
+          </div>
+        </div>
+      </div>',
     ];
 
     // User Management Section
     $build['avt_conference'] = [
-      '#type' => 'container',
-      '#attributes' => ['class' => ['dashboard-section', 'user-management']],
-      'title' => [
-        '#markup' => '<h2 class="section-title">👥 User Management</h2>',
-      ],
-      'description' => [
-        '#markup' => '<p style="margin-bottom: 15px; color: #666;">Manage users and their roles. Configure permissions for organizers, committee, reviewers, speakers, and participants.</p>',
-      ],
-      'links' => [
-        '#type' => 'container',
-        '#attributes' => ['class' => ['user-buttons']],
-        'all_users' => [
-          '#markup' => Link::createFromRoute('👤 All Users', 'entity.user.collection', [], [
-            'attributes' => ['class' => ['btn', 'btn-primary']],
-          ])->toString(),
-        ],
-        'roles' => [
-          '#markup' => '<a href="/admin/people/roles" class="btn btn-outline-secondary">🎭 Roles & Permissions</a>',
-        ],
-        'permissions' => [
-          '#markup' => '<a href="/admin/people/permissions" class="btn btn-outline-info">🔐 Permissions</a>',
-        ],
-      ],
+      '#markup' => '<div class="dashboard-section">
+        <div class="card mb-4">
+          <div class="card-header bg-secondary text-white">
+            <h2 class="mb-0">👥 User Management</h2>
+          </div>
+          <div class="card-body">
+            <p class="text-muted mb-3">Manage users and their roles. Configure permissions for organizers, committee, reviewers, speakers, and participants.</p>
+            <div class="d-flex flex-wrap gap-2">
+              ' . Link::createFromRoute('👤 All Users', 'entity.user.collection', [], [
+                'attributes' => ['class' => ['btn', 'btn-primary']],
+              ])->toString() . '
+              <a href="/admin/people/roles" class="btn btn-outline-secondary">🎭 Roles & Permissions</a>
+              <a href="/admin/people/permissions" class="btn btn-outline-info">🔐 Permissions</a>
+            </div>
+          </div>
+        </div>
+      </div>',
     ];
 
     // System Information Section
     $build['system_info'] = [
-      '#type' => 'container',
-      '#attributes' => ['class' => ['dashboard-section', 'system-info']],
-      'title' => [
-        '#markup' => '<h2 class="section-title">ℹ️ System Information</h2>',
-      ],
-      'info' => [
-        '#markup' => $this->getSystemInfo(),
-      ],
+      '#markup' => '<div class="dashboard-section">
+        <div class="card mb-4">
+          <div class="card-header bg-dark text-white">
+            <h2 class="mb-0">ℹ️ System Information</h2>
+          </div>
+          <div class="card-body">
+            ' . $this->getSystemInfo() . '
+          </div>
+        </div>
+      </div>',
     ];
-
-    $build['container_close'] = [
-      '#markup' => '</div>',
-    ];
-
-    // Add CSS
-    $build['#attached']['library'][] = 'avt_conference/admin-dashboard';
-
-    // Attach Dashboard Library
-    $build['#attached']['library'][] = 'avt_conference/admin-dashboard';
 
     return $build;
   }
@@ -437,30 +402,60 @@ class ConferenceAdminController extends ControllerBase {
       'payment_pending' => $this->getPaymentPending(),
     ];
 
-    return '<div class="stats-grid">
-      <div class="stat-item stat-primary">
-        <div class="stat-number">' . $stats['total_conferences'] . '</div>
-        <div class="stat-label">Total Conferences</div>
+    return '<div class="row g-3">
+      <div class="col-6 col-md-4 col-xl-2">
+        <div class="card text-center bg-primary text-white h-100">
+          <div class="card-body">
+            <div class="fs-1 mb-2">📊</div>
+            <h3 class="display-6 mb-1">' . $stats['total_conferences'] . '</h3>
+            <p class="small mb-0">Total Conferences</p>
+          </div>
+        </div>
       </div>
-      <div class="stat-item stat-success">
-        <div class="stat-number">' . $stats['active_conferences'] . '</div>
-        <div class="stat-label">Active Conferences</div>
+      <div class="col-6 col-md-4 col-xl-2">
+        <div class="card text-center bg-success text-white h-100">
+          <div class="card-body">
+            <div class="fs-1 mb-2">✅</div>
+            <h3 class="display-6 mb-1">' . $stats['active_conferences'] . '</h3>
+            <p class="small mb-0">Active Conferences</p>
+          </div>
+        </div>
       </div>
-      <div class="stat-item stat-info">
-        <div class="stat-number">' . $stats['total_registrations'] . '</div>
-        <div class="stat-label">Total Registrations</div>
+      <div class="col-6 col-md-4 col-xl-2">
+        <div class="card text-center bg-info text-white h-100">
+          <div class="card-body">
+            <div class="fs-1 mb-2">👥</div>
+            <h3 class="display-6 mb-1">' . $stats['total_registrations'] . '</h3>
+            <p class="small mb-0">Total Registrations</p>
+          </div>
+        </div>
       </div>
-      <div class="stat-item stat-warning">
-        <div class="stat-number">' . $stats['total_abstracts'] . '</div>
-        <div class="stat-label">Abstract Submissions</div>
+      <div class="col-6 col-md-4 col-xl-2">
+        <div class="card text-center bg-warning text-dark h-100">
+          <div class="card-body">
+            <div class="fs-1 mb-2">📄</div>
+            <h3 class="display-6 mb-1">' . $stats['total_abstracts'] . '</h3>
+            <p class="small mb-0">Abstract Submissions</p>
+          </div>
+        </div>
       </div>
-      <div class="stat-item stat-purple">
-        <div class="stat-number">' . $stats['total_speakers'] . '</div>
-        <div class="stat-label">Total Speakers</div>
+      <div class="col-6 col-md-4 col-xl-2">
+        <div class="card text-center bg-secondary text-white h-100">
+          <div class="card-body">
+            <div class="fs-1 mb-2">🎤</div>
+            <h3 class="display-6 mb-1">' . $stats['total_speakers'] . '</h3>
+            <p class="small mb-0">Total Speakers</p>
+          </div>
+        </div>
       </div>
-      <div class="stat-item stat-danger">
-        <div class="stat-number">' . $stats['payment_pending'] . '</div>
-        <div class="stat-label">Pending Payments</div>
+      <div class="col-6 col-md-4 col-xl-2">
+        <div class="card text-center bg-danger text-white h-100">
+          <div class="card-body">
+            <div class="fs-1 mb-2">💳</div>
+            <h3 class="display-6 mb-1">' . $stats['payment_pending'] . '</h3>
+            <p class="small mb-0">Pending Payments</p>
+          </div>
+        </div>
       </div>
     </div>';
   }
@@ -473,21 +468,51 @@ class ConferenceAdminController extends ControllerBase {
     $site_config = \Drupal::config('system.site');
     $drupal_version = \Drupal::VERSION;
     
-    return '<div class="system-info-grid">
-      <div class="info-item">
-        <strong>Module Version:</strong> 1.0.0
+    return '<div class="row g-3">
+      <div class="col-md-6 col-lg-4">
+        <div class="d-flex align-items-center p-3 bg-light rounded">
+          <div class="me-3 text-primary fs-3">🔧</div>
+          <div>
+            <div class="fw-bold">Module Version</div>
+            <div class="text-muted">1.0.0</div>
+          </div>
+        </div>
       </div>
-      <div class="info-item">
-        <strong>Site Name:</strong> ' . ($site_config->get('name') ?: 'Not configured') . '
+      <div class="col-md-6 col-lg-4">
+        <div class="d-flex align-items-center p-3 bg-light rounded">
+          <div class="me-3 text-success fs-3">🌐</div>
+          <div>
+            <div class="fw-bold">Site Name</div>
+            <div class="text-muted">' . ($site_config->get('name') ?: 'Not configured') . '</div>
+          </div>
+        </div>
       </div>
-      <div class="info-item">
-        <strong>Site Email:</strong> ' . ($site_config->get('mail') ?: 'Not configured') . '
+      <div class="col-md-6 col-lg-4">
+        <div class="d-flex align-items-center p-3 bg-light rounded">
+          <div class="me-3 text-info fs-3">📧</div>
+          <div>
+            <div class="fw-bold">Site Email</div>
+            <div class="text-muted small">' . ($site_config->get('mail') ?: 'Not configured') . '</div>
+          </div>
+        </div>
       </div>
-      <div class="info-item">
-        <strong>Drupal Version:</strong> ' . $drupal_version . '
+      <div class="col-md-6 col-lg-4">
+        <div class="d-flex align-items-center p-3 bg-light rounded">
+          <div class="me-3 text-warning fs-3">🚀</div>
+          <div>
+            <div class="fw-bold">Drupal Version</div>
+            <div class="text-muted">' . $drupal_version . '</div>
+          </div>
+        </div>
       </div>
-      <div class="info-item">
-        <strong>Last Updated:</strong> ' . date('Y-m-d H:i:s') . '
+      <div class="col-md-6 col-lg-4">
+        <div class="d-flex align-items-center p-3 bg-light rounded">
+          <div class="me-3 text-secondary fs-3">⏰</div>
+          <div>
+            <div class="fw-bold">Last Updated</div>
+            <div class="text-muted small">' . date('M j, Y g:i A') . '</div>
+          </div>
+        </div>
       </div>
     </div>';
   }

@@ -744,3 +744,342 @@ function avt_conference_update_9005() {
   
   return implode(' ', $messages);
 }
+
+/**
+ * Create abstract submission tracking tables for version control.
+ */
+function avt_conference_update_9006() {
+  $schema = \Drupal::database()->schema();
+  $messages = [];
+  
+  // Create avt_conference_abstract_submissions table
+  if (!$schema->tableExists('avt_conference_abstract_submissions')) {
+    $table = [
+      'description' => 'Tracks abstract submissions and versions',
+      'fields' => [
+        'id' => [
+          'type' => 'serial',
+          'not null' => TRUE,
+        ],
+        'webform_submission_id' => [
+          'type' => 'int',
+          'not null' => TRUE,
+        ],
+        'conference_id' => [
+          'type' => 'int',
+          'not null' => TRUE,
+        ],
+        'author_uid' => [
+          'type' => 'int',
+          'not null' => TRUE,
+        ],
+        'version_number' => [
+          'type' => 'int',
+          'not null' => TRUE,
+          'default' => 1,
+        ],
+        'is_latest_version' => [
+          'type' => 'int',
+          'size' => 'tiny',
+          'default' => 1,
+        ],
+        'parent_version_id' => [
+          'type' => 'int',
+          'default' => NULL,
+        ],
+        'status' => [
+          'type' => 'varchar',
+          'length' => 50,
+          'not null' => TRUE,
+          'default' => 'pending',
+        ],
+        'previous_status' => [
+          'type' => 'varchar',
+          'length' => 50,
+        ],
+        'status_changed_at' => [
+          'type' => 'int',
+        ],
+        'status_changed_by' => [
+          'type' => 'int',
+        ],
+        'abstract_title' => [
+          'type' => 'varchar',
+          'length' => 500,
+        ],
+        'abstract_text' => [
+          'type' => 'text',
+          'size' => 'big',
+        ],
+        'keywords' => [
+          'type' => 'text',
+        ],
+        'authors' => [
+          'type' => 'text',
+        ],
+        'total_reviewers_assigned' => [
+          'type' => 'int',
+          'default' => 0,
+        ],
+        'reviews_completed' => [
+          'type' => 'int',
+          'default' => 0,
+        ],
+        'average_rating' => [
+          'type' => 'numeric',
+          'precision' => 3,
+          'scale' => 2,
+        ],
+        'admin_decision' => [
+          'type' => 'varchar',
+          'length' => 50,
+        ],
+        'admin_decision_uid' => [
+          'type' => 'int',
+        ],
+        'admin_decision_at' => [
+          'type' => 'int',
+        ],
+        'admin_comments' => [
+          'type' => 'text',
+        ],
+        'revision_instructions' => [
+          'type' => 'text',
+        ],
+        'submitted_at' => [
+          'type' => 'int',
+          'not null' => TRUE,
+        ],
+        'updated_at' => [
+          'type' => 'int',
+        ],
+      ],
+      'primary key' => ['id'],
+      'indexes' => [
+        'idx_webform' => ['webform_submission_id'],
+        'idx_conference' => ['conference_id'],
+        'idx_author' => ['author_uid'],
+        'idx_status' => ['status'],
+        'idx_version' => ['version_number'],
+        'idx_latest' => ['is_latest_version'],
+      ],
+    ];
+    $schema->createTable('avt_conference_abstract_submissions', $table);
+    $messages[] = 'Created avt_conference_abstract_submissions table.';
+  }
+  
+  // Create avt_conference_abstract_status_history table
+  if (!$schema->tableExists('avt_conference_abstract_status_history')) {
+    $table = [
+      'description' => 'Audit trail for status changes',
+      'fields' => [
+        'id' => [
+          'type' => 'serial',
+          'not null' => TRUE,
+        ],
+        'abstract_version_id' => [
+          'type' => 'int',
+          'not null' => TRUE,
+        ],
+        'submission_id' => [
+          'type' => 'int',
+          'not null' => TRUE,
+        ],
+        'old_status' => [
+          'type' => 'varchar',
+          'length' => 50,
+        ],
+        'new_status' => [
+          'type' => 'varchar',
+          'length' => 50,
+          'not null' => TRUE,
+        ],
+        'changed_by_uid' => [
+          'type' => 'int',
+          'not null' => TRUE,
+        ],
+        'changed_by_role' => [
+          'type' => 'varchar',
+          'length' => 50,
+        ],
+        'change_reason' => [
+          'type' => 'text',
+        ],
+        'changed_at' => [
+          'type' => 'int',
+          'not null' => TRUE,
+        ],
+      ],
+      'primary key' => ['id'],
+      'indexes' => [
+        'idx_abstract' => ['abstract_version_id'],
+        'idx_submission' => ['submission_id'],
+        'idx_status' => ['new_status'],
+      ],
+    ];
+    $schema->createTable('avt_conference_abstract_status_history', $table);
+    $messages[] = 'Created avt_conference_abstract_status_history table.';
+  }
+  
+  // Create avt_conference_admin_decisions table
+  if (!$schema->tableExists('avt_conference_admin_decisions')) {
+    $table = [
+      'description' => 'Admin decisions on abstracts',
+      'fields' => [
+        'id' => [
+          'type' => 'serial',
+          'not null' => TRUE,
+        ],
+        'abstract_version_id' => [
+          'type' => 'int',
+          'not null' => TRUE,
+        ],
+        'submission_id' => [
+          'type' => 'int',
+          'not null' => TRUE,
+        ],
+        'conference_id' => [
+          'type' => 'int',
+          'not null' => TRUE,
+        ],
+        'decision' => [
+          'type' => 'varchar',
+          'length' => 50,
+          'not null' => TRUE,
+        ],
+        'decision_comments' => [
+          'type' => 'text',
+        ],
+        'revision_instructions' => [
+          'type' => 'text',
+        ],
+        'revision_deadline' => [
+          'type' => 'int',
+        ],
+        'total_reviews' => [
+          'type' => 'int',
+        ],
+        'average_rating' => [
+          'type' => 'numeric',
+          'precision' => 3,
+          'scale' => 2,
+        ],
+        'accept_recommendations' => [
+          'type' => 'int',
+        ],
+        'reject_recommendations' => [
+          'type' => 'int',
+        ],
+        'revision_recommendations' => [
+          'type' => 'int',
+        ],
+        'decided_by_uid' => [
+          'type' => 'int',
+          'not null' => TRUE,
+        ],
+        'decided_at' => [
+          'type' => 'int',
+          'not null' => TRUE,
+        ],
+        'notify_author' => [
+          'type' => 'int',
+          'size' => 'tiny',
+          'default' => 1,
+        ],
+        'notification_sent_at' => [
+          'type' => 'int',
+        ],
+      ],
+      'primary key' => ['id'],
+      'indexes' => [
+        'idx_abstract' => ['abstract_version_id'],
+        'idx_decision' => ['decision'],
+        'idx_conference' => ['conference_id'],
+      ],
+    ];
+    $schema->createTable('avt_conference_admin_decisions', $table);
+    $messages[] = 'Created avt_conference_admin_decisions table.';
+  }
+  
+  return implode(' ', $messages);
+}
+
+/**
+ * Enhance conference_abstract_reviews table with version tracking.
+ */
+function avt_conference_update_9007() {
+  $schema = \Drupal::database()->schema();
+  $messages = [];
+  
+  if ($schema->tableExists('conference_abstract_reviews')) {
+    // Add new columns
+    if (!$schema->fieldExists('conference_abstract_reviews', 'abstract_version_id')) {
+      $spec = [
+        'type' => 'int',
+        'description' => 'Links to specific version',
+      ];
+      $schema->addField('conference_abstract_reviews', 'abstract_version_id', $spec);
+      $messages[] = 'Added abstract_version_id to conference_abstract_reviews.';
+      
+      // Add index separately
+      $schema->addIndex('conference_abstract_reviews', 'idx_version', ['abstract_version_id'], [
+        'indexes' => [
+          'idx_version' => ['abstract_version_id'],
+        ],
+      ]);
+      $messages[] = 'Added index on abstract_version_id.';
+    }
+    
+    if (!$schema->fieldExists('conference_abstract_reviews', 'is_final_review')) {
+      $schema->addField('conference_abstract_reviews', 'is_final_review', [
+        'type' => 'int',
+        'size' => 'tiny',
+        'default' => 0,
+        'description' => 'Mark as final review for version',
+      ]);
+      $messages[] = 'Added is_final_review to conference_abstract_reviews.';
+    }
+    
+    if (!$schema->fieldExists('conference_abstract_reviews', 'review_round')) {
+      $schema->addField('conference_abstract_reviews', 'review_round', [
+        'type' => 'int',
+        'default' => 1,
+        'description' => 'Review round number',
+      ]);
+      $messages[] = 'Added review_round to conference_abstract_reviews.';
+    }
+  }
+  
+  return implode(' ', $messages);
+}
+
+/**
+ * Rename tables to add avt_ prefix.
+ */
+function avt_conference_update_9008() {
+  $connection = \Drupal::database();
+  $messages = [];
+  
+  // Rename tables to add avt_ prefix
+  $tables_to_rename = [
+    'conference_abstract_submissions' => 'avt_conference_abstract_submissions',
+    'conference_abstract_status_history' => 'avt_conference_abstract_status_history',
+    'conference_admin_decisions' => 'avt_conference_admin_decisions',
+  ];
+  
+  foreach ($tables_to_rename as $old_name => $new_name) {
+    // Check if old table exists and new table doesn't
+    if ($connection->schema()->tableExists($old_name) && !$connection->schema()->tableExists($new_name)) {
+      $connection->query("RENAME TABLE `{$old_name}` TO `{$new_name}`");
+      $messages[] = "Renamed table {$old_name} to {$new_name}.";
+    }
+    elseif ($connection->schema()->tableExists($new_name)) {
+      $messages[] = "Table {$new_name} already exists, skipping.";
+    }
+    else {
+      $messages[] = "Table {$old_name} not found, skipping.";
+    }
+  }
+  
+  return implode(' ', $messages);
+}

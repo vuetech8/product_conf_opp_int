@@ -67,3 +67,28 @@
 /.gitattributes
 iist9.sql
 SOCIAL_ICONS_REFERENCE.md
+
+# Ignore node modules
+node_modules/
+*/node_modules/
+
+# Ignore test and debug files
+test_*.php
+debug_*.php
+*.tmp
+*.bak
+*.log
+
+# Ignore documentation development files (keep only docs/)
+*_PLAN.md
+*_COMPLETE.md
+*_FIX.md
+*_SUMMARY.md
+*_ANALYSIS.md
+*_CHECKLIST.md
+WEEK_*.md
+README_*.md
+
+# Ignore old database backups
+*.sql
+!web/modules/custom/*/install/*.sql

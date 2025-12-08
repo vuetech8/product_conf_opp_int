@@ -108,8 +108,18 @@ class ConferenceGuideController extends ControllerBase {
         </li>
         <li><a href="#conference-listing">16. Conference Listing & Landing Pages</a></li>
         <li><a href="#production-deployment">17. Production Deployment</a></li>
-        <li><a href="#troubleshooting">18. Troubleshooting</a></li>
-        <li><a href="#faq">19. Frequently Asked Questions</a></li>
+        <li><a href="#abstract-workflow">18. Abstract Submission Workflow System</a>
+          <ul>
+            <li><a href="#abstract-overview">18.1 System Overview</a></li>
+            <li><a href="#abstract-participant">18.2 Participant Experience</a></li>
+            <li><a href="#abstract-admin">18.3 Admin Dashboard</a></li>
+            <li><a href="#abstract-decisions">18.4 Making Decisions</a></li>
+            <li><a href="#abstract-revisions">18.5 Revision Workflow</a></li>
+            <li><a href="#abstract-status">18.6 Status Meanings</a></li>
+          </ul>
+        </li>
+        <li><a href="#troubleshooting">19. Troubleshooting</a></li>
+        <li><a href="#faq">20. Frequently Asked Questions</a></li>
       </ul>
     </div>';
   }
@@ -2777,6 +2787,352 @@ drush cr</code></pre>
               <li>Ensure user is logged in</li>
             </ul>
           </p>
+        </div>
+        
+        <!-- Abstract Submission Workflow System -->
+        <div id="abstract-workflow" class="guide-section">
+          <h2>18. Abstract Submission Workflow System</h2>
+          
+          <div id="abstract-overview" class="subsection">
+            <h3>18.1 System Overview</h3>
+            <p>The abstract workflow system provides complete lifecycle management for conference abstracts from submission through acceptance/rejection with version control and revision capabilities.</p>
+            
+            <h4>Key Features:</h4>
+            <ul>
+              <li>✅ Automatic tracking of all abstract submissions</li>
+              <li>📊 Multi-stage status workflow (Pending → Under Review → Reviewed → Decision)</li>
+              <li>📝 Version control with complete change history</li>
+              <li>✏️ Revision workflow when modifications are needed</li>
+              <li>📧 Automatic email notifications to participants</li>
+              <li>👥 Optional reviewer assignment and rating system</li>
+              <li>📈 Admin dashboard with statistics and filters</li>
+            </ul>
+            
+            <h4>Database Tables:</h4>
+            <ul>
+              <li><code>avt_conference_abstract_submissions</code> - Main submission records with versioning</li>
+              <li><code>avt_conference_abstract_status_history</code> - Complete audit trail of status changes</li>
+              <li><code>avt_conference_admin_decisions</code> - Admin decision records with feedback</li>
+              <li><code>conference_abstract_reviews</code> - Optional reviewer evaluations (enhanced)</li>
+            </ul>
+          </div>
+
+          <div id="abstract-participant" class="subsection">
+            <h3>18.2 Participant Experience</h3>
+            
+            <h4>Step 1: Submit Abstract</h4>
+            <pre class="code-block">
+URL: /conference/{conference_id}/abstract
+
+1. Fill out abstract form (title, text, keywords, etc.)
+2. Submit form
+3. Handler automatically creates tracking record
+4. Status set to: "pending" (📋 Submitted - Pending Review)</pre>
+
+            <h4>Step 2: View Status on Dashboard</h4>
+            <pre class="code-block">
+URL: /participant/conference/{conference_id}
+
+Status Display Examples:
+┌─────────────────────────────────────────────┐
+│ 📝 Abstract Submission                      │
+│                                              │
+│ 📋 Submitted - Pending Review                │
+│ Version 1 • Submitted Dec 7, 2025            │
+│                                              │
+│ Your abstract has been submitted and is     │
+│ waiting for review assignment.              │
+└─────────────────────────────────────────────┘</pre>
+
+            <h4>Status Badge Colors:</h4>
+            <ul>
+              <li>🔵 <strong>Blue (Info)</strong> - Pending / Submitted</li>
+              <li>🔷 <strong>Primary Blue</strong> - Under Review</li>
+              <li>⚫ <strong>Gray</strong> - Reviewed (awaiting decision)</li>
+              <li>🟢 <strong>Green</strong> - Accepted</li>
+              <li>🔴 <strong>Red</strong> - Rejected</li>
+              <li>🟡 <strong>Yellow</strong> - Revision Required</li>
+            </ul>
+
+            <h4>Step 3: If Revision Required</h4>
+            <pre class="code-block">
+Dashboard shows:
+┌─────────────────────────────────────────────┐
+│ ✏️ Revision Required                        │
+│                                              │
+│ ⚠️ Action Required:                         │
+│ Please expand the methodology section       │
+│ with at least 500 words and include refs.  │
+│                                              │
+│ [Edit & Resubmit Button]                    │
+│ [View History Link]                         │
+└─────────────────────────────────────────────┘</pre>
+
+            <p>Click "Edit & Resubmit" → Modify abstract → Submit → New version created automatically</p>
+          </div>
+
+          <div id="abstract-admin" class="subsection">
+            <h3>18.3 Admin Dashboard</h3>
+            
+            <h4>Access Admin Dashboard</h4>
+            <pre class="code-block">
+URL: /conference-admin/conference/{conference_id}/abstracts
+Permission: "access admin dashboard"</pre>
+
+            <h4>Dashboard Features:</h4>
+            <div class="info-box">
+              <h5>📊 Statistics Cards</h5>
+              <pre>
+┌─────────┬──────────┬──────────┬──────────┐
+│ Total   │ Pending  │ Accepted │ Rejected │
+│   15    │    8     │    5     │    2     │
+└─────────┴──────────┴──────────┴──────────┘</pre>
+            </div>
+
+            <div class="info-box">
+              <h5>🔍 Filter Tabs</h5>
+              <ul>
+                <li>All Submissions</li>
+                <li>Pending</li>
+                <li>Under Review</li>
+                <li>Reviewed</li>
+                <li>Accepted</li>
+                <li>Rejected</li>
+                <li>Revision Required</li>
+              </ul>
+            </div>
+
+            <div class="info-box">
+              <h5>📋 Submissions Table</h5>
+              <pre>
+ID | Title           | Author      | Status        | Actions
+1  | AI in Medicine  | John Doe    | Pending       | [View] [Decide]
+2  | Machine Learn   | Jane Smith  | Under Review  | [View] [Decide]
+3  | Data Science    | Bob Jones   | Accepted      | [View]</pre>
+            </div>
+          </div>
+
+          <div id="abstract-decisions" class="subsection">
+            <h3>18.4 Making Decisions</h3>
+            
+            <h4>Decision Form</h4>
+            <pre class="code-block">
+URL: /admin/conference/abstract/{abstract_id}/decision
+Access: Click "Decide" button from admin dashboard</pre>
+
+            <div class="warning-box">
+              <h5>Decision Form Fields:</h5>
+              <ol>
+                <li><strong>Decision (Required)</strong>
+                  <ul>
+                    <li>⚪ Accept</li>
+                    <li>⚪ Reject</li>
+                    <li>⚪ Revision Required</li>
+                  </ul>
+                </li>
+                <li><strong>Admin Comments</strong> (visible to participant)
+                  <ul>
+                    <li>General feedback about the abstract</li>
+                    <li>Reasons for decision</li>
+                    <li>Shown in participant dashboard</li>
+                  </ul>
+                </li>
+                <li><strong>Revision Instructions</strong> (only if revision required)
+                  <ul>
+                    <li>Specific changes needed</li>
+                    <li>What to add/modify/remove</li>
+                    <li>Shown prominently with warning badge</li>
+                  </ul>
+                </li>
+              </ol>
+            </div>
+
+            <h4>What Happens After Decision:</h4>
+            <pre class="code-block">
+1. Decision record saved to: avt_conference_admin_decisions
+2. Status updated in: avt_conference_abstract_submissions
+3. Status change logged in: avt_conference_abstract_status_history
+4. Email sent to participant with decision details
+5. Dashboard updated with new status and badges</pre>
+
+            <h4>Status Transitions:</h4>
+            <pre class="code-block">
+pending → reviewed → accepted
+                   → rejected
+                   → revision_required → pending (after resubmit)</pre>
+          </div>
+
+          <div id="abstract-revisions" class="subsection">
+            <h3>18.5 Revision Workflow</h3>
+            
+            <h4>Complete Revision Cycle:</h4>
+            <ol>
+              <li><strong>Admin Requests Revision</strong>
+                <pre class="code-block">
+Decision: "Revision Required"
+Admin Comments: "Good start but needs expansion"
+Revision Instructions: "Add 2 more references and expand methodology by 300 words"
+
+Result:
+- Status: revision_required
+- Email sent to participant
+- "Edit & Resubmit" button appears on dashboard</pre>
+              </li>
+
+              <li><strong>Participant Edits Abstract</strong>
+                <pre class="code-block">
+1. Click "Edit & Resubmit" button
+2. Redirected to: /conference/{conference_id}/abstract
+3. Form pre-filled with current content
+4. Make changes
+5. Submit form</pre>
+              </li>
+
+              <li><strong>New Version Created Automatically</strong>
+                <pre class="code-block">
+System automatically:
+1. Marks old version: is_latest_version = 0
+2. Creates new version:
+   - version_number = 2
+   - parent_version_id = 1 (links to previous)
+   - is_latest_version = 1
+   - status = "pending"
+3. Logs version creation
+4. Admin can review again</pre>
+              </li>
+
+              <li><strong>View Version History</strong>
+                <pre class="code-block">
+URL: /conference/abstract/{submission_id}/versions
+
+Timeline Display:
+┌─────────────────────────────────────────┐
+│ Version 2 (Latest) - Status: Pending    │
+│ ├─ Submitted: Dec 7, 2025 9:30 PM      │
+│ └─ Changes: Added 2 references          │
+│                                          │
+│ Version 1 - Status: Revision Required   │
+│ ├─ Submitted: Dec 7, 2025 8:37 PM      │
+│ ├─ Decision: Revision Required          │
+│ └─ Admin: "Need more methodology"       │
+└─────────────────────────────────────────┘</pre>
+              </li>
+
+              <li><strong>Compare Versions</strong>
+                <pre class="code-block">
+URL: /conference/abstract/{submission_id}/compare?v1=1&v2=2
+
+Side-by-side comparison showing:
+- Highlighted changes
+- Added/removed content
+- Version metadata</pre>
+              </li>
+            </ol>
+          </div>
+
+          <div id="abstract-status" class="subsection">
+            <h3>18.6 Status Meanings & Actions</h3>
+            
+            <table class="guide-table">
+              <thead>
+                <tr>
+                  <th>Status</th>
+                  <th>Icon</th>
+                  <th>Meaning</th>
+                  <th>Participant Can</th>
+                  <th>Admin Can</th>
+                </tr>
+              </thead>
+              <tbody>
+                <tr>
+                  <td><strong>pending</strong></td>
+                  <td>📋</td>
+                  <td>Just submitted, waiting for review assignment</td>
+                  <td>View status, View history</td>
+                  <td>Assign reviewers, Make decision</td>
+                </tr>
+                <tr>
+                  <td><strong>under_review</strong></td>
+                  <td>👀</td>
+                  <td>Assigned to reviewers, evaluation in progress</td>
+                  <td>View status</td>
+                  <td>View reviews, Make decision</td>
+                </tr>
+                <tr>
+                  <td><strong>reviewed</strong></td>
+                  <td>✓</td>
+                  <td>All reviews completed, awaiting admin decision</td>
+                  <td>View status</td>
+                  <td>View all reviews, Make final decision</td>
+                </tr>
+                <tr>
+                  <td><strong>accepted</strong></td>
+                  <td>✅</td>
+                  <td>Abstract accepted for conference</td>
+                  <td>View acceptance, View history</td>
+                  <td>View only</td>
+                </tr>
+                <tr>
+                  <td><strong>rejected</strong></td>
+                  <td>❌</td>
+                  <td>Abstract not accepted</td>
+                  <td>View decision, View feedback</td>
+                  <td>View only</td>
+                </tr>
+                <tr>
+                  <td><strong>revision_required</strong></td>
+                  <td>✏️</td>
+                  <td>Changes needed, can resubmit</td>
+                  <td>Edit & Resubmit, View instructions</td>
+                  <td>View, Monitor resubmission</td>
+                </tr>
+              </tbody>
+            </table>
+
+            <h4>Testing the Workflow:</h4>
+            <pre class="code-block">
+# 1. Submit a test abstract as participant
+Visit: /conference/493/abstract
+Fill form and submit
+
+# 2. Check admin dashboard
+Visit: /conference-admin/conference/493/abstracts
+Verify submission appears in "Pending" tab
+
+# 3. Make a decision
+Click "Decide" button
+Select "Revision Required"
+Add feedback and instructions
+Submit decision
+
+# 4. Check participant dashboard
+Visit: /participant/conference/493
+Verify "Revision Required" status shows
+Verify "Edit & Resubmit" button appears
+
+# 5. Test revision
+Click "Edit & Resubmit"
+Modify abstract
+Submit
+Verify new version created
+
+# 6. View history
+Visit: /conference/abstract/{sid}/versions
+Verify both versions show
+Verify status timeline displays</pre>
+
+            <div class="success-box">
+              <h5>✅ Best Practices:</h5>
+              <ul>
+                <li>Always provide clear, actionable feedback in admin comments</li>
+                <li>Be specific in revision instructions (what to add/change)</li>
+                <li>Check version history before making decisions on resubmissions</li>
+                <li>Use the review system for multi-reviewer evaluation</li>
+                <li>Monitor the dashboard statistics to track progress</li>
+                <li>Send decisions promptly to maintain good participant experience</li>
+              </ul>
+            </div>
+          </div>
         </div>
         
         <h2>Getting More Help</h2>

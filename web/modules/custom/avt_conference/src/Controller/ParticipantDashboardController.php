@@ -639,18 +639,25 @@ class ParticipantDashboardController extends ControllerBase {
       }
     }
     
-    // Accommodations form
-    if ($conference->hasField('field_accommodations_form') && !$conference->get('field_accommodations_form')->isEmpty()) {
-      $webform = $conference->get('field_accommodations_form')->entity;
-      if ($webform) {
-        $forms[] = [
-          'type' => 'accommodations',
-          'label' => 'Accommodations',
-          'icon' => '🏨',
-          'webform' => $webform,
-          'required' => false,
-        ];
-        $webform_ids_added[] = $webform->id();
+    // Accommodations form - Check if field exists before accessing
+    if ($conference->hasField('field_accommodations_form')) {
+      try {
+        if (!$conference->get('field_accommodations_form')->isEmpty()) {
+          $webform = $conference->get('field_accommodations_form')->entity;
+          if ($webform) {
+            $forms[] = [
+              'type' => 'accommodations',
+              'label' => 'Accommodations',
+              'icon' => '🏨',
+              'webform' => $webform,
+              'required' => false,
+            ];
+            $webform_ids_added[] = $webform->id();
+          }
+        }
+      } catch (\Exception $e) {
+        // Field exists but there's an issue accessing it, skip silently
+        \Drupal::logger('avt_conference')->warning('Error accessing field_accommodations_form: @message', ['@message' => $e->getMessage()]);
       }
     }
     
@@ -700,17 +707,57 @@ class ParticipantDashboardController extends ControllerBase {
       $webform = $form_info['webform'];
       $completed = $this->hasUserSubmittedForm($webform->id(), $uid, $nid);
       
-      $status_class = $completed ? 'completed' : 'pending';
+      // Default status for non-abstract forms
+      $status_class = $completed ? 'completed' : 'not-started';
       $status_icon = $completed ? '✅' : '⏳';
-      $status_text = $completed ? 'Completed' : 'Not Started';
+      $status_text = $completed ? 'Submitted' : 'Not Started';
       $required_badge = $form_info['required'] ? '<span class="badge bg-danger">Required</span>' : '';
       
-      // Define route map for all forms
+      // Check if this is an abstract submission and get its workflow status
+      $abstract_status_info = NULL;
+      $can_edit_abstract = FALSE;
+      $status_display = [];
+      $is_abstract = ($form_info['type'] === 'abstract' || strpos(strtolower($webform->id()), 'abstract') !== FALSE);
+      
+      if ($is_abstract && $completed) {
+        try {
+          $abstractStatusService = \Drupal::service('avt_conference.abstract_status');
+          $submission_id = $this->getLatestSubmissionId($webform->id(), $uid, $nid);
+          
+          if ($submission_id) {
+            $abstract_submission = $abstractStatusService->getLatestByWebformSubmission($submission_id);
+            
+            if ($abstract_submission) {
+              // Abstract is tracked - show workflow status
+              $abstract_status_info = $abstract_submission;
+              $can_edit_abstract = $abstractStatusService->canAuthorEdit($abstract_submission->id, $uid);
+              
+              // Override status with workflow state
+              $status_display = $this->getAbstractStatusDisplay($abstract_submission->status);
+              $status_icon = $status_display['icon'];
+              $status_text = $status_display['text'];
+              $status_class = $status_display['class'];
+            } else {
+              // Abstract submitted but not tracked yet (legacy submission)
+              $status_icon = '📋';
+              $status_text = 'Submitted (Processing)';
+              $status_class = 'submitted';
+            }
+          }
+        } catch (\Exception $e) {
+          // Service not available - show generic submitted status
+          $status_icon = '📋';
+          $status_text = 'Submitted';
+          $status_class = 'submitted';
+        }
+      }
+      
+      // Define route map for forms with dedicated fields on conference node
+      // Note: accommodations removed - now uses generic custom form route
       $route_map = [
         'registration' => '/conference/' . $nid . '/register',
         'abstract' => '/conference/' . $nid . '/abstract',
         'travel' => '/conference/' . $nid . '/travel',
-        'accommodations' => '/conference/' . $nid . '/accommodations',
         'payment' => '/conference/' . $nid . '/payment',
       ];
       
@@ -735,11 +782,12 @@ class ParticipantDashboardController extends ControllerBase {
         // Use detected type or original type
         $form_type = $detected_type ?? $form_info['type'];
         
-        // Use conference route if available, otherwise fall back to webform submissions
+        // Use conference route if available, otherwise use the generic conference form route
         if (isset($route_map[$form_type])) {
           $view_url = $route_map[$form_type];
         } else {
-          $view_url = '/webform/' . $webform->id() . '/submissions';
+          // For custom forms, use the generic conference form route which will show the submitted data
+          $view_url = '/conference/' . $nid . '/form/' . $webform->id();
         }
         
         $action_button = '<a href="' . $view_url . '" class="btn btn-outline-secondary w-100">
@@ -769,35 +817,152 @@ class ParticipantDashboardController extends ControllerBase {
         if (isset($route_map[$form_type])) {
           $form_url = $route_map[$form_type];
         } else {
-          // For custom forms that don't match any type, use standard webform URL with conference parameter
-          $form_url = '/webform/' . $webform->id() . '/add?conference=' . $nid;
+          // For custom forms that don't match any type, use the generic conference form route
+          $form_url = '/conference/' . $nid . '/form/' . $webform->id();
         }
         
-        $action_button = '<a href="' . $form_url . '" class="btn btn-primary w-100">
-          <i class="bi bi-pencil-square"></i> Submit Form
-        </a>';
+        // Check if user has registered (for non-registration forms)
+        $has_registration = $this->hasUserRegistered($nid, $uid);
+        
+        if (!$has_registration && $form_type !== 'registration') {
+          // Show disabled button with registration requirement
+          $action_button = '<div class="alert alert-warning p-2 mb-2 small">
+            <i class="bi bi-exclamation-circle"></i> Registration required first
+          </div>
+          <a href="/conference/' . $nid . '/register" class="btn btn-outline-primary w-100">
+            <i class="bi bi-pencil-square"></i> Register First
+          </a>';
+        } else {
+          $action_button = '<a href="' . $form_url . '" class="btn btn-primary w-100">
+            <i class="bi bi-pencil-square"></i> Submit Form
+          </a>';
+        }
       }
       
-      $card_border = $completed ? 'border-success' : 'border-warning';
-      $output .= '<div class="col-md-6 col-lg-4">
+      // Determine card styling based on status
+      $card_border = 'border-secondary';
+      $header_bg = 'bg-light';
+      
+      if ($abstract_status_info && !empty($status_display)) {
+        // Use workflow status colors for abstracts
+        $status_colors = [
+          'accepted' => ['border' => 'border-success', 'bg' => 'bg-success bg-opacity-10'],
+          'rejected' => ['border' => 'border-danger', 'bg' => 'bg-danger bg-opacity-10'],
+          'revision' => ['border' => 'border-warning', 'bg' => 'bg-warning bg-opacity-10'],
+          'under-review' => ['border' => 'border-primary', 'bg' => 'bg-primary bg-opacity-10'],
+          'pending' => ['border' => 'border-info', 'bg' => 'bg-info bg-opacity-10'],
+          'reviewed' => ['border' => 'border-secondary', 'bg' => 'bg-secondary bg-opacity-10'],
+        ];
+        $color_config = $status_colors[$status_class] ?? $status_colors['pending'];
+        $card_border = $color_config['border'];
+        $header_bg = $color_config['bg'];
+      } elseif ($is_abstract && $completed) {
+        // Abstract submitted but pending workflow
+        $card_border = 'border-info';
+        $header_bg = 'bg-info bg-opacity-10';
+      } elseif ($completed) {
+        // Non-abstract forms that are completed
+        $card_border = 'border-success';
+        $header_bg = 'bg-success bg-opacity-10';
+      } else {
+        // Not started
+        $card_border = 'border-secondary';
+        $header_bg = 'bg-light';
+      }
+      
+      // All forms use col-6 for consistent 2-column layout
+      $output .= '<div class="col-md-6 mb-4">
         <div class="card h-100 shadow-sm ' . $card_border . ' border-2">
-          <div class="card-header bg-light">
+          <div class="card-header ' . $header_bg . '">
             <div class="d-flex justify-content-between align-items-center">
               <h5 class="mb-0">' . $form_info['icon'] . ' ' . htmlspecialchars($form_info['label']) . '</h5>
               ' . $required_badge . '
             </div>
           </div>
-          <div class="card-body">
-            <div class="mb-3">
-              <span class="badge ' . ($completed ? 'bg-success' : 'bg-warning') . ' fs-6">
+          <div class="card-body">';
+      
+      // Status badge and message
+      if ($abstract_status_info && !empty($status_display)) {
+        // Abstract with workflow tracking - show detailed status
+        $output .= '<div class="mb-3">
+              <div class="d-flex align-items-center mb-2">
+                <span class="fs-3 me-2">' . $status_display['icon'] . '</span>
+                <div>
+                  <span class="badge bg-' . $status_display['color'] . ' fs-6">' . $status_display['text'] . '</span>
+                  <br><small class="text-muted">Version ' . $abstract_status_info->version_number . ' • Submitted ' . date('M j, Y', $abstract_status_info->created_at) . '</small>
+                </div>
+              </div>
+              <div class="alert alert-' . $status_display['color'] . ' p-2 small mb-2">
+                ' . $status_display['message'] . '
+              </div>
+            </div>';
+      } elseif ($is_abstract && $completed) {
+        // Abstract submitted but not in workflow (legacy or processing)
+        $output .= '<div class="mb-3">
+              <div class="d-flex align-items-center mb-2">
+                <span class="fs-3 me-2">📋</span>
+                <div>
+                  <span class="badge bg-info fs-6">' . $status_icon . ' ' . $status_text . '</span>
+                </div>
+              </div>
+              <div class="alert alert-info p-2 small mb-2">
+                Your abstract has been submitted. It will be assigned for review shortly.
+              </div>
+            </div>';
+      } else {
+        // Regular forms or not started
+        $badge_color = 'bg-secondary';
+        if ($completed) {
+          $badge_color = 'bg-success';
+        }
+        
+        $output .= '<div class="mb-3">
+              <span class="badge ' . $badge_color . ' fs-6">
                 ' . $status_icon . ' ' . $status_text . '
               </span>
-            </div>
-            <p class="card-text text-muted small">' . htmlspecialchars($webform->getDescription() ?: 'Complete this form for conference participation') . '</p>
-          </div>
-          <div class="card-footer bg-transparent">
-            ' . $action_button . '
-          </div>
+            </div>';
+      }
+      
+      $output .= '<p class="card-text text-muted small">' . htmlspecialchars($webform->getDescription() ?: 'Complete this form for conference participation') . '</p>';
+      
+      // Admin comments (if any)
+      if ($abstract_status_info && !empty($abstract_status_info->admin_comments)) {
+        $output .= '<div class="alert alert-info p-2 small mb-2">
+              <strong>📝 Admin Feedback:</strong><br>
+              ' . nl2br(htmlspecialchars(substr($abstract_status_info->admin_comments, 0, 200))) . '
+              ' . (strlen($abstract_status_info->admin_comments) > 200 ? '...' : '') . '
+            </div>';
+      }
+      
+      // Revision instructions (if revision required)
+      if ($abstract_status_info && $can_edit_abstract && !empty($abstract_status_info->revision_instructions)) {
+        $output .= '<div class="alert alert-warning p-2 small mb-2">
+              <strong>⚠️ Action Required:</strong><br>
+              ' . nl2br(htmlspecialchars(substr($abstract_status_info->revision_instructions, 0, 200))) . '
+              ' . (strlen($abstract_status_info->revision_instructions) > 200 ? '...' : '') . '
+            </div>';
+      }
+      
+      $output .= '</div>
+          <div class="card-footer bg-transparent">';
+      
+      // Action buttons
+      if ($can_edit_abstract) {
+        $output .= '<a href="/conference/' . $nid . '/abstract" class="btn btn-warning w-100 mb-2">
+              <i class="bi bi-pencil"></i> Edit & Resubmit
+            </a>';
+      }
+      
+      $output .= $action_button;
+      
+      // View history link for abstracts
+      if ($abstract_status_info) {
+        $output .= '<a href="/conference/abstract/' . $submission_id . '/versions" class="btn btn-outline-secondary btn-sm w-100 mt-2">
+              <i class="bi bi-clock-history"></i> View History
+            </a>';
+      }
+      
+      $output .= '</div>
         </div>
       </div>';
     }
@@ -855,7 +1020,7 @@ class ParticipantDashboardController extends ControllerBase {
     ];
     $status_badge = $status_badges[$status] ?? '<span class="badge bg-secondary">' . htmlspecialchars(ucfirst(str_replace('_', ' ', $status))) . '</span>';
     
-    $output = '<div class="col-md-6 col-lg-4 mb-4">';
+    $output = '<div class="col-md-6 mb-4">';
     $output .= '<div class="card h-100 shadow-sm border-0">';
     $output .= '<div class="card-header bg-primary text-white">';
     $output .= '<h5 class="card-title mb-0 text-white">' . htmlspecialchars($title) . '</h5>';
@@ -1095,6 +1260,24 @@ class ParticipantDashboardController extends ControllerBase {
   }
 
   /**
+   * Get latest submission ID for a user's form submission.
+   */
+  protected function getLatestSubmissionId($webform_id, $uid, $conference_id) {
+    $storage = \Drupal::entityTypeManager()->getStorage('webform_submission');
+    $query = $storage->getQuery()
+      ->condition('webform_id', $webform_id)
+      ->condition('uid', $uid)
+      ->condition('entity_type', 'node')
+      ->condition('entity_id', $conference_id)
+      ->sort('sid', 'DESC')
+      ->range(0, 1)
+      ->accessCheck(FALSE);
+    
+    $result = $query->execute();
+    return !empty($result) ? reset($result) : NULL;
+  }
+
+  /**
    * Get forms by type (registration, abstract, travel).
    */
   protected function getFormsByType($type) {
@@ -1144,6 +1327,64 @@ class ParticipantDashboardController extends ControllerBase {
     return $forms;
   }
   
+  /**
+   * Get user-friendly status display for abstract workflow.
+   */
+  protected function getAbstractStatusDisplay($status) {
+    $status_map = [
+      'pending' => [
+        'icon' => '📋',
+        'text' => 'Submitted - Pending Review',
+        'class' => 'pending',
+        'color' => 'info',
+        'message' => 'Your abstract has been submitted and is waiting for review assignment.',
+      ],
+      'under_review' => [
+        'icon' => '👀',
+        'text' => 'Under Review',
+        'class' => 'under-review',
+        'color' => 'primary',
+        'message' => 'Your abstract is currently being reviewed by our committee.',
+      ],
+      'reviewed' => [
+        'icon' => '✓',
+        'text' => 'Review Completed',
+        'class' => 'reviewed',
+        'color' => 'secondary',
+        'message' => 'All reviews have been completed. Awaiting final decision.',
+      ],
+      'accepted' => [
+        'icon' => '✅',
+        'text' => 'Accepted',
+        'class' => 'accepted',
+        'color' => 'success',
+        'message' => 'Congratulations! Your abstract has been accepted.',
+      ],
+      'rejected' => [
+        'icon' => '❌',
+        'text' => 'Not Accepted',
+        'class' => 'rejected',
+        'color' => 'danger',
+        'message' => 'Unfortunately, your abstract was not accepted at this time.',
+      ],
+      'revision_required' => [
+        'icon' => '✏️',
+        'text' => 'Revision Required',
+        'class' => 'revision',
+        'color' => 'warning',
+        'message' => 'Please review the feedback and resubmit your abstract.',
+      ],
+    ];
+    
+    return $status_map[$status] ?? [
+      'icon' => '⏳',
+      'text' => 'Processing',
+      'class' => 'processing',
+      'color' => 'secondary',
+      'message' => 'Your submission is being processed.',
+    ];
+  }
+
   /**
    * Title callback for conference details page.
    */

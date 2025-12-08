@@ -133,7 +133,7 @@ class ConferenceAdminDashboardController extends ControllerBase {
           <div class="conference-item">
             <div class="conference-header">
               <div class="conference-title-block">
-                <h4><a href="/conference-admin/conference/' . $conf['id'] . '/edit">' . htmlspecialchars($conf['title']) . '</a></h4>
+                <h4><a href="/conference-admin/conference/' . $conf['id'] . '">' . htmlspecialchars($conf['title']) . '</a></h4>
                 ' . $date_venue_info . '
               </div>
               ' . $status_badge . '

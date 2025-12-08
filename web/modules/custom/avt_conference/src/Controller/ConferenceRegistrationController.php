@@ -303,16 +303,79 @@ class ConferenceRegistrationController extends ControllerBase {
       
       // Show the existing submission
       $build['message'] = [
-        '#markup' => '<div class="alert alert-success" style="padding: 20px; background: #d4edda; border: 1px solid #c3e6cb; border-radius: 8px; margin: 20px 0;">
-          <h3 style="color: #155724; margin-top: 0;">✅ Registration Already Completed</h3>
-          <p style="color: #155724;">You have already registered for this conference. Your submitted information is shown below.</p>
-          <a href="/participant/conference/' . $node->id() . '" class="btn btn-primary" style="display: inline-block; padding: 8px 16px; background: #17a2b8; color: white; text-decoration: none; border-radius: 5px; margin-top: 10px;">← Return to Conference Dashboard</a>
+        '#markup' => '<div class="alert alert-success border-success shadow-sm mb-4">
+          <div class="d-flex align-items-center mb-3">
+            <i class="bi bi-check-circle-fill fs-3 text-success me-3"></i>
+            <div>
+              <h4 class="alert-heading mb-1">Registration Already Completed</h4>
+              <p class="mb-0 text-dark">You have already registered for this conference. Your submitted information is shown below.</p>
+            </div>
+          </div>
+          <a href="/participant/conference/' . $node->id() . '" class="btn btn-info">
+            <i class="bi bi-arrow-left"></i> Return to Conference Dashboard
+          </a>
         </div>',
       ];
       
-      // Display the submitted data
-      $view_builder = \Drupal::entityTypeManager()->getViewBuilder('webform_submission');
-      $build['submission'] = $view_builder->view($submission, 'default');
+      // Get submission data
+      $data = $submission->getData();
+      
+      // Display the submitted data in a styled card
+      $build['submission_card'] = [
+        '#markup' => '<div class="card shadow-sm mb-4">
+          <div class="card-header bg-primary text-white">
+            <h5 class="mb-0"><i class="bi bi-person-check me-2"></i>Registration Details</h5>
+          </div>
+          <div class="card-body">
+            <div class="row g-4">',
+      ];
+      
+      // Build styled fields
+      $fields_html = '';
+      foreach ($data as $key => $value) {
+        if (empty($value)) continue;
+        
+        // Format the label
+        $label = ucwords(str_replace('_', ' ', $key));
+        
+        // Handle different field types
+        if (is_array($value)) {
+          $value = implode(', ', $value);
+        }
+        
+        // Determine column width based on field type
+        $col_class = (strlen($value) > 100 || in_array($key, ['abstract_text', 'abstract', 'description', 'content', 'comments', 'message'])) 
+          ? 'col-12' 
+          : 'col-md-6';
+        
+        $fields_html .= '<div class="' . $col_class . '">
+          <div class="mb-3">
+            <label class="form-label fw-bold text-primary mb-2">
+              <i class="bi bi-tag-fill me-1"></i>' . htmlspecialchars($label) . '
+            </label>
+            <div class="p-3 bg-light border rounded">' . nl2br(htmlspecialchars($value)) . '</div>
+          </div>
+        </div>';
+      }
+      
+      $build['submission_fields'] = [
+        '#markup' => $fields_html . '
+            </div>
+          </div>
+          <div class="card-footer bg-light">
+            <div class="d-flex justify-content-between align-items-center">
+              <small class="text-muted">
+                <i class="bi bi-calendar-check me-1"></i>
+                Submitted on: ' . date('F j, Y \a\t g:i A', $submission->getCreatedTime()) . '
+              </small>
+              <small class="text-muted">
+                <i class="bi bi-hash me-1"></i>
+                Submission ID: ' . $submission->id() . '
+              </small>
+            </div>
+          </div>
+        </div>',
+      ];
       
       $build['#attached']['library'][] = 'avt_conference/frontend';
       return $build;
@@ -395,16 +458,79 @@ class ConferenceRegistrationController extends ControllerBase {
       
       // Show the existing submission
       $build['message'] = [
-        '#markup' => '<div class="alert alert-success" style="padding: 20px; background: #d4edda; border: 1px solid #c3e6cb; border-radius: 8px; margin: 20px 0;">
-          <h3 style="color: #155724; margin-top: 0;">✅ Abstract Already Submitted</h3>
-          <p style="color: #155724;">You have already submitted an abstract for this conference. Your submitted information is shown below.</p>
-          <a href="/participant/conference/' . $node->id() . '" class="btn btn-primary" style="display: inline-block; padding: 8px 16px; background: #17a2b8; color: white; text-decoration: none; border-radius: 5px; margin-top: 10px;">← Return to Conference Dashboard</a>
+        '#markup' => '<div class="alert alert-success border-success shadow-sm mb-4">
+          <div class="d-flex align-items-center mb-3">
+            <i class="bi bi-check-circle-fill fs-3 text-success me-3"></i>
+            <div>
+              <h4 class="alert-heading mb-1">Abstract Already Submitted</h4>
+              <p class="mb-0 text-dark">You have already submitted an abstract for this conference. Your submitted information is shown below.</p>
+            </div>
+          </div>
+          <a href="/participant/conference/' . $node->id() . '" class="btn btn-info">
+            <i class="bi bi-arrow-left"></i> Return to Conference Dashboard
+          </a>
         </div>',
       ];
       
-      // Display the submitted data
-      $view_builder = \Drupal::entityTypeManager()->getViewBuilder('webform_submission');
-      $build['submission'] = $view_builder->view($submission, 'default');
+      // Get submission data
+      $data = $submission->getData();
+      
+      // Display the submitted data in a styled card
+      $build['submission_card'] = [
+        '#markup' => '<div class="card shadow-sm mb-4">
+          <div class="card-header bg-primary text-white">
+            <h5 class="mb-0"><i class="bi bi-file-earmark-text me-2"></i>Submitted Abstract Details</h5>
+          </div>
+          <div class="card-body">
+            <div class="row g-4">',
+      ];
+      
+      // Build styled fields
+      $fields_html = '';
+      foreach ($data as $key => $value) {
+        if (empty($value)) continue;
+        
+        // Format the label
+        $label = ucwords(str_replace('_', ' ', $key));
+        
+        // Handle different field types
+        if (is_array($value)) {
+          $value = implode(', ', $value);
+        }
+        
+        // Determine column width based on field type
+        $col_class = (strlen($value) > 100 || in_array($key, ['abstract_text', 'abstract', 'description', 'content'])) 
+          ? 'col-12' 
+          : 'col-md-6';
+        
+        $fields_html .= '<div class="' . $col_class . '">
+          <div class="mb-3">
+            <label class="form-label fw-bold text-primary mb-2">
+              <i class="bi bi-tag-fill me-1"></i>' . htmlspecialchars($label) . '
+            </label>
+            <div class="p-3 bg-light border rounded">' . nl2br(htmlspecialchars($value)) . '</div>
+          </div>
+        </div>';
+      }
+      
+      $build['submission_fields'] = [
+        '#markup' => $fields_html . '
+            </div>
+          </div>
+          <div class="card-footer bg-light">
+            <div class="d-flex justify-content-between align-items-center">
+              <small class="text-muted">
+                <i class="bi bi-calendar-check me-1"></i>
+                Submitted on: ' . date('F j, Y \a\t g:i A', $submission->getCreatedTime()) . '
+              </small>
+              <small class="text-muted">
+                <i class="bi bi-hash me-1"></i>
+                Submission ID: ' . $submission->id() . '
+              </small>
+            </div>
+          </div>
+        </div>',
+      ];
       
       $build['#attached']['library'][] = 'avt_conference/frontend';
       return $build;
@@ -459,8 +585,34 @@ class ConferenceRegistrationController extends ControllerBase {
   
   /**
    * Conference accommodations form page.
+   * This is deprecated - redirects to custom form if found.
    */
   public function conferenceAccommodations(NodeInterface $node) {
+    // Try to find an accommodations webform associated with this conference
+    $webform_storage = \Drupal::entityTypeManager()->getStorage('webform');
+    $all_webforms = $webform_storage->loadMultiple();
+    
+    foreach ($all_webforms as $webform_id => $webform) {
+      // Check if this webform is assigned to this conference
+      $webform_conference = $webform->getThirdPartySetting('avt_conference', 'conference_id');
+      
+      if ($webform_conference == $node->id()) {
+        // Check if this looks like an accommodations form
+        $webform_id_lower = strtolower($webform_id);
+        $webform_title_lower = strtolower($webform->label());
+        
+        if (strpos($webform_id_lower, 'accommodat') !== false || 
+            strpos($webform_title_lower, 'accommodat') !== false) {
+          // Redirect to the generic custom form route
+          return $this->redirect('avt_conference.conference_custom_form', [
+            'node' => $node->id(),
+            'webform_id' => $webform_id,
+          ]);
+        }
+      }
+    }
+    
+    // If no accommodations webform found, check for field-based form
     return $this->renderConferenceForm(
       $node,
       'field_accommodations_form',
@@ -494,8 +646,8 @@ class ConferenceRegistrationController extends ControllerBase {
       return $this->redirect('user.login', [], ['query' => ['destination' => \Drupal::request()->getRequestUri()]]);
     }
     
-    // Check if conference has the specified form
-    if ($node->get($field_name)->isEmpty()) {
+    // Check if field exists and conference has the specified form
+    if (!$node->hasField($field_name) || $node->get($field_name)->isEmpty()) {
       $build['no_form'] = [
         '#markup' => '<div class="alert alert-warning">
           <h3>' . $title . ' Not Available</h3>
@@ -552,16 +704,79 @@ class ConferenceRegistrationController extends ControllerBase {
       
       // Show the existing submission
       $build['message'] = [
-        '#markup' => '<div class="alert alert-success" style="padding: 20px; background: #d4edda; border: 1px solid #c3e6cb; border-radius: 8px; margin: 20px 0;">
-          <h3 style="color: #155724; margin-top: 0;">✅ Form Already Submitted</h3>
-          <p style="color: #155724;">You have already submitted the ' . strtolower($title) . ' for this conference. Your submitted information is shown below.</p>
-          <a href="/participant/conference/' . $node->id() . '" class="btn btn-primary" style="display: inline-block; padding: 8px 16px; background: #17a2b8; color: white; text-decoration: none; border-radius: 5px; margin-top: 10px;">← Return to Conference Dashboard</a>
+        '#markup' => '<div class="alert alert-success border-success shadow-sm mb-4">
+          <div class="d-flex align-items-center mb-3">
+            <i class="bi bi-check-circle-fill fs-3 text-success me-3"></i>
+            <div>
+              <h4 class="alert-heading mb-1">Form Already Submitted</h4>
+              <p class="mb-0 text-dark">You have already submitted the ' . strtolower($title) . ' for this conference. Your submitted information is shown below.</p>
+            </div>
+          </div>
+          <a href="/participant/conference/' . $node->id() . '" class="btn btn-info">
+            <i class="bi bi-arrow-left"></i> Return to Conference Dashboard
+          </a>
         </div>',
       ];
       
-      // Display the submitted data
-      $view_builder = \Drupal::entityTypeManager()->getViewBuilder('webform_submission');
-      $build['submission'] = $view_builder->view($submission, 'default');
+      // Get submission data
+      $data = $submission->getData();
+      
+      // Display the submitted data in a styled card
+      $build['submission_card'] = [
+        '#markup' => '<div class="card shadow-sm mb-4">
+          <div class="card-header bg-primary text-white">
+            <h5 class="mb-0"><i class="bi bi-file-text me-2"></i>' . htmlspecialchars($title) . '</h5>
+          </div>
+          <div class="card-body">
+            <div class="row g-4">',
+      ];
+      
+      // Build styled fields
+      $fields_html = '';
+      foreach ($data as $key => $value) {
+        if (empty($value)) continue;
+        
+        // Format the label
+        $label = ucwords(str_replace('_', ' ', $key));
+        
+        // Handle different field types
+        if (is_array($value)) {
+          $value = implode(', ', $value);
+        }
+        
+        // Determine column width based on field type
+        $col_class = (strlen($value) > 100 || in_array($key, ['abstract_text', 'abstract', 'description', 'content', 'comments', 'message', 'address', 'special_requirements'])) 
+          ? 'col-12' 
+          : 'col-md-6';
+        
+        $fields_html .= '<div class="' . $col_class . '">
+          <div class="mb-3">
+            <label class="form-label fw-bold text-primary mb-2">
+              <i class="bi bi-tag-fill me-1"></i>' . htmlspecialchars($label) . '
+            </label>
+            <div class="p-3 bg-light border rounded">' . nl2br(htmlspecialchars($value)) . '</div>
+          </div>
+        </div>';
+      }
+      
+      $build['submission_fields'] = [
+        '#markup' => $fields_html . '
+            </div>
+          </div>
+          <div class="card-footer bg-light">
+            <div class="d-flex justify-content-between align-items-center">
+              <small class="text-muted">
+                <i class="bi bi-calendar-check me-1"></i>
+                Submitted on: ' . date('F j, Y \a\t g:i A', $submission->getCreatedTime()) . '
+              </small>
+              <small class="text-muted">
+                <i class="bi bi-hash me-1"></i>
+                Submission ID: ' . $submission->id() . '
+              </small>
+            </div>
+          </div>
+        </div>',
+      ];
       
       $build['#attached']['library'][] = 'avt_conference/frontend';
       return $build;
@@ -617,6 +832,208 @@ class ConferenceRegistrationController extends ControllerBase {
       ->count();
     
     return $query->execute() > 0;
+  }
+  
+  /**
+   * Generic handler for custom conference webforms.
+   */
+  public function conferenceCustomForm(NodeInterface $node, $webform_id) {
+    $build = [];
+    
+    // Check if user is logged in
+    if ($this->currentUser()->isAnonymous()) {
+      return $this->redirect('user.login', [], ['query' => ['destination' => \Drupal::request()->getRequestUri()]]);
+    }
+    
+    // Load the webform
+    $webform = \Drupal::entityTypeManager()->getStorage('webform')->load($webform_id);
+    
+    if (!$webform) {
+      $build['error'] = [
+        '#markup' => '<div class="alert alert-danger">
+          <h3>Form Not Found</h3>
+          <p>The requested form could not be found.</p>
+          <a href="/participant/conference/' . $node->id() . '">← Back to Conference Dashboard</a>
+        </div>',
+      ];
+      $build['#attached']['library'][] = 'avt_conference/frontend';
+      return $build;
+    }
+    
+    // Verify this webform is associated with this conference
+    $webform_conference = $webform->getThirdPartySetting('avt_conference', 'conference_id');
+    if ($webform_conference != $node->id()) {
+      $build['error'] = [
+        '#markup' => '<div class="alert alert-danger">
+          <h3>Access Denied</h3>
+          <p>This form is not available for this conference.</p>
+          <a href="/participant/conference/' . $node->id() . '">← Back to Conference Dashboard</a>
+        </div>',
+      ];
+      $build['#attached']['library'][] = 'avt_conference/frontend';
+      return $build;
+    }
+    
+    // Check if user has registered for this conference first
+    $has_registration = $this->userHasRegistered($node->id(), $this->currentUser()->id());
+    if (!$has_registration) {
+      $build['registration_required'] = [
+        '#markup' => '<div class="alert alert-warning border-warning shadow-sm">
+          <div class="d-flex align-items-start mb-3">
+            <i class="bi bi-exclamation-triangle-fill fs-3 text-warning me-3"></i>
+            <div>
+              <h4 class="alert-heading mb-1">Registration Required</h4>
+              <p class="mb-0">You must complete the conference registration before accessing this form.</p>
+            </div>
+          </div>
+          <div class="d-flex gap-2">
+            <a href="/conference/' . $node->id() . '/register" class="btn btn-primary">
+              <i class="bi bi-pencil-square"></i> Complete Registration First
+            </a>
+            <a href="/participant/conference/' . $node->id() . '" class="btn btn-outline-secondary">
+              <i class="bi bi-arrow-left"></i> Back to Conference Dashboard
+            </a>
+          </div>
+        </div>',
+      ];
+      $build['#attached']['library'][] = 'avt_conference/frontend';
+      return $build;
+    }
+    
+    // Check webform access for current user
+    $webform_access = $webform->access('submission_create', $this->currentUser(), TRUE);
+    if (!$webform_access->isAllowed()) {
+      $build['no_access'] = [
+        '#markup' => '<div class="alert alert-warning">
+          <h3>Access Denied</h3>
+          <p>You do not have permission to submit this form.</p>
+          <a href="/participant/conference/' . $node->id() . '">← Return to Conference Dashboard</a>
+        </div>',
+      ];
+      $build['#attached']['library'][] = 'avt_conference/frontend';
+      return $build;
+    }
+    
+    // Check if user has already submitted this form
+    $submission_storage = \Drupal::entityTypeManager()->getStorage('webform_submission');
+    $query = $submission_storage->getQuery()
+      ->condition('webform_id', $webform->id())
+      ->condition('uid', $this->currentUser()->id())
+      ->condition('entity_type', 'node')
+      ->condition('entity_id', $node->id())
+      ->accessCheck(FALSE);
+    
+    $existing_submissions = $query->execute();
+    
+    if (!empty($existing_submissions)) {
+      $submission_id = reset($existing_submissions);
+      $submission = $submission_storage->load($submission_id);
+      
+      // Show the existing submission with improved design
+      $build['message'] = [
+        '#markup' => '<div class="alert alert-success border-success shadow-sm mb-4">
+          <div class="d-flex align-items-center mb-3">
+            <i class="bi bi-check-circle-fill fs-3 text-success me-3"></i>
+            <div>
+              <h4 class="alert-heading mb-1">Form Already Submitted</h4>
+              <p class="mb-0 text-dark">You have already submitted this form for this conference. Your submitted information is shown below.</p>
+            </div>
+          </div>
+          <a href="/participant/conference/' . $node->id() . '" class="btn btn-info">
+            <i class="bi bi-arrow-left"></i> Return to Conference Dashboard
+          </a>
+        </div>',
+      ];
+      
+      // Get submission data
+      $data = $submission->getData();
+      
+      // Display the submitted data in a styled card
+      $build['submission_card'] = [
+        '#markup' => '<div class="card shadow-sm mb-4">
+          <div class="card-header bg-primary text-white">
+            <h5 class="mb-0"><i class="bi bi-file-text me-2"></i>' . htmlspecialchars($webform->label()) . '</h5>
+          </div>
+          <div class="card-body">
+            <div class="row g-4">',
+      ];
+      
+      // Build styled fields
+      $fields_html = '';
+      foreach ($data as $key => $value) {
+        if (empty($value)) continue;
+        
+        // Format the label
+        $label = ucwords(str_replace('_', ' ', $key));
+        
+        // Handle different field types
+        if (is_array($value)) {
+          $value = implode(', ', $value);
+        }
+        
+        // Determine column width based on field type
+        $col_class = (strlen($value) > 100 || in_array($key, ['abstract_text', 'abstract', 'description', 'content', 'comments', 'message', 'address', 'special_requirements', 'details'])) 
+          ? 'col-12' 
+          : 'col-md-6';
+        
+        $fields_html .= '<div class="' . $col_class . '">
+          <div class="mb-3">
+            <label class="form-label fw-bold text-primary mb-2">
+              <i class="bi bi-tag-fill me-1"></i>' . htmlspecialchars($label) . '
+            </label>
+            <div class="p-3 bg-light border rounded">' . nl2br(htmlspecialchars($value)) . '</div>
+          </div>
+        </div>';
+      }
+      
+      $build['submission_fields'] = [
+        '#markup' => $fields_html . '
+            </div>
+          </div>
+          <div class="card-footer bg-light">
+            <div class="d-flex justify-content-between align-items-center">
+              <small class="text-muted">
+                <i class="bi bi-calendar-check me-1"></i>
+                Submitted on: ' . date('F j, Y \a\t g:i A', $submission->getCreatedTime()) . '
+              </small>
+              <small class="text-muted">
+                <i class="bi bi-hash me-1"></i>
+                Submission ID: ' . $submission->id() . '
+              </small>
+            </div>
+          </div>
+        </div>',
+      ];
+      
+      $build['#attached']['library'][] = 'avt_conference/frontend';
+      return $build;
+    }
+    
+    // Build the submission form
+    $build['header'] = [
+      '#markup' => '<div class="form-header mb-4">
+        <h1>' . htmlspecialchars($webform->label()) . ' for ' . $node->getTitle() . '</h1>
+        <p class="text-muted">' . htmlspecialchars($webform->getDescription() ?: 'Please complete the form below.') . '</p>
+      </div>',
+    ];
+    
+    // Use webform's getSubmissionForm with array of values
+    $build['webform'] = $webform->getSubmissionForm([
+      'entity_type' => 'node',
+      'entity_id' => $node->id(),
+    ]);
+    
+    $build['#attached']['library'][] = 'avt_conference/frontend';
+    
+    return $build;
+  }
+  
+  /**
+   * Title callback for custom conference forms.
+   */
+  public function getCustomFormTitle($webform_id) {
+    $webform = \Drupal::entityTypeManager()->getStorage('webform')->load($webform_id);
+    return $webform ? $webform->label() : 'Conference Form';
   }
   
   /**
