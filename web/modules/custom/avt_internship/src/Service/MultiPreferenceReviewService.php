@@ -934,6 +934,7 @@ class MultiPreferenceReviewService {
               'topic_code' => $topic->hasField('field_topic_code') ? $topic->get('field_topic_code')->value : '',
               'faculty_name' => $faculty_name,
               'faculty_review' => $faculty_review ? [
+                'id' => $faculty_review->id,
                 'status' => $faculty_review->review_status,
                 'selection_priority' => $faculty_review->selection_priority,
                 'comments' => $faculty_review->faculty_comments,
@@ -951,21 +952,19 @@ class MultiPreferenceReviewService {
   }
 
   /**
-   * Save Dean review for a specific preference.
+   * Save Dean review for a specific faculty review.
    *
-   * @param int $submission_id
-   *   The webform submission ID.
-   * @param int $preference_number
-   *   The preference number (1, 2, or 3).
+   * @param int $review_id
+   *   The faculty review ID from avt_internship_faculty_reviews table.
    * @param array $data
    *   Review data containing dean_decision and dean_comments.
    *
    * @return bool
    *   TRUE on success, FALSE on failure.
    */
-  public function saveDeanReview($submission_id, $preference_number, array $data) {
+  public function saveDeanReview($review_id, array $data) {
     try {
-      // Update the faculty review record with dean decision
+      // Update the specific faculty review record with dean decision using unique review ID
       $affected = $this->database->update('avt_internship_faculty_reviews')
         ->fields([
           'dean_decision' => $data['dean_decision'],
@@ -973,8 +972,7 @@ class MultiPreferenceReviewService {
           'dean_uid' => $this->currentUser->id(),
           'dean_reviewed_at' => time(),
         ])
-        ->condition('submission_id', $submission_id)
-        ->condition('preference_number', $preference_number)
+        ->condition('id', $review_id)
         ->execute();
       
       return $affected > 0;

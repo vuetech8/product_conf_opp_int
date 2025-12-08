@@ -176,10 +176,10 @@ class FacultyReviewForm extends FormBase {
     // Check if faculty review section exists in webform
     if (isset($elements[$faculty_section_key])) {
       $faculty_section = $elements[$faculty_section_key];
-      $this->buildFacultyReviewFields($form, $faculty_section, $data, $is_already_reviewed);
+      $this->buildFacultyReviewFields($form, $faculty_section, $data, $submission_id, $is_already_reviewed);
     } else {
       // Fallback to default fields
-      $this->buildDefaultFacultyFields($form, $data, $is_already_reviewed);
+      $this->buildDefaultFacultyFields($form, $data, $submission_id, $is_already_reviewed);
     }
 
     $form['actions'] = [
@@ -226,7 +226,7 @@ class FacultyReviewForm extends FormBase {
   /**
    * Build faculty review fields dynamically from webform configuration.
    */
-  protected function buildFacultyReviewFields(&$form, $faculty_section, $data, $is_already_reviewed = FALSE) {
+  protected function buildFacultyReviewFields(&$form, $faculty_section, $data, $submission_id, $is_already_reviewed = FALSE) {
     $current_user = $this->currentUser;
     $internship_type = $data['internship_type'] ?? '';
     $is_summer_internship = ($internship_type === 'summer_internship');
@@ -281,10 +281,9 @@ class FacultyReviewForm extends FormBase {
         '#type' => 'number',
         '#title' => $this->t('Selection Priority / Ranking'),
         '#min' => 1,
-        '#max' => 10,
         '#step' => 1,
         '#default_value' => $existing_priority,
-        '#description' => $this->t('Rank this candidate (1 = highest priority, 10 = lowest). <strong>Required when approving.</strong> Helps Dean SA identify top candidates for first batch of offers.'),
+        '#description' => $this->t('Rank this candidate (1 = highest priority, higher numbers = lower priority). <strong>Required when approving.</strong> Helps Dean SA identify top candidates for first batch of offers.'),
         '#states' => [
           'visible' => [
             ':input[name="faculty_review_status"]' => ['value' => 'accept'],
@@ -303,7 +302,7 @@ class FacultyReviewForm extends FormBase {
   /**
    * Build default faculty review fields.
    */
-  protected function buildDefaultFacultyFields(&$form, $data, $is_already_reviewed = FALSE) {
+  protected function buildDefaultFacultyFields(&$form, $data, $submission_id, $is_already_reviewed = FALSE) {
     // Check if this is a summer internship for priority ranking
     $internship_type = $data['internship_type'] ?? '';
     $is_summer_internship = ($internship_type === 'summer_internship');
@@ -340,11 +339,10 @@ class FacultyReviewForm extends FormBase {
         '#type' => 'number',
         '#title' => $this->t('Selection Priority / Ranking'),
         '#min' => 1,
-        '#max' => 10,
         '#step' => 1,
         '#default_value' => $existing_priority,
         '#disabled' => $is_already_reviewed,
-        '#description' => $this->t('Rank this candidate (1 = highest priority, 10 = lowest). <strong>Required when approving.</strong> This helps Dean SA identify top candidates for first batch of offers.'),
+        '#description' => $this->t('Rank this candidate (1 = highest priority, higher numbers = lower priority). <strong>Required when approving.</strong> This helps Dean SA identify top candidates for first batch of offers.'),
         '#states' => [
           'visible' => [
             ':input[name="faculty_review_status"]' => ['value' => 'accept'],
@@ -522,8 +520,8 @@ class FacultyReviewForm extends FormBase {
         $selection_priority = $form_state->getValue('selection_priority');
         if (empty($selection_priority)) {
           $form_state->setErrorByName('selection_priority', $this->t('Selection Priority is required when approving summer internship applications.'));
-        } elseif ($selection_priority < 1 || $selection_priority > 10) {
-          $form_state->setErrorByName('selection_priority', $this->t('Selection Priority must be between 1 and 10.'));
+        } elseif ($selection_priority < 1) {
+          $form_state->setErrorByName('selection_priority', $this->t('Selection Priority must be 1 or higher.'));
         } else {
           // Check if this priority is already used by another accepted application
           $webform_id = $submission->getWebform()->id();
@@ -547,7 +545,7 @@ class FacultyReviewForm extends FormBase {
           $existing_count = $query->countQuery()->execute()->fetchField();
           
           if ($existing_count > 0) {
-            $this->messenger->addWarning($this->t('⚠️ Note: You have already assigned priority @priority to @count other student(s). When priorities are equal, the system will use application submission date as a tiebreaker. Consider using unique priorities (1-10) for clearer ranking.', [
+            $this->messenger->addWarning($this->t('⚠️ Note: You have already assigned priority @priority to @count other student(s). When priorities are equal, the system will use application submission date as a tiebreaker. Consider using unique priorities for clearer ranking.', [
               '@priority' => $selection_priority,
               '@count' => $existing_count,
             ]));
@@ -574,8 +572,8 @@ class FacultyReviewForm extends FormBase {
       
       if ($is_summer_internship && $values['faculty_review_status'] === 'accept') {
         $priority = $values['selection_priority'] ?? '';
-        if (empty($priority) || !is_numeric($priority) || $priority < 1 || $priority > 10) {
-          $form_state->setErrorByName('selection_priority', $this->t('Selection Priority is required when approving summer internship applications. Please enter a value between 1 and 10.'));
+        if (empty($priority) || !is_numeric($priority) || $priority < 1) {
+          $form_state->setErrorByName('selection_priority', $this->t('Selection Priority is required when approving summer internship applications. Please enter a value of 1 or higher.'));
         }
       }
     }
@@ -775,11 +773,10 @@ class FacultyReviewForm extends FormBase {
         '#type' => 'number',
         '#title' => $this->t('Selection Priority / Ranking'),
         '#min' => 1,
-        '#max' => 10,
         '#step' => 1,
         '#default_value' => $existing_review->selection_priority ?? '',
         '#disabled' => $is_reviewed, // Disable if already reviewed
-        '#description' => $this->t('Rank this candidate (1 = highest priority, 10 = lowest). <strong>Required when approving.</strong>'),
+        '#description' => $this->t('Rank this candidate (1 = highest priority, higher numbers = lower priority). <strong>Required when approving.</strong>'),
         '#states' => [
           'visible' => [
             ':input[name="status_' . $pref_num . '"]' => ['value' => 'accept'],

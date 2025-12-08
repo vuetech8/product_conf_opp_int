@@ -408,6 +408,12 @@ class DeanReviewForm extends FormBase {
         '#type' => 'hidden',
         '#value' => $pref_data['topic_id'],
       ];
+      
+      // Hidden field to store review_id
+      $form['preference_' . $pref_num]['review_id'] = [
+        '#type' => 'hidden',
+        '#value' => $faculty_review ? $faculty_review['id'] : NULL,
+      ];
     }
   }
 
@@ -711,15 +717,21 @@ class DeanReviewForm extends FormBase {
         
         foreach ($form_values as $key => $value) {
           if (strpos($key, 'preference_') === 0 && is_array($value)) {
-            $pref_num = str_replace('preference_', '', $key);
+            // Get review_id from hidden field
+            $review_id = $value['review_id'] ?? NULL;
             
-            // Save dean review to faculty review record
+            if (!$review_id) {
+              \Drupal::logger('avt_internship')->warning('Review ID not found for preference @key', ['@key' => $key]);
+              continue;
+            }
+            
+            // Save dean review to faculty review record using unique review ID
             $review_data = [
               'dean_decision' => $value['dean_decision'],
               'dean_comments' => $value['dean_comments'] ?? NULL,
             ];
             
-            $multi_pref_service->saveDeanReview($submission_id, $pref_num, $review_data);
+            $multi_pref_service->saveDeanReview($review_id, $review_data);
             $preferences_saved++;
           }
         }

@@ -14,6 +14,7 @@ use Drupal\avt_internship\Service\DocumentGenerationService;
 use Drupal\avt_internship\Service\OfferManagementService;
 use Drupal\file\Entity\File;
 use Drupal\Component\Utility\Xss;
+use Drupal\Core\Render\Markup;
 
 /**
  * Controller for document generation and management actions.
@@ -1647,15 +1648,9 @@ class DocumentGenerationController extends ControllerBase {
       </div>
     </div>';
     
-    // Define allowed tags including all attributes we need
-    $allowed_tags = [
-      'div', 'h1', 'h2', 'h3', 'h4', 'p', 'a', 'span', 'strong', 'em', 'ul', 'li', 'br', 
-      'button', 'form', 'input', 'select', 'option', 'textarea', 'label', 
-      'table', 'tr', 'td', 'th', 'thead', 'tbody'
-    ];
-    
+    // Use Markup::create to preserve onclick and other JavaScript event handlers
     $build['content'] = [
-      '#markup' => Xss::filterAdmin($html),
+      '#markup' => Markup::create($html),
     ];
     
     return $build;
@@ -2015,9 +2010,11 @@ class DocumentGenerationController extends ControllerBase {
             </div>';
         
         if ($can_resend['allowed']) {
-          $html .= '<button type="button" class="btn btn-warning" onclick="openResendModal(' . (int)$offer['id'] . ', ' . (int)$pref_num . ', ' . (int)$submission_id . ')">
-              🔄 Resend Offer Letter
-            </button>';
+          $html .= '<div class="workflow-actions">
+              <button type="button" class="btn btn-warning" onclick="openResendModal(' . (int)$offer['id'] . ', ' . (int)$pref_num . ', ' . (int)$submission_id . ')">
+                🔄 Resend Offer Letter
+              </button>
+            </div>';
         } else {
           $html .= '<p class="help-text" style="color: #856404;">' . htmlspecialchars($can_resend['reason']) . '</p>';
         }
