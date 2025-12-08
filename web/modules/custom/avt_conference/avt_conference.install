@@ -1021,13 +1021,11 @@ function avt_conference_update_9007() {
       $schema->addField('conference_abstract_reviews', 'abstract_version_id', $spec);
       $messages[] = 'Added abstract_version_id to conference_abstract_reviews.';
       
-      // Add index separately
-      $schema->addIndex('conference_abstract_reviews', 'idx_version', ['abstract_version_id'], [
-        'indexes' => [
-          'idx_version' => ['abstract_version_id'],
-        ],
-      ]);
-      $messages[] = 'Added index on abstract_version_id.';
+      // Add index on the new field
+      if (!$schema->indexExists('conference_abstract_reviews', 'idx_version')) {
+        $schema->addIndex('conference_abstract_reviews', 'idx_version', ['abstract_version_id']);
+        $messages[] = 'Added index on abstract_version_id.';
+      }
     }
     
     if (!$schema->fieldExists('conference_abstract_reviews', 'is_final_review')) {
