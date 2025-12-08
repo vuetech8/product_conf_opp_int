@@ -112,11 +112,18 @@ class WaitlistManagementService {
 
         // Waitlisted = no offer tracking or offer_batch is NULL
         if (!$offer_tracking || $offer_tracking->offer_batch === NULL) {
+          // Get priority from custom table
+          $priority_result = $this->database->select('avt_internship_faculty_reviews', 'fr')
+            ->fields('fr', ['selection_priority'])
+            ->condition('submission_id', $sid)
+            ->execute()
+            ->fetchField();
+          
           $waitlisted[] = [
             'submission_id' => $sid,
             'submission' => $submission,
             'data' => $data,
-            'priority' => $data['selection_priority'] ?? 999,
+            'priority' => $priority_result ?? 999,
             'created' => $submission->getCreatedTime(),
           ];
         }
@@ -196,6 +203,14 @@ class WaitlistManagementService {
         ->execute()
         ->fetchField();
 
+      // Get priority from custom table
+      $priority_result = $this->database->select('avt_internship_faculty_reviews', 'fr')
+        ->fields('fr', ['selection_priority'])
+        ->condition('submission_id', $submission_id)
+        ->execute()
+        ->fetchField();
+      $priority = $priority_result ?? NULL;
+      
       if ($existing) {
         $this->database->update('avt_internship_offer_tracking')
           ->fields([
@@ -203,7 +218,7 @@ class WaitlistManagementService {
             'status' => 'pending',
             'sent_at' => time(),
             'expires_at' => $expires_at,
-            'selection_priority' => $data['selection_priority'] ?? NULL,
+            'selection_priority' => $priority,
             'offer_batch' => $new_batch,
             'promoted_from_waitlist' => 1,
             'promotion_date' => time(),
@@ -220,7 +235,7 @@ class WaitlistManagementService {
             'status' => 'pending',
             'sent_at' => time(),
             'expires_at' => $expires_at,
-            'selection_priority' => $data['selection_priority'] ?? NULL,
+            'selection_priority' => $priority,
             'offer_batch' => $new_batch,
             'promoted_from_waitlist' => 1,
             'promotion_date' => time(),
@@ -306,11 +321,18 @@ class WaitlistManagementService {
 
         // Only include if no offer sent yet
         if (!$offer_tracking || $offer_tracking->offer_batch === NULL) {
+          // Get priority from custom table
+          $priority_result = $this->database->select('avt_internship_faculty_reviews', 'fr')
+            ->fields('fr', ['selection_priority'])
+            ->condition('submission_id', $sid)
+            ->execute()
+            ->fetchField();
+          
           $accepted_candidates[] = [
             'submission_id' => $sid,
             'submission' => $submission,
             'data' => $data,
-            'priority' => $data['selection_priority'] ?? 999,
+            'priority' => $priority_result ?? 999,
             'created' => $submission->getCreatedTime(),
           ];
         }
@@ -360,6 +382,14 @@ class WaitlistManagementService {
         $expires_at = strtotime("+{$expiry_days} days");
 
         // Insert/Update tracking
+        // Get priority from custom table
+        $priority_result = $this->database->select('avt_internship_faculty_reviews', 'fr')
+          ->fields('fr', ['selection_priority'])
+          ->condition('submission_id', $submission_id)
+          ->execute()
+          ->fetchField();
+        $priority = $priority_result ?? NULL;
+        
         $existing = $this->database->select('avt_internship_offer_tracking', 'ot')
           ->fields('ot', ['id'])
           ->condition('submission_id', $submission_id)
@@ -373,7 +403,7 @@ class WaitlistManagementService {
               'status' => 'pending',
               'sent_at' => time(),
               'expires_at' => $expires_at,
-              'selection_priority' => $data['selection_priority'] ?? NULL,
+              'selection_priority' => $priority,
               'offer_batch' => $batch_number,
               'promoted_from_waitlist' => 0,
             ])
@@ -389,7 +419,7 @@ class WaitlistManagementService {
               'status' => 'pending',
               'sent_at' => time(),
               'expires_at' => $expires_at,
-              'selection_priority' => $data['selection_priority'] ?? NULL,
+              'selection_priority' => $priority,
               'offer_batch' => $batch_number,
               'promoted_from_waitlist' => 0,
             ])

@@ -1001,9 +1001,10 @@ class DeanDashboardController extends ControllerBase {
       
       foreach ($submissions as $submission) {
         $data = $submission->getData();
-        $faculty_status = (isset($data['faculty_review_status']) && !empty($data['faculty_review_status'])) 
-          ? $data['faculty_review_status'] 
-          : 'pending';
+        
+        // Get faculty review status from custom table
+        $faculty_status = $this->getFacultyReviewStatusFromTable($submission->id());
+        
         // Get dean decision from custom table
         $dean_sa_status = $this->getDeanDecision($submission->id());
         $created = $submission->getCreatedTime();
@@ -1898,9 +1899,9 @@ class DeanDashboardController extends ControllerBase {
     
     $data = $submission->getData();
     $applicant_name = $data['name'] ?? $data['full_name'] ?? 'Unknown Applicant';
-    $faculty_review_status = (isset($data['faculty_review_status']) && !empty($data['faculty_review_status'])) 
-      ? $data['faculty_review_status'] 
-      : 'pending';
+    
+    // Get faculty review status from custom table
+    $faculty_review_status = $this->getFacultyReviewStatusFromTable($submission_id);
     
     $build['header'] = [
       '#markup' => '<div class="dashboard-header dean-header">
@@ -1957,7 +1958,7 @@ class DeanDashboardController extends ControllerBase {
         '#attributes' => ['class' => ['dashboard-section', 'faculty-review-container']],
         'title' => ['#markup' => '<h2>👨‍🏫 Faculty Review Status</h2>'],
         'content' => [
-          '#markup' => $this->displayCurrentReviewStatus($data),
+          '#markup' => $this->displayCurrentReviewStatus($data, $submission_id),
         ],
       ];
     }
@@ -2069,11 +2070,22 @@ class DeanDashboardController extends ControllerBase {
   /**
    * Display current review status for dean view.
    */
-  protected function displayCurrentReviewStatus($data) {
+  protected function displayCurrentReviewStatus($data, $submission_id = NULL) {
     $faculty_review_status = (isset($data['faculty_review_status']) && !empty($data['faculty_review_status'])) 
       ? strtolower(trim($data['faculty_review_status'])) 
       : 'pending';
-    $faculty_comments = $data['faculty_comments'] ?? '';
+    
+    // Get faculty comments from custom table
+    $faculty_comments = '';
+    if ($submission_id) {
+      $review = \Drupal::database()->select('avt_internship_faculty_reviews', 'fr')
+        ->fields('fr', ['faculty_comments'])
+        ->condition('submission_id', $submission_id)
+        ->execute()
+        ->fetchField();
+      $faculty_comments = $review ?? '';
+    }
+    
     $faculty_reviewer = $data['faculty_reviewer'] ?? 'Not assigned';
     $faculty_review_date = $data['faculty_review_date'] ?? '';
     
@@ -2140,9 +2152,18 @@ class DeanDashboardController extends ControllerBase {
         $status_html .= '<p><strong>Review date:</strong> ' . $formatted_date . '</p>';
       }
       
-      // Add priority for summer internship
-      $selection_priority = $data['selection_priority'] ?? '';
+      // Add priority for summer internship - fetch from custom table
+      $selection_priority = '';
       $internship_type = $data['internship_type'] ?? '';
+      if ($internship_type === 'summer_internship' && $submission_id) {
+        $database = \Drupal::database();
+        $priority_result = $database->select('avt_internship_faculty_reviews', 'fr')
+          ->fields('fr', ['selection_priority'])
+          ->condition('submission_id', $submission_id)
+          ->execute()
+          ->fetchField();
+        $selection_priority = $priority_result ?? '';
+      }
       if ($internship_type === 'summer_internship' && !empty($selection_priority)) {
         $status_html .= '<p><strong>🎯 Faculty Priority Ranking:</strong> <span style="background: #28a745; color: white; padding: 4px 12px; border-radius: 20px; font-weight: bold; display: inline-block;">#' . htmlspecialchars($selection_priority) . '</span></p>';
         $status_html .= '<p style="color: #666; font-size: 0.9em; margin-top: 5px; margin-bottom: 10px;"><em>Lower number = Higher priority (1 is highest)</em></p>';
@@ -3464,11 +3485,18 @@ class DeanDashboardController extends ControllerBase {
             ->execute()
             ->fetchObject();
           
+          // Get priority from custom table
+          $priority_result = $database->select('avt_internship_faculty_reviews', 'fr')
+            ->fields('fr', ['selection_priority'])
+            ->condition('submission_id', $sid)
+            ->execute()
+            ->fetchField();
+          
           $accepted_candidates[] = [
             'submission' => $submission,
             'data' => $data,
             'offer_tracking' => $offer_tracking,
-            'priority' => $data['selection_priority'] ?? 999,
+            'priority' => $priority_result ?? 999,
             'created' => $submission->getCreatedTime(),
           ];
         }
@@ -3669,7 +3697,13 @@ class DeanDashboardController extends ControllerBase {
       return NULL;
     }
     
-    $current_priority = $data['selection_priority'] ?? 999;
+    // Get priority from custom table
+    $priority_result = $database->select('avt_internship_faculty_reviews', 'fr')
+      ->fields('fr', ['selection_priority'])
+      ->condition('submission_id', $submission_id)
+      ->execute()
+      ->fetchField();
+    $current_priority = $priority_result ?? 999;
     
     // Get all waitlisted candidates for this webform
     $database = \Drupal::database();
@@ -4031,6 +4065,13 @@ class DeanDashboardController extends ControllerBase {
    */
   protected function getDeanDecision($submission_id) {
     return \Drupal\avt_internship\Helper\InternshipHelper::getDeanDecision($submission_id);
+  }
+
+  /**
+   * Get faculty review status from custom table (delegates to InternshipHelper).
+   */
+  protected function getFacultyReviewStatusFromTable($submission_id) {
+    return \Drupal\avt_internship\Helper\InternshipHelper::getFacultyReviewStatusFromTable($submission_id);
   }
 
   /**

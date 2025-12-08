@@ -255,12 +255,22 @@ class DeanReviewForm extends FormBase {
       $this->buildPreferenceBasedReviewForm($form, $submission_id);
     } else {
       // For regular internships, show standard single review
-      $faculty_status = (isset($data['faculty_review_status']) && !empty($data['faculty_review_status'])) 
-        ? $data['faculty_review_status'] 
-        : 'pending';
-      $faculty_comments = $data['faculty_comments'] ?? '';
-      $faculty_reviewer = $data['faculty_reviewer'] ?? '';
-      $faculty_review_date = $data['faculty_review_date'] ?? '';
+      // Get faculty review from custom table
+      $review = $this->database->select('avt_internship_faculty_reviews', 'fr')
+        ->fields('fr', ['review_status', 'faculty_comments', 'faculty_uid', 'reviewed_at'])
+        ->condition('submission_id', $submission_id)
+        ->execute()
+        ->fetch();
+      
+      $faculty_status = $review ? $review->review_status : 'pending';
+      $faculty_comments = $review ? $review->faculty_comments : '';
+      $faculty_reviewer_uid = $review ? $review->faculty_uid : NULL;
+      $faculty_reviewer = '';
+      if ($faculty_reviewer_uid) {
+        $user = \Drupal\user\Entity\User::load($faculty_reviewer_uid);
+        $faculty_reviewer = $user ? $user->getDisplayName() : '';
+      }
+      $faculty_review_date = $review && $review->reviewed_at ? date('Y-m-d', $review->reviewed_at) : '';
 
       $status_icons = [
         'accept' => '✅',

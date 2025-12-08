@@ -120,48 +120,23 @@ class MultiPreferenceReviewService {
    *   The review ID.
    */
   public function saveFacultyReview($submission_id, $faculty_uid, $preference_number, $topic_id, $review_status, $selection_priority = NULL, $faculty_comments = NULL) {
-    // Check if review already exists
-    $existing = $this->database->select('avt_internship_faculty_reviews', 'r')
-      ->fields('r', ['id'])
-      ->condition('submission_id', $submission_id)
-      ->condition('faculty_uid', $faculty_uid)
-      ->condition('preference_number', $preference_number)
-      ->execute()
-      ->fetchField();
-
     $now = time();
 
-    if ($existing) {
-      // Update existing review
-      $this->database->update('avt_internship_faculty_reviews')
-        ->fields([
-          'topic_id' => $topic_id,
-          'review_status' => $review_status,
-          'selection_priority' => $selection_priority,
-          'faculty_comments' => $faculty_comments,
-          'reviewed_at' => $now,
-        ])
-        ->condition('id', $existing)
-        ->execute();
-      
-      return $existing;
-    }
-    else {
-      // Insert new review
-      return $this->database->insert('avt_internship_faculty_reviews')
-        ->fields([
-          'submission_id' => $submission_id,
-          'faculty_uid' => $faculty_uid,
-          'preference_number' => $preference_number,
-          'topic_id' => $topic_id,
-          'review_status' => $review_status,
-          'selection_priority' => $selection_priority,
-          'faculty_comments' => $faculty_comments,
-          'reviewed_at' => $now,
-          'created_at' => $now,
-        ])
-        ->execute();
-    }
+    // Insert new review only - no updates allowed
+    // Faculty can only submit once per preference
+    return $this->database->insert('avt_internship_faculty_reviews')
+      ->fields([
+        'submission_id' => $submission_id,
+        'faculty_uid' => $faculty_uid,
+        'preference_number' => $preference_number,
+        'topic_id' => $topic_id,
+        'review_status' => $review_status,
+        'selection_priority' => $selection_priority,
+        'faculty_comments' => $faculty_comments,
+        'reviewed_at' => $now,
+        'created_at' => $now,
+      ])
+      ->execute();
   }
 
   /**
@@ -349,22 +324,8 @@ class MultiPreferenceReviewService {
   public function getAggregatedReviewStatus($submission_id, $faculty_uid) {
     $reviews = $this->getFacultyReviewsForSubmission($submission_id, $faculty_uid);
     
+    // If no reviews in custom table, status is pending
     if (empty($reviews)) {
-      // Check old single-preference format - try database first for reliability
-      $old_data = $this->database->select('webform_submission_data', 'd')
-        ->fields('d', ['name', 'value'])
-        ->condition('sid', $submission_id)
-        ->condition('name', ['faculty_review_status', 'faculty_reviewer_id'], 'IN')
-        ->execute()
-        ->fetchAllKeyed();
-      
-      $old_status = $old_data['faculty_review_status'] ?? NULL;
-      $old_reviewer_id = $old_data['faculty_reviewer_id'] ?? NULL;
-      
-      if ($old_status && $old_reviewer_id == $faculty_uid) {
-        return $old_status;
-      }
-      
       return 'pending';
     }
     
@@ -415,27 +376,7 @@ class MultiPreferenceReviewService {
       ->execute()
       ->fetchField();
     
-    if ($count > 0) {
-      return TRUE;
-    }
-    
-    // Fallback: Check old single-preference format
-    $old_data = $this->database->select('webform_submission_data', 'd')
-      ->fields('d', ['name', 'value'])
-      ->condition('sid', $submission_id)
-      ->condition('name', ['faculty_review_status', 'faculty_reviewer_id'], 'IN')
-      ->execute()
-      ->fetchAllKeyed();
-    
-    $old_status = $old_data['faculty_review_status'] ?? NULL;
-    $old_reviewer_id = $old_data['faculty_reviewer_id'] ?? NULL;
-    
-    // Consider reviewed if old format has non-pending status and belongs to this faculty
-    if ($old_status && $old_status !== 'pending' && $old_reviewer_id == $faculty_uid) {
-      return TRUE;
-    }
-    
-    return FALSE;
+    return $count > 0;
   }
 
   /**
@@ -450,7 +391,7 @@ class MultiPreferenceReviewService {
    *   Review record or NULL if not found.
    */
   public function getLatestReview($submission_id, $faculty_uid) {
-    $review = $this->database->select('avt_internship_faculty_reviews', 'r')
+    return $this->database->select('avt_internship_faculty_reviews', 'r')
       ->fields('r')
       ->condition('submission_id', $submission_id)
       ->condition('faculty_uid', $faculty_uid)
@@ -458,30 +399,6 @@ class MultiPreferenceReviewService {
       ->range(0, 1)
       ->execute()
       ->fetch();
-    
-    // If no review in custom table, check old format from database directly
-    if (!$review) {
-      $old_data = $this->database->select('webform_submission_data', 'd')
-        ->fields('d', ['name', 'value'])
-        ->condition('sid', $submission_id)
-        ->condition('name', ['faculty_review_status', 'faculty_reviewer_id', 'faculty_comments', 'faculty_review_timestamp'], 'IN')
-        ->execute()
-        ->fetchAllKeyed();
-      
-      $old_status = $old_data['faculty_review_status'] ?? NULL;
-      $old_reviewer_id = $old_data['faculty_reviewer_id'] ?? NULL;
-      
-      if ($old_status && $old_reviewer_id == $faculty_uid) {
-        return (object) [
-          'faculty_comments' => $old_data['faculty_comments'] ?? '',
-          'reviewed_at' => $old_data['faculty_review_timestamp'] ?? NULL,
-          'review_status' => $old_status,
-          'selection_priority' => NULL,
-        ];
-      }
-    }
-    
-    return $review;
   }
 
   /**
@@ -624,30 +541,6 @@ class MultiPreferenceReviewService {
     }
     
     $reviewed = $accepted + $rejected;
-    
-    // Fallback: Check old single-preference format if no reviews in custom table
-    if ($reviewed === 0) {
-      $old_data = $this->database->select('webform_submission_data', 'd')
-        ->fields('d', ['name', 'value'])
-        ->condition('sid', $submission_id)
-        ->condition('name', ['faculty_review_status', 'faculty_reviewer_id'], 'IN')
-        ->execute()
-        ->fetchAllKeyed();
-      
-      $old_status = $old_data['faculty_review_status'] ?? NULL;
-      $old_reviewer_id = $old_data['faculty_reviewer_id'] ?? NULL;
-      
-      // If old format review exists, count only as 1 review
-      // (For summer internship with multiple preferences, this means partial completion)
-      if ($old_status && $old_reviewer_id) {
-        $reviewed = 1; // Count as 1 review completed
-        if ($old_status === 'accept') {
-          $accepted = 1;
-        } elseif ($old_status === 'reject') {
-          $rejected = 1;
-        }
-      }
-    }
     
     $complete = ($reviewed >= $total_preferences);
     $percentage = $total_preferences > 0 ? round(($reviewed / $total_preferences) * 100) : 0;

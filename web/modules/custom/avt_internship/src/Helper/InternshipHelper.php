@@ -45,7 +45,9 @@ class InternshipHelper {
     }
     
     $data = $submission->getData();
-    
+    // echo '<pre>';
+    // print_r($data);
+    // echo '</pre>';
     // Auto-detect internship type based on webform ID
     $webform_id = $submission->getWebform()->id();
     $is_summer = ($webform_id === 'application_for_iist_summer_inte');
@@ -385,12 +387,18 @@ class InternshipHelper {
     $topic_title = htmlspecialchars($topic->getTitle());
     $faculty_owner = $topic->getOwner()->getDisplayName();
     
-    // Get faculty review status from submission data
-    // Try both old and new field names
-    $faculty_status = $data['faculty_status'] ?? $data['faculty_review_status'] ?? '';
-    $faculty_comments = $data['faculty_comments'] ?? '';
-    $faculty_priority = $data['faculty_priority_ranking'] ?? '';
-    $reviewed_at = $data['faculty_reviewed_at'] ?? $data['faculty_review_timestamp'] ?? '';
+    // Get faculty review status from custom table
+    $database = \Drupal::database();
+    $review = $database->select('avt_internship_faculty_reviews', 'fr')
+      ->fields('fr', ['review_status', 'faculty_comments', 'selection_priority', 'reviewed_at'])
+      ->condition('submission_id', $submission_id)
+      ->execute()
+      ->fetch();
+    
+    $faculty_status = $review ? $review->review_status : '';
+    $faculty_comments = $review ? $review->faculty_comments : '';
+    $faculty_priority = $review ? $review->selection_priority : '';
+    $reviewed_at = $review ? $review->reviewed_at : '';
     
     $status_icons = [
       'accept' => '✅',
@@ -525,10 +533,17 @@ class InternshipHelper {
     $student_name = $data['name'] ?? $data['full_name'] ?? 'Student';
     $internship_type = $data['internship_type'] ?? $data['phd_visiting'] ?? 'Internship';
     
-    // Get faculty review information (check both old and new field names)
-    $faculty_status = $data['faculty_status'] ?? $data['faculty_review_status'] ?? '';
-    $faculty_comments = $data['faculty_comments'] ?? '';
-    $reviewed_at = $data['faculty_reviewed_at'] ?? $data['faculty_review_timestamp'] ?? '';
+    // Get faculty review information from custom table
+    $database = \Drupal::database();
+    $review = $database->select('avt_internship_faculty_reviews', 'fr')
+      ->fields('fr', ['review_status', 'faculty_comments', 'reviewed_at'])
+      ->condition('submission_id', $submission_id)
+      ->execute()
+      ->fetch();
+    
+    $faculty_status = $review ? $review->review_status : '';
+    $faculty_comments = $review ? $review->faculty_comments : '';
+    $reviewed_at = $review ? $review->reviewed_at : '';
     
     $status_icons = [
       'accept' => '✅',
@@ -640,10 +655,17 @@ class InternshipHelper {
     $internship_type = $data['internship_type'] ?? $data['phd_visiting'] ?? 'Internship';
     
     // Get faculty review information from custom table
-    $faculty_status = self::getFacultyReviewStatus($submission_id, false);
-    $faculty_comments = $data['faculty_comments'] ?? '';
-    $reviewed_at = $data['faculty_reviewed_at'] ?? $data['faculty_review_timestamp'] ?? '';
-    $reviewer_uid = $data['faculty_reviewer_id'] ?? NULL;
+    $database = \Drupal::database();
+    $review = $database->select('avt_internship_faculty_reviews', 'fr')
+      ->fields('fr', ['review_status', 'faculty_comments', 'reviewed_at', 'faculty_uid'])
+      ->condition('submission_id', $submission_id)
+      ->execute()
+      ->fetch();
+    
+    $faculty_status = $review ? $review->review_status : 'pending';
+    $faculty_comments = $review ? $review->faculty_comments : '';
+    $reviewed_at = $review ? $review->reviewed_at : '';
+    $reviewer_uid = $review ? $review->faculty_uid : NULL;
     
     // Get reviewer name
     $reviewer_name = 'Faculty';
@@ -994,16 +1016,24 @@ class InternshipHelper {
     $database = \Drupal::database();
     
     try {
-      // For regular internships, check if a review record exists (preference_number = 0)
-      $existing = $database->select('avt_internship_faculty_reviews', 'fr')
+      // Get all faculty review records for this submission (could be multiple for summer internships)
+      $records = $database->select('avt_internship_faculty_reviews', 'fr')
         ->fields('fr', ['id'])
         ->condition('submission_id', $submission_id)
-        ->condition('preference_number', 0)
         ->execute()
-        ->fetchField();
+        ->fetchAll();
       
-      if ($existing) {
-        // Update existing record
+      if (empty($records)) {
+        \Drupal::logger('avt_internship')->error('Cannot save dean decision for submission @sid: No faculty review exists. Faculty must review first.', [
+          '@sid' => $submission_id,
+        ]);
+        return FALSE;
+      }
+      
+      // Update all faculty review records with dean decision
+      // For regular internships: updates the single record (preference_number = 0)
+      // For summer internships: updates all preference records
+      foreach ($records as $record) {
         $database->update('avt_internship_faculty_reviews')
           ->fields([
             'dean_decision' => $dean_decision,
@@ -1011,22 +1041,7 @@ class InternshipHelper {
             'dean_uid' => $dean_uid,
             'dean_reviewed_at' => time(),
           ])
-          ->condition('id', $existing)
-          ->execute();
-      } else {
-        // Create new record for regular internship (preference_number = 0)
-        $database->insert('avt_internship_faculty_reviews')
-          ->fields([
-            'submission_id' => $submission_id,
-            'preference_number' => 0, // Regular internships use 0
-            'topic_id' => NULL, // Will be populated if needed
-            'faculty_uid' => NULL, // Will be populated if needed
-            'review_status' => 'accept', // Regular internships assume faculty accepted
-            'dean_decision' => $dean_decision,
-            'dean_comments' => $dean_comments,
-            'dean_uid' => $dean_uid,
-            'dean_reviewed_at' => time(),
-          ])
+          ->condition('id', $record->id)
           ->execute();
       }
       
@@ -1038,6 +1053,48 @@ class InternshipHelper {
       ]);
       return FALSE;
     }
+  }
+
+  /**
+   * Get faculty review status from custom table for dashboard display.
+   * Returns aggregated status: 'accept', 'reject', 'pending', or 'reviewed'.
+   * 
+   * @param int $submission_id
+   *   The webform submission ID.
+   * 
+   * @return string
+   *   The aggregated faculty review status.
+   */
+  public static function getFacultyReviewStatusFromTable($submission_id) {
+    $database = \Drupal::database();
+    
+    // Get all faculty reviews for this submission
+    $reviews = $database->select('avt_internship_faculty_reviews', 'fr')
+      ->fields('fr', ['review_status'])
+      ->condition('submission_id', $submission_id)
+      ->execute()
+      ->fetchAll();
+    
+    if (empty($reviews)) {
+      return 'pending';
+    }
+    
+    $statuses = array_column($reviews, 'review_status');
+    $has_accept = in_array('accept', $statuses);
+    $has_reject = in_array('reject', $statuses);
+    
+    // If any acceptance, return 'accept'
+    if ($has_accept) {
+      return 'accept';
+    }
+    
+    // If all rejected
+    if ($has_reject && !$has_accept) {
+      return 'reject';
+    }
+    
+    // Otherwise reviewed (could be mix or other status)
+    return 'reviewed';
   }
 
 }

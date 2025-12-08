@@ -450,17 +450,18 @@
    */
   function initMultiPrefResendModal(context) {
     // Define global openResendModal function for multi-preference
-    if (!window.openResendModal) {
-      window.openResendModal = function(offerId, prefNum, submissionId) {
-        const modal = document.getElementById('resend-modal-multi-pref');
-        if (modal) {
-          document.getElementById('resend-offer-id').value = offerId;
-          document.getElementById('resend-pref-num').value = prefNum;
-          document.getElementById('resend-submission-id').value = submissionId;
-          modal.style.display = 'block';
-        }
-      };
-    }
+    window.openResendModal = function(offerId, prefNum, submissionId) {
+      console.log('openResendModal called with:', offerId, prefNum, submissionId);
+      const modal = document.getElementById('resend-modal-multi-pref');
+      if (modal) {
+        document.getElementById('resend-offer-id').value = offerId;
+        document.getElementById('resend-pref-num').value = prefNum;
+        document.getElementById('resend-submission-id').value = submissionId;
+        modal.style.display = 'block';
+      } else {
+        console.error('Modal #resend-modal-multi-pref not found');
+      }
+    };
 
     // Close modal handlers
     var closeButtons = context.querySelectorAll('#resend-modal-multi-pref .close-modal');

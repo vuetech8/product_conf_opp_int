@@ -13,6 +13,7 @@ use Symfony\Component\HttpFoundation\Request;
 use Drupal\avt_internship\Service\DocumentGenerationService;
 use Drupal\avt_internship\Service\OfferManagementService;
 use Drupal\file\Entity\File;
+use Drupal\Component\Utility\Xss;
 
 /**
  * Controller for document generation and management actions.
@@ -1646,9 +1647,15 @@ class DocumentGenerationController extends ControllerBase {
       </div>
     </div>';
     
+    // Define allowed tags including all attributes we need
+    $allowed_tags = [
+      'div', 'h1', 'h2', 'h3', 'h4', 'p', 'a', 'span', 'strong', 'em', 'ul', 'li', 'br', 
+      'button', 'form', 'input', 'select', 'option', 'textarea', 'label', 
+      'table', 'tr', 'td', 'th', 'thead', 'tbody'
+    ];
+    
     $build['content'] = [
-      '#markup' => $html,
-      '#allowed_tags' => ['div', 'h1', 'h2', 'h3', 'h4', 'p', 'a', 'span', 'strong', 'em', 'ul', 'li', 'br', 'button', 'form', 'input', 'select', 'option', 'textarea', 'label', 'table', 'tr', 'td', 'th', 'thead', 'tbody'],
+      '#markup' => Xss::filterAdmin($html),
     ];
     
     return $build;

@@ -303,8 +303,17 @@ class OfferManagementService {
 
     // Send email using AVT Communication module
     $result = FALSE;
+    $email_result = NULL;
     if (function_exists('avt_send_email')) {
-      $result = avt_send_email($student_email, $subject, $body, ['name' => $student_name]);
+      $email_result = avt_send_email($student_email, $subject, $body, ['name' => $student_name]);
+      // Check if result is an array with success key, or a boolean
+      if (is_array($email_result)) {
+        $result = !empty($email_result['success']);
+      } else {
+        $result = (bool) $email_result;
+      }
+    } else {
+      \Drupal::logger('avt_internship')->error('avt_send_email function not found. AVT Communication module may not be enabled.');
     }
 
     // Update sent_at timestamp
@@ -328,9 +337,15 @@ class OfferManagementService {
       ]);
     }
     else {
-      \Drupal::logger('avt_internship')->error('Failed to send offer letter email to @email for submission @sid', [
+      $error_message = 'Unknown error';
+      if (is_array($email_result) && isset($email_result['message'])) {
+        $error_message = $email_result['message'];
+      }
+      
+      \Drupal::logger('avt_internship')->error('Failed to send offer letter email to @email for submission @sid. Error: @error', [
         '@email' => $student_email,
         '@sid' => $submission_id,
+        '@error' => $error_message,
       ]);
     }
 

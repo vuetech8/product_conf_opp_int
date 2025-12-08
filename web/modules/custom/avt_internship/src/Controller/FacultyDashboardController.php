@@ -1390,12 +1390,35 @@ class FacultyDashboardController extends ControllerBase {
           $action_button = '<a href="/faculty/review/' . $submission_id . '" class="btn btn-sm btn-info">👁️ View</a>';
         }
         
-        // Get priority for summer internship
+        // Get all priorities for summer internship from custom table (faculty might review multiple preferences)
         $priority_cell = '';
         if ($is_summer_internship) {
-          $selection_priority = $data['selection_priority'] ?? '';
-          if (!empty($selection_priority) && ($faculty_review_status === 'approved' || $faculty_review_status === 'accept')) {
-            $priority_cell = '<td class="priority-cell"><span class="badge bg-primary">🎯 ' . htmlspecialchars($selection_priority) . '</span></td>';
+          // Get all reviews by this faculty for this submission
+          $all_reviews = \Drupal::database()->select('avt_internship_faculty_reviews', 'fr')
+            ->fields('fr', ['preference_number', 'selection_priority', 'review_status'])
+            ->condition('submission_id', $submission_id)
+            ->condition('faculty_uid', $current_user->id())
+            ->orderBy('preference_number', 'ASC')
+            ->execute()
+            ->fetchAll();
+          
+          if (!empty($all_reviews)) {
+            $priority_badges = [];
+            foreach ($all_reviews as $review) {
+              if (!empty($review->selection_priority) && ($review->review_status === 'accept')) {
+                // Color code by preference: 1=blue, 2=green, 3=red
+                $badge_colors = [1 => 'primary', 2 => 'success', 3 => 'danger'];
+                $badge_color = $badge_colors[$review->preference_number] ?? 'secondary';
+                $pref_ordinal = ['1' => '1st', '2' => '2nd', '3' => '3rd'][$review->preference_number] ?? $review->preference_number . 'th';
+                $title_text = 'Student\'s ' . $pref_ordinal . ' Preference - Faculty gave Priority Ranking #' . $review->selection_priority;
+                $priority_badges[] = '<span class="badge bg-' . $badge_color . '" style="margin: 2px; cursor: help;" title="' . htmlspecialchars($title_text) . '">🎯' . htmlspecialchars($review->preference_number) . '→#' . htmlspecialchars($review->selection_priority) . '</span>';
+              }
+            }
+            if (!empty($priority_badges)) {
+              $priority_cell = '<td class="priority-cell">' . implode(' ', $priority_badges) . '</td>';
+            } else {
+              $priority_cell = '<td class="priority-cell"><span class="text-muted">—</span></td>';
+            }
           } else {
             $priority_cell = '<td class="priority-cell"><span class="text-muted">—</span></td>';
           }
@@ -1470,7 +1493,6 @@ class FacultyDashboardController extends ControllerBase {
     $faculty_review_check = $this->canFacultyReview($submission_id, $current_user->id(), $data);
     $all_faculty_preferences_reviewed = $faculty_review_check['all_preferences_reviewed'];
     $can_faculty_review = $faculty_review_check['can_review'];
-    
     $faculty_review_status = $all_faculty_preferences_reviewed ? 'reviewed' : 'pending';
     
     $build['header'] = [
@@ -1529,9 +1551,10 @@ class FacultyDashboardController extends ControllerBase {
     }
     
     // Faculty review section - use unified multi-preference display for summer internships
+    $current_user_uid = \Drupal::currentUser()->id();
+    
     if ($is_summer) {
       // For summer internships, show multi-preference review display (filtered to current faculty only)
-      $current_user_uid = \Drupal::currentUser()->id();
       $build['faculty_review'] = [
         '#type' => 'container',
         '#attributes' => ['class' => ['dashboard-section', 'multi-preference-reviews']],
@@ -1667,28 +1690,9 @@ class FacultyDashboardController extends ControllerBase {
       $current_user->id()
     );
 
-    // Fallback: Check old single-preference format if no reviews in custom table
+    // If no reviews in custom table, show pending status
     if (empty($reviews)) {
-      $data = $submission->getData();
-      $old_status = $data['faculty_review_status'] ?? NULL;
-      $old_reviewer_id = $data['faculty_reviewer_id'] ?? NULL;
-      
-      // Only show old review if it belongs to current faculty
-      if ($old_status && $old_reviewer_id == $current_user->id()) {
-        // Convert old format to new format for display
-        $reviews = [
-          1 => [
-            'preference_number' => 1,
-            'review_status' => $old_status,
-            'selection_priority' => NULL,
-            'faculty_comments' => $data['faculty_comments'] ?? '',
-            'reviewed_at' => $data['faculty_review_timestamp'] ?? NULL,
-            'topic_id' => NULL,
-          ]
-        ];
-      } else {
-        return '<div class="alert alert-info"><strong>Status:</strong> ⏳ Pending Review</div>';
-      }
+      return '<div class="alert alert-info"><strong>Status:</strong> ⏳ Pending Review</div>';
     }
 
     // Get dynamic status options if webform_id is provided

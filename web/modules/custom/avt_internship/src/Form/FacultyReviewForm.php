@@ -130,10 +130,17 @@ class FacultyReviewForm extends FormBase {
       }
     }
 
-    // Check if this review has already been submitted (read-only protection for regular internships)
-    $is_already_reviewed = !empty($data['faculty_review_status']) && 
-                           !empty($data['faculty_reviewer_id']) &&
-                           $data['faculty_reviewer_id'] == $this->currentUser->id();
+    // Check if this review has already been submitted from custom table (read-only protection for regular internships)
+    $database = \Drupal::database();
+    $existing_review = $database->select('avt_internship_faculty_reviews', 'fr')
+      ->fields('fr', ['id'])
+      ->condition('submission_id', $submission_id)
+      ->condition('faculty_uid', $this->currentUser->id())
+      ->condition('preference_number', 0)
+      ->execute()
+      ->fetchField();
+    
+    $is_already_reviewed = !empty($existing_review);
     
     // Store review status
     $form_state->set('is_already_reviewed', $is_already_reviewed);
@@ -258,13 +265,25 @@ class FacultyReviewForm extends FormBase {
     
     // Add selection priority field after faculty_review_status for summer internship
     if ($is_summer_internship && !isset($form['selection_priority'])) {
+      // Get existing priority from custom table
+      $existing_priority = '';
+      $existing_review = \Drupal::database()->select('avt_internship_faculty_reviews', 'fr')
+        ->fields('fr', ['selection_priority'])
+        ->condition('submission_id', $submission_id)
+        ->condition('faculty_uid', $this->currentUser->id())
+        ->execute()
+        ->fetchField();
+      if ($existing_review) {
+        $existing_priority = $existing_review;
+      }
+      
       $form['selection_priority'] = [
         '#type' => 'number',
         '#title' => $this->t('Selection Priority / Ranking'),
         '#min' => 1,
         '#max' => 10,
         '#step' => 1,
-        '#default_value' => $data['selection_priority'] ?? '',
+        '#default_value' => $existing_priority,
         '#description' => $this->t('Rank this candidate (1 = highest priority, 10 = lowest). <strong>Required when approving.</strong> Helps Dean SA identify top candidates for first batch of offers.'),
         '#states' => [
           'visible' => [
@@ -305,13 +324,25 @@ class FacultyReviewForm extends FormBase {
     
     // Add selection priority field for summer internship
     if ($is_summer_internship) {
+      // Get existing priority from custom table
+      $existing_priority = '';
+      $existing_review = \Drupal::database()->select('avt_internship_faculty_reviews', 'fr')
+        ->fields('fr', ['selection_priority'])
+        ->condition('submission_id', $submission_id)
+        ->condition('faculty_uid', $this->currentUser->id())
+        ->execute()
+        ->fetchField();
+      if ($existing_review) {
+        $existing_priority = $existing_review;
+      }
+      
       $form['selection_priority'] = [
         '#type' => 'number',
         '#title' => $this->t('Selection Priority / Ranking'),
         '#min' => 1,
         '#max' => 10,
         '#step' => 1,
-        '#default_value' => $data['selection_priority'] ?? '',
+        '#default_value' => $existing_priority,
         '#disabled' => $is_already_reviewed,
         '#description' => $this->t('Rank this candidate (1 = highest priority, 10 = lowest). <strong>Required when approving.</strong> This helps Dean SA identify top candidates for first batch of offers.'),
         '#states' => [
@@ -327,10 +358,22 @@ class FacultyReviewForm extends FormBase {
       ];
     }
 
+    // Get existing comments from custom table
+    $existing_comments = '';
+    $existing_review = \Drupal::database()->select('avt_internship_faculty_reviews', 'fr')
+      ->fields('fr', ['faculty_comments'])
+      ->condition('submission_id', $submission_id)
+      ->condition('faculty_uid', $this->currentUser->id())
+      ->execute()
+      ->fetchField();
+    if ($existing_review) {
+      $existing_comments = $existing_review;
+    }
+    
     $form['faculty_comments'] = [
       '#type' => 'textarea',
       '#title' => $this->t('Faculty Comments'),
-      '#default_value' => $data['faculty_comments'] ?? '',
+      '#default_value' => $existing_comments,
       '#rows' => 6,
       '#disabled' => $is_already_reviewed,
       '#description' => $this->t('Provide constructive feedback to help the student.'),
@@ -552,42 +595,48 @@ class FacultyReviewForm extends FormBase {
     }
 
     // Original single-preference submit logic
-    // Load the submission
+    // Load the submission to get topic_id
     $submission = $this->entityTypeManager->getStorage('webform_submission')->load($submission_id);
     if (!$submission) {
       $this->messenger->addError('Submission not found.');
       return;
     }
 
-    // Get current data and update with new values
-    $current_data = $submission->getData();
     $form_values = $form_state->getValues();
-
-    // Remove form API elements
-    unset($form_values['form_build_id'], $form_values['form_token'], $form_values['form_id'], $form_values['op'], $form_values['submit']);
-
-    // Update submission data with faculty review data
-    foreach ($form_values as $key => $value) {
-      if ($key !== 'actions') {
-        $current_data[$key] = $value;
-      }
-    }
-
-    // Add auto-populated fields
-    $current_data['faculty_reviewer'] = $this->currentUser->getDisplayName();
-    $current_data['faculty_reviewer_id'] = $this->currentUser->id();
-    $current_data['faculty_review_timestamp'] = time();
-    $current_data['faculty_review_date'] = date('Y-m-d H:i:s');
+    $submission_data = $submission->getData();
 
     try {
-      // Save updated data to webform submission
-      $submission->setData($current_data);
-      $submission->save();
+      // Save to custom faculty reviews table for regular internships
+      // This is the ONLY source of truth for faculty reviews
+      // Faculty can only submit once (no updates allowed)
+      $database = \Drupal::database();
+      $faculty_uid = $this->currentUser->id();
+      $review_status = $form_values['faculty_review_status'] ?? 'pending';
+      $faculty_comments = $form_values['faculty_comments'] ?? NULL;
+      $selection_priority = $form_values['selection_priority'] ?? NULL;
+      $now = time();
+      
+      // Get topic_id if available (for topic-based internships)
+      $topic_id = $submission_data['topic_selection'] ?? $submission_data['selected_topic'] ?? $submission_data['topic'] ?? 0;
+      
+      // Insert new faculty review record (preference_number = 0 for regular internships)
+      // Faculty submits only once - form prevents re-submission
+      $database->insert('avt_internship_faculty_reviews')
+        ->fields([
+          'submission_id' => $submission_id,
+          'faculty_uid' => $faculty_uid,
+          'preference_number' => 0,
+          'topic_id' => $topic_id,
+          'review_status' => $review_status,
+          'selection_priority' => $selection_priority,
+          'faculty_comments' => $faculty_comments,
+          'reviewed_at' => $now,
+          'created_at' => $now,
+        ])
+        ->execute();
 
       // Add success message based on review status
-      $status = (isset($current_data['faculty_review_status']) && !empty($current_data['faculty_review_status'])) 
-        ? $current_data['faculty_review_status'] 
-        : '';
+      $status = $review_status ?? '';
       $status_messages = [
         'accept' => 'Application has been accepted successfully.',
         'reject' => 'Application has been rejected.',
@@ -858,62 +907,7 @@ class FacultyReviewForm extends FormBase {
         $saved_count++;
       }
 
-      // After saving all reviews, update the webform submission with summary
-      $submission = $this->entityTypeManager->getStorage('webform_submission')->load($submission_id);
-      if ($submission) {
-        $current_data = $submission->getData();
-        
-        // Count accept/reject statuses
-        $accept_count = 0;
-        $reject_count = 0;
-        $all_comments = [];
-        $highest_priority = null;
-        
-        foreach ($preferences as $preference) {
-          $pref_num = $preference['preference_number'];
-          $status = $form_state->getValue("status_{$pref_num}");
-          $comments = $form_state->getValue("comments_{$pref_num}");
-          $priority = $form_state->getValue("priority_{$pref_num}");
-          
-          if ($status === 'accept') {
-            $accept_count++;
-            if ($priority && ($highest_priority === null || $priority < $highest_priority)) {
-              $highest_priority = $priority;
-            }
-          } elseif ($status === 'reject') {
-            $reject_count++;
-          }
-          
-          if ($comments) {
-            $all_comments[] = "Pref {$pref_num} ({$preference['topic_title']}): {$comments}";
-          }
-        }
-        
-        // Set overall status: accept if ANY preference accepted, reject if ALL rejected
-        if ($accept_count > 0) {
-          $current_data['faculty_review_status'] = 'accept';
-        } elseif ($reject_count === count($preferences)) {
-          $current_data['faculty_review_status'] = 'reject';
-        }
-        
-        // Combine comments
-        $current_data['faculty_comments'] = implode("\n\n", $all_comments);
-        
-        // Set priority (use highest/best priority if multiple accepts)
-        if ($highest_priority !== null) {
-          $current_data['selection_priority'] = $highest_priority;
-        }
-        
-        // Add metadata
-        $current_data['faculty_reviewer'] = $this->currentUser->getDisplayName();
-        $current_data['faculty_reviewer_id'] = $this->currentUser->id();
-        $current_data['faculty_review_timestamp'] = time();
-        $current_data['faculty_review_date'] = date('Y-m-d H:i:s');
-        
-        $submission->setData($current_data);
-        $submission->save();
-      }
-      
+      // Success messages
       if ($saved_count > 0) {
         $this->messenger->addMessage($this->t('✅ Successfully saved reviews for @count preference(s).', [
           '@count' => $saved_count,
