@@ -632,12 +632,40 @@ class DeanReviewForm extends FormBase {
     // Add any custom validation logic here
     $values = $form_state->getValues();
     
-    // Validate that a decision is selected (either dean_decision_field or dean_review_status)
-    $has_decision = isset($values['dean_decision_field']) && !empty($values['dean_decision_field']);
-    $has_dean_status = isset($values['dean_review_status']) && !empty($values['dean_review_status']);
+    // Check if this is a summer internship (preference-based review)
+    $has_preferences = FALSE;
+    $all_preferences_have_decisions = TRUE;
+    $missing_preference_numbers = [];
     
-    if (!$has_decision && !$has_dean_status) {
-      $form_state->setErrorByName('dean_decision_field', $this->t('Please select a decision.'));
+    foreach ($values as $key => $value) {
+      if (strpos($key, 'preference_') === 0 && is_array($value)) {
+        $has_preferences = TRUE;
+        $pref_num = str_replace('preference_', '', $key);
+        
+        // Check if dean_decision is set and not empty
+        if (!isset($value['dean_decision']) || empty($value['dean_decision'])) {
+          $all_preferences_have_decisions = FALSE;
+          $missing_preference_numbers[] = $pref_num;
+        }
+      }
+    }
+    
+    // If this is a preference-based form, validate all preferences have decisions
+    if ($has_preferences) {
+      if (!$all_preferences_have_decisions) {
+        foreach ($missing_preference_numbers as $pref_num) {
+          $form_state->setErrorByName('preference_' . $pref_num . '][dean_decision', 
+            $this->t('Please select a decision for Preference #@num.', ['@num' => $pref_num]));
+        }
+      }
+    } else {
+      // For regular internships, validate that a decision is selected (either dean_decision_field or dean_review_status)
+      $has_decision = isset($values['dean_decision_field']) && !empty($values['dean_decision_field']);
+      $has_dean_status = isset($values['dean_review_status']) && !empty($values['dean_review_status']);
+      
+      if (!$has_decision && !$has_dean_status) {
+        $form_state->setErrorByName('dean_decision_field', $this->t('Please select a decision.'));
+      }
     }
   }
 
