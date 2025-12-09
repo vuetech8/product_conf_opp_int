@@ -22,17 +22,34 @@ class VerificationController extends ControllerBase {
       return $this->redirect('<front>');
     }
     
-    // Simple token verification (in production, use more secure tokens)
-    $expected_token = hash('sha256', $user->getEmail() . $user->getCreatedTime());
+    // Get stored token from tempstore
+    $tempstore = \Drupal::service('tempstore.private')->get('auto_assign_role');
+    $stored_data = $tempstore->get('verify_' . $uid);
     
-    if ($token !== $expected_token) {
+    if (!$stored_data) {
+      $this->messenger()->addError($this->t('Verification link has expired or is invalid. Please contact support or register again.'));
+      return $this->redirect('user.register');
+    }
+    
+    // Check if token matches
+    if ($token !== $stored_data['token']) {
       $this->messenger()->addError($this->t('Invalid verification link.'));
       return $this->redirect('<front>');
+    }
+    
+    // Check if token has expired
+    if (time() > $stored_data['expires']) {
+      $tempstore->delete('verify_' . $uid);
+      $this->messenger()->addError($this->t('Verification link has expired (valid for 24 hours). Please contact support to resend verification email.'));
+      return $this->redirect('user.register');
     }
     
     if ($user->isBlocked()) {
       $user->activate();
       $user->save();
+      
+      // Delete used token
+      $tempstore->delete('verify_' . $uid);
       
       $this->messenger()->addStatus($this->t('Your account has been activated! You can now log in.'));
       

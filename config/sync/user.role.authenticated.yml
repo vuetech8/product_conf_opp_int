@@ -4,6 +4,7 @@ status: true
 dependencies:
   module:
     - avt_conference
+    - media
     - system
     - toolbar
 id: authenticated
@@ -15,4 +16,5 @@ permissions:
   - 'access content'
   - 'access toolbar'
   - 'access user dashboard'
+  - 'view media'
   - 'view own conference registrations'

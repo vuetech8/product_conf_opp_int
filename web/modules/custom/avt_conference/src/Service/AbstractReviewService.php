@@ -31,10 +31,17 @@ class AbstractReviewService {
 
   /**
    * The mail manager.
-   *
+  /**
    * @var \Drupal\Core\Mail\MailManagerInterface
    */
   protected $mailManager;
+
+  /**
+   * The email template helper.
+   *
+   * @var \Drupal\avt_conference\Helper\EmailTemplateHelper
+   */
+  protected $emailTemplateHelper;
 
   /**
    * Constructs an AbstractReviewService object.
@@ -45,11 +52,14 @@ class AbstractReviewService {
    *   The current user.
    * @param \Drupal\Core\Mail\MailManagerInterface $mail_manager
    *   The mail manager.
+   * @param \Drupal\avt_conference\Helper\EmailTemplateHelper $email_template_helper
+   *   The email template helper.
    */
-  public function __construct(Connection $database, AccountProxyInterface $current_user, MailManagerInterface $mail_manager) {
+  public function __construct(Connection $database, AccountProxyInterface $current_user, MailManagerInterface $mail_manager, $email_template_helper = NULL) {
     $this->database = $database;
     $this->currentUser = $current_user;
     $this->mailManager = $mail_manager;
+    $this->emailTemplateHelper = $email_template_helper ?: \Drupal::service('avt_conference.email_template_helper');
   }
 
   /**
@@ -393,24 +403,24 @@ class AbstractReviewService {
     $data = $submission->getData();
     $abstract_title = $data['abstract_title'] ?? $data['title'] ?? 'Abstract #' . $review->submission_id;
 
-    // Prepare email parameters
-    $params = [
-      'review' => $review,
-      'abstract_title' => $abstract_title,
-      'conference_name' => $conference->getTitle(),
-      'personal_message' => $personal_message,
+    // Prepare tokens for email template
+    $tokens = [
+      '[reviewer_name]' => $review->reviewer_name,
+      '[conference_name]' => $conference->getTitle(),
+      '[abstract_title]' => $abstract_title,
+      '[review_link]' => \Drupal::request()->getSchemeAndHttpHost() . '/conference/review/' . $review->id,
+      '[deadline]' => date('F j, Y', $review->review_deadline ?? strtotime('+14 days')),
+      '[personal_message]' => $personal_message ?: 'We look forward to your review.',
     ];
 
-    // Send email
-    $result = $this->mailManager->mail(
-      'avt_conference',
-      'abstract_review_invitation',
+    // Send email using template helper
+    $result = $this->emailTemplateHelper->sendTemplatedEmail(
+      'review_invitation',
       $review->reviewer_email,
-      \Drupal::languageManager()->getDefaultLanguage()->getId(),
-      $params
+      $tokens
     );
 
-    return $result['result'];
+    return $result;
   }
 
   /**
@@ -444,19 +454,20 @@ class AbstractReviewService {
     $data = $submission->getData();
     $abstract_title = $data['abstract_title'] ?? $data['title'] ?? 'Abstract #' . $review->submission_id;
 
-    // Send reminder email
-    $params = [
-      'review' => $review,
-      'abstract_title' => $abstract_title,
-      'conference_name' => $conference->getTitle(),
+    // Prepare tokens for reminder email
+    $tokens = [
+      '[reviewer_name]' => $review->reviewer_name,
+      '[conference_name]' => $conference->getTitle(),
+      '[abstract_title]' => $abstract_title,
+      '[review_link]' => \Drupal::request()->getSchemeAndHttpHost() . '/conference/review/' . $review->id,
+      '[deadline]' => date('F j, Y', $review->review_deadline ?? strtotime('+7 days')),
     ];
 
-    $result = $this->mailManager->mail(
-      'avt_conference',
-      'abstract_review_reminder',
+    // Send reminder email using template helper
+    $result = $this->emailTemplateHelper->sendTemplatedEmail(
+      'review_reminder',
       $review->reviewer_email,
-      \Drupal::languageManager()->getDefaultLanguage()->getId(),
-      $params
+      $tokens
     );
 
     if ($result['result']) {
@@ -530,19 +541,19 @@ class AbstractReviewService {
     $data = $submission->getData();
     $abstract_title = $data['abstract_title'] ?? $data['title'] ?? 'Abstract #' . $review->submission_id;
 
-    // Send confirmation to reviewer
-    $params = [
-      'review' => $review,
-      'abstract_title' => $abstract_title,
-      'conference_name' => $conference->getTitle(),
+    // Prepare tokens for completion confirmation
+    $tokens = [
+      '[reviewer_name]' => $review->reviewer_name,
+      '[conference_name]' => $conference->getTitle(),
+      '[abstract_title]' => $abstract_title,
+      '[submission_date]' => date('F j, Y'),
     ];
 
-    $this->mailManager->mail(
-      'avt_conference',
-      'abstract_review_completed',
+    // Send confirmation email using template helper
+    $this->emailTemplateHelper->sendTemplatedEmail(
+      'review_completed',
       $review->reviewer_email,
-      \Drupal::languageManager()->getDefaultLanguage()->getId(),
-      $params
+      $tokens
     );
   }
 
@@ -575,21 +586,22 @@ class AbstractReviewService {
     $abstract_title = $data['abstract_title'] ?? $data['title'] ?? 'Abstract #' . $review->submission_id;
 
     // Send notification to admin
-    $site_mail = \Drupal::config('system.site')->get('mail');
+    $config = \Drupal::config('avt_conference.email_templates');
+    $admin_email = $config->get('admin_email') ?: \Drupal::config('system.site')->get('mail');
     
-    $params = [
-      'review' => $review,
-      'abstract_title' => $abstract_title,
-      'conference_name' => $conference->getTitle(),
-      'admin_email' => $site_mail,
+    // Prepare tokens for decline notification
+    $tokens = [
+      '[reviewer_name]' => $review->reviewer_name,
+      '[conference_name]' => $conference->getTitle(),
+      '[abstract_title]' => $abstract_title,
+      '[declined_date]' => date('F j, Y'),
     ];
 
-    $this->mailManager->mail(
-      'avt_conference',
-      'abstract_review_declined',
-      $site_mail,
-      \Drupal::languageManager()->getDefaultLanguage()->getId(),
-      $params
+    // Send decline notification using template helper
+    $this->emailTemplateHelper->sendTemplatedEmail(
+      'review_declined',
+      $admin_email,
+      $tokens
     );
   }
 

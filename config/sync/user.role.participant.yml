@@ -4,9 +4,12 @@ status: true
 dependencies:
   module:
     - avt_conference
+    - contact
+    - media
     - system
     - toolbar
     - webform
+    - webform_node
 id: participant
 label: Participant
 weight: 2
@@ -16,6 +19,12 @@ permissions:
   - 'access content'
   - 'access participant dashboard'
   - 'access toolbar'
+  - 'access user contact forms'
   - 'access user dashboard'
+  - 'access user profiles'
+  - 'delete own webform submission'
+  - 'edit own webform submission'
+  - 'view media'
   - 'view own conference registrations'
   - 'view own webform submission'
+  - 'view webform submissions own node'

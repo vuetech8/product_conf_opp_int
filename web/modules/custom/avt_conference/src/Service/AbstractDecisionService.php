@@ -56,6 +56,13 @@ class AbstractDecisionService {
   protected $abstractStatus;
 
   /**
+   * The email template helper.
+   *
+   * @var \Drupal\avt_conference\Helper\EmailTemplateHelper
+   */
+  protected $emailTemplateHelper;
+
+  /**
    * Constructs an AbstractDecisionService object.
    */
   public function __construct(
@@ -64,7 +71,8 @@ class AbstractDecisionService {
     MailManagerInterface $mail_manager,
     LoggerChannelFactoryInterface $logger_factory,
     EntityTypeManagerInterface $entity_type_manager,
-    AbstractStatusService $abstract_status
+    AbstractStatusService $abstract_status,
+    $email_template_helper = NULL
   ) {
     $this->database = $database;
     $this->currentUser = $current_user;
@@ -72,6 +80,7 @@ class AbstractDecisionService {
     $this->loggerFactory = $logger_factory;
     $this->entityTypeManager = $entity_type_manager;
     $this->abstractStatus = $abstract_status;
+    $this->emailTemplateHelper = $email_template_helper ?: \Drupal::service('avt_conference.email_template_helper');
   }
 
   /**
@@ -365,29 +374,35 @@ class AbstractDecisionService {
         ->fetch();
       $version_number = $version_query ? $version_query->version_number : 1;
 
-      // Prepare email parameters matching the hook_mail implementation
-      $params = [
-        'author_name' => $author_name,
-        'conference_title' => $conference_title,
-        'abstract_title' => $abstract_title,
-        'decision' => $decision_data['decision'],
-        'decision_comments' => $decision_data['decision_comments'] ?? '',
-        'revision_instructions' => $decision_data['revision_instructions'] ?? '',
-        'version_number' => $version_number,
+      // Determine template type based on decision
+      $template_type = 'decision_reject';
+      if ($decision_data['decision'] === 'accept') {
+        $template_type = 'decision_accept';
+      }
+      elseif (in_array($decision_data['decision'], ['minor_revision', 'major_revision'])) {
+        $template_type = 'decision_revision';
+      }
+
+      // Prepare tokens for email template
+      $tokens = [
+        '[author_name]' => $author_name,
+        '[conference_name]' => $conference_title,
+        '[abstract_title]' => $abstract_title,
+        '[decision]' => ucfirst(str_replace('_', ' ', $decision_data['decision'])),
+        '[decision_comments]' => $decision_data['decision_comments'] ?? 'No additional comments provided.',
+        '[revision_instructions]' => $decision_data['revision_instructions'] ?? '',
+        '[version_number]' => $version_number,
+        '[decision_date]' => date('F j, Y'),
       ];
 
-      // Send email
-      $result = $this->mailManager->mail(
-        'avt_conference',
-        'abstract_decision',
+      // Send email using template helper
+      $result = $this->emailTemplateHelper->sendTemplatedEmail(
+        $template_type,
         $author_email,
-        'en',
-        $params,
-        NULL,
-        TRUE
+        $tokens
       );
 
-      if ($result['result']) {
+      if ($result) {
         // Update notification sent timestamp
         $this->database->update('avt_conference_admin_decisions')
           ->fields(['notification_sent_at' => time()])

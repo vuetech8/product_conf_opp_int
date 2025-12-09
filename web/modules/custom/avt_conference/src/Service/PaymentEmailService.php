@@ -6,6 +6,7 @@ use Drupal\Core\Entity\EntityTypeManagerInterface;
 use Drupal\Core\Logger\LoggerChannelFactoryInterface;
 use Drupal\Core\StringTranslation\StringTranslationTrait;
 use Drupal\Core\Url;
+use Drupal\avt_conference\Helper\EmailTemplateHelper;
 
 /**
  * Service for sending payment-related email notifications using AVT Communication module.
@@ -29,19 +30,30 @@ class PaymentEmailService {
   protected $loggerFactory;
 
   /**
+   * The email template helper.
+   *
+   * @var \Drupal\avt_conference\Helper\EmailTemplateHelper
+   */
+  protected $emailTemplateHelper;
+
+  /**
    * Constructs a PaymentEmailService object.
    *
    * @param \Drupal\Core\Entity\EntityTypeManagerInterface $entity_type_manager
    *   The entity type manager.
    * @param \Drupal\Core\Logger\LoggerChannelFactoryInterface $logger_factory
    *   The logger factory.
+   * @param \Drupal\avt_conference\Helper\EmailTemplateHelper $email_template_helper
+   *   The email template helper.
    */
   public function __construct(
     EntityTypeManagerInterface $entity_type_manager,
-    LoggerChannelFactoryInterface $logger_factory
+    LoggerChannelFactoryInterface $logger_factory,
+    EmailTemplateHelper $email_template_helper
   ) {
     $this->entityTypeManager = $entity_type_manager;
     $this->loggerFactory = $logger_factory;
+    $this->emailTemplateHelper = $email_template_helper;
   }
 
   /**
@@ -65,40 +77,15 @@ class PaymentEmailService {
     $user_name = $user->getDisplayName();
     $conference_title = $conference->getTitle();
     
-    $subject = 'Payment Confirmation - ' . $conference_title;
+    // Prepare tokens
+    $tokens = [
+      'user_name' => $user_name,
+      'conference_name' => $conference_title,
+      'transaction_id' => $transaction->transaction_reference ?? $transaction->id,
+      'amount' => $transaction->currency . ' ' . number_format($transaction->amount, 2),
+      'payment_date' => date('F j, Y, g:i a', $transaction->payment_date ?? time()),
+    ];
     
-    $body = '
-      <div style="font-family: Arial, sans-serif; max-width: 600px; margin: 0 auto; padding: 20px; border: 1px solid #ddd; border-radius: 8px;">
-        <h2 style="color: #28a745;">✓ Payment Confirmed</h2>
-        <p>Dear ' . htmlspecialchars($user_name) . ',</p>
-        <p>Your payment has been <strong>successfully processed</strong> for:</p>
-        
-        <div style="background: #f8f9fa; padding: 15px; border-radius: 5px; margin: 15px 0;">
-          <p style="margin: 5px 0;"><strong>Conference:</strong> ' . htmlspecialchars($conference_title) . '</p>
-          <p style="margin: 5px 0;"><strong>Transaction ID:</strong> ' . htmlspecialchars($transaction->transaction_reference ?? $transaction->id) . '</p>
-          <p style="margin: 5px 0;"><strong>Amount:</strong> ' . htmlspecialchars($transaction->currency) . ' ' . number_format($transaction->amount, 2) . '</p>
-          <p style="margin: 5px 0;"><strong>Payment Method:</strong> ' . htmlspecialchars(ucfirst($transaction->payment_method)) . '</p>
-          <p style="margin: 5px 0;"><strong>Date:</strong> ' . date('F j, Y, g:i a', $transaction->payment_date ?? time()) . '</p>
-        </div>
-        
-        <p>Your registration is now <strong>confirmed</strong>. You will receive further details about the conference soon.</p>
-        
-        <p>If you have any questions, please contact us.</p>
-        
-        <p>Thank you for registering!</p>
-        
-        <p style="margin-top: 30px; font-size: 12px; color: #666;">
-          This is an automated email. Please do not reply directly to this message.
-        </p>
-      </div>
-    ';
-
-    // Check if avt_send_email function exists
-    if (!function_exists('avt_send_email')) {
-      $this->loggerFactory->get('avt_conference')->error('avt_send_email function not found. Please enable avt_communication module.');
-      return FALSE;
-    }
-
     // Skip email on local development
     $is_local = (strpos(\Drupal::request()->getHost(), 'lndo.site') !== FALSE || 
                  strpos(\Drupal::request()->getHost(), 'localhost') !== FALSE);
@@ -111,15 +98,22 @@ class PaymentEmailService {
       return TRUE;
     }
 
-    // Send email using AVT Communication module
-    avt_send_email($user_email, $subject, $body, ['name' => $user_name]);
-    
-    $this->loggerFactory->get('avt_conference')->info(
-      'Payment confirmation email sent to @email for transaction @id',
-      ['@email' => $user_email, '@id' => $transaction->id]
+    // Send using template helper
+    $result = $this->emailTemplateHelper->sendTemplatedEmail(
+      'payment_confirmation',
+      $user_email,
+      $tokens,
+      $user_name
     );
+    
+    if ($result) {
+      $this->loggerFactory->get('avt_conference')->info(
+        'Payment confirmation email sent to @email for transaction @id',
+        ['@email' => $user_email, '@id' => $transaction->id]
+      );
+    }
 
-    return TRUE;
+    return $result;
   }
 
   /**
@@ -214,31 +208,14 @@ class PaymentEmailService {
     $user_name = $user->getDisplayName();
     $conference_title = $conference->getTitle();
     
-    $subject = 'Payment Verified - ' . $conference_title;
-    
-    $body = '
-      <div style="font-family: Arial, sans-serif; max-width: 600px; margin: 0 auto; padding: 20px; border: 1px solid #ddd; border-radius: 8px;">
-        <h2 style="color: #28a745;">✓ Payment Verified!</h2>
-        <p>Dear ' . htmlspecialchars($user_name) . ',</p>
-        <p>Great news! Your payment has been <strong>verified and approved</strong>.</p>
-        
-        <div style="background: #d4edda; padding: 15px; border-radius: 5px; margin: 15px 0; border-left: 4px solid #28a745;">
-          <p style="margin: 5px 0;"><strong>Conference:</strong> ' . htmlspecialchars($conference_title) . '</p>
-          <p style="margin: 5px 0;"><strong>Transaction ID:</strong> ' . htmlspecialchars($transaction->transaction_reference ?? $transaction->id) . '</p>
-          <p style="margin: 5px 0;"><strong>Amount:</strong> ' . htmlspecialchars($transaction->currency) . ' ' . number_format($transaction->amount, 2) . '</p>
-          <p style="margin: 5px 0;"><strong>Verified Date:</strong> ' . date('F j, Y') . '</p>
-        </div>
-        
-        <p>Your registration is now <strong>complete and confirmed</strong>. You will receive further details about the conference soon.</p>
-        
-        <p>Thank you for registering!</p>
-      </div>
-    ';
-
-    if (!function_exists('avt_send_email')) {
-      $this->loggerFactory->get('avt_conference')->error('avt_send_email function not found.');
-      return FALSE;
-    }
+    // Prepare tokens
+    $tokens = [
+      'user_name' => $user_name,
+      'conference_name' => $conference_title,
+      'transaction_id' => $transaction->transaction_reference ?? $transaction->id,
+      'amount' => $transaction->currency . ' ' . number_format($transaction->amount, 2),
+      'verified_date' => date('F j, Y'),
+    ];
 
     $is_local = (strpos(\Drupal::request()->getHost(), 'lndo.site') !== FALSE || 
                  strpos(\Drupal::request()->getHost(), 'localhost') !== FALSE);
@@ -251,13 +228,22 @@ class PaymentEmailService {
       return TRUE;
     }
 
-    avt_send_email($user_email, $subject, $body, ['name' => $user_name]);
-    $this->loggerFactory->get('avt_conference')->info(
-      'Payment verified email sent to @email',
-      ['@email' => $user_email]
+    // Send using template helper
+    $result = $this->emailTemplateHelper->sendTemplatedEmail(
+      'payment_verified',
+      $user_email,
+      $tokens,
+      $user_name
     );
+    
+    if ($result) {
+      $this->loggerFactory->get('avt_conference')->info(
+        'Payment verified email sent to @email',
+        ['@email' => $user_email]
+      );
+    }
 
-    return TRUE;
+    return $result;
   }
 
   /**
@@ -287,33 +273,15 @@ class PaymentEmailService {
       'submission_id' => $transaction->registration_id,
     ], ['absolute' => TRUE])->toString();
     
-    $subject = 'Payment Issue - ' . $conference_title;
-    
-    $body = '
-      <div style="font-family: Arial, sans-serif; max-width: 600px; margin: 0 auto; padding: 20px; border: 1px solid #ddd; border-radius: 8px;">
-        <h2 style="color: #dc3545;">⚠ Payment Issue</h2>
-        <p>Dear ' . htmlspecialchars($user_name) . ',</p>
-        <p>Unfortunately, there was an issue with your payment for:</p>
-        
-        <div style="background: #f8d7da; padding: 15px; border-radius: 5px; margin: 15px 0; border-left: 4px solid #dc3545;">
-          <p style="margin: 5px 0;"><strong>Conference:</strong> ' . htmlspecialchars($conference_title) . '</p>
-          <p style="margin: 5px 0;"><strong>Transaction ID:</strong> ' . htmlspecialchars($transaction->id) . '</p>
-          <p style="margin: 5px 0;"><strong>Amount:</strong> ' . htmlspecialchars($transaction->currency) . ' ' . number_format($transaction->amount, 2) . '</p>
-          <p style="margin: 5px 0;"><strong>Reason:</strong> ' . htmlspecialchars($rejection_reason) . '</p>
-        </div>
-        
-        <p>Please try again or contact us for assistance.</p>
-        
-        <p><a href="' . $payment_url . '" style="display: inline-block; padding: 10px 20px; background: #007bff; color: white; text-decoration: none; border-radius: 5px; margin: 10px 0;">Retry Payment</a></p>
-        
-        <p>If you have any questions, please contact us.</p>
-      </div>
-    ';
-
-    if (!function_exists('avt_send_email')) {
-      $this->loggerFactory->get('avt_conference')->error('avt_send_email function not found.');
-      return FALSE;
-    }
+    // Prepare tokens
+    $tokens = [
+      'user_name' => $user_name,
+      'conference_name' => $conference_title,
+      'transaction_id' => $transaction->id,
+      'amount' => $transaction->currency . ' ' . number_format($transaction->amount, 2),
+      'reject_reason' => $rejection_reason,
+      'payment_url' => $payment_url,
+    ];
 
     $is_local = (strpos(\Drupal::request()->getHost(), 'lndo.site') !== FALSE || 
                  strpos(\Drupal::request()->getHost(), 'localhost') !== FALSE);
@@ -326,13 +294,22 @@ class PaymentEmailService {
       return TRUE;
     }
 
-    avt_send_email($user_email, $subject, $body, ['name' => $user_name]);
-    $this->loggerFactory->get('avt_conference')->info(
-      'Payment failed email sent to @email',
-      ['@email' => $user_email]
+    // Send using template helper
+    $result = $this->emailTemplateHelper->sendTemplatedEmail(
+      'payment_rejected',
+      $user_email,
+      $tokens,
+      $user_name
     );
+    
+    if ($result) {
+      $this->loggerFactory->get('avt_conference')->info(
+        'Payment failed email sent to @email',
+        ['@email' => $user_email]
+      );
+    }
 
-    return TRUE;
+    return $result;
   }
 
   /**

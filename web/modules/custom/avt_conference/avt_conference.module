@@ -586,22 +586,30 @@ function avt_conference_validate_unique_webforms($form, FormStateInterface $form
 /**
  * Implements hook_user_insert().
  * 
- * Automatically assigns the "Participant" role to newly registered users.
+ * Handle new user registration with email verification.
  */
 function avt_conference_user_insert($account) {
-  // Only assign role to non-admin users (UID > 1)
-  if ($account->id() > 1) {
-    // Check if the user doesn't already have the participant role
-    if (!$account->hasRole('participant')) {
-      $account->addRole('participant');
-      $account->save();
-      
-      \Drupal::logger('avt_conference')->notice('Participant role assigned to user @username (UID: @uid)', [
-        '@username' => $account->getAccountName(),
-        '@uid' => $account->id(),
-      ]);
-    }
+  // Skip for user 1 and admins
+  if ($account->id() == 1 || $account->hasRole('administrator')) {
+    return;
   }
+  
+  // Auto-assign participant role
+  if (!$account->hasRole('participant')) {
+    $account->addRole('participant');
+  }
+  
+  // Block user until email verification
+  $account->block();
+  $account->save();
+  
+  // Send verification email
+  avt_conference_send_verification_email($account);
+  
+  \Drupal::logger('avt_conference')->info('New user @username (@uid) registered - email verification required', [
+    '@username' => $account->getAccountName(),
+    '@uid' => $account->id(),
+  ]);
 }
 
 /**
@@ -1070,4 +1078,116 @@ function avt_conference_mail($key, &$message, $params) {
   $message['headers']['Content-Type'] = 'text/plain; charset=UTF-8';
   $message['headers']['From'] = $site_name . ' <' . $site_mail . '>';
   $message['headers']['Reply-To'] = $site_mail;
+}
+
+/**
+ * Send verification email to new user.
+ */
+function avt_conference_send_verification_email($account) {
+  $email_helper = \Drupal::service('avt_conference.email_template_helper');
+  $config = \Drupal::config('system.site');
+  $site_name = $config->get('name');
+  $user_name = $account->getDisplayName();
+  $email = $account->getEmail();
+  
+  // Create secure verification token with timestamp
+  $timestamp = time();
+  $token = hash('sha256', $account->id() . $account->getEmail() . $account->getCreatedTime() . $timestamp . \Drupal::service('private_key')->get());
+  
+  // Store token with 24-hour expiry in tempstore
+  $tempstore = \Drupal::service('tempstore.private')->get('avt_conference');
+  $tempstore->set('verify_' . $account->id(), [
+    'token' => $token,
+    'expires' => $timestamp + 86400, // 24 hours
+  ], 86400);
+  
+  $verification_url = \Drupal\Core\Url::fromRoute('avt_conference.verify_email', [
+    'uid' => $account->id(),
+    'token' => $token
+  ], ['absolute' => TRUE])->toString();
+  
+  // Prepare tokens
+  $tokens = [
+    'user_name' => $user_name,
+    'site_name' => $site_name,
+    'verification_url' => $verification_url,
+    'expiry_hours' => '24',
+  ];
+  
+  // Check if template exists, otherwise use inline HTML
+  $config_templates = \Drupal::config('avt_conference.email_templates');
+  $has_template = !empty($config_templates->get('email_verification_subject'));
+  
+  if ($has_template) {
+    // Use template system
+    $result = $email_helper->sendTemplatedEmail(
+      'email_verification',
+      $email,
+      $tokens,
+      $user_name
+    );
+  }
+  else {
+    // Fallback: Send directly with inline HTML
+    if (function_exists('avt_send_email')) {
+      $subject = 'Verify Your Email Address - ' . $site_name;
+      
+      $body = '
+        <div style="font-family: Arial, sans-serif; max-width: 600px; margin: 0 auto; padding: 20px; border: 1px solid #ddd; border-radius: 8px;">
+          <div style="background: linear-gradient(135deg, #667eea 0%, #764ba2 100%); color: white; padding: 20px; text-align: center; border-radius: 5px;">
+            <h2 style="margin: 0;">✉️ Verify Your Email Address</h2>
+          </div>
+          
+          <div style="padding: 30px 20px;">
+            <p style="font-size: 16px;">Dear <strong>' . htmlspecialchars($user_name) . '</strong>,</p>
+            
+            <p>Welcome to <strong>' . htmlspecialchars($site_name) . '</strong>!</p>
+            
+            <p>Your account has been created successfully. To activate your account and start using our services, please verify your email address by clicking the button below:</p>
+            
+            <div style="text-align: center; margin: 30px 0;">
+              <a href="' . $verification_url . '" style="display: inline-block; padding: 15px 40px; background: #28a745; color: white; text-decoration: none; border-radius: 5px; font-weight: bold; font-size: 16px;">Verify Email Address</a>
+            </div>
+            
+            <div style="background: #f8f9fa; padding: 15px; border-left: 4px solid #ffc107; margin: 20px 0;">
+              <p style="margin: 0; font-size: 14px;">⏰ <strong>Important:</strong> This verification link will expire in <strong>24 hours</strong>.</p>
+            </div>
+            
+            <p style="font-size: 14px; color: #666;">If the button doesn\'t work, copy and paste this link into your browser:</p>
+            <p style="word-break: break-all; font-size: 12px; color: #007bff;">' . $verification_url . '</p>
+            
+            <hr style="border: none; border-top: 1px solid #ddd; margin: 30px 0;">
+            
+            <p style="font-size: 13px; color: #666;">If you did not create this account, please ignore this email or contact us if you have concerns.</p>
+            
+            <p style="margin-top: 30px;">Best regards,<br><strong>' . htmlspecialchars($site_name) . ' Team</strong></p>
+          </div>
+          
+          <div style="background: #f8f9fa; padding: 15px; text-align: center; border-radius: 5px; margin-top: 20px;">
+            <p style="margin: 0; font-size: 12px; color: #999;">This is an automated email. Please do not reply to this message.</p>
+          </div>
+        </div>
+      ';
+      
+      $result = avt_send_email($email, $subject, $body, [
+        'name' => $user_name,
+        'format_html' => FALSE,
+      ]);
+    }
+    else {
+      $result = FALSE;
+    }
+  }
+  
+  if ($result) {
+    \Drupal::logger('avt_conference')->info('Verification email sent to @email for user @username', [
+      '@email' => $email,
+      '@username' => $account->getAccountName(),
+    ]);
+  }
+  else {
+    \Drupal::logger('avt_conference')->error('Failed to send verification email to @email', [
+      '@email' => $email,
+    ]);
+  }
 }

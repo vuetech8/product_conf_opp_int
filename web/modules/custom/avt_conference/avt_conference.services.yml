@@ -9,7 +9,7 @@ services:
 
   avt_conference.payment_email:
     class: Drupal\avt_conference\Service\PaymentEmailService
-    arguments: ['@entity_type.manager', '@logger.factory']
+    arguments: ['@entity_type.manager', '@logger.factory', '@avt_conference.email_template_helper']
 
   avt_conference.webform_submission_check:
     class: Drupal\avt_conference\EventSubscriber\WebformSubmissionCheckSubscriber
@@ -54,4 +54,8 @@ services:
   avt_conference.decision_service:
     class: Drupal\avt_conference\Service\AbstractDecisionService
     arguments: ['@database', '@current_user', '@plugin.manager.mail', '@logger.factory', '@entity_type.manager', '@avt_conference.abstract_status']
+
+  avt_conference.email_template_helper:
+    class: Drupal\avt_conference\Helper\EmailTemplateHelper
+    arguments: ['@config.factory']
 

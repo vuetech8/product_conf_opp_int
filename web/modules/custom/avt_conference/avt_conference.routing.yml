@@ -606,6 +606,14 @@ avt_conference.user_management_settings:
   requirements:
     _permission: 'administer site configuration'
 
+avt_conference.email_template_settings:
+  path: '/admin/conference/email-templates'
+  defaults:
+    _form: '\Drupal\avt_conference\Form\EmailTemplateSettingsForm'
+    _title: 'Email Template Settings'
+  requirements:
+    _permission: 'administer site configuration'
+
 # Payment Gateway Configuration routes
 entity.payment_gateway_config.collection:
   path: '/admin/conference/payment-gateways'
@@ -854,3 +862,22 @@ avt_conference.status_timeline:
   requirements:
     _custom_access: '\Drupal\avt_conference\Controller\AbstractRevisionsController::accessStatusTimeline'
   methods: [GET]
+
+# Email verification routes
+avt_conference.verify_email:
+  path: '/user/verify/{uid}/{token}'
+  defaults:
+    _controller: '\Drupal\avt_conference\Controller\EmailVerificationController::verify'
+    _title: 'Verify Email'
+  requirements:
+    _access: 'TRUE'
+  methods: [GET]
+
+avt_conference.resend_verification:
+  path: '/user/resend-verification'
+  defaults:
+    _form: '\Drupal\avt_conference\Form\ResendVerificationForm'
+    _title: 'Resend Verification Email'
+  requirements:
+    _access: 'TRUE'
+  methods: [GET, POST]

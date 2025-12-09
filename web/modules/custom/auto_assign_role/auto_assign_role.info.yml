@@ -1,5 +1,0 @@
-name: Auto Assign Role
-type: module
-description: Automatically assigns a specific role to new user registrations
-core_version_requirement: ^9 || ^10 || ^11
-package: Custom

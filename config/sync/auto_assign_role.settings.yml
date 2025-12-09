@@ -1,4 +1,0 @@
-default_role: candidate
-enable_auto_assign: 1
-block_until_verified: 1
-send_verification_email: 1

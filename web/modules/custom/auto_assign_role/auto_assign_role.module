@@ -155,32 +155,98 @@ function auto_assign_role_user_register_submit($form, \Drupal\Core\Form\FormStat
  * Send verification email to user.
  */
 function auto_assign_role_send_verification_email($account) {
-  $mail_manager = \Drupal::service('plugin.manager.mail');
-  $module = 'auto_assign_role';
-  $key = 'verify_email';
-  $to = $account->getEmail();
-  $langcode = $account->getPreferredLangcode();
+  $config = \Drupal::config('system.site');
+  $site_name = $config->get('name');
+  $user_name = $account->getDisplayName();
+  $email = $account->getEmail();
   
-  // Create verification token
-  $token = hash('sha256', $account->getEmail() . $account->getCreatedTime());
+  // Create secure verification token with timestamp (expires in 24 hours)
+  $timestamp = time();
+  $token = hash('sha256', $account->id() . $account->getEmail() . $account->getCreatedTime() . $timestamp . \Drupal::service('private_key')->get());
+  
+  // Store token with expiry in tempstore (24 hours)
+  $tempstore = \Drupal::service('tempstore.private')->get('auto_assign_role');
+  $tempstore->set('verify_' . $account->id(), [
+    'token' => $token,
+    'expires' => $timestamp + 86400, // 24 hours
+  ], 86400);
+  
   $verification_url = \Drupal\Core\Url::fromRoute('auto_assign_role.verify', [
     'uid' => $account->id(),
     'token' => $token
   ], ['absolute' => TRUE])->toString();
   
-  $params = [
-    'account' => $account,
-    'verification_url' => $verification_url,
-    'subject' => 'Verify your email address - ' . \Drupal::config('system.site')->get('name'),
-  ];
-  
-  $result = $mail_manager->mail($module, $key, $to, $langcode, $params, NULL, TRUE);
-  
-  if ($result['result'] === TRUE) {
-    \Drupal::logger('auto_assign_role')->info('Verification email sent to @email for user @username', [
-      '@email' => $to,
-      '@username' => $account->getAccountName(),
+  // Check if AVT Communication is available
+  if (function_exists('avt_send_email')) {
+    // Use AVT Communication with HTML template
+    $subject = 'Verify Your Email Address - ' . $site_name;
+    
+    $body = '
+      <div style="font-family: Arial, sans-serif; max-width: 600px; margin: 0 auto; padding: 20px; border: 1px solid #ddd; border-radius: 8px;">
+        <div style="background: linear-gradient(135deg, #667eea 0%, #764ba2 100%); color: white; padding: 20px; text-align: center; border-radius: 5px;">
+          <h2 style="margin: 0;">✉️ Verify Your Email Address</h2>
+        </div>
+        
+        <div style="padding: 30px 20px;">
+          <p style="font-size: 16px;">Dear <strong>' . htmlspecialchars($user_name) . '</strong>,</p>
+          
+          <p>Welcome to <strong>' . htmlspecialchars($site_name) . '</strong>!</p>
+          
+          <p>Your account has been created successfully. To activate your account and start using our services, please verify your email address by clicking the button below:</p>
+          
+          <div style="text-align: center; margin: 30px 0;">
+            <a href="' . $verification_url . '" style="display: inline-block; padding: 15px 40px; background: #28a745; color: white; text-decoration: none; border-radius: 5px; font-weight: bold; font-size: 16px;">Verify Email Address</a>
+          </div>
+          
+          <div style="background: #f8f9fa; padding: 15px; border-left: 4px solid #ffc107; margin: 20px 0;">
+            <p style="margin: 0; font-size: 14px;">⏰ <strong>Important:</strong> This verification link will expire in <strong>24 hours</strong>.</p>
+          </div>
+          
+          <p style="font-size: 14px; color: #666;">If the button doesn\'t work, copy and paste this link into your browser:</p>
+          <p style="word-break: break-all; font-size: 12px; color: #007bff;">' . $verification_url . '</p>
+          
+          <hr style="border: none; border-top: 1px solid #ddd; margin: 30px 0;">
+          
+          <p style="font-size: 13px; color: #666;">If you did not create this account, please ignore this email or contact us if you have concerns.</p>
+          
+          <p style="margin-top: 30px;">Best regards,<br><strong>' . htmlspecialchars($site_name) . ' Team</strong></p>
+        </div>
+        
+        <div style="background: #f8f9fa; padding: 15px; text-align: center; border-radius: 5px; margin-top: 20px;">
+          <p style="margin: 0; font-size: 12px; color: #999;">This is an automated email. Please do not reply to this message.</p>
+        </div>
+      </div>
+    ';
+    
+    $result = avt_send_email($email, $subject, $body, [
+      'name' => $user_name,
+      'format_html' => FALSE, // HTML already formatted
     ]);
+    
+    if ($result) {
+      \Drupal::logger('auto_assign_role')->info('Verification email sent to @email for user @username', [
+        '@email' => $email,
+        '@username' => $account->getAccountName(),
+      ]);
+    }
+  }
+  else {
+    // Fallback to Drupal mail
+    $mail_manager = \Drupal::service('plugin.manager.mail');
+    $params = [
+      'account' => $account,
+      'verification_url' => $verification_url,
+      'subject' => 'Verify your email address - ' . $site_name,
+    ];
+    
+    $result = $mail_manager->mail('auto_assign_role', 'verify_email', $email, $account->getPreferredLangcode(), $params, NULL, TRUE);
+    
+    if ($result['result'] === TRUE) {
+      \Drupal::logger('auto_assign_role')->info('Verification email sent to @email for user @username', [
+        '@email' => $email,
+        '@username' => $account->getAccountName(),
+      ]);
+    }
   }
 }
 
