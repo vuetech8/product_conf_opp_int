@@ -1107,22 +1107,27 @@ class InternshipHelper {
    * @return string
    *   The student email address, or empty string if not found.
    */
-  public static function fetchStudentEmail(array $data) {
+  public static function fetchStudentEmail(array $data, $submission = NULL) {
     // Try common email field names
-    if (!empty($data['email'])) {
-      return $data['email'];
-    }
-    elseif (!empty($data['email_address'])) {
-      return $data['email_address'];
-    }
-    elseif (!empty($data['email_id'])) {
-      return $data['email_id'];
+    $email_fields = ['email', 'email_address', 'email_id', 'applicant_email', 'e_mail', 'contact_email', 'student_email'];
+    foreach ($email_fields as $field) {
+      if (!empty($data[$field]) && filter_var($data[$field], FILTER_VALIDATE_EMAIL)) {
+        return $data[$field];
+      }
     }
     
-    // Search all data fields for email pattern as last resort
+    // Search all data fields for email pattern
     foreach ($data as $key => $value) {
       if (is_string($value) && filter_var($value, FILTER_VALIDATE_EMAIL)) {
         return $value;
+      }
+    }
+    
+    // Try getting from submission owner as fallback
+    if ($submission) {
+      $owner = $submission->getOwner();
+      if ($owner) {
+        return $owner->getEmail();
       }
     }
     
@@ -1141,7 +1146,12 @@ class InternshipHelper {
    * @return string
    *   The student name, or default value if not found.
    */
-  public static function fetchStudentName(array $data, $default = 'Student') {
+  public static function fetchStudentName(array $data, $default = 'Student', $submission = NULL) {
+    // Try applicant_name field first (priority field)
+    if (!empty($data['applicant_name'])) {
+      return $data['applicant_name'];
+    }
+    
     // Try common name fields
     if (!empty($data['name']) && $data['name'] !== $default) {
       return $data['name'];
@@ -1157,6 +1167,14 @@ class InternshipHelper {
     
     if (!empty($combined)) {
       return $combined;
+    }
+    
+    // Try getting from submission owner as fallback
+    if ($submission) {
+      $owner = $submission->getOwner();
+      if ($owner) {
+        return $owner->getDisplayName();
+      }
     }
     
     return $default;

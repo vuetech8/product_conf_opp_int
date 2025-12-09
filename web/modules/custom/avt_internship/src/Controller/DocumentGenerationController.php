@@ -667,58 +667,9 @@ class DocumentGenerationController extends ControllerBase {
       ];
     }
 
-    // Get applicant name using centralized helper with applicant_name field priority
-    $applicant_name = !empty($raw_data['applicant_name']) 
-      ? $raw_data['applicant_name'] 
-      : \Drupal\avt_internship\Helper\InternshipHelper::fetchStudentName($raw_data, '');
-    
-    // If still empty, try getting from submission owner
-    if (empty($applicant_name)) {
-      $owner = $submission->getOwner();
-      if ($owner) {
-        $applicant_name = $owner->getDisplayName();
-      }
-    }
-    
-    // Final fallback
-    if (empty($applicant_name)) {
-      $applicant_name = 'Unknown Applicant';
-    }
-    
-    // Get email - search through all data keys for email field
-    $email = '';
-    
-    // First try common email field names
-    $email_fields = ['email', 'email_address', 'applicant_email', 'e_mail', 'contact_email', 'student_email'];
-    foreach ($email_fields as $field) {
-      if (!empty($raw_data[$field]) && filter_var($raw_data[$field], FILTER_VALIDATE_EMAIL)) {
-        $email = $raw_data[$field];
-        break;
-      }
-    }
-    
-    // If not found, search all fields for email pattern
-    if (empty($email)) {
-      foreach ($raw_data as $key => $value) {
-        if (is_string($value) && filter_var($value, FILTER_VALIDATE_EMAIL)) {
-          $email = $value;
-          break;
-        }
-      }
-    }
-    
-    // If email not found in data, try getting from submission owner
-    if (empty($email)) {
-      $owner = $submission->getOwner();
-      if ($owner) {
-        $email = $owner->getEmail();
-      }
-    }
-    
-    // Final fallback
-    if (empty($email)) {
-      $email = 'N/A';
-    }
+    // Get applicant info using centralized helper
+    $applicant_name = \Drupal\avt_internship\Helper\InternshipHelper::fetchStudentName($raw_data, 'Unknown Applicant', $submission);
+    $email = \Drupal\avt_internship\Helper\InternshipHelper::fetchStudentEmail($raw_data, $submission) ?: 'N/A';
 
     // Get webform information
     $webform = $submission->getWebform();
@@ -1415,44 +1366,10 @@ class DocumentGenerationController extends ControllerBase {
   protected function buildProgressiveOfferManager($submission, $raw_data) {
     $submission_id = $submission->id();
     $state = $this->offerManagement->getOfferState($submission_id);
-    
-    // Get applicant info
-    $applicant_name = $raw_data['name'] ?? $raw_data['full_name'] ?? 'Unknown Applicant';
-    
-    // Get email - search through all data keys for email field (same logic as normal offer letters)
-    $email = '';
-    
-    // First try common email field names
-    $email_fields = ['email', 'email_address', 'applicant_email', 'e_mail', 'contact_email', 'student_email', 'email_id'];
-    foreach ($email_fields as $field) {
-      if (!empty($raw_data[$field]) && filter_var($raw_data[$field], FILTER_VALIDATE_EMAIL)) {
-        $email = $raw_data[$field];
-        break;
-      }
-    }
-    
-    // If not found, search all fields for email pattern
-    if (empty($email)) {
-      foreach ($raw_data as $key => $value) {
-        if (is_string($value) && filter_var($value, FILTER_VALIDATE_EMAIL)) {
-          $email = $value;
-          break;
-        }
-      }
-    }
-    
-    // If email not found in data, try getting from submission owner
-    if (empty($email)) {
-      $owner = $submission->getOwner();
-      if ($owner) {
-        $email = $owner->getEmail();
-      }
-    }
-    
-    // Final fallback
-    if (empty($email)) {
-      $email = 'N/A';
-    }
+    //echo '<pre>';print_r($raw_data);echo '</pre>';exit;
+    // Get applicant info using centralized helper
+    $applicant_name = \Drupal\avt_internship\Helper\InternshipHelper::fetchStudentName($raw_data, 'Unknown Applicant', $submission);
+    $email = \Drupal\avt_internship\Helper\InternshipHelper::fetchStudentEmail($raw_data, $submission) ?: 'N/A';
     
     // Get webform information
     $webform = $submission->getWebform();
@@ -1473,12 +1390,24 @@ class DocumentGenerationController extends ControllerBase {
       ? ucfirst(str_replace('_', ' ', $faculty_review['dean_decision'])) 
       : 'Pending';
     
-    // Determine lifecycle status based on offer state
-    $lifecycle_status = 'offer_sent';
+    // Get lifecycle status from webform submission data (this is the actual saved status)
+    $lifecycle_status = $raw_data['internship_lifecycle_status'] ?? 'offer_sent';
+    
+    // If not set in data, determine from offer state
+    if (empty($lifecycle_status) || $lifecycle_status == 'not_applicable') {
+      $lifecycle_status = 'offer_sent';
+      foreach ([1, 2, 3] as $pref_num) {
+        if (isset($state['offers'][$pref_num]) && $state['offers'][$pref_num]['status'] == 'accepted') {
+          $lifecycle_status = 'offer_accepted';
+          break;
+        }
+      }
+    }
+    
+    // Find which preference has been accepted (if any)
     $accepted_pref = null;
     foreach ([1, 2, 3] as $pref_num) {
       if (isset($state['offers'][$pref_num]) && $state['offers'][$pref_num]['status'] == 'accepted') {
-        $lifecycle_status = 'offer_accepted';
         $accepted_pref = $pref_num;
         break;
       }
@@ -1505,24 +1434,34 @@ class DocumentGenerationController extends ControllerBase {
     $html .= '<div class="workflow-progress">
       <h3>📊 Internship Lifecycle Progress</h3>
       <div class="progress-steps">
-        <div class="step ' . ($lifecycle_status != 'pending' ? 'completed' : 'pending') . '">
+        <div class="step ' . (in_array($lifecycle_status, ['offer_sent', 'offer_accepted', 'joined', 'completed']) ? 'completed' : 'pending') . '">
           <div class="step-icon">1</div>
           <div class="step-label">Offer Sent</div>
         </div>
-        <div class="step ' . ($lifecycle_status == 'offer_accepted' ? 'completed' : 'pending') . '">
+        <div class="step ' . (in_array($lifecycle_status, ['offer_accepted', 'joined', 'completed']) ? 'completed' : ($lifecycle_status == 'offer_rejected' ? 'rejected' : 'pending')) . '">
           <div class="step-icon">2</div>
-          <div class="step-label">Accepted</div>
+          <div class="step-label">' . ($lifecycle_status == 'offer_rejected' ? 'Rejected' : 'Accepted') . '</div>
         </div>
-        <div class="step pending">
+        <div class="step ' . (in_array($lifecycle_status, ['joined', 'completed']) ? 'completed' : ($lifecycle_status == 'discontinued' ? 'rejected' : 'pending')) . '">
           <div class="step-icon">3</div>
           <div class="step-label">Joined</div>
         </div>
-        <div class="step pending">
+        <div class="step ' . ($lifecycle_status == 'completed' ? 'completed' : ($lifecycle_status == 'discontinued' ? 'rejected' : 'pending')) . '">
           <div class="step-icon">4</div>
-          <div class="step-label">Completed</div>
+          <div class="step-label">' . ($lifecycle_status == 'discontinued' ? 'Discontinued' : 'Completed') . '</div>
         </div>
-      </div>
-    </div>';
+      </div>';
+    
+    // Add certificate prompt if completed but no certificate generated
+    $certificate = $this->documentGeneration->getDocument($submission_id, 'certificate');
+    if ($lifecycle_status == 'completed' && !$certificate) {
+      $html .= '<div class="next-action">
+        <strong>✅ Ready for Certificate:</strong> The internship is complete. 
+        <a href="/dean/generate-certificate/' . $submission_id . '" style="color: #28a745; font-weight: bold;">Generate Certificate Now →</a>
+      </div>';
+    }
+    
+    $html .= '</div>';
     
     $html .= '<div class="dashboard-grid">';
     
@@ -1927,18 +1866,44 @@ class DocumentGenerationController extends ControllerBase {
           <h3 style="margin: 0;">Internship Completed</h3>
         </div>
         <p style="margin-left: 55px; color: #155724; margin: 5px 0 0 55px;">Student has successfully completed the internship.</p>
-      </div>
-      
-      <div class="workflow-step" style="background: #fff3cd; padding: 20px; border-radius: 8px; border-left: 4px solid #ffc107;">
-        <div style="display: flex; align-items: center; gap: 15px; margin-bottom: 10px;">
-          <span style="background: #ffc107; color: #000; width: 40px; height: 40px; border-radius: 50%; display: flex; align-items: center; justify-content: center; font-weight: bold; font-size: 18px;">3</span>
-          <h3 style="margin: 0;">Generate Completion Certificate</h3>
-        </div>
-        <p style="margin-left: 55px; color: #856404; margin-bottom: 10px;">Internship completed successfully. Generate the certificate for the student.</p>
-        <a href="/dean/generate-certificate/' . $submission_id . '" class="btn btn-success" style="margin-left: 55px;">
-          🎓 Generate Certificate Now
-        </a>
       </div>';
+      
+      // Check if certificate already exists
+      $certificate = $this->documentGeneration->getDocument($submission_id, 'certificate');
+      
+      if ($certificate) {
+        // Certificate exists - show view/download/email/delete options
+        $html .= '<div class="workflow-step" style="background: #d4edda; padding: 15px; border-radius: 8px; border-left: 4px solid #28a745;">
+          <div style="display: flex; align-items: center; gap: 15px; margin-bottom: 10px;">
+            <span style="background: #28a745; color: white; width: 40px; height: 40px; border-radius: 50%; display: flex; align-items: center; justify-content: center; font-weight: bold;">✓</span>
+            <h3 style="margin: 0;">Certificate Generated</h3>
+          </div>
+          <div style="margin-left: 55px;">
+            <div style="background: white; padding: 12px; border-radius: 5px; margin-bottom: 10px;">
+              <strong>📄 ' . htmlspecialchars($certificate->document_number) . '</strong>
+              <br><small>Generated: ' . date('F d, Y H:i', $certificate->generated_at) . '</small>
+            </div>
+            <div style="display: flex; gap: 8px; flex-wrap: wrap;">
+              <a href="/dean/view-certificate/' . $submission_id . '" class="btn btn-sm btn-success" target="_blank">👁️ View</a>
+              <a href="/dean/download-certificate/' . $submission_id . '" class="btn btn-sm btn-primary">📥 Download</a>
+              <a href="/dean/send-certificate/' . $submission_id . '" class="btn btn-sm btn-info" onclick="return confirm(\'Send certificate to student?\');">📧 Email</a>
+              <a href="/dean/delete-certificate/' . $submission_id . '" class="btn btn-sm btn-danger" onclick="return confirm(\'Delete certificate ' . htmlspecialchars($certificate->document_number) . '?\');">🗑️ Delete</a>
+            </div>
+          </div>
+        </div>';
+      } else {
+        // No certificate yet - show generate button
+        $html .= '<div class="workflow-step" style="background: #fff3cd; padding: 20px; border-radius: 8px; border-left: 4px solid #ffc107;">
+          <div style="display: flex; align-items: center; gap: 15px; margin-bottom: 10px;">
+            <span style="background: #ffc107; color: #000; width: 40px; height: 40px; border-radius: 50%; display: flex; align-items: center; justify-content: center; font-weight: bold; font-size: 18px;">3</span>
+            <h3 style="margin: 0;">Generate Completion Certificate</h3>
+          </div>
+          <p style="margin-left: 55px; color: #856404; margin-bottom: 10px;">Internship completed successfully. Generate the certificate for the student.</p>
+          <a href="/dean/generate-certificate/' . $submission_id . '" class="btn btn-success" style="margin-left: 55px;">
+            🎓 Generate Certificate Now
+          </a>
+        </div>';
+      }
     }
     
     $html .= '</div>';  // Close lifecycle section
