@@ -1743,7 +1743,123 @@ class DocumentGenerationController extends ControllerBase {
       $html .= '</div></div></div>';
     }
     
-    $html .= '</div></div>';
+    $html .= '</div>';  // Close accordion
+    
+    // Add Lifecycle Management Section if any offer is accepted
+    if ($accepted_pref) {
+      $html .= $this->buildLifecycleManagementSection($submission_id, $raw_data);
+    }
+    
+    $html .= '</div>';  // Close card
+    return $html;
+  }
+  
+  /**
+   * Build lifecycle management section for multi-preference offers.
+   */
+  protected function buildLifecycleManagementSection($submission_id, $raw_data) {
+    $lifecycle_status = $raw_data['internship_lifecycle_status'] ?? 'offer_accepted';
+    
+    $html = '<div style="border-top: 3px solid #dee2e6; margin-top: 30px; padding-top: 25px;">
+      <h3 style="color: #6f42c1; margin: 0 0 15px 0; font-size: 18px;">🎓 Step 4-6: Lifecycle & Certificate Management</h3>';
+    
+    if ($lifecycle_status == 'offer_accepted') {
+      // Step 1: Mark as Joined
+      $html .= '<div class="workflow-step" style="background: #fff3cd; padding: 20px; border-radius: 8px; border-left: 4px solid #ffc107; margin-bottom: 15px;">
+        <div style="display: flex; align-items: center; gap: 15px; margin-bottom: 10px;">
+          <span style="background: #ffc107; color: #000; width: 40px; height: 40px; border-radius: 50%; display: flex; align-items: center; justify-content: center; font-weight: bold; font-size: 18px;">1</span>
+          <h3 style="margin: 0;">Mark Student as Joined</h3>
+        </div>
+        <p style="margin-left: 55px; color: #856404; margin-bottom: 10px;">Student accepted the offer. Mark them as joined when they start the internship.</p>
+        <button type="button" class="btn btn-success" style="margin-left: 55px;" onclick="toggleJoinedForm()">✓ Mark as Joined</button>
+        
+        <div id="joined-form-container" style="display: none; margin-top: 20px; margin-left: 55px; background: white; padding: 20px; border-radius: 8px; border: 2px solid #28a745;">
+          <h4 style="margin: 0 0 15px 0; color: #28a745;">📝 Enter Joining Details</h4>
+          <form id="joined-form">
+            <div style="margin-bottom: 15px;">
+              <label style="display: block; font-weight: bold; margin-bottom: 5px;">Student ID *</label>
+              <input type="text" name="student_id" id="student_id" required
+                     placeholder="Enter student ID"
+                     style="width: 100%; padding: 8px; border: 1px solid #ddd; border-radius: 4px;">
+              <small style="color: #666;">Enter the student ID assigned to this intern</small>
+            </div>
+            
+            <div style="margin-bottom: 15px;">
+              <label style="display: block; font-weight: bold; margin-bottom: 5px;">Project Title *</label>
+              <input type="text" name="project_title" id="project_title" required
+                     minlength="10"
+                     placeholder="Machine Learning Research on Climate Data"
+                     style="width: 100%; padding: 8px; border: 1px solid #ddd; border-radius: 4px;">
+              <small style="color: #666;">Minimum 10 characters</small>
+            </div>
+            
+            <div style="margin-bottom: 15px;">
+              <label style="display: block; font-weight: bold; margin-bottom: 5px;">Joining Date *</label>
+              <input type="date" name="joined_date" id="joined_date" required
+                     value="' . date('Y-m-d') . '"
+                     style="width: 100%; padding: 8px; border: 1px solid #ddd; border-radius: 4px;">
+            </div>
+            
+            <div style="margin-bottom: 15px;">
+              <label style="display: block; font-weight: bold; margin-bottom: 5px;">Remarks</label>
+              <textarea name="remarks" id="remarks" rows="3"
+                        placeholder="Optional notes about the joining process"
+                        style="width: 100%; padding: 8px; border: 1px solid #ddd; border-radius: 4px;"></textarea>
+            </div>
+            
+            <div style="display: flex; gap: 10px;">
+              <button type="submit" class="btn btn-primary">💾 Save & Update Status</button>
+              <button type="button" class="btn btn-secondary" onclick="toggleJoinedForm()">Cancel</button>
+            </div>
+            
+            <div id="joined-form-message" style="margin-top: 15px; display: none;"></div>
+          </form>
+        </div>
+      </div>';
+    } elseif ($lifecycle_status == 'joined') {
+      // Joined - show completed/discontinued options
+      $html .= '<div class="workflow-step" style="background: #d4edda; padding: 15px; border-radius: 8px; margin-bottom: 15px; border-left: 4px solid #28a745;">
+        <div style="display: flex; align-items: center; gap: 15px;">
+          <span style="background: #28a745; color: white; width: 40px; height: 40px; border-radius: 50%; display: flex; align-items: center; justify-content: center; font-weight: bold;">✓</span>
+          <h3 style="margin: 0;">Student Joined</h3>
+        </div>
+      </div>
+      
+      <div class="workflow-step" style="background: #fff3cd; padding: 20px; border-radius: 8px; border-left: 4px solid #ffc107;">
+        <div style="display: flex; align-items: center; gap: 15px; margin-bottom: 10px;">
+          <span style="background: #ffc107; color: #000; width: 40px; height: 40px; border-radius: 50%; display: flex; align-items: center; justify-content: center; font-weight: bold; font-size: 18px;">2</span>
+          <h3 style="margin: 0;">Complete or Discontinue Internship</h3>
+        </div>
+        <p style="margin-left: 55px; color: #856404; margin-bottom: 15px;">Student is currently doing the internship. Update status when finished.</p>
+        <div style="margin-left: 55px; display: flex; gap: 10px;">
+          <button type="button" class="btn btn-success" onclick="toggleCompletedForm()">✓ Mark as Completed</button>
+          <button type="button" class="btn btn-warning" onclick="toggleDiscontinuedForm()">⚠️ Mark as Discontinued</button>
+        </div>
+        
+        <!-- Add completed and discontinued forms here similar to twig template -->
+      </div>';
+    } elseif ($lifecycle_status == 'completed') {
+      $html .= '<div class="workflow-step" style="background: #d4edda; padding: 15px; border-radius: 8px; margin-bottom: 15px; border-left: 4px solid #28a745;">
+        <div style="display: flex; align-items: center; gap: 15px;">
+          <span style="background: #28a745; color: white; width: 40px; height: 40px; border-radius: 50%; display: flex; align-items: center; justify-content: center; font-weight: bold;">✓</span>
+          <h3 style="margin: 0;">Internship Completed</h3>
+        </div>
+        <p style="margin-left: 55px; color: #155724; margin: 5px 0 0 55px;">Student has successfully completed the internship.</p>
+      </div>
+      
+      <div class="workflow-step" style="background: #fff3cd; padding: 20px; border-radius: 8px; border-left: 4px solid #ffc107;">
+        <div style="display: flex; align-items: center; gap: 15px; margin-bottom: 10px;">
+          <span style="background: #ffc107; color: #000; width: 40px; height: 40px; border-radius: 50%; display: flex; align-items: center; justify-content: center; font-weight: bold; font-size: 18px;">3</span>
+          <h3 style="margin: 0;">Generate Completion Certificate</h3>
+        </div>
+        <p style="margin-left: 55px; color: #856404; margin-bottom: 10px;">Internship completed successfully. Generate the certificate for the student.</p>
+        <a href="/dean/generate-certificate/' . $submission_id . '" class="btn btn-success" style="margin-left: 55px;">
+          🎓 Generate Certificate Now
+        </a>
+      </div>';
+    }
+    
+    $html .= '</div>';  // Close lifecycle section
     return $html;
   }
   

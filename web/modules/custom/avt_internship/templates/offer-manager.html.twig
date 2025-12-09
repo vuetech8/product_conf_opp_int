@@ -69,73 +69,11 @@
     <!-- Left: Complete Workflow -->
     <div class="workflow-container">
       
-      {# Multi-Preference Offer Management Section #}
-      {% if multi_pref_state.is_multi_preference %}
-        <div class="card" style="border-left: 4px solid #6f42c1; margin-bottom: 25px;">
-          <h2 style="color: #6f42c1;">📋 Multi-Preference Offer Management</h2>
-          <p style="color: #666; margin-bottom: 15px;">Offers are sent sequentially. If student accepts first preference, other preferences are locked.</p>
-          
-          {% for pref_num in [1, 2, 3] %}
-            {% if multi_pref_state.preferences[pref_num].topic_id %}
-              {% set pref = multi_pref_state.preferences[pref_num] %}
-              {% set offer = multi_pref_state.offers[pref_num] ?? null %}
-              {% set pref_label = pref_num == 1 ? '1st' : (pref_num == 2 ? '2nd' : '3rd') %}
-              {% set topic = drupal_entity('node', pref.topic_id) %}
-              {% set is_current = multi_pref_state.current_preference == pref_num %}
-              {% set is_locked = pref_num in multi_pref_state.locked_preferences %}
-              
-              <div class="workflow-step" style="background: {{ is_locked ? '#e9ecef' : '#f8f9fa' }}; padding: 15px; border-radius: 8px; margin-bottom: 10px; {{ is_locked ? 'opacity: 0.6;' : '' }}">
-                <h3 style="margin: 0 0 10px 0; color: {{ is_current ? '#6f42c1' : '#666' }};">
-                  {{ pref_label }} Preference: {{ topic ? topic.getTitle() : 'Unknown Topic' }}
-                  {% if is_locked %} <span style="color: #dc3545;">🔒 Locked</span>{% endif %}
-                  {% if offer and offer.status == 'accepted' %} <span style="color: #28a745;">✓ Ready to Send</span>{% endif %}
-                </h3>
-                
-                {% if not offer %}
-                  {# Not sent yet #}
-                  {% if not document %}
-                    <p style="margin: 5px 0;">Status: <strong>Not Generated</strong></p>
-                    <a href="/dean/generate-offer/{{ submission.id() }}/preference/{{ pref_num }}" class="btn btn-primary btn-sm">
-                      ➕ Generate Offer Letter for {{ pref_label }} Preference
-                    </a>
-                  {% elseif document and is_current and (pref_num == 1 or multi_pref_state.can_send_next) %}
-                    <p style="margin: 5px 0;">Status: <strong style="color: #28a745;">✓ Generated - Ready to Send</strong></p>
-                    <div style="display: flex; gap: 10px; margin-top: 10px;">
-                      <a href="/dean/preview-offer/{{ submission.id() }}" class="btn btn-sm btn-secondary" target="_blank">👁️ Preview</a>
-                      <a href="/dean/download-offer/{{ submission.id() }}" class="btn btn-sm btn-secondary">📥 Download</a>
-                      <a href="/dean/send-offer/{{ submission.id() }}/preference/{{ pref_num }}" class="btn btn-success btn-sm">
-                        📧 Send Offer Letter for {{ pref_label }} Preference
-                      </a>
-                    </div>
-                  {% elseif document %}
-                    <p style="margin: 5px 0; color: #856404;">Status: <strong>Generated - Waiting for previous preference response</strong></p>
-                  {% else %}
-                    <p style="margin: 5px 0; color: #666;">Status: <strong>Waiting</strong></p>
-                  {% endif %}
-                {% else %}
-                  {# Offer sent #}
-                  <p style="margin: 5px 0;">Sent: {{ offer.sent_at|date('M d, Y H:i') }}</p>
-                  <p style="margin: 5px 0;">Status: 
-                    <strong style="color: {{ offer.status == 'accepted' ? '#28a745' : (offer.status == 'rejected' ? '#dc3545' : '#ffc107') }};">
-                      {{ offer.status|upper }}
-                    </strong>
-                  </p>
-                  {% if offer.status == 'accepted' %}
-                    <p style="color: #28a745; margin: 5px 0;"><strong>✓ Student accepted this preference!</strong></p>
-                  {% elseif offer.status == 'rejected' %}
-                    <p style="color: #dc3545; margin: 5px 0;">Student rejected. {% if pref_num < 3 %}Moving to next preference.{% else %}All preferences exhausted.{% endif %}</p>
-                  {% elseif offer.status == 'pending' %}
-                    <p style="color: #856404; margin: 5px 0;">Waiting for student response...</p>
-                    <p style="font-size: 13px; color: #666;">Expires: {{ offer.expires_at|date('M d, Y H:i') }}</p>
-                  {% endif %}
-                {% endif %}
-              </div>
-            {% endif %}
-          {% endfor %}
-        </div>
-      {% else %}
-        {# Regular Single Offer Workflow #}
-        <div class="card workflow-card" style="border-left: 4px solid #007bff;">
+      {# NOTE: Multi-preference internships use DocumentGenerationController::buildProgressiveOfferManager() 
+         and do NOT use this Twig template. This template is ONLY for regular (non-multi-preference) internships. #}
+      
+      {# Regular Single Offer Workflow #}
+      <div class="card workflow-card" style="border-left: 4px solid #007bff;">
           <h2>📋 Complete Internship Workflow</h2>
           <p style="color: #666; margin-bottom: 25px; font-size: 14px;">Follow this step-by-step process from offer generation to certificate issuance</p>
           
@@ -292,7 +230,6 @@
           </div>
         {% endif %}
         </div> {# Close regular workflow card #}
-      {% endif %} {# End multi-preference check #}
 
       <!-- Lifecycle Section - Show if offer has been sent OR if dean approved (from faculty_reviews table) -->
       {% if offer_status or dean_approved %}
