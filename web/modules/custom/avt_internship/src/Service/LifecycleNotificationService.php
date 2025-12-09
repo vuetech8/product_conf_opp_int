@@ -174,7 +174,7 @@ class LifecycleNotificationService {
       foreach ($emails as $email) {
         $email = trim($email);
         if (!empty($email)) {
-          avt_send_email($email, $subject, $body);
+          avt_send_email($email, $subject, $body, ['format_html' => FALSE]);
         }
       }
     }
@@ -280,7 +280,7 @@ class LifecycleNotificationService {
     ';
 
     if (function_exists('avt_send_email')) {
-      avt_send_email($student_email, $msg['subject'], $body, ['name' => $student_name]);
+      avt_send_email($student_email, $msg['subject'], $body, ['name' => $student_name, 'format_html' => FALSE]);
     }
   }
 

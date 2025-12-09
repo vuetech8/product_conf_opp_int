@@ -2963,38 +2963,6 @@ class DeanDashboardController extends ControllerBase {
             <a href="/dean/webform-config" class="settings-card-action" style="background: #6c757d; color: #fff;">Manage →</a>
           </div>
           
-          <!-- Reference Approvals -->
-          <div class="settings-card">
-            <div class="settings-card-header">
-              <span class="settings-card-icon">✍️</span>
-              <h3 class="settings-card-title" style="color: #17a2b8;">References</h3>
-            </div>
-            <p class="settings-card-description">Configure reference approval email templates, link expiry settings, and approval workflows.</p>
-            <ul class="settings-card-features">
-              <li>Email templates</li>
-              <li>Link expiry days</li>
-              <li>Reminder settings</li>
-              <li>Email subject/body</li>
-            </ul>
-            <a href="/dean/reference-settings" class="settings-card-action" style="background: #17a2b8; color: #fff;">Configure →</a>
-          </div>
-          
-          <!-- Email Settings -->
-          <div class="settings-card">
-            <div class="settings-card-header">
-              <span class="settings-card-icon">📧</span>
-              <h3 class="settings-card-title" style="color: #dc3545;">Email SMTP</h3>
-            </div>
-            <p class="settings-card-description">Configure SMTP settings and email system configuration.</p>
-            <ul class="settings-card-features">
-              <li>SMTP config</li>
-              <li>System email</li>
-              <li>Sender addresses</li>
-              <li>Email module status</li>
-            </ul>
-            <a href="/dean/email-settings" class="settings-card-action" style="background: #dc3545; color: #fff;">Configure →</a>
-          </div>
-          
           <!-- Email Templates -->
           <div class="settings-card">
             <div class="settings-card-header">

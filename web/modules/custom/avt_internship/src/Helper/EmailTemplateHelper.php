@@ -207,6 +207,7 @@ class EmailTemplateHelper {
         'name' => $recipient_name,
         'from_name' => $settings['from_name'],
         'from_email' => $settings['from_email'],
+        'format_html' => FALSE, // Templates are already formatted HTML
       ];
       
       if (!empty($settings['reply_to_email'])) {

@@ -554,6 +554,7 @@ class DocumentGenerationController extends ControllerBase {
           [
             'name' => $student_name,
             'attachments' => [$file_path],
+            'format_html' => FALSE,
           ]
         );
       }

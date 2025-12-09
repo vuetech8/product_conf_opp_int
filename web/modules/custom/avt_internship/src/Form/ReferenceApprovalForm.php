@@ -564,7 +564,7 @@ class ReferenceApprovalForm extends FormBase {
       ]);
     }
     elseif (function_exists('avt_send_email')) {
-      avt_send_email($approval['approver_email'], $subject, $body, ['name' => $approval['approver_name']]);
+      avt_send_email($approval['approver_email'], $subject, $body, ['name' => $approval['approver_name'], 'format_html' => FALSE]);
     }
   }
 

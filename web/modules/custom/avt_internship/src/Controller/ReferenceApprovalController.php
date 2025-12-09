@@ -229,6 +229,7 @@ class ReferenceApprovalController extends ControllerBase {
         $body,
         [
           'to_name' => $approval['approver_name'],
+          'format_html' => FALSE,
         ]
       );
     }

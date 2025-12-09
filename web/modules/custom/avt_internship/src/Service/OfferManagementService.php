@@ -299,7 +299,7 @@ class OfferManagementService {
     $result = FALSE;
     $email_result = NULL;
     if (function_exists('avt_send_email')) {
-      $email_result = avt_send_email($student_email, $subject, $body, ['name' => $student_name]);
+      $email_result = avt_send_email($student_email, $subject, $body, ['name' => $student_name, 'format_html' => FALSE]);
       // Check if result is an array with success key, or a boolean
       if (is_array($email_result)) {
         $result = !empty($email_result['success']);
@@ -890,7 +890,7 @@ class OfferManagementService {
     foreach ($emails as $email) {
       $email = trim($email);
       if (!empty($email) && function_exists('avt_send_email')) {
-        avt_send_email($email, $subject, $body);
+        avt_send_email($email, $subject, $body, ['format_html' => FALSE]);
       }
     }
   }
@@ -1017,7 +1017,7 @@ class OfferManagementService {
 
     $result = FALSE;
     if (function_exists('avt_send_email')) {
-      $result = avt_send_email($student_email, $subject, $body, ['name' => $student_name]);
+      $result = avt_send_email($student_email, $subject, $body, ['name' => $student_name, 'format_html' => FALSE]);
     }
 
     if ($result) {
