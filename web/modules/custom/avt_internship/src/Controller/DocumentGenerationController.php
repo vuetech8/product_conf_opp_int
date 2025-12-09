@@ -1836,7 +1836,89 @@ class DocumentGenerationController extends ControllerBase {
           <button type="button" class="btn btn-warning" onclick="toggleDiscontinuedForm()">⚠️ Mark as Discontinued</button>
         </div>
         
-        <!-- Add completed and discontinued forms here similar to twig template -->
+        <!-- Inline Form for Completed Status -->
+        <div id="completed-form-container" style="display: none; margin-top: 20px; background: white; padding: 20px; border-radius: 8px; border: 2px solid #28a745;">
+          <h4 style="margin: 0 0 15px 0; color: #28a745;">📝 Enter Completion Details</h4>
+          <form id="completed-form">
+            <div style="margin-bottom: 15px;">
+              <label style="display: block; font-weight: bold; margin-bottom: 5px;">Project Title</label>
+              <input type="text" name="project_title" id="completed_project_title" readonly
+                     value="' . htmlspecialchars($raw_data['project_title'] ?? '') . '"
+                     placeholder="Project title from joining"
+                     style="width: 100%; padding: 8px; border: 1px solid #ddd; border-radius: 4px; background-color: #f5f5f5; color: #666;">
+              <small style="color: #666;">This is the project title entered when the student joined</small>
+            </div>
+            
+            <div style="margin-bottom: 15px;">
+              <label style="display: block; font-weight: bold; margin-bottom: 5px;">Completion Date *</label>
+              <input type="date" name="completion_date" id="completion_date" required
+                     value="' . date('Y-m-d') . '"
+                     style="width: 100%; padding: 8px; border: 1px solid #ddd; border-radius: 4px;">
+            </div>
+            
+            <div style="margin-bottom: 15px;">
+              <label style="display: block; font-weight: bold; margin-bottom: 5px;">Project Summary</label>
+              <textarea name="project_summary" id="project_summary" rows="4"
+                        placeholder="Brief summary of work completed..."
+                        style="width: 100%; padding: 8px; border: 1px solid #ddd; border-radius: 4px;"></textarea>
+            </div>
+            
+            <div style="margin-bottom: 15px;">
+              <label style="display: block; font-weight: bold; margin-bottom: 5px;">Remarks</label>
+              <textarea name="remarks" id="completed_remarks" rows="3"
+                        placeholder="Optional notes..."
+                        style="width: 100%; padding: 8px; border: 1px solid #ddd; border-radius: 4px;"></textarea>
+            </div>
+            
+            <div style="display: flex; gap: 10px;">
+              <button type="submit" class="btn btn-primary">💾 Save & Update Status</button>
+              <button type="button" class="btn btn-secondary" onclick="toggleCompletedForm()">Cancel</button>
+            </div>
+            
+            <div id="completed-form-message" style="margin-top: 15px; display: none;"></div>
+          </form>
+        </div>
+        
+        <!-- Inline Form for Discontinued Status -->
+        <div id="discontinued-form-container" style="display: none; margin-top: 20px; background: white; padding: 20px; border-radius: 8px; border: 2px solid #dc3545;">
+          <h4 style="margin: 0 0 15px 0; color: #dc3545;">⚠️ Enter Discontinuation Details</h4>
+          <form id="discontinued-form">
+            <div style="margin-bottom: 15px;">
+              <label style="display: block; font-weight: bold; margin-bottom: 5px;">Discontinuation Date *</label>
+              <input type="date" name="discontinuation_date" id="discontinuation_date" required
+                     value="' . date('Y-m-d') . '"
+                     style="width: 100%; padding: 8px; border: 1px solid #ddd; border-radius: 4px;">
+            </div>
+            
+            <div style="margin-bottom: 15px;">
+              <label style="display: block; font-weight: bold; margin-bottom: 5px;">Reason *</label>
+              <select name="reason" id="discontinuation_reason" required
+                      style="width: 100%; padding: 8px; border: 1px solid #ddd; border-radius: 4px;">
+                <option value="">-- Select Reason --</option>
+                <option value="student_withdrew">Student Withdrew</option>
+                <option value="academic_reasons">Academic Reasons</option>
+                <option value="health_reasons">Health/Personal Reasons</option>
+                <option value="placement_secured">Job/Placement Secured</option>
+                <option value="conduct_issues">Conduct Issues</option>
+                <option value="other">Other</option>
+              </select>
+            </div>
+            
+            <div style="margin-bottom: 15px;">
+              <label style="display: block; font-weight: bold; margin-bottom: 5px;">Additional Details *</label>
+              <textarea name="remarks" id="discontinued_remarks" rows="4" required
+                        placeholder="Please provide details about the discontinuation..."
+                        style="width: 100%; padding: 8px; border: 1px solid #ddd; border-radius: 4px;"></textarea>
+            </div>
+            
+            <div style="display: flex; gap: 10px;">
+              <button type="submit" class="btn btn-primary">💾 Save & Update Status</button>
+              <button type="button" class="btn btn-secondary" onclick="toggleDiscontinuedForm()">Cancel</button>
+            </div>
+            
+            <div id="discontinued-form-message" style="margin-top: 15px; display: none;"></div>
+          </form>
+        </div>
       </div>';
     } elseif ($lifecycle_status == 'completed') {
       $html .= '<div class="workflow-step" style="background: #d4edda; padding: 15px; border-radius: 8px; margin-bottom: 15px; border-left: 4px solid #28a745;">
