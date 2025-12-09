@@ -142,6 +142,10 @@ class EmailTemplateHelper {
         'subject' => 'Reference Approval Request - [student_name]',
         'body' => '<p>Dear <strong>[referee_name]</strong>,</p><p>You have been requested to provide a reference for <strong>[student_name]</strong>.</p>',
       ],
+      'reference_confirmation' => [
+        'subject' => 'Confirmation: Your Reference Approval Submitted',
+        'body' => '<p>Dear <strong>[referee_name]</strong>,</p><p>Thank you for submitting your reference approval. Your response has been recorded.</p>',
+      ],
       'faculty_notification' => [
         'subject' => 'New Internship Application - Student Selected Your Topic',
         'body' => '<p>Dear <strong>[faculty_name]</strong>,</p><p>A student has applied for an internship and selected your topic(s).</p>',

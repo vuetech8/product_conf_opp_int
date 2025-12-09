@@ -169,7 +169,24 @@ class EmailTemplateSettingsForm extends ConfigFormBase {
       '#min' => 1,
       '#max' => 90,
       '#required' => TRUE,
-      '#description' => $this->t('Days before reference approval link expires (default: 14)'),
+      '#description' => $this->t('Number of days before the reference approval link expires.'),
+    ];
+
+    $form['accordion_wrapper']['reference_approval']['reference_confirmation_subject'] = [
+      '#type' => 'textfield',
+      '#title' => $this->t('Reference Confirmation Subject'),
+      '#default_value' => $config->get('reference_confirmation_subject') ?? 'Confirmation: Your Reference Approval Submitted',
+      '#required' => TRUE,
+      '#description' => $this->t('Email sent to referee after they submit their approval. Tokens: [referee_name], [student_name], [decision_text]'),
+    ];
+
+    $form['accordion_wrapper']['reference_approval']['reference_confirmation_body'] = [
+      '#type' => 'text_format',
+      '#title' => $this->t('Reference Confirmation Body'),
+      '#default_value' => $config->get('reference_confirmation_body') ?? $this->getDefaultReferenceConfirmationBody(),
+      '#format' => 'full_html',
+      '#required' => TRUE,
+      '#description' => $this->t('Tokens: [referee_name], [student_name], [decision_text], [decision_color], [submission_date]'),
     ];
 
     // ==========================================================================
@@ -370,6 +387,8 @@ class EmailTemplateSettingsForm extends ConfigFormBase {
     $config->set('reference_email_subject', $values['reference_email_subject']);
     $config->set('reference_email_body', is_array($values['reference_email_body']) ? $values['reference_email_body']['value'] : $values['reference_email_body']);
     $config->set('reference_link_expiry_days', $values['reference_link_expiry_days']);
+    $config->set('reference_confirmation_subject', $values['reference_confirmation_subject']);
+    $config->set('reference_confirmation_body', is_array($values['reference_confirmation_body']) ? $values['reference_confirmation_body']['value'] : $values['reference_confirmation_body']);
     
     // Faculty Notification Settings
     $config->set('faculty_notification_subject', $values['faculty_notification_subject']);
@@ -476,6 +495,40 @@ class EmailTemplateSettingsForm extends ConfigFormBase {
 <p>Thank you for your time and consideration.</p>
 
 <p>Best regards,<br>[site_name]</p>';
+  }
+
+  /**
+   * Get default reference confirmation email body.
+   */
+  private function getDefaultReferenceConfirmationBody() {
+    return '<div style="font-family: Arial, sans-serif; max-width: 600px; margin: 0 auto;">
+  <div style="background: linear-gradient(135deg, #667eea 0%, #764ba2 100%); color: white; padding: 20px; text-align: center;">
+    <h2>✓ Reference Approval Submitted</h2>
+  </div>
+  
+  <div style="padding: 20px; background: #f8f9fa;">
+    <p>Dear <strong>[referee_name]</strong>,</p>
+    
+    <p>Thank you for submitting your reference approval. Your response has been recorded.</p>
+    
+    <div style="background: white; padding: 20px; border-left: 4px solid [decision_color]; margin: 20px 0;">
+      <h4>Approval Details:</h4>
+      <p><strong>Decision:</strong> <span style="color: [decision_color];">[decision_text]</span></p>
+      <p><strong>Submitted:</strong> [submission_date]</p>
+    </div>
+    
+    <p>The internship team will review your input along with the complete application.</p>
+    
+    <p>Thank you for your time and support.</p>
+    
+    <hr style="border: none; border-top: 1px solid #ddd; margin: 30px 0;">
+    
+    <p style="font-size: 12px; color: #666;">
+      <strong>IIST Internship Team</strong><br>
+      Indian Institute of Space Science and Technology
+    </p>
+  </div>
+</div>';
   }
 
   /**

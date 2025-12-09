@@ -521,51 +521,28 @@ class ReferenceApprovalForm extends FormBase {
    *   The comments provided.
    */
   protected function sendConfirmationEmail(array $approval, $decision, $comments) {
-    $subject = 'Confirmation: Your Reference Approval Submitted';
+    // Get email template helper service
+    $email_helper = \Drupal::service('avt_internship.email_template_helper');
     
     $decision_text = $decision === 'approved' ? '✓ Approved' : '✗ Rejected';
     $decision_color = $decision === 'approved' ? '#28a745' : '#dc3545';
     
-    $body = '
-      <div style="font-family: Arial, sans-serif; max-width: 600px; margin: 0 auto;">
-        <div style="background: linear-gradient(135deg, #667eea 0%, #764ba2 100%); color: white; padding: 20px; text-align: center;">
-          <h2>✓ Reference Approval Submitted</h2>
-        </div>
-        
-        <div style="padding: 20px; background: #f8f9fa;">
-          <p>Dear <strong>' . htmlspecialchars($approval['approver_name']) . '</strong>,</p>
-          
-          <p>Thank you for submitting your reference approval. Your response has been recorded.</p>
-          
-          <div style="background: white; padding: 20px; border-left: 4px solid ' . $decision_color . '; margin: 20px 0;">
-            <h4>Approval Details:</h4>
-            <p><strong>Decision:</strong> <span style="color: ' . $decision_color . ';">' . $decision_text . '</span></p>
-            <p><strong>Submitted:</strong> ' . date('F d, Y H:i A') . '</p>
-          </div>
-          
-          <p>The internship team will review your input along with the complete application.</p>
-          
-          <p>Thank you for your time and support.</p>
-          
-          <hr style="border: none; border-top: 1px solid #ddd; margin: 30px 0;">
-          
-          <p style="font-size: 12px; color: #666;">
-            <strong>IIST Internship Team</strong><br>
-            Indian Institute of Space Science and Technology
-          </p>
-        </div>
-      </div>
-    ';
-
-    // Check if we're in development mode - skip email sending
-    if (avt_internship_is_development_mode()) {
-      \Drupal::logger('avt_internship')->info('DEV MODE: Skipped sending reference confirmation email to @email', [
-        '@email' => $approval['approver_email'],
-      ]);
-    }
-    elseif (function_exists('avt_send_email')) {
-      avt_send_email($approval['approver_email'], $subject, $body, ['name' => $approval['approver_name'], 'format_html' => FALSE]);
-    }
+    // Prepare tokens for template
+    $tokens = [
+      'referee_name' => $approval['approver_name'],
+      'student_name' => $approval['student_name'] ?? 'the applicant',
+      'decision_text' => $decision_text,
+      'decision_color' => $decision_color,
+      'submission_date' => date('F d, Y H:i A'),
+    ];
+    
+    // Send using template helper
+    $email_helper->sendTemplatedEmail(
+      'reference_confirmation',
+      $approval['approver_email'],
+      $tokens,
+      $approval['approver_name']
+    );
   }
 
 }
