@@ -194,6 +194,11 @@
     const actions = acceptModal.querySelector('.modal-actions');
     actions.style.display = 'none';
     loading.style.display = 'block';
+    
+    // Disable buttons to prevent double-click
+    acceptBtn.disabled = true;
+    rejectBtn.disabled = true;
+    confirmAcceptBtn.disabled = true;
 
     fetch('/internship/offer/accept', {
       method: 'POST',
@@ -202,20 +207,32 @@
       },
       body: JSON.stringify({ token: token })
     })
-    .then(response => response.json())
+    .then(response => {
+      if (!response.ok) {
+        return response.json().then(err => { throw err; });
+      }
+      return response.json();
+    })
     .then(data => {
       if (data.success) {
         window.location.href = data.redirect_url;
       } else {
-        alert('Error: ' + data.error);
+        alert('Error: ' + (data.error || 'Unknown error occurred'));
         actions.style.display = 'block';
         loading.style.display = 'none';
+        acceptBtn.disabled = false;
+        rejectBtn.disabled = false;
+        confirmAcceptBtn.disabled = false;
       }
     })
     .catch(error => {
-      alert('Network error. Please try again.');
+      console.error('Error:', error);
+      alert('Network error: ' + (error.error || error.message || 'Please try again.'));
       actions.style.display = 'block';
       loading.style.display = 'none';
+      acceptBtn.disabled = false;
+      rejectBtn.disabled = false;
+      confirmAcceptBtn.disabled = false;
     });
   });
 
@@ -231,8 +248,14 @@
 
     const loading = rejectModal.querySelector('.loading');
     const actions = rejectModal.querySelector('.modal-actions');
+    const submitBtn = rejectForm.querySelector('button[type="submit"]');
     actions.style.display = 'none';
     loading.style.display = 'block';
+    
+    // Disable buttons to prevent double-click
+    acceptBtn.disabled = true;
+    rejectBtn.disabled = true;
+    submitBtn.disabled = true;
 
     fetch('/internship/offer/reject', {
       method: 'POST',
@@ -241,20 +264,32 @@
       },
       body: JSON.stringify({ token: token, reason: reason })
     })
-    .then(response => response.json())
+    .then(response => {
+      if (!response.ok) {
+        return response.json().then(err => { throw err; });
+      }
+      return response.json();
+    })
     .then(data => {
       if (data.success) {
         window.location.href = data.redirect_url;
       } else {
-        alert('Error: ' + data.error);
+        alert('Error: ' + (data.error || 'Unknown error occurred'));
         actions.style.display = 'block';
         loading.style.display = 'none';
+        acceptBtn.disabled = false;
+        rejectBtn.disabled = false;
+        submitBtn.disabled = false;
       }
     })
     .catch(error => {
-      alert('Network error. Please try again.');
+      console.error('Error:', error);
+      alert('Network error: ' + (error.error || error.message || 'Please try again.'));
       actions.style.display = 'block';
       loading.style.display = 'none';
+      acceptBtn.disabled = false;
+      rejectBtn.disabled = false;
+      submitBtn.disabled = false;
     });
   });
 })();
