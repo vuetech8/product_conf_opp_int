@@ -22,6 +22,7 @@ function avt_internship_install() {
     'avt_internship_reference_approvals',
     'avt_internship_documents',
     'avt_internship_offer_tracking',
+    'avt_internship_submission_periods',
     'avt_internship_topic_submissions',
     'avt_internship_activity_log',
     'avt_internship_faculty_reviews',
@@ -438,6 +439,11 @@ function avt_internship_schema() {
         'not null' => TRUE,
         'description' => 'Primary Key: Unique submission ID.',
       ],
+      'period_id' => [
+        'type' => 'int',
+        'not null' => FALSE,
+        'description' => 'Foreign key to submission period.',
+      ],
       'faculty_uid' => [
         'type' => 'int',
         'unsigned' => TRUE,
@@ -540,12 +546,88 @@ function avt_internship_schema() {
       'topic_code_year' => ['topic_code', 'academic_year'],
     ],
     'indexes' => [
+      'period' => ['period_id'],
       'faculty' => ['faculty_uid'],
       'internship' => ['internship_id'],
       'academic_year' => ['academic_year'],
       'status' => ['status'],
       'department' => ['department_tid'],
       'created' => ['created_at'],
+      'period_year' => ['period_id', 'academic_year'],
+      'period_status' => ['period_id', 'status'],
+    ],
+  ];
+
+  // Submission periods table for managing multiple submission cycles
+  $schema['avt_internship_submission_periods'] = [
+    'description' => 'Manages topic submission periods for different internship programs.',
+    'fields' => [
+      'period_id' => [
+        'type' => 'serial',
+        'not null' => TRUE,
+        'description' => 'Primary key: Unique submission period ID.',
+      ],
+      'internship_title' => [
+        'type' => 'varchar',
+        'length' => 255,
+        'not null' => TRUE,
+        'description' => 'Internship program name (e.g., "Summer Internship", "Year-Round Internship").',
+      ],
+      'academic_year' => [
+        'type' => 'varchar',
+        'length' => 20,
+        'not null' => TRUE,
+        'description' => 'Academic year for this period (e.g., "2025-26").',
+      ],
+      'submission_start' => [
+        'type' => 'varchar',
+        'mysql_type' => 'datetime',
+        'not null' => TRUE,
+        'description' => 'Start date/time when faculty can submit topics.',
+      ],
+      'submission_end' => [
+        'type' => 'varchar',
+        'mysql_type' => 'datetime',
+        'not null' => TRUE,
+        'description' => 'End date/time when submissions automatically close.',
+      ],
+      'status' => [
+        'type' => 'varchar',
+        'length' => 20,
+        'not null' => TRUE,
+        'default' => 'draft',
+        'description' => 'Period status: draft, open, closed.',
+      ],
+      'description' => [
+        'type' => 'text',
+        'not null' => FALSE,
+        'description' => 'Optional description of this submission period.',
+      ],
+      'created_by' => [
+        'type' => 'int',
+        'not null' => FALSE,
+        'description' => 'User ID who created this period.',
+      ],
+      'created_at' => [
+        'type' => 'int',
+        'unsigned' => TRUE,
+        'not null' => TRUE,
+        'description' => 'Unix timestamp when period was created.',
+      ],
+      'updated_at' => [
+        'type' => 'int',
+        'unsigned' => TRUE,
+        'not null' => FALSE,
+        'description' => 'Unix timestamp when period was last updated.',
+      ],
+    ],
+    'primary key' => ['period_id'],
+    'unique keys' => [
+      'unique_period' => ['internship_title', 'academic_year'],
+    ],
+    'indexes' => [
+      'status' => ['status'],
+      'academic_year' => ['academic_year'],
     ],
   ];
 
@@ -1147,5 +1229,81 @@ function avt_internship_update_9011() {
   return t('Updated @table: @changes', [
     '@table' => $table,
     '@changes' => implode(', ', $messages),
+  ]);
+}
+
+/**
+ * Update 9012: Create submission periods table and add period_id to topic submissions.
+ */
+function avt_internship_update_9012() {
+  $schema = avt_internship_schema();
+  $schema_service = \Drupal::database()->schema();
+  $database = \Drupal::database();
+  $messages = [];
+  
+  // Create submission_periods table
+  if (!$schema_service->tableExists('avt_internship_submission_periods')) {
+    $schema_service->createTable('avt_internship_submission_periods', $schema['avt_internship_submission_periods']);
+    $messages[] = 'Created avt_internship_submission_periods table';
+    
+    // Insert initial period for existing data
+    try {
+      $database->insert('avt_internship_submission_periods')
+        ->fields([
+          'internship_title' => 'Summer 2025-2026 Internship',
+          'academic_year' => '2025-26',
+          'submission_start' => '2025-09-12 10:00:00',
+          'submission_end' => '2025-12-31 23:59:59',
+          'status' => 'open',
+          'description' => 'Initial migration period for existing Summer 2025-26 submissions',
+          'created_by' => 1,
+          'created_at' => time(),
+          'updated_at' => time(),
+        ])
+        ->execute();
+      $messages[] = 'Created initial submission period for 2025-26';
+    } catch (\Exception $e) {
+      $messages[] = 'Note: Initial period may already exist';
+    }
+  } else {
+    $messages[] = 'Table avt_internship_submission_periods already exists';
+  }
+  
+  // Add period_id field to topic_submissions if it doesn't exist
+  if ($schema_service->tableExists('avt_internship_topic_submissions')) {
+    if (!$schema_service->fieldExists('avt_internship_topic_submissions', 'period_id')) {
+      $schema_service->addField('avt_internship_topic_submissions', 'period_id', [
+        'type' => 'int',
+        'not null' => FALSE,
+        'description' => 'Foreign key to submission period.',
+      ]);
+      $messages[] = 'Added period_id field to topic_submissions';
+      
+      // Add indexes
+      $schema_service->addIndex('avt_internship_topic_submissions', 'period', ['period_id'], $schema['avt_internship_topic_submissions']);
+      $schema_service->addIndex('avt_internship_topic_submissions', 'period_year', ['period_id', 'academic_year'], $schema['avt_internship_topic_submissions']);
+      $schema_service->addIndex('avt_internship_topic_submissions', 'period_status', ['period_id', 'status'], $schema['avt_internship_topic_submissions']);
+      $messages[] = 'Added indexes for period filtering';
+      
+      // Link existing 2025-26 submissions to period_id = 1
+      try {
+        $updated = $database->update('avt_internship_topic_submissions')
+          ->fields(['period_id' => 1])
+          ->condition('academic_year', '2025-26')
+          ->isNull('period_id')
+          ->execute();
+        if ($updated > 0) {
+          $messages[] = "Linked $updated existing submissions to initial period";
+        }
+      } catch (\Exception $e) {
+        $messages[] = 'Could not auto-link existing submissions: ' . $e->getMessage();
+      }
+    } else {
+      $messages[] = 'Field period_id already exists in topic_submissions';
+    }
+  }
+  
+  return t('Submission periods system installed: @details', [
+    '@details' => implode(' | ', $messages),
   ]);
 }

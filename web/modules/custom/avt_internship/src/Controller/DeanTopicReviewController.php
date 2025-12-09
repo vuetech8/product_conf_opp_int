@@ -90,11 +90,10 @@ class DeanTopicReviewController extends ControllerBase {
       </div>',
     ];
 
-    // Get statistics
-    $stats = $this->getStatistics();
-    $build['statistics'] = [
+    // Submission Period Status with accordion view
+    $build['periods'] = [
       '#type' => 'markup',
-      '#markup' => new FormattableMarkup($this->renderStatistics($stats, $filter), []),
+      '#markup' => new FormattableMarkup($this->renderSubmissionPeriodStatus(), []),
     ];
 
     // Get filtered submissions
@@ -204,68 +203,168 @@ class DeanTopicReviewController extends ControllerBase {
   }
 
   /**
-   * Render submission period status.
+   * Render submission period status with accordion view for multiple periods.
    */
   protected function renderSubmissionPeriodStatus() {
-    $config = $this->configFactory->get('avt_internship.topic_settings');
-    $submission_status = $config->get('submission_status') ?? 'closed';
-    $is_open = ($submission_status === 'open');
-    $start_date = $config->get('period_start');
-    $end_date = $config->get('period_end');
-    $current_year = $config->get('current_academic_year') ?? 'N/A';
-    $internship_title = $config->get('internship_title') ?? 'N/A';
-
-    $status_color = $is_open ? '#d4edda' : '#f8d7da';
-    $status_border = $is_open ? '#c3e6cb' : '#f5c6cb';
-    $status_text = $is_open ? '#155724' : '#721c24';
-    $status_icon = $is_open ? '🟢' : '🔴';
-    $status_label = $is_open ? 'Open' : 'Closed';
+    // Get all unique periods (grouped by academic_year and internship_title)
+    $all_periods = $this->getAllSubmissionPeriods();
     
-    $days_remaining = '';
-    if ($is_open && $end_date) {
-      $end_timestamp = strtotime($end_date);
-      $current_timestamp = time();
-      $diff = $end_timestamp - $current_timestamp;
-      $days = floor($diff / (60 * 60 * 24));
-      if ($days > 0) {
-        $days_remaining = 'Faculty can submit topics. Period ends in ' . $days . ' day' . ($days != 1 ? 's' : '') . '.';
-      } else {
-        $days_remaining = 'Period ends today!';
-      }
-    } else if (!$is_open) {
-      $days_remaining = 'Faculty cannot submit topics. Configure period to accept submissions.';
+    if (empty($all_periods)) {
+      return '<div style="background: #f8f9fa; padding: 40px; text-align: center; border-radius: 8px; margin-bottom: 30px;">
+        <p style="color: #6c757d; margin: 0;">No submission periods configured yet.</p>
+        <a href="/dean/submission-period" class="btn btn-primary" style="margin-top: 15px;">⚙️ Configure First Period</a>
+      </div>';
     }
-
-    return '<div id="submission-period" style="margin-bottom: 30px;">
-      <h2 style="font-size: 20px; margin-bottom: 15px; display: flex; align-items: center;">⏰ Submission Period Status</h2>
-      <div style="background-color: ' . $status_color . '; border: 1px solid ' . $status_border . '; border-left: 4px solid ' . $status_border . '; padding: 20px; border-radius: 8px;">
-        <div style="display: flex; justify-content: space-between; align-items: start;">
+    
+    $html = '<div id="submission-periods" style="margin-bottom: 30px;">
+      <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 15px;">
+        <h2 style="font-size: 20px; margin: 0; display: flex; align-items: center;">⏰ Submission Periods</h2>
+        <a href="/dean/submission-period" class="btn btn-primary" style="padding: 8px 16px; border-radius: 6px; text-decoration: none; font-weight: 500;">⚙️ Configure Period</a>
+      </div>';
+    
+    // Render each period
+    foreach ($all_periods as $index => $period) {
+      $is_first = ($index === 0);
+      $is_open = ($period['status'] === 'open');
+      $period_id = 'period-' . $index;
+      
+      $status_color = $is_open ? '#d4edda' : '#e9ecef';
+      $status_border = $is_open ? '#c3e6cb' : '#dee2e6';
+      $status_text = $is_open ? '#155724' : '#495057';
+      $status_icon = $is_open ? '🟢' : '🔴';
+      $status_label = $is_open ? 'Open' : 'Closed';
+      
+      $days_remaining = '';
+      if ($is_open && $period['period_end']) {
+        $end_timestamp = strtotime($period['period_end']);
+        $current_timestamp = time();
+        $diff = $end_timestamp - $current_timestamp;
+        $days = floor($diff / (60 * 60 * 24));
+        if ($days > 0) {
+          $days_remaining = '<span style="color: #28a745; font-weight: 600;">⏱ ' . $days . ' day' . ($days != 1 ? 's' : '') . ' remaining</span>';
+        } else {
+          $days_remaining = '<span style="color: #dc3545; font-weight: 600;">⚠️ Ends today!</span>';
+        }
+      }
+      
+      // Header - collapsible
+      $html .= '<div style="border: 2px solid ' . $status_border . '; border-radius: 8px; margin-bottom: 12px; overflow: hidden; ' . ($is_open ? 'box-shadow: 0 4px 8px rgba(40, 167, 69, 0.15);' : '') . '">
+        <div onclick="togglePeriod(\'' . $period_id . '\')" style="background: linear-gradient(135deg, ' . $status_color . ' 0%, ' . $status_color . ' 100%); padding: 16px 20px; cursor: pointer; display: flex; justify-content: space-between; align-items: center; border-bottom: 1px solid ' . $status_border . ';">
           <div style="flex: 1;">
-            <h3 style="margin: 0 0 10px 0; color: ' . $status_text . '; font-size: 18px; font-weight: 600;">' . $status_icon . ' Status: ' . $status_label . '</h3>
-            <p style="margin: 0 0 8px 0; color: ' . $status_text . '; font-size: 14px;">' . $days_remaining . '</p>
-            <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 20px; margin-top: 15px;">
-              <div>
-                <strong style="color: ' . $status_text . ';">Internship Title:</strong><br>
-                <span style="color: ' . $status_text . ';">' . htmlspecialchars($internship_title) . '</span>
-              </div>
-              <div>
-                <strong style="color: ' . $status_text . ';">Academic Year:</strong><br>
-                <span style="color: ' . $status_text . ';">' . htmlspecialchars($current_year) . '</span>
-              </div>
-              ' . ($start_date ? '<div>
-                <strong style="color: ' . $status_text . ';">Period Start:</strong><br>
-                <span style="color: ' . $status_text . ';">' . date('M j, Y g:i A', strtotime($start_date)) . '</span>
-              </div>' : '') . '
-              ' . ($end_date ? '<div>
-                <strong style="color: ' . $status_text . ';">Period End:</strong><br>
-                <span style="color: ' . $status_text . ';">' . date('M j, Y g:i A', strtotime($end_date)) . '</span>
-              </div>' : '') . '
+            <div style="display: flex; align-items: center; gap: 12px; margin-bottom: 6px;">
+              <span style="font-size: 20px;">' . $status_icon . '</span>
+              <h3 style="margin: 0; color: ' . $status_text . '; font-size: 17px; font-weight: 600;">' . htmlspecialchars($period['internship_title']) . ' - ' . htmlspecialchars($period['academic_year']) . '</h3>
+              <span style="background: ' . ($is_open ? '#28a745' : '#6c757d') . '; color: white; padding: 3px 10px; border-radius: 12px; font-size: 11px; font-weight: 600;">' . strtoupper($status_label) . '</span>
+            </div>
+            <div style="display: flex; gap: 20px; font-size: 13px; color: ' . $status_text . ';">
+              <span>📅 ' . date('M j, Y', strtotime($period['period_start'])) . ' → ' . date('M j, Y', strtotime($period['period_end'])) . '</span>
+              ' . ($days_remaining ? '<span>|</span><span>' . $days_remaining . '</span>' : '') . '
             </div>
           </div>
-          <div>
-            <a href="/dean/submission-period" class="btn btn-primary" style="padding: 10px 20px; border-radius: 6px; text-decoration: none; font-weight: 500; white-space: nowrap;">⚙️ Configure Period</a>
-          </div>
+          <span id="' . $period_id . '-icon" style="font-size: 20px; transition: transform 0.3s; ' . ($is_first ? '' : 'transform: rotate(-90deg);') . '">▼</span>
         </div>
+        
+        <div id="' . $period_id . '" style="display: ' . ($is_first ? 'block' : 'none') . '; background: white; padding: 20px;">
+          ' . $this->renderPeriodStatistics($period) . '
+        </div>
+      </div>';
+    }
+    
+    $html .= '</div>
+    <script>
+    function togglePeriod(periodId) {
+      const content = document.getElementById(periodId);
+      const icon = document.getElementById(periodId + "-icon");
+      if (content.style.display === "none") {
+        content.style.display = "block";
+        icon.style.transform = "rotate(0deg)";
+      } else {
+        content.style.display = "none";
+        icon.style.transform = "rotate(-90deg)";
+      }
+    }
+    </script>';
+    
+    return $html;
+  }
+  
+  /**
+   * Get all submission periods from database, ordered by most recent first.
+   */
+  protected function getAllSubmissionPeriods() {
+    // Query periods from database table
+    $query = $this->database->select('avt_internship_submission_periods', 'p')
+      ->fields('p')
+      ->orderBy('submission_start', 'DESC');
+    
+    $periods = $query->execute()->fetchAll(\PDO::FETCH_ASSOC);
+    
+    // Map database fields to expected format
+    $formatted_periods = [];
+    foreach ($periods as $period) {
+      $formatted_periods[] = [
+        'period_id' => $period['period_id'],
+        'status' => $period['status'],
+        'academic_year' => $period['academic_year'],
+        'internship_title' => $period['internship_title'],
+        'period_start' => $period['submission_start'],
+        'period_end' => $period['submission_end'],
+        'description' => $period['description'] ?? '',
+      ];
+    }
+    
+    return $formatted_periods;
+  }
+  
+  /**
+   * Render statistics for a specific period.
+   */
+  protected function renderPeriodStatistics($period) {
+    // Get statistics for this specific period using period_id
+    $query = $this->database->select('avt_internship_topic_submissions', 't');
+    $query->addExpression('COUNT(*)', 'total');
+    $query->addExpression('SUM(CASE WHEN status = :pending THEN 1 ELSE 0 END)', 'pending', [':pending' => 'pending']);
+    $query->addExpression('SUM(CASE WHEN status = :approved THEN 1 ELSE 0 END)', 'approved', [':approved' => 'approved']);
+    $query->addExpression('SUM(CASE WHEN status = :rejected THEN 1 ELSE 0 END)', 'rejected', [':rejected' => 'rejected']);
+    
+    // Filter by period_id if available
+    if (!empty($period['period_id'])) {
+      $query->condition('period_id', $period['period_id']);
+    } else {
+      // Fallback to academic_year for legacy data
+      $query->condition('academic_year', $period['academic_year']);
+    }
+    
+    $stats = $query->execute()->fetchAssoc();
+    
+    // Count published topics for this period
+    $node_query = \Drupal::entityQuery('node')
+      ->condition('type', 'internship_topic')
+      ->condition('status', 1)
+      ->condition('field_academic_year', $period['academic_year'])
+      ->accessCheck(FALSE);
+    $published_count = count($node_query->execute());
+    
+    return '<div style="display: grid; grid-template-columns: repeat(4, 1fr); gap: 15px;">
+      <div style="background: linear-gradient(135deg, #667eea 0%, #764ba2 100%); padding: 20px; border-radius: 8px; text-align: center; color: white;">
+        <div style="font-size: 16px; margin-bottom: 6px;">📚</div>
+        <div style="font-size: 32px; font-weight: 700; margin-bottom: 6px;">' . $published_count . '</div>
+        <div style="font-size: 13px; opacity: 0.9;">Published Topics</div>
+      </div>
+      <div style="background: linear-gradient(135deg, #f093fb 0%, #f5576c 100%); padding: 20px; border-radius: 8px; text-align: center; color: white;">
+        <div style="font-size: 16px; margin-bottom: 6px;">⏳</div>
+        <div style="font-size: 32px; font-weight: 700; margin-bottom: 6px;">' . ($stats['pending'] ?? 0) . '</div>
+        <div style="font-size: 13px; opacity: 0.9;">Pending Review</div>
+      </div>
+      <div style="background: linear-gradient(135deg, #4facfe 0%, #00f2fe 100%); padding: 20px; border-radius: 8px; text-align: center; color: white;">
+        <div style="font-size: 16px; margin-bottom: 6px;">✅</div>
+        <div style="font-size: 32px; font-weight: 700; margin-bottom: 6px;">' . ($stats['approved'] ?? 0) . '</div>
+        <div style="font-size: 13px; opacity: 0.9;">Approved</div>
+      </div>
+      <div style="background: linear-gradient(135deg, #fa709a 0%, #fee140 100%); padding: 20px; border-radius: 8px; text-align: center; color: white;">
+        <div style="font-size: 16px; margin-bottom: 6px;">❌</div>
+        <div style="font-size: 32px; font-weight: 700; margin-bottom: 6px;">' . ($stats['rejected'] ?? 0) . '</div>
+        <div style="font-size: 13px; opacity: 0.9;">Rejected</div>
       </div>
     </div>';
   }

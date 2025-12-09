@@ -1,3 +1,40 @@
+# Submission Period Management
+avt_internship.submission_periods:
+  path: '/admin/internship/periods'
+  defaults:
+    _controller: '\Drupal\avt_internship\Controller\SubmissionPeriodController::listPeriods'
+    _title: 'Topic Submission Periods'
+  requirements:
+    _permission: 'access admin dashboard'
+  methods: [GET]
+
+avt_internship.submission_periods_create:
+  path: '/admin/internship/periods/create'
+  defaults:
+    _controller: '\Drupal\avt_internship\Controller\SubmissionPeriodController::createPeriodForm'
+    _title: 'Create Submission Period'
+  requirements:
+    _permission: 'access admin dashboard'
+  methods: [GET, POST]
+
+avt_internship.submission_periods_edit:
+  path: '/admin/internship/periods/{period_id}/edit'
+  defaults:
+    _controller: '\Drupal\avt_internship\Controller\SubmissionPeriodController::editPeriodForm'
+    _title: 'Edit Submission Period'
+  requirements:
+    _permission: 'access admin dashboard'
+  methods: [GET, POST]
+
+avt_internship.submission_periods_toggle:
+  path: '/admin/internship/periods/{period_id}/toggle'
+  defaults:
+    _controller: '\Drupal\avt_internship\Controller\SubmissionPeriodController::togglePeriodStatus'
+    _title: 'Toggle Period Status'
+  requirements:
+    _permission: 'access admin dashboard'
+  methods: [GET]
+
 # Supervisor recommendation system
 avt_internship.supervisor_recommendation:
   path: '/internship/supervisor-recommendation/{token}'
