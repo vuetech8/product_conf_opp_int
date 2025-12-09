@@ -263,7 +263,7 @@ class DeanReviewForm extends FormBase {
         ->fetch();
       
       $faculty_status = $review ? $review->review_status : 'pending';
-      $faculty_comments = $review ? $review->faculty_comments : '';
+      $faculty_comments = $review ? $review->faculty_comments : 'aaa';
       $faculty_reviewer_uid = $review ? $review->faculty_uid : NULL;
       $faculty_reviewer = '';
       if ($faculty_reviewer_uid) {
@@ -296,9 +296,9 @@ class DeanReviewForm extends FormBase {
       }
       
       if ($faculty_comments) {
-        $faculty_info .= '<p><strong>Faculty Comments:</strong></p><div class="faculty-comments">' . nl2br(htmlspecialchars($faculty_comments)) . '</div>';
+        $faculty_info .= '<p><strong>Faculty Comments:</strong></p><div class="faculty-comments" style="background-color: #f8f9fa; padding: 10px; margin-top: 10px; border-radius: 5px; border-left: 3px solid #007bff;">' . nl2br(htmlspecialchars($faculty_comments)) . '</div>';
       }
-
+      //echo '<pre>';print_r($review);echo '</pre>';
       $form['faculty_status_display'] = [
         '#type' => 'markup',
         '#markup' => '
@@ -466,11 +466,19 @@ class DeanReviewForm extends FormBase {
    * Build default administrative review fields.
    */
   protected function buildDefaultAdminFields(&$form, $data) {
-    $faculty_status = (isset($data['faculty_review_status']) && !empty($data['faculty_review_status'])) 
-      ? $data['faculty_review_status'] 
-      : 'pending';
-    // Get dean decision from custom table instead of webform data
+    // Get faculty status from custom table instead of webform data
     $submission_id = \Drupal::request()->get('submission_id');
+    
+    // Get faculty review from custom table
+    $review = $this->database->select('avt_internship_faculty_reviews', 'fr')
+      ->fields('fr', ['review_status'])
+      ->condition('submission_id', $submission_id)
+      ->execute()
+      ->fetch();
+    
+    $faculty_status = $review ? $review->review_status : 'pending';
+    
+    // Get dean decision from custom table instead of webform data
     $current_admin_status = $submission_id ? $this->getDeanDecisionFromTable($submission_id) : 'pending';
     
     // Show different fields based on workflow stage
