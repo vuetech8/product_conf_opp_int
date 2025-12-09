@@ -63,442 +63,87 @@ class DeanTopicReviewController extends ControllerBase {
   }
 
   /**
-   * Display topic review dashboard.
+   * Manage topics for a specific period - Simple table view.
    */
-  public function reviewPage(Request $request) {
+  public function managePeriodTopics($period_id, Request $request) {
     $build = [];
     $build['#attached']['library'][] = 'avt_internship/dashboard-styles';
+    $build['#attached']['library'][] = 'avt_internship/topic-view-modal';
+    
+    // Pass API endpoint to JavaScript
+    $build['#attached']['drupalSettings']['avtInternship']['topicDetailsUrl'] = '/dean/topic-details/';
 
-    // Get filter from URL parameter (default: pending)
-    $filter = $request->query->get('status', 'pending');
-    $allowed_filters = ['pending', 'approved', 'rejected'];
-    if (!in_array($filter, $allowed_filters)) {
-      $filter = 'pending';
+    // Get period details
+    $period = $this->database->select('avt_internship_submission_periods', 'p')
+      ->fields('p')
+      ->condition('period_id', $period_id)
+      ->execute()
+      ->fetchAssoc();
+
+    if (!$period) {
+      throw new \Symfony\Component\HttpKernel\Exception\NotFoundHttpException('Period not found');
     }
 
+    // Get filter from URL
+    $filter = $request->query->get('status', 'all');
+
+    // Determine if period is currently active based on dates
+    $now = time();
+    $start = strtotime($period['submission_start']);
+    $end = strtotime($period['submission_end']);
+    $is_active = ($now >= $start && $now <= $end);
+    
     // Page Header
     $build['header'] = [
       '#markup' => '<div class="dashboard-header dean-header">
         <div class="title-block">
-          <h1>📋 Review Faculty Topic Submissions</h1>
-          <p>Review and approve or reject faculty topic submissions</p>
+          <h1>📋 Manage Topics: ' . htmlspecialchars($period['internship_title']) . ' - ' . htmlspecialchars($period['academic_year']) . '</h1>
+          <p>Review and manage faculty topic submissions for this period</p>
         </div>
         <div class="dashboard-role-badge">
-          <span class="role-icon">👨‍💼</span>
-          <span class="role-text">Dean Portal</span>
+          <span class="badge bg-' . ($is_active ? 'success' : 'danger') . '">' . ($is_active ? 'ACTIVE' : 'CLOSED') . '</span>
         </div>
       </div>',
     ];
 
-    // Submission Period Status with accordion view
-    $build['periods'] = [
-      '#type' => 'markup',
-      '#markup' => new FormattableMarkup($this->renderSubmissionPeriodStatus(), []),
+    // Back button
+    $build['back_button'] = [
+      '#markup' => '<div class="mb-3">
+        <a href="/dean/topic-management" class="btn btn-secondary">
+          <i class="fas fa-arrow-left"></i> Back to Period List
+        </a>
+      </div>',
     ];
 
-    // Get filtered submissions
-    $submissions = $this->getFilteredSubmissions($filter);
-    $build['submissions'] = [
-      '#type' => 'markup',
-      '#markup' => new FormattableMarkup($this->renderSubmissions($submissions, $filter), []),
+    // Get topics for this period
+    $query = $this->database->select('avt_internship_topic_submissions', 't')
+      ->fields('t')
+      ->condition('period_id', $period_id);
+
+    if ($filter !== 'all') {
+      $query->condition('status', $filter);
+    }
+
+    $query->orderBy('created_at', 'DESC');
+    $submissions = $query->execute()->fetchAll(\PDO::FETCH_ASSOC);
+
+    // Render topics table
+    $build['topics'] = [
+      '#markup' => \Drupal\Core\Render\Markup::create($this->renderTopicsTable($submissions, $period, $filter)),
     ];
 
     $build['#attached']['library'][] = 'core/drupal.dialog.ajax';
+    $build['#attached']['library'][] = 'avt_internship/topic-view-modal';
 
     return $build;
   }
 
-  /**
-   * Get submission statistics.
-   */
-  protected function getStatistics() {
-    $config = $this->configFactory->get('avt_internship.topic_settings');
-    $current_year = $config->get('current_academic_year');
 
-    $query = $this->database->select('avt_internship_topic_submissions', 't');
-    $query->addExpression('COUNT(*)', 'total');
-    $query->addExpression('SUM(CASE WHEN status = :pending THEN 1 ELSE 0 END)', 'pending', [':pending' => 'pending']);
-    $query->addExpression('SUM(CASE WHEN status = :approved THEN 1 ELSE 0 END)', 'approved', [':approved' => 'approved']);
-    $query->addExpression('SUM(CASE WHEN status = :rejected THEN 1 ELSE 0 END)', 'rejected', [':rejected' => 'rejected']);
-    
-    if ($current_year) {
-      $query->condition('academic_year', $current_year);
-    }
-
-    return $query->execute()->fetchAssoc();
-  }
-
-  /**
-   * Render statistics cards.
-   */
-  protected function renderStatistics($stats, $active_filter = 'pending') {
-    $config = $this->configFactory->get('avt_internship.topic_settings');
-    $current_year = $config->get('current_academic_year');
-    
-    // Count published topics (approved and created as nodes)
-    $node_query = \Drupal::entityQuery('node')
-      ->condition('type', 'internship_topic')
-      ->condition('status', 1)
-      ->accessCheck(FALSE);
-    
-    if ($current_year) {
-      $node_query->condition('field_academic_year', $current_year);
-    }
-    
-    $published_count = count($node_query->execute());
-    
-    $pending_active = $active_filter === 'pending' ? 'active-filter' : '';
-    $approved_active = $active_filter === 'approved' ? 'active-filter' : '';
-    $rejected_active = $active_filter === 'rejected' ? 'active-filter' : '';
-    
-    return '<style>
-      .stat-card {
-        cursor: pointer;
-        transition: all 0.3s ease;
-        position: relative;
-        text-decoration: none;
-        display: block;
-      }
-      .stat-card:hover {
-        transform: translateY(-5px);
-        box-shadow: 0 8px 16px rgba(0,0,0,0.2) !important;
-      }
-      .stat-card.active-filter::after {
-        content: "✓ Active";
-        position: absolute;
-        top: 10px;
-        right: 10px;
-        background: rgba(255,255,255,0.3);
-        padding: 4px 10px;
-        border-radius: 12px;
-        font-size: 11px;
-        font-weight: 600;
-      }
-    </style>
-    <div style="margin-bottom: 30px;">
-      <h2 style="font-size: 20px; margin-bottom: 15px; display: flex; align-items: center;">📊 Topic Statistics <span style="font-size: 14px; font-weight: normal; color: #6c757d; margin-left: 10px;">(Click to filter)</span></h2>
-      <div style="display: grid; grid-template-columns: repeat(4, 1fr); gap: 20px;">
-        <a href="/dean/topic-review?status=approved" class="stat-card ' . $approved_active . '" style="background: linear-gradient(135deg, #667eea 0%, #764ba2 100%); padding: 24px; border-radius: 10px; color: white; text-align: center; box-shadow: 0 4px 6px rgba(0,0,0,0.1);">
-          <div style="font-size: 18px; margin-bottom: 8px;">📚</div>
-          <div style="font-size: 36px; font-weight: 700; margin-bottom: 8px;">' . $published_count . '</div>
-          <div style="font-size: 14px; opacity: 0.9;">Published Topics</div>
-        </a>
-        <a href="/dean/topic-review?status=pending" class="stat-card ' . $pending_active . '" style="background: linear-gradient(135deg, #f093fb 0%, #f5576c 100%); padding: 24px; border-radius: 10px; color: white; text-align: center; box-shadow: 0 4px 6px rgba(0,0,0,0.1);">
-          <div style="font-size: 18px; margin-bottom: 8px;">⏳</div>
-          <div style="font-size: 36px; font-weight: 700; margin-bottom: 8px;">' . ($stats['pending'] ?? 0) . '</div>
-          <div style="font-size: 14px; opacity: 0.9;">Pending Review</div>
-        </a>
-        <a href="/dean/topic-review?status=approved" class="stat-card ' . $approved_active . '" style="background: linear-gradient(135deg, #4facfe 0%, #00f2fe 100%); padding: 24px; border-radius: 10px; color: white; text-align: center; box-shadow: 0 4px 6px rgba(0,0,0,0.1);">
-          <div style="font-size: 18px; margin-bottom: 8px;">✅</div>
-          <div style="font-size: 36px; font-weight: 700; margin-bottom: 8px;">' . ($stats['approved'] ?? 0) . '</div>
-          <div style="font-size: 14px; opacity: 0.9;">Approved Submissions</div>
-        </a>
-        <a href="/dean/topic-review?status=rejected" class="stat-card ' . $rejected_active . '" style="background: linear-gradient(135deg, #fa709a 0%, #fee140 100%); padding: 24px; border-radius: 10px; color: white; text-align: center; box-shadow: 0 4px 6px rgba(0,0,0,0.1);">
-          <div style="font-size: 18px; margin-bottom: 8px;">❌</div>
-          <div style="font-size: 36px; font-weight: 700; margin-bottom: 8px;">' . ($stats['rejected'] ?? 0) . '</div>
-          <div style="font-size: 14px; opacity: 0.9;">Rejected Submissions</div>
-        </a>
-      </div>
-    </div>';
-  }
-
-  /**
-   * Render submission period status with accordion view for multiple periods.
-   */
-  protected function renderSubmissionPeriodStatus() {
-    // Get all unique periods (grouped by academic_year and internship_title)
-    $all_periods = $this->getAllSubmissionPeriods();
-    
-    if (empty($all_periods)) {
-      return '<div style="background: #f8f9fa; padding: 40px; text-align: center; border-radius: 8px; margin-bottom: 30px;">
-        <p style="color: #6c757d; margin: 0;">No submission periods configured yet.</p>
-        <a href="/dean/submission-period" class="btn btn-primary" style="margin-top: 15px;">⚙️ Configure First Period</a>
-      </div>';
-    }
-    
-    $html = '<div id="submission-periods" style="margin-bottom: 30px;">
-      <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 15px;">
-        <h2 style="font-size: 20px; margin: 0; display: flex; align-items: center;">⏰ Submission Periods</h2>
-        <a href="/dean/submission-period" class="btn btn-primary" style="padding: 8px 16px; border-radius: 6px; text-decoration: none; font-weight: 500;">⚙️ Configure Period</a>
-      </div>';
-    
-    // Render each period
-    foreach ($all_periods as $index => $period) {
-      $is_first = ($index === 0);
-      $is_open = ($period['status'] === 'open');
-      $period_id = 'period-' . $index;
-      
-      $status_color = $is_open ? '#d4edda' : '#e9ecef';
-      $status_border = $is_open ? '#c3e6cb' : '#dee2e6';
-      $status_text = $is_open ? '#155724' : '#495057';
-      $status_icon = $is_open ? '🟢' : '🔴';
-      $status_label = $is_open ? 'Open' : 'Closed';
-      
-      $days_remaining = '';
-      if ($is_open && $period['period_end']) {
-        $end_timestamp = strtotime($period['period_end']);
-        $current_timestamp = time();
-        $diff = $end_timestamp - $current_timestamp;
-        $days = floor($diff / (60 * 60 * 24));
-        if ($days > 0) {
-          $days_remaining = '<span style="color: #28a745; font-weight: 600;">⏱ ' . $days . ' day' . ($days != 1 ? 's' : '') . ' remaining</span>';
-        } else {
-          $days_remaining = '<span style="color: #dc3545; font-weight: 600;">⚠️ Ends today!</span>';
-        }
-      }
-      
-      // Header - collapsible
-      $html .= '<div style="border: 2px solid ' . $status_border . '; border-radius: 8px; margin-bottom: 12px; overflow: hidden; ' . ($is_open ? 'box-shadow: 0 4px 8px rgba(40, 167, 69, 0.15);' : '') . '">
-        <div onclick="togglePeriod(\'' . $period_id . '\')" style="background: linear-gradient(135deg, ' . $status_color . ' 0%, ' . $status_color . ' 100%); padding: 16px 20px; cursor: pointer; display: flex; justify-content: space-between; align-items: center; border-bottom: 1px solid ' . $status_border . ';">
-          <div style="flex: 1;">
-            <div style="display: flex; align-items: center; gap: 12px; margin-bottom: 6px;">
-              <span style="font-size: 20px;">' . $status_icon . '</span>
-              <h3 style="margin: 0; color: ' . $status_text . '; font-size: 17px; font-weight: 600;">' . htmlspecialchars($period['internship_title']) . ' - ' . htmlspecialchars($period['academic_year']) . '</h3>
-              <span style="background: ' . ($is_open ? '#28a745' : '#6c757d') . '; color: white; padding: 3px 10px; border-radius: 12px; font-size: 11px; font-weight: 600;">' . strtoupper($status_label) . '</span>
-            </div>
-            <div style="display: flex; gap: 20px; font-size: 13px; color: ' . $status_text . ';">
-              <span>📅 ' . date('M j, Y', strtotime($period['period_start'])) . ' → ' . date('M j, Y', strtotime($period['period_end'])) . '</span>
-              ' . ($days_remaining ? '<span>|</span><span>' . $days_remaining . '</span>' : '') . '
-            </div>
-          </div>
-          <span id="' . $period_id . '-icon" style="font-size: 20px; transition: transform 0.3s; ' . ($is_first ? '' : 'transform: rotate(-90deg);') . '">▼</span>
-        </div>
-        
-        <div id="' . $period_id . '" style="display: ' . ($is_first ? 'block' : 'none') . '; background: white; padding: 20px;">
-          ' . $this->renderPeriodStatistics($period) . '
-        </div>
-      </div>';
-    }
-    
-    $html .= '</div>
-    <script>
-    function togglePeriod(periodId) {
-      const content = document.getElementById(periodId);
-      const icon = document.getElementById(periodId + "-icon");
-      if (content.style.display === "none") {
-        content.style.display = "block";
-        icon.style.transform = "rotate(0deg)";
-      } else {
-        content.style.display = "none";
-        icon.style.transform = "rotate(-90deg)";
-      }
-    }
-    </script>';
-    
-    return $html;
-  }
-  
-  /**
-   * Get all submission periods from database, ordered by most recent first.
-   */
-  protected function getAllSubmissionPeriods() {
-    // Query periods from database table
-    $query = $this->database->select('avt_internship_submission_periods', 'p')
-      ->fields('p')
-      ->orderBy('submission_start', 'DESC');
-    
-    $periods = $query->execute()->fetchAll(\PDO::FETCH_ASSOC);
-    
-    // Map database fields to expected format
-    $formatted_periods = [];
-    foreach ($periods as $period) {
-      $formatted_periods[] = [
-        'period_id' => $period['period_id'],
-        'status' => $period['status'],
-        'academic_year' => $period['academic_year'],
-        'internship_title' => $period['internship_title'],
-        'period_start' => $period['submission_start'],
-        'period_end' => $period['submission_end'],
-        'description' => $period['description'] ?? '',
-      ];
-    }
-    
-    return $formatted_periods;
-  }
-  
-  /**
-   * Render statistics for a specific period.
-   */
-  protected function renderPeriodStatistics($period) {
-    // Get statistics for this specific period using period_id
-    $query = $this->database->select('avt_internship_topic_submissions', 't');
-    $query->addExpression('COUNT(*)', 'total');
-    $query->addExpression('SUM(CASE WHEN status = :pending THEN 1 ELSE 0 END)', 'pending', [':pending' => 'pending']);
-    $query->addExpression('SUM(CASE WHEN status = :approved THEN 1 ELSE 0 END)', 'approved', [':approved' => 'approved']);
-    $query->addExpression('SUM(CASE WHEN status = :rejected THEN 1 ELSE 0 END)', 'rejected', [':rejected' => 'rejected']);
-    
-    // Filter by period_id if available
-    if (!empty($period['period_id'])) {
-      $query->condition('period_id', $period['period_id']);
-    } else {
-      // Fallback to academic_year for legacy data
-      $query->condition('academic_year', $period['academic_year']);
-    }
-    
-    $stats = $query->execute()->fetchAssoc();
-    
-    // Count published topics for this period
-    $node_query = \Drupal::entityQuery('node')
-      ->condition('type', 'internship_topic')
-      ->condition('status', 1)
-      ->condition('field_academic_year', $period['academic_year'])
-      ->accessCheck(FALSE);
-    $published_count = count($node_query->execute());
-    
-    return '<div style="display: grid; grid-template-columns: repeat(4, 1fr); gap: 15px;">
-      <div style="background: linear-gradient(135deg, #667eea 0%, #764ba2 100%); padding: 20px; border-radius: 8px; text-align: center; color: white;">
-        <div style="font-size: 16px; margin-bottom: 6px;">📚</div>
-        <div style="font-size: 32px; font-weight: 700; margin-bottom: 6px;">' . $published_count . '</div>
-        <div style="font-size: 13px; opacity: 0.9;">Published Topics</div>
-      </div>
-      <div style="background: linear-gradient(135deg, #f093fb 0%, #f5576c 100%); padding: 20px; border-radius: 8px; text-align: center; color: white;">
-        <div style="font-size: 16px; margin-bottom: 6px;">⏳</div>
-        <div style="font-size: 32px; font-weight: 700; margin-bottom: 6px;">' . ($stats['pending'] ?? 0) . '</div>
-        <div style="font-size: 13px; opacity: 0.9;">Pending Review</div>
-      </div>
-      <div style="background: linear-gradient(135deg, #4facfe 0%, #00f2fe 100%); padding: 20px; border-radius: 8px; text-align: center; color: white;">
-        <div style="font-size: 16px; margin-bottom: 6px;">✅</div>
-        <div style="font-size: 32px; font-weight: 700; margin-bottom: 6px;">' . ($stats['approved'] ?? 0) . '</div>
-        <div style="font-size: 13px; opacity: 0.9;">Approved</div>
-      </div>
-      <div style="background: linear-gradient(135deg, #fa709a 0%, #fee140 100%); padding: 20px; border-radius: 8px; text-align: center; color: white;">
-        <div style="font-size: 16px; margin-bottom: 6px;">❌</div>
-        <div style="font-size: 32px; font-weight: 700; margin-bottom: 6px;">' . ($stats['rejected'] ?? 0) . '</div>
-        <div style="font-size: 13px; opacity: 0.9;">Rejected</div>
-      </div>
-    </div>';
-  }
-
-  /**
-   * Get all submissions.
-   */
-  protected function getAllSubmissions() {
-    $config = $this->configFactory->get('avt_internship.topic_settings');
-    $current_year = $config->get('current_academic_year');
-
-    $query = $this->database->select('avt_internship_topic_submissions', 't')
-      ->fields('t')
-      ->orderBy('created_at', 'DESC');
-    
-    if ($current_year) {
-      $query->condition('academic_year', $current_year);
-    }
-
-    return $query->execute()->fetchAll();
-  }
-
-  /**
-   * Get filtered submissions by status.
-   */
-  protected function getFilteredSubmissions($status) {
-    $config = $this->configFactory->get('avt_internship.topic_settings');
-    $current_year = $config->get('current_academic_year');
-
-    $query = $this->database->select('avt_internship_topic_submissions', 't')
-      ->fields('t')
-      ->condition('status', $status)
-      ->orderBy('created_at', 'DESC');
-    
-    if ($current_year) {
-      $query->condition('academic_year', $current_year);
-    }
-
-    return $query->execute()->fetchAll();
-  }
-
-  /**
-   * Render submissions table.
-   */
-  protected function renderSubmissions($submissions, $filter = 'pending') {
-    $filter_labels = [
-      'pending' => 'Pending Review',
-      'approved' => 'Approved',
-      'rejected' => 'Rejected',
-    ];
-    $filter_label = $filter_labels[$filter] ?? ucfirst($filter);
-
-    if (empty($submissions)) {
-      return '<div style="margin-bottom: 30px;">
-        <h2 style="font-size: 20px; margin-bottom: 15px; display: flex; align-items: center;">📝 Faculty Topic Submissions <span style="background: #6c757d; color: white; padding: 4px 12px; border-radius: 12px; font-size: 14px; margin-left: 10px;">Filtered: ' . $filter_label . '</span></h2>
-        <div style="background-color: #d1ecf1; border: 1px solid #bee5eb; border-left: 4px solid #17a2b8; padding: 20px; border-radius: 8px; text-align: center;">
-          <div style="font-size: 48px; margin-bottom: 10px;">📋</div>
-          <h3 style="color: #0c5460; margin: 0 0 8px 0;">No ' . $filter_label . ' submissions</h3>
-          <p style="color: #0c5460; margin: 0;">There are no submissions with ' . $filter_label . ' status.</p>
-        </div>
-      </div>';
-    }
-
-    $output = '<div style="margin-bottom: 30px;">
-      <h2 style="font-size: 20px; margin-bottom: 15px; display: flex; align-items: center;">📝 Faculty Topic Submissions <span style="background: #667eea; color: white; padding: 4px 12px; border-radius: 12px; font-size: 14px; margin-left: 10px;">Showing: ' . $filter_label . ' (' . count($submissions) . ')</span></h2>
-      <div style="background: white; border-radius: 10px; overflow: hidden; box-shadow: 0 2px 4px rgba(0,0,0,0.1);">
-        <div style="overflow-x: auto;">
-          <table id="submissions-table" style="width: 100%; border-collapse: collapse;">
-            <thead>
-              <tr style="background-color: #4ba3a9; color: white;">
-                <th style="padding: 12px; text-align: left; font-weight: 600; font-size: 14px;">Topic Code</th>
-                <th style="padding: 12px; text-align: left; font-weight: 600; font-size: 14px;">Title</th>
-                <th style="padding: 12px; text-align: left; font-weight: 600; font-size: 14px;">Faculty</th>
-                <th style="padding: 12px; text-align: left; font-weight: 600; font-size: 14px;">Department</th>
-                <th style="padding: 12px; text-align: left; font-weight: 600; font-size: 14px;">Submitted</th>
-                <th style="padding: 12px; text-align: center; font-weight: 600; font-size: 14px;">Status</th>
-                <th style="padding: 12px; text-align: center; font-weight: 600; font-size: 14px;">Actions</th>
-              </tr>
-            </thead>
-            <tbody>';
-    
-    foreach ($submissions as $submission) {
-    //echo '<pre>';print_r($submission);echo '</pre>'; // Debug line to inspect $submission object
-      $faculty = $this->entityTypeManager->getStorage('user')->load($submission->faculty_uid);
-      $faculty_name = $faculty ? $faculty->getDisplayName() : 'Unknown';
-      
-      $department_name = '-';
-      if ($submission->department_tid) {
-        $department = $this->entityTypeManager->getStorage('taxonomy_term')->load($submission->department_tid);
-        $department_name = $department ? $department->label() : '-';
-      }
-      
-      $submitted = date('M j, Y', $submission->created_at);
-      
-      // Status badge
-      $status_badges = [
-        'pending' => '<span style="background-color: #ffc107; color: #000; padding: 5px 12px; border-radius: 4px; font-size: 13px; font-weight: 500;">⏳ Pending</span>',
-        'approved' => '<span style="background-color: #28a745; color: #fff; padding: 5px 12px; border-radius: 4px; font-size: 13px; font-weight: 500;">✅ Approved</span>',
-        'rejected' => '<span style="background-color: #dc3545; color: #fff; padding: 5px 12px; border-radius: 4px; font-size: 13px; font-weight: 500;">❌ Rejected</span>',
-      ];
-      $status_badge = $status_badges[$submission->status] ?? '<span style="background-color: #6c757d; color: #fff; padding: 5px 12px; border-radius: 4px; font-size: 13px; font-weight: 500;">' . ucfirst($submission->status) . '</span>';
-      
-      // Action button based on status
-      $action_button = '';
-      if ($submission->status === 'pending') {
-        $action_button = '<a href="/dean/topic-review/' . $submission->id . '" style="background: #667eea; color: white; padding: 8px 16px; border-radius: 6px; text-decoration: none; font-size: 13px; font-weight: 500; display: inline-block;">👁️ Review</a>';
-      } else {
-        $action_button = '<a href="/dean/topic-review/' . $submission->id . '" style="background: #6c757d; color: white; padding: 8px 16px; border-radius: 6px; text-decoration: none; font-size: 13px; font-weight: 500; display: inline-block;">👁️ View</a>';
-      }
-      
-      $output .= '<tr class="submission-row" data-status="' . htmlspecialchars($submission->status) . '" style="border-bottom: 1px solid #e9ecef;">
-        <td style="padding: 12px;"><strong style="color: #667eea;">' . htmlspecialchars($submission->topic_code) . '</strong></td>
-        <td style="padding: 12px;">' . htmlspecialchars($submission->topic_title) . '</td>
-        <td style="padding: 12px;">' . htmlspecialchars($faculty_name) . '</td>
-        <td style="padding: 12px;">' . htmlspecialchars($department_name) . '</td>
-        <td style="padding: 12px;">' . $submitted . '</td>
-        <td style="padding: 12px; text-align: center;">' . $status_badge . '</td>
-        <td style="padding: 12px; text-align: center;">' . $action_button . '</td>
-      </tr>';
-    }
-    
-    $output .= '</tbody>
-          </table>
-        </div>
-      </div>
-    </div>';
-
-    return $output;
-  }
 
   /**
    * Display single submission details for review.
    */
-  public function reviewSubmission($submission_id) {
+  public function reviewSubmission($period_id, $submission_id) {
     $submission = $this->database->select('avt_internship_topic_submissions', 't')
       ->fields('t')
       ->condition('id', $submission_id)
@@ -507,7 +152,7 @@ class DeanTopicReviewController extends ControllerBase {
 
     if (!$submission) {
       $this->messenger()->addError($this->t('Submission not found.'));
-      return new RedirectResponse(Url::fromRoute('avt_internship.dean_topic_review')->toString());
+      return new RedirectResponse(Url::fromRoute('avt_internship.dean_periods_topics', ['period_id' => $period_id])->toString());
     }
 
     $faculty = $this->entityTypeManager->getStorage('user')->load($submission->faculty_uid);
@@ -532,8 +177,8 @@ class DeanTopicReviewController extends ControllerBase {
 
     $build['back'] = [
       '#markup' => '<div class="mb-3">
-        <a href="/dean/topic-review" class="btn btn-secondary">
-          <i class="fas fa-arrow-left"></i> Back to List
+        <a href="/dean/periods/' . $period_id . '/topics" class="btn btn-secondary">
+          <i class="fas fa-arrow-left"></i> Back to Topics
         </a>
       </div>',
     ];
@@ -579,7 +224,7 @@ class DeanTopicReviewController extends ControllerBase {
           <h4 class="mt-4">Eligibility Criteria</h4>
           <p>' . nl2br(htmlspecialchars($submission->eligibility_criteria)) . '</p>' : '') . '
           
-          ' . ($submission->prerequisites ? '
+          ' . (isset($submission->prerequisites) && $submission->prerequisites ? '
           <h4 class="mt-4">Prerequisites</h4>
           <p>' . nl2br(htmlspecialchars($submission->prerequisites)) . '</p>' : '') . '
         </div>
@@ -609,7 +254,7 @@ class DeanTopicReviewController extends ControllerBase {
 
     if (!$submission) {
       $this->messenger()->addError($this->t('Submission not found.'));
-      return new RedirectResponse(Url::fromRoute('avt_internship.dean_topic_review')->toString());
+      return new RedirectResponse(Url::fromRoute('avt_internship.topic_management_hub')->toString());
     }
 
     try {
@@ -662,7 +307,7 @@ class DeanTopicReviewController extends ControllerBase {
       $this->messenger()->addError($this->t('Error approving topic. Please try again.'));
     }
 
-    return new RedirectResponse(Url::fromRoute('avt_internship.dean_topic_review')->toString());
+    return new RedirectResponse(Url::fromRoute('avt_internship.dean_periods_topics', ['period_id' => $submission->period_id])->toString());
   }
 
   /**
@@ -690,7 +335,15 @@ class DeanTopicReviewController extends ControllerBase {
       $this->messenger()->addError($this->t('Error rejecting topic. Please try again.'));
     }
 
-    return new RedirectResponse(Url::fromRoute('avt_internship.dean_topic_review')->toString());
+    // Get submission to get period_id
+    $submission = $this->database->select('avt_internship_topic_submissions', 't')
+      ->fields('t', ['period_id'])
+      ->condition('id', $submission_id)
+      ->execute()
+      ->fetchObject();
+    
+    $period_id = $submission ? $submission->period_id : 1;
+    return new RedirectResponse(Url::fromRoute('avt_internship.dean_periods_topics', ['period_id' => $period_id])->toString());
   }
 
   /**
@@ -724,6 +377,260 @@ class DeanTopicReviewController extends ControllerBase {
         $params
       );
     }
+  }
+
+  /**
+   * Render topics table for a period.
+   */
+  protected function renderTopicsTable($submissions, $period, $filter) {
+    // Get actual counts from database (not from filtered submissions)
+    $stats = [
+      'pending' => 0,
+      'approved' => 0,
+      'rejected' => 0,
+    ];
+
+    // Count all submissions for this period by status
+    foreach (['pending', 'approved', 'rejected'] as $status) {
+      $count = $this->database->select('avt_internship_topic_submissions', 't')
+        ->condition('period_id', $period['period_id'])
+        ->condition('status', $status)
+        ->countQuery()
+        ->execute()
+        ->fetchField();
+      $stats[$status] = $count;
+    }
+    
+    // Calculate total for "All" tab
+    $stats['all'] = $stats['pending'] + $stats['approved'] + $stats['rejected'];
+
+    $html = '<style>
+      .nav-tabs .nav-link {
+        color: #495057 !important;
+        font-weight: 500;
+      }
+      .nav-tabs .nav-link:hover {
+        color: #0056b3 !important;
+      }
+      .nav-tabs .nav-link.active {
+        color: #0056b3 !important;
+        font-weight: 600;
+        border-bottom: 3px solid #0056b3 !important;
+      }
+    </style>
+    <div class="card">
+      <div class="card-header bg-info text-white">
+        <h5 class="mb-0"><i class="fas fa-list"></i> Topic Submissions</h5>
+      </div>
+      <div class="card-body">
+        
+        <!-- Filter Tabs -->
+        <ul class="nav nav-tabs mb-3">
+          <li class="nav-item">
+            <a class="nav-link ' . ($filter === 'all' ? 'active' : '') . '" href="/dean/periods/' . $period['period_id'] . '/topics?status=all">
+              All <span class="badge bg-secondary">' . $stats['all'] . '</span>
+            </a>
+          </li>
+          <li class="nav-item">
+            <a class="nav-link ' . ($filter === 'pending' ? 'active' : '') . '" href="/dean/periods/' . $period['period_id'] . '/topics?status=pending">
+              Pending <span class="badge bg-warning text-dark">' . $stats['pending'] . '</span>
+            </a>
+          </li>
+          <li class="nav-item">
+            <a class="nav-link ' . ($filter === 'approved' ? 'active' : '') . '" href="/dean/periods/' . $period['period_id'] . '/topics?status=approved">
+              Approved <span class="badge bg-success">' . $stats['approved'] . '</span>
+            </a>
+          </li>
+          <li class="nav-item">
+            <a class="nav-link ' . ($filter === 'rejected' ? 'active' : '') . '" href="/dean/periods/' . $period['period_id'] . '/topics?status=rejected">
+              Rejected <span class="badge bg-danger">' . $stats['rejected'] . '</span>
+            </a>
+          </li>
+        </ul>';
+
+    if (empty($submissions)) {
+      $html .= '<div class="alert alert-info text-center">
+        <i class="fas fa-inbox fa-2x mb-2"></i>
+        <p class="mb-0">No topics found for this filter</p>
+      </div>';
+    } else {
+      $html .= '<div class="table-responsive">
+        <table class="table table-hover">
+          <thead style="position: sticky; top: 0; z-index: 10; background-color: #3f9f9f;">
+            <tr>
+              <th style="background-color: #3f9f9f; color: #fff; padding: 12px 8px; font-weight: 600;">Topic Code</th>
+              <th style="background-color: #3f9f9f; color: #fff; padding: 12px 8px; font-weight: 600;">Title</th>
+              <th style="background-color: #3f9f9f; color: #fff; padding: 12px 8px; font-weight: 600;">Faculty</th>
+              <th style="background-color: #3f9f9f; color: #fff; padding: 12px 8px; font-weight: 600;">Department</th>
+              <th style="background-color: #3f9f9f; color: #fff; padding: 12px 8px; font-weight: 600;">Submitted</th>
+              <th style="background-color: #3f9f9f; color: #fff; padding: 12px 8px; font-weight: 600;">Status</th>
+              <th style="background-color: #3f9f9f; color: #fff; padding: 12px 8px; font-weight: 600;">Actions</th>
+            </tr>
+          </thead>
+          <tbody>';
+
+      foreach ($submissions as $submission) {
+        $html .= $this->renderTopicRow($submission, $period['period_id']);
+      }
+
+      $html .= '</tbody>
+        </table>
+      </div>';
+    }
+
+    $html .= '</div></div>';
+    
+    // Add modal for viewing topic details (JavaScript is in topic-view-modal.js)
+    $html .= '
+    <!-- Topic Details Modal -->
+    <div class="modal fade" id="topicViewModal" tabindex="-1" aria-labelledby="topicViewModalLabel" aria-hidden="true">
+      <div class="modal-dialog modal-lg modal-dialog-scrollable">
+        <div class="modal-content">
+          <div class="modal-header bg-info text-white">
+            <h5 class="modal-title" id="topicViewModalLabel"><i class="fas fa-file-alt"></i> Topic Details</h5>
+            <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal" aria-label="Close"></button>
+          </div>
+          <div class="modal-body" id="topicDetailsContent">
+            <div class="text-center py-5">
+              <div class="spinner-border text-info" role="status">
+                <span class="visually-hidden">Loading...</span>
+              </div>
+              <p class="mt-3">Loading topic details...</p>
+            </div>
+          </div>
+          <div class="modal-footer">
+            <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Close</button>
+          </div>
+        </div>
+      </div>
+    </div>';
+
+    return $html;
+  }
+
+  /**
+   * Render a single topic row.
+   */
+  protected function renderTopicRow($submission, $period_id) {
+    // Get faculty name
+    $faculty = \Drupal\user\Entity\User::load($submission['faculty_uid']);
+    $faculty_name = $faculty ? $faculty->getDisplayName() : 'Unknown';
+
+    // Get department name
+    $dept_name = '-';
+    if ($submission['department_tid']) {
+      $term = \Drupal::entityTypeManager()->getStorage('taxonomy_term')->load($submission['department_tid']);
+      if ($term) {
+        $dept_name = $term->getName();
+      }
+    }
+
+    // Status badge
+    if ($submission['status'] === 'pending') {
+      $status_badge = '<span class="badge bg-warning text-dark"><i class="fas fa-clock"></i> Pending</span>';
+    } elseif ($submission['status'] === 'approved') {
+      $status_badge = '<span class="badge bg-success"><i class="fas fa-check"></i> Approved</span>';
+    } else {
+      $status_badge = '<span class="badge bg-danger"><i class="fas fa-times"></i> Rejected</span>';
+    }
+
+    // Actions
+    $actions = '<div class="btn-group btn-group-sm">';
+    if ($submission['status'] === 'pending') {
+      $actions .= '<a href="/dean/periods/' . $period_id . '/topics/review/' . $submission['id'] . '" class="btn btn-primary" title="Review"><i class="fas fa-clipboard-check"></i> Review</a>';
+    }
+    $actions .= '<button type="button" class="btn btn-info topic-view-btn" data-topic-id="' . $submission['id'] . '" title="View Details"><i class="fas fa-eye"></i> View</button>';
+    $actions .= '</div>';
+
+    return '<tr>
+      <td><strong>' . htmlspecialchars($submission['topic_code']) . '</strong></td>
+      <td>' . htmlspecialchars($submission['topic_title']) . '</td>
+      <td>' . htmlspecialchars($faculty_name) . '</td>
+      <td>' . htmlspecialchars($dept_name) . '</td>
+      <td><small>' . date('M j, Y', $submission['created_at']) . '</small></td>
+      <td>' . $status_badge . '</td>
+      <td>' . $actions . '</td>
+    </tr>';
+  }
+  
+  /**
+   * Get topic details via AJAX for modal display.
+   */
+  public function getTopicDetails($topic_id) {
+    // Get topic submission details
+    $submission = $this->database->select('avt_internship_topic_submissions', 't')
+      ->fields('t')
+      ->condition('id', $topic_id)
+      ->execute()
+      ->fetchAssoc();
+
+    if (!$submission) {
+      return new \Symfony\Component\HttpFoundation\JsonResponse([
+        'success' => false,
+        'message' => 'Topic not found',
+      ]);
+    }
+
+    // Get faculty name
+    $faculty = \Drupal\user\Entity\User::load($submission['faculty_uid']);
+    $faculty_name = $faculty ? $faculty->getDisplayName() : 'Unknown';
+
+    // Get department name
+    $dept_name = 'Not specified';
+    if ($submission['department_tid']) {
+      $term = \Drupal::entityTypeManager()->getStorage('taxonomy_term')->load($submission['department_tid']);
+      if ($term) {
+        $dept_name = $term->getName();
+      }
+    }
+
+    // Format the data for display - only include fields with actual data
+    $topic_data = [
+      'topic_code' => $submission['topic_code'],
+      'topic_title' => $submission['topic_title'],
+      'academic_year' => $submission['academic_year'],
+      'faculty_name' => $faculty_name,
+      'status' => $submission['status'],
+      'created_at' => date('F j, Y g:i A', $submission['created_at']),
+    ];
+
+    // Add optional fields only if they have data
+    if (!empty($submission['project_description'])) {
+      $topic_data['description'] = nl2br(htmlspecialchars($submission['project_description']));
+    }
+    
+    if (!empty($submission['eligibility_criteria'])) {
+      $topic_data['eligibility'] = nl2br(htmlspecialchars($submission['eligibility_criteria']));
+    }
+    
+    if (!empty($submission['department_tid'])) {
+      $topic_data['department'] = $dept_name;
+    }
+    
+    if (!empty($submission['max_students'])) {
+      $topic_data['max_students'] = $submission['max_students'];
+    }
+    
+    if (!empty($submission['duration'])) {
+      $topic_data['duration'] = $submission['duration'];
+    }
+    
+    if (isset($submission['prerequisites']) && !empty($submission['prerequisites'])) {
+      $topic_data['prerequisites'] = nl2br(htmlspecialchars($submission['prerequisites']));
+    }
+    
+    if (!empty($submission['expected_outcomes'])) {
+      $topic_data['expected_outcomes'] = nl2br(htmlspecialchars($submission['expected_outcomes']));
+    }
+    
+    if (!empty($submission['review_notes'])) {
+      $topic_data['review_notes'] = nl2br(htmlspecialchars($submission['review_notes']));
+    }
+
+    return new \Symfony\Component\HttpFoundation\JsonResponse([
+      'success' => true,
+      'topic' => $topic_data,
+    ]);
   }
 
 }

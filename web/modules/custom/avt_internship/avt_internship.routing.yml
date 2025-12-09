@@ -1,38 +1,38 @@
-# Submission Period Management
-avt_internship.submission_periods:
-  path: '/admin/internship/periods'
-  defaults:
-    _controller: '\Drupal\avt_internship\Controller\SubmissionPeriodController::listPeriods'
-    _title: 'Topic Submission Periods'
-  requirements:
-    _permission: 'access admin dashboard'
-  methods: [GET]
-
-avt_internship.submission_periods_create:
-  path: '/admin/internship/periods/create'
+# Dean: Period Management (Simple routes)
+avt_internship.dean_periods_create:
+  path: '/dean/periods/create'
   defaults:
     _controller: '\Drupal\avt_internship\Controller\SubmissionPeriodController::createPeriodForm'
     _title: 'Create Submission Period'
   requirements:
-    _permission: 'access admin dashboard'
+    _role: 'dean_sa'
   methods: [GET, POST]
 
-avt_internship.submission_periods_edit:
-  path: '/admin/internship/periods/{period_id}/edit'
+avt_internship.dean_periods_edit:
+  path: '/dean/periods/{period_id}/edit'
   defaults:
     _controller: '\Drupal\avt_internship\Controller\SubmissionPeriodController::editPeriodForm'
     _title: 'Edit Submission Period'
   requirements:
-    _permission: 'access admin dashboard'
+    _role: 'dean_sa'
   methods: [GET, POST]
 
-avt_internship.submission_periods_toggle:
-  path: '/admin/internship/periods/{period_id}/toggle'
+avt_internship.dean_periods_topics:
+  path: '/dean/periods/{period_id}/topics'
   defaults:
-    _controller: '\Drupal\avt_internship\Controller\SubmissionPeriodController::togglePeriodStatus'
-    _title: 'Toggle Period Status'
+    _controller: '\Drupal\avt_internship\Controller\DeanTopicReviewController::managePeriodTopics'
+    _title: 'Manage Topics'
   requirements:
-    _permission: 'access admin dashboard'
+    _role: 'dean_sa'
+  methods: [GET]
+
+avt_internship.dean_topic_details:
+  path: '/dean/topic-details/{topic_id}'
+  defaults:
+    _controller: '\Drupal\avt_internship\Controller\DeanTopicReviewController::getTopicDetails'
+    _title: 'Topic Details'
+  requirements:
+    _role: 'dean_sa'
   methods: [GET]
 
 # Supervisor recommendation system
@@ -697,66 +697,37 @@ avt_internship.topic_management_hub:
     _role: 'dean_sa'
   methods: [GET]
 
-# Dean: Topic submission period settings
+# Dean: Topic submission period settings (DEPRECATED - redirects to new period management)
 avt_internship.topic_settings:
   path: '/dean/topic-settings'
   defaults:
-    _form: '\Drupal\avt_internship\Form\TopicSettingsForm'
-    _title: 'Topic Submission Period Settings'
-  requirements:
-    _role: 'dean_sa'
-  methods: [GET, POST]
-
-# Dean: Topic review dashboard (uses custom table)
-avt_internship.dean_topic_review:
-  path: '/dean/topic-review'
-  defaults:
-    _controller: '\Drupal\avt_internship\Controller\DeanTopicReviewController::reviewPage'
-    _title: 'Review Faculty Topic Submissions'
+    _controller: '\Drupal\avt_internship\Controller\SubmissionPeriodController::listPeriods'
+    _title: 'Submission Period Management'
   requirements:
     _role: 'dean_sa'
   methods: [GET]
 
-# Dean: View single topic submission
-avt_internship.dean_topic_review_single:
-  path: '/dean/topic-review/{submission_id}'
+# Dean: View and review single topic submission (with approve/reject form)
+avt_internship.dean_topic_review:
+  path: '/dean/periods/{period_id}/topics/review/{submission_id}'
   defaults:
     _controller: '\Drupal\avt_internship\Controller\DeanTopicReviewController::reviewSubmission'
     _title: 'Review Topic Submission'
   requirements:
     _role: 'dean_sa'
+    period_id: \d+
     submission_id: \d+
   methods: [GET, POST]
 
-# Dean: Approve topic submission
-avt_internship.dean_topic_approve:
-  path: '/dean/topic-review/{submission_id}/approve'
-  defaults:
-    _controller: '\Drupal\avt_internship\Controller\DeanTopicReviewController::approveSubmission'
-    _title: 'Approve Topic'
-  requirements:
-    _role: 'dean_sa'
-    submission_id: \d+
-  methods: [GET]
-
-# Dean: Reject topic submission
-avt_internship.dean_topic_reject:
-  path: '/dean/topic-review/{submission_id}/reject'
-  defaults:
-    _controller: '\Drupal\avt_internship\Controller\DeanTopicReviewController::rejectSubmission'
-    _title: 'Reject Topic'
-  requirements:
-    _role: 'dean_sa'
-  methods: [GET, POST]
-
-# Faculty: Submit topic form (period-controlled)
+# Faculty: Submit topic form for specific period
 avt_internship.faculty_submit_topic:
-  path: '/faculty/submit-topic'
+  path: '/faculty/periods/{period_id}/topics/add'
   defaults:
     _controller: '\Drupal\avt_internship\Controller\FacultyTopicController::submitTopicPage'
     _title: 'Submit Internship Topic'
   requirements:
     _role: 'faculty'
+    period_id: \d+
   methods: [GET, POST]
 
 # Faculty: View my submitted topics
@@ -779,7 +750,7 @@ avt_internship.faculty_topic_details:
     submission_id: \d+
   methods: [GET]
 
-# Faculty: Topics management hub
+# Faculty: Topics management hub (period list)
 avt_internship.faculty_topics_management:
   path: '/faculty/topics-management'
   defaults:
@@ -788,3 +759,37 @@ avt_internship.faculty_topics_management:
   requirements:
     _role: 'faculty'
   methods: [GET]
+
+# Faculty: Manage topics for specific period
+avt_internship.faculty_period_topics:
+  path: '/faculty/periods/{period_id}/topics'
+  defaults:
+    _controller: '\Drupal\avt_internship\Controller\FacultyDashboardController::managePeriodTopics'
+    _title: 'Manage My Topics'
+  requirements:
+    _role: 'faculty'
+    period_id: \d+
+  methods: [GET]
+
+# Faculty: Edit topic submission
+avt_internship.faculty_edit_topic:
+  path: '/faculty/periods/{period_id}/topics/edit/{submission_id}'
+  defaults:
+    _controller: '\Drupal\avt_internship\Controller\FacultyTopicController::editTopic'
+    _title: 'Edit Topic'
+  requirements:
+    _role: 'faculty'
+    period_id: \d+
+    submission_id: \d+
+  methods: [GET, POST]
+
+# Faculty: Delete topic submission
+avt_internship.faculty_delete_topic:
+  path: '/faculty/topics/delete/{submission_id}'
+  defaults:
+    _controller: '\Drupal\avt_internship\Controller\FacultyTopicController::deleteTopic'
+    _title: 'Delete Topic'
+  requirements:
+    _role: 'faculty'
+    submission_id: \d+
+  methods: [GET, POST]

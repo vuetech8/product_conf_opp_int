@@ -583,11 +583,9 @@ class DeanDashboardController extends ControllerBase {
   }
 
   /**
-   * Topic Management Hub - integrated settings and approval dashboard.
+   * Topic Management Hub - Simple table view of all periods.
    */
   public function topicManagementHub() {
-    $current_user = $this->currentUser();
-    $user_name = $current_user->getDisplayName();
     $build = [];
     
     $build['#attached']['library'][] = 'avt_internship/dashboard-styles';
@@ -595,8 +593,8 @@ class DeanDashboardController extends ControllerBase {
     $build['header'] = [
       '#markup' => '<div class="dashboard-header dean-header">
         <div class="title-block">
-          <h1>🎯 Topic Management</h1>
-          <p>Manage submission periods, review faculty topics, and oversee all research topics</p>
+          <h1>🎯 Topic Management Dashboard</h1>
+          <p>Manage submission periods and review faculty topic submissions</p>
         </div>
         <div class="dashboard-role-badge">
           <span class="role-icon">👨‍💼</span>
@@ -605,42 +603,124 @@ class DeanDashboardController extends ControllerBase {
       </div>',
     ];
     
-    // Topic management quick actions
-    $build['topic_actions'] = [
-      '#markup' => '<div class="dashboard-section topic-management-actions">
-        <h2>🔧 Topic Management Actions</h2>
-        <div class="action-buttons action-buttons-grid">
-          <a href="/dean/topic-settings" class="action-btn primary">⚙️ Submission Period Settings</a>
-          <a href="/dean/topic-review" class="action-btn warning">📋 Review Pending Submissions</a>
-        </div>
-      </div>',
+    // Periods table
+    $build['periods_table'] = [
+      '#markup' => $this->renderPeriodsTable(),
     ];
     
-    // Topic statistics
-    $build['topic_stats'] = [
-      '#type' => 'container',
-      '#attributes' => ['class' => ['dashboard-section', 'topic-statistics']],
-      'title' => ['#markup' => '<h2>📊 Topic Statistics</h2>'],
-      'content' => ['#markup' => $this->getTopicStatistics()],
-    ];
-    
-    // Submission period status
-    $build['period_status'] = [
-      '#type' => 'container',
-      '#attributes' => ['class' => ['dashboard-section', 'period-status']],
-      'title' => ['#markup' => '<h2>⏰ Submission Period Status</h2>'],
-      'content' => ['#markup' => $this->getSubmissionPeriodStatus()],
-    ];
-    
-    
-    $build['links'] = [
-      '#markup' => '
-      <div class="dean-links">
-        <a href="/dean/internship-dashboard" class="btn btn-secondary">← Back to Dashboard</a>
-      </div>',
+    $build['back_link'] = [
+      '#markup' => '<div class="mt-4"><a href="/dean/internship-dashboard" class="btn btn-secondary"><i class="fas fa-arrow-left"></i> Back to Dashboard</a></div>',
     ];
 
     return $build;
+  }
+  
+  /**
+   * Render periods in a simple table format.
+   */
+  protected function renderPeriodsTable() {
+    $database = \Drupal::database();
+    
+    // Get all periods
+    $query = $database->select('avt_internship_submission_periods', 'p')
+      ->fields('p')
+      ->orderBy('submission_start', 'DESC');
+    
+    $periods = $query->execute()->fetchAll(\PDO::FETCH_ASSOC);
+    
+    $html = '<div class="card">
+      <div class="card-header bg-primary text-white d-flex justify-content-between align-items-center">
+        <h4 class="mb-0"><i class="far fa-calendar-alt"></i> Submission Periods</h4>
+        <a href="/dean/periods/create" class="btn btn-light btn-sm"><i class="fas fa-plus"></i> Add New Period</a>
+      </div>
+      <div class="card-body p-0">';
+    
+    if (empty($periods)) {
+      $html .= '<div class="text-center p-5">
+        <i class="fas fa-inbox fa-3x text-muted mb-3"></i>
+        <p class="text-muted">No submission periods found</p>
+        <a href="/dean/periods/create" class="btn btn-primary"><i class="fas fa-plus"></i> Create First Period</a>
+      </div>';
+    } else {
+      $html .= '<div class="table-responsive">
+        <table class="table table-hover mb-0">
+          <thead style="position: sticky; top: 0; z-index: 10; background-color: #3f9f9f;">
+            <tr>
+              <th style="background-color: #3f9f9f; color: #fff; padding: 12px 8px; font-weight: 600;">Period</th>
+              <th style="background-color: #3f9f9f; color: #fff; padding: 12px 8px; font-weight: 600;">Academic Year</th>
+              <th style="background-color: #3f9f9f; color: #fff; padding: 12px 8px; font-weight: 600;">Start Date</th>
+              <th style="background-color: #3f9f9f; color: #fff; padding: 12px 8px; font-weight: 600;">End Date</th>
+              <th style="background-color: #3f9f9f; color: #fff; padding: 12px 8px; font-weight: 600;">Topics</th>
+              <th class="text-center" style="background-color: #3f9f9f; color: #fff; padding: 12px 8px; font-weight: 600;">Actions</th>
+            </tr>
+          </thead>
+          <tbody>';
+      
+      foreach ($periods as $period) {
+        $html .= $this->renderPeriodRow($period);
+      }
+      
+      $html .= '</tbody>
+        </table>
+      </div>';
+    }
+    
+    $html .= '</div></div>';
+    
+    return $html;
+  }
+  
+  /**
+   * Render a single period row in the table.
+   */
+  protected function renderPeriodRow($period) {
+    $database = \Drupal::database();
+    
+    // Determine if period is currently active based on dates
+    $now = time();
+    $start = strtotime($period['submission_start']);
+    $end = strtotime($period['submission_end']);
+    $is_active = ($now >= $start && $now <= $end);
+    
+    // Get topic count
+    $topic_count = $database->select('avt_internship_topic_submissions', 't')
+      ->condition('period_id', $period['period_id'])
+      ->countQuery()
+      ->execute()
+      ->fetchField();
+    
+    // Get pending count
+    $pending_count = $database->select('avt_internship_topic_submissions', 't')
+      ->condition('period_id', $period['period_id'])
+      ->condition('status', 'pending')
+      ->countQuery()
+      ->execute()
+      ->fetchField();
+    
+    $topic_badge = $topic_count > 0 ? 
+      '<span class="badge bg-info">' . $topic_count . ' total</span>' : 
+      '<span class="badge bg-light text-muted">0 topics</span>';
+    
+    if ($pending_count > 0) {
+      $topic_badge .= ' <span class="badge bg-warning text-dark">' . $pending_count . ' pending</span>';
+    }
+    
+    // Add visual indicator for active period
+    $row_class = $is_active ? 'table-success' : '';
+    
+    return '<tr class="' . $row_class . '">
+      <td><strong>' . htmlspecialchars($period['internship_title']) . '</strong>' . ($is_active ? ' <span class="badge bg-success ms-1"><i class="fas fa-check-circle"></i> Active</span>' : '') . '</td>
+      <td>' . htmlspecialchars($period['academic_year']) . '</td>
+      <td>' . date('M j, Y', strtotime($period['submission_start'])) . '</td>
+      <td>' . date('M j, Y', strtotime($period['submission_end'])) . '</td>
+      <td>' . $topic_badge . '</td>
+      <td class="text-center">
+        <div class="btn-group btn-group-sm" role="group">
+          <a href="/dean/periods/' . $period['period_id'] . '/topics" class="btn btn-primary" title="Manage Topics"><i class="fas fa-tasks"></i> Manage</a>
+          <a href="/dean/periods/' . $period['period_id'] . '/edit" class="btn btn-secondary" title="Edit Period"><i class="fas fa-edit"></i> Edit</a>
+        </div>
+      </td>
+    </tr>';
   }
 
   /**
@@ -704,6 +784,166 @@ class DeanDashboardController extends ControllerBase {
         <div class="stat-content">
           <div class="stat-number">' . ($stats['rejected'] ?? 0) . '</div>
           <div class="stat-label">Rejected Submissions</div>
+        </div>
+      </div>
+    </div>';
+  }
+
+  /**
+   * Render all submission periods with accordion and statistics.
+   */
+  protected function renderSubmissionPeriods() {
+    $database = \Drupal::database();
+    
+    // Get all periods
+    $query = $database->select('avt_internship_submission_periods', 'p')
+      ->fields('p')
+      ->orderBy('submission_start', 'DESC');
+    
+    $periods = $query->execute()->fetchAll(\PDO::FETCH_ASSOC);
+    
+    if (empty($periods)) {
+      return '<div class="alert alert-info text-center p-5">
+        <div class="mb-3"><i class="fas fa-inbox fa-4x text-muted"></i></div>
+        <h4 class="alert-heading">No Submission Periods Yet</h4>
+        <p class="mb-4">Create your first submission period to start accepting faculty topic submissions</p>
+        <a href="/dean/periods/create" class="btn btn-primary btn-lg"><i class="fas fa-plus-circle"></i> Create First Period</a>
+      </div>';
+    }
+    
+    $html = '<div class="mb-4">
+      <div class="d-flex justify-content-between align-items-center mb-3">
+        <h2 class="mb-0"><i class="far fa-clock"></i> Submission Periods</h2>
+        <a href="/dean/topic-management" class="btn btn-primary"><i class="fas fa-calendar-alt"></i> Manage All Periods</a>
+      </div>
+      <div class="accordion" id="periodsAccordion">';
+    
+    // Render each period
+    foreach ($periods as $index => $period) {
+      $html .= $this->renderPeriodCard($period, $index === 0, $index);
+    }
+    
+    $html .= '</div></div>';
+    
+    return $html;
+  }
+  
+  /**
+   * Render a single period card with statistics.
+   */
+  protected function renderPeriodCard($period, $is_first = false, $index = 0) {
+    $database = \Drupal::database();
+    $collapse_id = 'collapse' . $period['period_id'];
+    $heading_id = 'heading' . $period['period_id'];
+    $is_open = ($period['status'] === 'open');
+    $is_draft = ($period['status'] === 'draft');
+    
+    // Status badge
+    if ($is_open) {
+      $badge_class = 'success';
+      $badge_icon = '<i class="fas fa-check-circle"></i>';
+      $badge_text = 'OPEN';
+    } elseif ($is_draft) {
+      $badge_class = 'secondary';
+      $badge_icon = '<i class="fas fa-edit"></i>';
+      $badge_text = 'DRAFT';
+    } else {
+      $badge_class = 'danger';
+      $badge_icon = '<i class="fas fa-lock"></i>';
+      $badge_text = 'CLOSED';
+    }
+    
+    // Days remaining
+    $days_badge = '';
+    if ($is_open) {
+      $end_timestamp = strtotime($period['submission_end']);
+      $current_timestamp = time();
+      $diff = $end_timestamp - $current_timestamp;
+      $days = floor($diff / (60 * 60 * 24));
+      if ($days > 0) {
+        $days_badge = '<span class="badge badge-success ms-2"><i class="far fa-clock"></i> ' . $days . ' day' . ($days != 1 ? 's' : '') . ' remaining</span>';
+      } else {
+        $days_badge = '<span class="badge badge-warning ms-2"><i class="fas fa-exclamation-triangle"></i> Ends today!</span>';
+      }
+    }
+    
+    // Get statistics
+    $query = $database->select('avt_internship_topic_submissions', 't');
+    $query->addExpression('COUNT(*)', 'total');
+    $query->addExpression('SUM(CASE WHEN status = :pending THEN 1 ELSE 0 END)', 'pending', [':pending' => 'pending']);
+    $query->addExpression('SUM(CASE WHEN status = :approved THEN 1 ELSE 0 END)', 'approved', [':approved' => 'approved']);
+    $query->addExpression('SUM(CASE WHEN status = :rejected THEN 1 ELSE 0 END)', 'rejected', [':rejected' => 'rejected']);
+    $query->condition('period_id', $period['period_id']);
+    
+    $stats = $query->execute()->fetchAssoc();
+    
+    // Count published topics
+    $node_query = \Drupal::entityQuery('node')
+      ->condition('type', 'internship_topic')
+      ->condition('status', 1)
+      ->condition('field_academic_year', $period['academic_year'])
+      ->accessCheck(FALSE);
+    $published_count = count($node_query->execute());
+    
+    return '<div class="card mb-3 ' . ($is_open ? 'border-success' : '') . '">
+      <div class="card-header" id="' . $heading_id . '">
+        <h5 class="mb-0">
+          <button class="btn btn-link w-100 text-start d-flex justify-content-between align-items-center text-decoration-none ' . ($is_first ? '' : 'collapsed') . '" type="button" data-bs-toggle="collapse" data-bs-target="#' . $collapse_id . '" aria-expanded="' . ($is_first ? 'true' : 'false') . '" aria-controls="' . $collapse_id . '">
+            <div class="d-flex align-items-center flex-wrap">
+              <strong class="me-2">' . htmlspecialchars($period['internship_title']) . ' - ' . htmlspecialchars($period['academic_year']) . '</strong>
+              <span class="badge bg-' . $badge_class . ' me-2">' . $badge_icon . ' ' . $badge_text . '</span>
+              ' . $days_badge . '
+              <small class="text-muted ms-3"><i class="far fa-calendar"></i> ' . date('M j, Y', strtotime($period['submission_start'])) . ' → ' . date('M j, Y', strtotime($period['submission_end'])) . '</small>
+            </div>
+            <i class="fas fa-chevron-down"></i>
+          </button>
+        </h5>
+      </div>
+      
+      <div id="' . $collapse_id . '" class="collapse ' . ($is_first ? 'show' : '') . '" aria-labelledby="' . $heading_id . '" data-bs-parent="#periodsAccordion">
+        <div class="card-body">
+          <div class="row g-3 mb-3">
+            <div class="col-md-3">
+              <div class="card bg-primary text-white h-100">
+                <div class="card-body text-center">
+                  <i class="fas fa-book fa-2x mb-2"></i>
+                  <h3 class="mb-0">' . $published_count . '</h3>
+                  <small>Published Topics</small>
+                </div>
+              </div>
+            </div>
+            <div class="col-md-3">
+              <div class="card bg-warning text-white h-100">
+                <div class="card-body text-center">
+                  <i class="fas fa-hourglass-half fa-2x mb-2"></i>
+                  <h3 class="mb-0">' . ($stats['pending'] ?? 0) . '</h3>
+                  <small>Pending Review</small>
+                </div>
+              </div>
+            </div>
+            <div class="col-md-3">
+              <div class="card bg-success text-white h-100">
+                <div class="card-body text-center">
+                  <i class="fas fa-check-circle fa-2x mb-2"></i>
+                  <h3 class="mb-0">' . ($stats['approved'] ?? 0) . '</h3>
+                  <small>Approved</small>
+                </div>
+              </div>
+            </div>
+            <div class="col-md-3">
+              <div class="card bg-danger text-white h-100">
+                <div class="card-body text-center">
+                  <i class="fas fa-times-circle fa-2x mb-2"></i>
+                  <h3 class="mb-0">' . ($stats['rejected'] ?? 0) . '</h3>
+                  <small>Rejected</small>
+                </div>
+              </div>
+            </div>
+          </div>
+          <div class="d-flex gap-2">
+            <a href="/dean/periods/' . $period['period_id'] . '/topics" class="btn btn-primary flex-fill"><i class="fas fa-eye"></i> View Submissions</a>
+            <a href="/dean/periods/' . $period['period_id'] . '/edit" class="btn btn-secondary"><i class="fas fa-edit"></i> Edit</a>
+          </div>
         </div>
       </div>
     </div>';

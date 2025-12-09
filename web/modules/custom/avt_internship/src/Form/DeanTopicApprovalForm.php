@@ -153,7 +153,7 @@ class DeanTopicApprovalForm extends FormBase {
     $form['card']['body']['actions']['cancel'] = [
       '#type' => 'link',
       '#title' => $this->t('Cancel'),
-      '#url' => Url::fromRoute('avt_internship.dean_topic_review'),
+      '#url' => Url::fromRoute('avt_internship.dean_periods_topics', ['period_id' => $this->submission->period_id]),
       '#attributes' => ['class' => ['btn', 'btn-secondary', 'btn-lg']],
     ];
 
@@ -239,7 +239,7 @@ class DeanTopicApprovalForm extends FormBase {
         '@code' => $this->submission->topic_code,
       ]));
 
-      $form_state->setRedirect('avt_internship.dean_topic_review');
+      $form_state->setRedirect('avt_internship.dean_periods_topics', ['period_id' => $this->submission->period_id]);
     }
     catch (\Exception $e) {
       \Drupal::logger('avt_internship')->error('Topic approval error: @error', ['@error' => $e->getMessage()]);
@@ -268,7 +268,7 @@ class DeanTopicApprovalForm extends FormBase {
         ->execute();
 
       $this->messenger()->addStatus($this->t('Topic submission has been rejected.'));
-      $form_state->setRedirect('avt_internship.dean_topic_review');
+      $form_state->setRedirect('avt_internship.dean_periods_topics', ['period_id' => $this->submission->period_id]);
     }
     catch (\Exception $e) {
       \Drupal::logger('avt_internship')->error('Topic rejection error: @error', ['@error' => $e->getMessage()]);

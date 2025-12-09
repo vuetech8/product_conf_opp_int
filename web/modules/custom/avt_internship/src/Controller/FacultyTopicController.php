@@ -70,14 +70,27 @@ class FacultyTopicController extends ControllerBase {
   }
 
   /**
-   * Displays the topic submission page with period check.
+   * Displays the topic submission page for specific period.
    */
-  public function submitTopicPage() {
-    $config = $this->configFactory->get('avt_internship.topic_settings');
+  public function submitTopicPage($period_id) {
+    $database = \Drupal::database();
     
-    // Check if submission period is active
-    $is_active = $this->isSubmissionPeriodActive($config);
-    $status_message = $this->getStatusMessage($config);
+    // Get period details
+    $period = $database->select('avt_internship_submission_periods', 'p')
+      ->fields('p')
+      ->condition('period_id', $period_id)
+      ->execute()
+      ->fetchAssoc();
+    
+    if (!$period) {
+      throw new \Symfony\Component\HttpKernel\Exception\NotFoundHttpException('Period not found');
+    }
+    
+    // Check if period is currently active
+    $now = time();
+    $start = strtotime($period['submission_start']);
+    $end = strtotime($period['submission_end']);
+    $is_active = ($now >= $start && $now <= $end);
 
     $build = [];
     
@@ -104,13 +117,13 @@ class FacultyTopicController extends ControllerBase {
     // Add breadcrumb
     $build['breadcrumb'] = [
       '#markup' => '<div class="mb-3">
-        <a href="/faculty/topics-management" class="btn btn-sm btn-secondary">← Back to Topics Management</a>
+        <a href="/faculty/periods/' . $period_id . '/topics" class="btn btn-sm btn-secondary">← Back to My Topics</a>
       </div>',
     ];
 
     if ($is_active) {
-      // Display custom form instead of webform
-      $build['form'] = \Drupal::formBuilder()->getForm('Drupal\avt_internship\Form\TopicSubmissionForm');
+      // Display custom form with period_id
+      $build['form'] = \Drupal::formBuilder()->getForm('Drupal\avt_internship\Form\TopicSubmissionForm', $period);
     }
     else {
       $build['status'] = [
@@ -119,11 +132,12 @@ class FacultyTopicController extends ControllerBase {
           <div class="alert alert-warning" role="alert">
             <h4 class="alert-heading"><i class="fas fa-exclamation-triangle"></i> Topic Submission Not Available</h4>
             <hr>
-            <p class="mb-0">' . $status_message . '</p>
+            <p class="mb-0">This submission period is not currently active. Submissions are only accepted between ' . 
+            date('F j, Y', $start) . ' and ' . date('F j, Y', $end) . '.</p>
           </div>
           <div class="mt-3">
-            <a href="/faculty/topics-management" class="btn btn-primary">
-              <i class="fas fa-arrow-left"></i> Back to Topics Management
+            <a href="/faculty/periods/' . $period_id . '/topics" class="btn btn-primary">
+              <i class="fas fa-arrow-left"></i> Back to My Topics
             </a>
           </div>
         </div>',
@@ -489,45 +503,211 @@ class FacultyTopicController extends ControllerBase {
     $database = \Drupal::database();
     
     // Load submission from custom table
-    $query = $database->select('avt_internship_topic_submissions', 't')
+    $submission = $database->select('avt_internship_topic_submissions', 't')
       ->fields('t')
       ->condition('id', $submission_id)
-      ->condition('faculty_uid', $this->currentUser->id());
-    
-    $submission = $query->execute()->fetchObject();
+      ->condition('faculty_uid', $this->currentUser->id())
+      ->execute()
+      ->fetchAssoc();
     
     if (!$submission) {
       return new \Symfony\Component\HttpFoundation\JsonResponse([
-        'error' => 'Topic not found or access denied',
+        'success' => false,
+        'message' => 'Topic not found or access denied',
       ], 404);
     }
 
-    // Build response data
-    $data = [
-      'title' => $submission->topic_title,
-      'topic_code' => $submission->topic_code,
-      'department' => $submission->department,
-      'description' => $submission->description ?? 'No description available',
-      'prerequisites' => $submission->prerequisites ?? 'None specified',
-      'duration' => $submission->duration ?? 'N/A',
-      'positions' => $submission->positions ?? 1,
-      'created' => date('F j, Y', $submission->created_at),
-      'status' => $submission->status,
-      'academic_year' => $submission->academic_year,
-      'review_comments' => $submission->review_comments ?? '',
+    // Get faculty name
+    $faculty = \Drupal\user\Entity\User::load($submission['faculty_uid']);
+    $faculty_name = $faculty ? $faculty->getDisplayName() : 'Unknown';
+
+    // Get department name
+    $dept_name = 'Not specified';
+    if ($submission['department_tid']) {
+      $term = \Drupal::entityTypeManager()->getStorage('taxonomy_term')->load($submission['department_tid']);
+      if ($term) {
+        $dept_name = $term->getName();
+      }
+    }
+
+    // Format the data for display - only include fields with actual data
+    $topic_data = [
+      'topic_code' => $submission['topic_code'],
+      'topic_title' => $submission['topic_title'],
+      'academic_year' => $submission['academic_year'],
+      'faculty_name' => $faculty_name,
+      'status' => $submission['status'],
+      'created_at' => date('F j, Y g:i A', $submission['created_at']),
     ];
 
-    // Add status-specific information
-    $status_labels = [
-      'pending' => 'Pending Review',
-      'approved' => 'Approved',
-      'rejected' => 'Rejected',
-      'revision_requested' => 'Revision Requested',
+    // Add optional fields only if they have data
+    if (!empty($submission['project_description'])) {
+      $topic_data['description'] = nl2br(htmlspecialchars($submission['project_description']));
+    }
+    
+    if (!empty($submission['eligibility_criteria'])) {
+      $topic_data['eligibility'] = nl2br(htmlspecialchars($submission['eligibility_criteria']));
+    }
+    
+    if (!empty($submission['department_tid'])) {
+      $topic_data['department'] = $dept_name;
+    }
+    
+    if (!empty($submission['max_students'])) {
+      $topic_data['max_students'] = $submission['max_students'];
+    }
+    
+    if (!empty($submission['duration'])) {
+      $topic_data['duration'] = $submission['duration'];
+    }
+    
+    if (isset($submission['prerequisites']) && !empty($submission['prerequisites'])) {
+      $topic_data['prerequisites'] = nl2br(htmlspecialchars($submission['prerequisites']));
+    }
+    
+    if (!empty($submission['expected_outcomes'])) {
+      $topic_data['expected_outcomes'] = nl2br(htmlspecialchars($submission['expected_outcomes']));
+    }
+    
+    if (!empty($submission['review_notes'])) {
+      $topic_data['review_notes'] = nl2br(htmlspecialchars($submission['review_notes']));
+    }
+
+    return new \Symfony\Component\HttpFoundation\JsonResponse([
+      'success' => true,
+      'topic' => $topic_data,
+    ]);
+  }
+
+  /**
+   * Edit topic submission (for pending or rejected topics).
+   */
+  public function editTopic($period_id, $submission_id) {
+    $current_user = $this->currentUser();
+    $database = \Drupal::database();
+    
+    // Get submission
+    $submission = $database->select('avt_internship_topic_submissions', 't')
+      ->fields('t')
+      ->condition('id', $submission_id)
+      ->condition('faculty_uid', $current_user->id())
+      ->condition('period_id', $period_id)
+      ->execute()
+      ->fetchObject();
+    
+    if (!$submission) {
+      $this->messenger()->addError($this->t('Topic not found or access denied.'));
+      return new RedirectResponse(Url::fromRoute('avt_internship.faculty_period_topics', ['period_id' => $period_id])->toString());
+    }
+    
+    // Only allow editing pending or rejected topics
+    if ($submission->status !== 'pending' && $submission->status !== 'rejected') {
+      $this->messenger()->addError($this->t('You can only edit pending or rejected topics.'));
+      return new RedirectResponse(Url::fromRoute('avt_internship.faculty_period_topics', ['period_id' => $period_id])->toString());
+    }
+    
+    return \Drupal::formBuilder()->getForm(
+      'Drupal\avt_internship\Form\FacultyTopicEditForm',
+      $submission
+    );
+  }
+
+  /**
+   * Delete topic submission (pending only).
+   */
+  public function deleteTopic($submission_id, \Symfony\Component\HttpFoundation\Request $request) {
+    $current_user = $this->currentUser();
+    $database = \Drupal::database();
+    
+    // Get submission
+    $submission = $database->select('avt_internship_topic_submissions', 't')
+      ->fields('t')
+      ->condition('id', $submission_id)
+      ->condition('faculty_uid', $current_user->id())
+      ->execute()
+      ->fetchObject();
+    
+    if (!$submission) {
+      $this->messenger()->addError($this->t('Topic not found or access denied.'));
+      return new RedirectResponse(Url::fromRoute('avt_internship.faculty_topics_management')->toString());
+    }
+    
+    // Only allow deleting pending topics
+    if ($submission->status !== 'pending') {
+      $this->messenger()->addError($this->t('You can only delete pending topics.'));
+      return new RedirectResponse(Url::fromRoute('avt_internship.faculty_period_topics', ['period_id' => $submission->period_id])->toString());
+    }
+    
+    // If confirmed, delete
+    if ($request->query->get('confirm') === 'yes') {
+      try {
+        $database->delete('avt_internship_topic_submissions')
+          ->condition('id', $submission_id)
+          ->execute();
+        
+        $this->messenger()->addStatus($this->t('Topic "@title" has been deleted.', [
+          '@title' => $submission->topic_title,
+        ]));
+        
+        return new RedirectResponse(Url::fromRoute('avt_internship.faculty_period_topics', ['period_id' => $submission->period_id])->toString());
+      }
+      catch (\Exception $e) {
+        $this->messenger()->addError($this->t('Error deleting topic. Please try again.'));
+        \Drupal::logger('avt_internship')->error('Topic deletion error: @error', ['@error' => $e->getMessage()]);
+      }
+    }
+    
+    // Show confirmation page
+    $build = [];
+    $build['#attached']['library'][] = 'avt_internship/dashboard-styles';
+    
+    $build['header'] = [
+      '#markup' => '<div class="dashboard-header faculty-header">
+        <div class="title-block">
+          <h1>🗑️ Delete Topic Submission</h1>
+          <p>Confirm deletion of your topic submission</p>
+        </div>
+      </div>',
     ];
     
-    $data['status_label'] = $status_labels[$submission->status] ?? $submission->status;
-
-    return new \Symfony\Component\HttpFoundation\JsonResponse($data);
+    $build['content'] = [
+      '#markup' => '<div class="card">
+        <div class="card-body">
+          <div class="alert alert-warning">
+            <i class="fas fa-exclamation-triangle"></i> <strong>Warning:</strong> This action cannot be undone.
+          </div>
+          
+          <h4>Topic Details:</h4>
+          <dl class="row">
+            <dt class="col-sm-3">Topic Code:</dt>
+            <dd class="col-sm-9">' . htmlspecialchars($submission->topic_code) . '</dd>
+            
+            <dt class="col-sm-3">Title:</dt>
+            <dd class="col-sm-9">' . htmlspecialchars($submission->topic_title) . '</dd>
+            
+            <dt class="col-sm-3">Status:</dt>
+            <dd class="col-sm-9"><span class="badge bg-warning">Pending</span></dd>
+            
+            <dt class="col-sm-3">Submitted:</dt>
+            <dd class="col-sm-9">' . date('F j, Y g:i A', $submission->created_at) . '</dd>
+          </dl>
+          
+          <div class="mt-4">
+            <p><strong>Are you sure you want to delete this topic submission?</strong></p>
+            <div class="btn-group">
+              <a href="/faculty/topics/delete/' . $submission_id . '?confirm=yes" class="btn btn-danger">
+                <i class="fas fa-trash"></i> Yes, Delete
+              </a>
+              <a href="/faculty/periods/' . $submission->period_id . '/topics" class="btn btn-secondary">
+                <i class="fas fa-times"></i> No, Cancel
+              </a>
+            </div>
+          </div>
+        </div>
+      </div>',
+    ];
+    
+    return $build;
   }
 
 }

@@ -80,10 +80,19 @@ class TopicSubmissionForm extends FormBase {
   /**
    * {@inheritdoc}
    */
-  public function buildForm(array $form, FormStateInterface $form_state) {
-    $config = $this->configFactory->get('avt_internship.topic_settings');
-    $current_year = $config->get('current_academic_year') ?: date('Y') . '-' . (date('Y') + 1);
-    $internship_title = $config->get('internship_title') ?: 'Summer Internship';
+  public function buildForm(array $form, FormStateInterface $form_state, $period = NULL) {
+    // Use provided period or fallback to config
+    if ($period) {
+      $current_year = $period['academic_year'];
+      $internship_title = $period['program_name'];
+      $period_id = $period['period_id'];
+    }
+    else {
+      $config = $this->configFactory->get('avt_internship.topic_settings');
+      $current_year = $config->get('current_academic_year') ?: date('Y') . '-' . (date('Y') + 1);
+      $internship_title = $config->get('internship_title') ?: 'Summer Internship';
+      $period_id = NULL;
+    }
 
     $form['#attributes']['class'][] = 'topic-submission-form';
     
@@ -254,6 +263,11 @@ class TopicSubmissionForm extends FormBase {
       '#type' => 'hidden',
       '#value' => $internship_title,
     ];
+    
+    $form['period_id'] = [
+      '#type' => 'hidden',
+      '#value' => $period_id,
+    ];
 
     // Actions
     $form['actions'] = [
@@ -311,21 +325,24 @@ class TopicSubmissionForm extends FormBase {
       }
     }
     
-    // Validate topic code uniqueness
+    // Validate topic code uniqueness within the current period only
     $topic_code = $form_state->getValue('topic_code');
+    $period_id = $form_state->getValue('period_id');
     $academic_year = $form_state->getValue('academic_year');
     
-    $existing = $this->database->select('avt_internship_topic_submissions', 't')
-      ->fields('t', ['id'])
-      ->condition('topic_code', $topic_code)
-      ->condition('academic_year', $academic_year)
-      ->execute()
-      ->fetchField();
-    
-    if ($existing) {
-      $form_state->setErrorByName('topic_code', $this->t('This topic code already exists for academic year @year. Please use a different code.', [
-        '@year' => $academic_year,
-      ]));
+    if ($period_id) {
+      $existing = $this->database->select('avt_internship_topic_submissions', 't')
+        ->fields('t', ['id'])
+        ->condition('topic_code', $topic_code)
+        ->condition('period_id', $period_id)
+        ->execute()
+        ->fetchField();
+      
+      if ($existing) {
+        $form_state->setErrorByName('topic_code', $this->t('This topic code already exists for academic year @year. Please use a different code.', [
+          '@year' => $academic_year,
+        ]));
+      }
     }
   }
 
@@ -348,6 +365,7 @@ class TopicSubmissionForm extends FormBase {
       // Prepare fields - set department_tid to NULL if empty
       $fields = [
         'faculty_uid' => $faculty_uid,
+        'period_id' => $values['period_id'],
         'internship_id' => $internship_id,
         'academic_year' => $academic_year,
         'internship_title' => $values['internship_title'],

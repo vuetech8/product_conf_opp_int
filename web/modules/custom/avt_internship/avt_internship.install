@@ -591,13 +591,6 @@ function avt_internship_schema() {
         'not null' => TRUE,
         'description' => 'End date/time when submissions automatically close.',
       ],
-      'status' => [
-        'type' => 'varchar',
-        'length' => 20,
-        'not null' => TRUE,
-        'default' => 'draft',
-        'description' => 'Period status: draft, open, closed.',
-      ],
       'description' => [
         'type' => 'text',
         'not null' => FALSE,
@@ -626,7 +619,6 @@ function avt_internship_schema() {
       'unique_period' => ['internship_title', 'academic_year'],
     ],
     'indexes' => [
-      'status' => ['status'],
       'academic_year' => ['academic_year'],
     ],
   ];
@@ -1304,6 +1296,37 @@ function avt_internship_update_9012() {
   }
   
   return t('Submission periods system installed: @details', [
+    '@details' => implode(' | ', $messages),
+  ]);
+}
+
+/**
+ * Update 9013: Remove status column from submission_periods table.
+ * Status is now automatically determined by start/end dates.
+ */
+function avt_internship_update_9013() {
+  $schema_service = \Drupal::database()->schema();
+  $messages = [];
+  
+  // Drop status column if it exists
+  if ($schema_service->tableExists('avt_internship_submission_periods')) {
+    if ($schema_service->fieldExists('avt_internship_submission_periods', 'status')) {
+      $schema_service->dropField('avt_internship_submission_periods', 'status');
+      $messages[] = 'Removed status column from submission_periods table';
+    } else {
+      $messages[] = 'Status column already removed';
+    }
+    
+    // Drop status index if it exists
+    if ($schema_service->indexExists('avt_internship_submission_periods', 'status')) {
+      $schema_service->dropIndex('avt_internship_submission_periods', 'status');
+      $messages[] = 'Removed status index';
+    }
+  } else {
+    $messages[] = 'Table avt_internship_submission_periods does not exist';
+  }
+  
+  return t('Submission periods status field removed: @details', [
     '@details' => implode(' | ', $messages),
   ]);
 }

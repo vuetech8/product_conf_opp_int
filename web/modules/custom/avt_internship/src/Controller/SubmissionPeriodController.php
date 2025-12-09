@@ -60,7 +60,7 @@ class SubmissionPeriodController extends ControllerBase {
           <p>Create and manage submission periods for different internship programs</p>
         </div>
         <div class="action-buttons">
-          <a href="/admin/internship/periods/create" class="btn btn-primary">
+          <a href="/dean/periods/create" class="btn btn-primary">
             <span class="btn-icon">➕</span> Create New Period
           </a>
         </div>
@@ -102,7 +102,7 @@ class SubmissionPeriodController extends ControllerBase {
         <div class="empty-icon">📭</div>
         <h3>No Submission Periods Created Yet</h3>
         <p>Create your first submission period to start accepting faculty topic submissions</p>
-        <a href="/admin/internship/periods/create" class="btn btn-primary">Create First Period</a>
+        <a href="/dean/periods/create" class="btn btn-primary">Create First Period</a>
       </div>';
     }
 
@@ -160,9 +160,9 @@ class SubmissionPeriodController extends ControllerBase {
           <div class='period-status-badge {$status_class}'>{$status_text}</div>
         </div>
         <div class='period-actions'>
-          <a href='/admin/internship/periods/{$period['period_id']}/edit' class='btn-icon' title='Edit'>✏️</a>
-          <a href='/admin/internship/periods/{$period['period_id']}/toggle' class='btn-icon' title='Toggle Status'>🔄</a>
-          <a href='/admin/internship/dean/review?period_id={$period['period_id']}' class='btn-icon' title='View Submissions'>👁️</a>
+          <a href='/dean/periods/{$period['period_id']}/edit' class='btn-icon' title='Edit'>✏️</a>
+          <a href='/dean/periods/{$period['period_id']}/toggle' class='btn-icon' title='Toggle Status'>🔄</a>
+          <a href='/dean/periods/{$period['period_id']}/topics' class='btn-icon' title='View Submissions'>👁️</a>
         </div>
       </div>
 
@@ -241,27 +241,13 @@ class SubmissionPeriodController extends ControllerBase {
   }
 
   /**
-   * Toggle period status (open/closed).
+   * Toggle period status (open/closed) - DEPRECATED.
+   * Status is now automatically determined by start/end dates.
    */
   public function togglePeriodStatus($period_id) {
-    // Get current status
-    $current = $this->database->select('avt_internship_submission_periods', 'p')
-      ->fields('p', ['status'])
-      ->condition('period_id', $period_id)
-      ->execute()
-      ->fetchField();
-
-    // Toggle status
-    $new_status = ($current === 'open') ? 'closed' : 'open';
+    \Drupal::messenger()->addWarning('Period status is now automatically determined by start and end dates. Please edit the period to change dates.');
     
-    $this->database->update('avt_internship_submission_periods')
-      ->fields(['status' => $new_status])
-      ->condition('period_id', $period_id)
-      ->execute();
-
-    \Drupal::messenger()->addStatus("Period status changed to: {$new_status}");
-    
-    return $this->redirect('avt_internship.submission_periods');
+    return $this->redirect('avt_internship.topic_management_hub');
   }
 
   /**

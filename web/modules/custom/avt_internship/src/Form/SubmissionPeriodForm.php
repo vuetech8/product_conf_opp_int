@@ -68,12 +68,43 @@ class SubmissionPeriodForm extends FormBase {
         ->fetchAssoc();
     }
 
-    $form['#prefix'] = '<div class="period-form-container">';
-    $form['#suffix'] = '</div>';
+    // Add library
+    $form['#attached']['library'][] = 'avt_internship/dashboard-styles';
+    
+    // Dashboard Header
+    $form['header'] = [
+      '#markup' => '<div class="dashboard-header dean-header" style="margin-bottom: 30px;">
+        <div class="title-block">
+          <h1>✏️ ' . ($period ? 'Edit Submission Period' : 'Create New Submission Period') . '</h1>
+          <p>' . ($period ? 'Update the details for this submission period' : 'Set up a new topic submission period for faculty') . '</p>
+        </div>
+        <div class="dashboard-role-badge">
+          <span class="role-icon">👨‍💼</span>
+          <span class="role-text">Dean Portal</span>
+        </div>
+      </div>',
+      '#weight' => -100,
+    ];
 
-    // Form title
-    $form['title'] = [
-      '#markup' => '<h2>' . ($period ? '✏️ Edit Submission Period' : '➕ Create New Submission Period') . '</h2>',
+    // Breadcrumb navigation
+    $form['breadcrumb'] = [
+      '#markup' => '<nav aria-label="breadcrumb" style="margin-bottom: 20px;">
+        <ol class="breadcrumb">
+          <li class="breadcrumb-item"><a href="/dean/internship-dashboard">Home</a></li>
+          <li class="breadcrumb-item"><a href="/dean/topic-management">Topic Management</a></li>
+          <li class="breadcrumb-item active" aria-current="page">' . ($period ? 'Edit Submission Period' : 'Add New Period') . '</li>
+        </ol>
+      </nav>',
+      '#weight' => -90,
+    ];
+
+    $form['#prefix'] = '<div class="container-fluid"><div class="row"><div class="col-lg-8 offset-lg-2">';
+    $form['#suffix'] = '</div></div></div>';
+
+    // Card wrapper for form fields
+    $form['form_wrapper_start'] = [
+      '#markup' => '<div class="card shadow-sm"><div class="card-body p-4">',
+      '#weight' => -10,
     ];
 
     // Internship Title
@@ -84,6 +115,9 @@ class SubmissionPeriodForm extends FormBase {
       '#required' => TRUE,
       '#default_value' => $period['internship_title'] ?? '',
       '#maxlength' => 255,
+      '#attributes' => ['class' => ['form-control', 'form-control-lg']],
+      '#prefix' => '<div class="mb-4">',
+      '#suffix' => '</div>',
     ];
 
     // Academic Year
@@ -95,6 +129,14 @@ class SubmissionPeriodForm extends FormBase {
       '#default_value' => $period['academic_year'] ?? '',
       '#maxlength' => 20,
       '#pattern' => '\d{4}-\d{2}',
+      '#attributes' => ['class' => ['form-control'], 'placeholder' => '2025-26'],
+      '#prefix' => '<div class="mb-4">',
+      '#suffix' => '</div>',
+    ];
+
+    // Date/Time fields in a row
+    $form['date_row_start'] = [
+      '#markup' => '<div class="row mb-4">',
     ];
 
     // Submission Start Date/Time
@@ -104,6 +146,8 @@ class SubmissionPeriodForm extends FormBase {
       '#description' => $this->t('When faculty can begin submitting topics'),
       '#required' => TRUE,
       '#default_value' => $period ? new \Drupal\Core\Datetime\DrupalDateTime($period['submission_start']) : NULL,
+      '#prefix' => '<div class="col-md-6">',
+      '#suffix' => '</div>',
     ];
 
     // Submission End Date/Time
@@ -113,20 +157,12 @@ class SubmissionPeriodForm extends FormBase {
       '#description' => $this->t('When submissions automatically close'),
       '#required' => TRUE,
       '#default_value' => $period ? new \Drupal\Core\Datetime\DrupalDateTime($period['submission_end']) : NULL,
+      '#prefix' => '<div class="col-md-6">',
+      '#suffix' => '</div>',
     ];
 
-    // Status
-    $form['status'] = [
-      '#type' => 'select',
-      '#title' => $this->t('Period Status'),
-      '#description' => $this->t('Set to "Open" to allow faculty submissions'),
-      '#options' => [
-        'draft' => $this->t('Draft (Not visible)'),
-        'open' => $this->t('Open (Accepting submissions)'),
-        'closed' => $this->t('Closed (No new submissions)'),
-      ],
-      '#required' => TRUE,
-      '#default_value' => $period['status'] ?? 'draft',
+    $form['date_row_end'] = [
+      '#markup' => '</div>',
     ];
 
     // Description
@@ -136,24 +172,43 @@ class SubmissionPeriodForm extends FormBase {
       '#description' => $this->t('Additional notes or instructions for this submission period'),
       '#default_value' => $period['description'] ?? '',
       '#rows' => 4,
+      '#attributes' => ['class' => ['form-control']],
+      '#prefix' => '<div class="mb-4">',
+      '#suffix' => '</div>',
+    ];
+    
+    // Info box
+    $form['info_box'] = [
+      '#markup' => '<div class="alert alert-info">
+        <i class="fas fa-info-circle"></i> <strong>Note:</strong> The period will be automatically active between the start and end dates. Faculty can only submit topics during this time window.
+      </div>',
+    ];
+
+    $form['form_wrapper_end'] = [
+      '#markup' => '</div></div>',
+      '#weight' => 100,
     ];
 
     // Actions
     $form['actions'] = [
       '#type' => 'actions',
+      '#prefix' => '<div class="d-flex gap-2 justify-content-end mt-4">',
+      '#suffix' => '</div>',
+      '#weight' => 110,
     ];
 
     $form['actions']['submit'] = [
       '#type' => 'submit',
-      '#value' => $period ? $this->t('Update Period') : $this->t('Create Period'),
+      '#value' => $period ? $this->t('💾 Update Period') : $this->t('✅ Create Period'),
       '#button_type' => 'primary',
+      '#attributes' => ['class' => ['btn', 'btn-primary', 'btn-lg']],
     ];
 
     $form['actions']['cancel'] = [
       '#type' => 'link',
       '#title' => $this->t('Cancel'),
-      '#url' => \Drupal\Core\Url::fromRoute('avt_internship.submission_periods'),
-      '#attributes' => ['class' => ['button']],
+      '#url' => \Drupal\Core\Url::fromRoute('avt_internship.topic_management_hub'),
+      '#attributes' => ['class' => ['btn', 'btn-secondary', 'btn-lg']],
     ];
 
     return $form;
@@ -209,8 +264,8 @@ class SubmissionPeriodForm extends FormBase {
       'academic_year' => $form_state->getValue('academic_year'),
       'submission_start' => $form_state->getValue('submission_start')->format('Y-m-d H:i:s'),
       'submission_end' => $form_state->getValue('submission_end')->format('Y-m-d H:i:s'),
-      'status' => $form_state->getValue('status'),
       'description' => $form_state->getValue('description'),
+      'updated_at' => time(),
     ];
 
     if ($this->periodId) {
@@ -220,21 +275,22 @@ class SubmissionPeriodForm extends FormBase {
         ->condition('period_id', $this->periodId)
         ->execute();
       
-      $this->messenger()->addStatus($this->t('Submission period updated successfully.'));
+      $this->messenger()->addStatus($this->t('✅ Submission period updated successfully!'));
     }
     else {
       // Create new period
       $values['created_by'] = \Drupal::currentUser()->id();
+      $values['created_at'] = time();
       
       $this->database->insert('avt_internship_submission_periods')
         ->fields($values)
         ->execute();
       
-      $this->messenger()->addStatus($this->t('New submission period created successfully.'));
+      $this->messenger()->addStatus($this->t('✅ New submission period created successfully!'));
     }
 
     // Redirect to periods list
-    $form_state->setRedirect('avt_internship.submission_periods');
+    $form_state->setRedirect('avt_internship.topic_management_hub');
   }
 
 }
