@@ -49,6 +49,12 @@ services:
     tags:
       - { name: service }
 
+  avt_internship.email_template_helper:
+    class: Drupal\avt_internship\Helper\EmailTemplateHelper
+    arguments: ['@config.factory']
+    tags:
+      - { name: service }
+
   avt_internship.lifecycle_notification:
     class: Drupal\avt_internship\Service\LifecycleNotificationService
     arguments: ['@database', '@config.factory']

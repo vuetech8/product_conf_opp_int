@@ -155,7 +155,7 @@ class DocumentGenerationController extends ControllerBase {
             'offer_sent',
             'offer_generated',
             [
-              'sent_to' => $data['email'] ?? '',
+              'sent_to' => \Drupal\avt_internship\Helper\InternshipHelper::fetchStudentEmail($data),
               'document_number' => $document->document_number,
               'expires_at' => $token_data['expiry_date'],
             ]
@@ -479,7 +479,7 @@ class DocumentGenerationController extends ControllerBase {
       }
 
       // Get student email
-      $student_email = $data['email'] ?? $data['email_address'] ?? $data['email_id'] ?? '';
+      $student_email = \Drupal\avt_internship\Helper\InternshipHelper::fetchStudentEmail($data);
       if (empty($student_email)) {
         foreach ($data as $key => $value) {
           if (is_string($value) && filter_var($value, FILTER_VALIDATE_EMAIL)) {
@@ -495,7 +495,7 @@ class DocumentGenerationController extends ControllerBase {
       }
 
       // Get student name
-      $student_name = $data['name'] ?? $data['full_name'] ?? 'Student';
+      $student_name = \Drupal\avt_internship\Helper\InternshipHelper::fetchStudentName($data);
 
       // Get certificate file
       $file = File::load($certificate->file_id);
@@ -666,25 +666,10 @@ class DocumentGenerationController extends ControllerBase {
       ];
     }
 
-    // Get applicant name - try all possible field name variations
-    $applicant_name = '';
-    
-    // Try composite name fields first
-    if (!empty($raw_data['applicant_name'])) {
-      $applicant_name = $raw_data['applicant_name'];
-    }
-    elseif (!empty($raw_data['name'])) {
-      $applicant_name = $raw_data['name'];
-    }
-    elseif (!empty($raw_data['full_name'])) {
-      $applicant_name = $raw_data['full_name'];
-    }
-    // Try first + last name combinations
-    else {
-      $first_name = $raw_data['first_name'] ?? $raw_data['name_first'] ?? $raw_data['firstname'] ?? '';
-      $last_name = $raw_data['last_name'] ?? $raw_data['name_last'] ?? $raw_data['lastname'] ?? '';
-      $applicant_name = trim($first_name . ' ' . $last_name);
-    }
+    // Get applicant name using centralized helper with applicant_name field priority
+    $applicant_name = !empty($raw_data['applicant_name']) 
+      ? $raw_data['applicant_name'] 
+      : \Drupal\avt_internship\Helper\InternshipHelper::fetchStudentName($raw_data, '');
     
     // If still empty, try getting from submission owner
     if (empty($applicant_name)) {

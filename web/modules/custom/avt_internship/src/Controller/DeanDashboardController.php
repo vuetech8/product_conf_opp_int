@@ -1481,25 +1481,9 @@ class DeanDashboardController extends ControllerBase {
         $submission_id = $submission->id();
         $data = $submission->getData();
         
-        // Get applicant info
-        $applicant_name = 'Unknown Applicant';
-        $applicant_email = 'Not provided';
-        
-        if (isset($data['name'])) {
-          $applicant_name = $data['name'];
-        } elseif (isset($data['full_name'])) {
-          $applicant_name = $data['full_name'];
-        } elseif (isset($data['first_name']) && isset($data['last_name'])) {
-          $applicant_name = $data['first_name'] . ' ' . $data['last_name'];
-        }
-        
-        if (isset($data['email'])) {
-          $applicant_email = $data['email'];
-        } elseif (isset($data['email_id'])) {
-          $applicant_email = $data['email_id'];
-        }elseif (isset($data['email_address'])) {
-          $applicant_email = $data['email_address'];
-        }
+        // Get applicant info using centralized helpers
+        $applicant_name = \Drupal\avt_internship\Helper\InternshipHelper::fetchStudentName($data, 'Unknown Applicant');
+        $applicant_email = \Drupal\avt_internship\Helper\InternshipHelper::fetchStudentEmail($data) ?: 'Not provided';
         
         // Get faculty review progress (for multi-preference tracking)
         $review_progress = $this->multiPreferenceService->getFacultyReviewProgress($submission->id());
@@ -1898,7 +1882,7 @@ class DeanDashboardController extends ControllerBase {
     $build['#attached']['library'][] = 'core/drupal.bootstrap';
     
     $data = $submission->getData();
-    $applicant_name = $data['name'] ?? $data['full_name'] ?? 'Unknown Applicant';
+    $applicant_name = \Drupal\avt_internship\Helper\InternshipHelper::fetchStudentName($data, 'Unknown Applicant');
     
     // Get faculty review status from custom table
     $faculty_review_status = $this->getFacultyReviewStatusFromTable($submission_id);
@@ -2999,16 +2983,32 @@ class DeanDashboardController extends ControllerBase {
           <div class="settings-card">
             <div class="settings-card-header">
               <span class="settings-card-icon">📧</span>
-              <h3 class="settings-card-title" style="color: #dc3545;">Email</h3>
+              <h3 class="settings-card-title" style="color: #dc3545;">Email SMTP</h3>
             </div>
-            <p class="settings-card-description">Configure SMTP settings, email templates, and notification preferences.</p>
+            <p class="settings-card-description">Configure SMTP settings and email system configuration.</p>
             <ul class="settings-card-features">
               <li>SMTP config</li>
-              <li>Email templates</li>
+              <li>System email</li>
               <li>Sender addresses</li>
-              <li>Notifications</li>
+              <li>Email module status</li>
             </ul>
             <a href="/dean/email-settings" class="settings-card-action" style="background: #dc3545; color: #fff;">Configure →</a>
+          </div>
+          
+          <!-- Email Templates -->
+          <div class="settings-card">
+            <div class="settings-card-header">
+              <span class="settings-card-icon">✉️</span>
+              <h3 class="settings-card-title" style="color: #9c27b0;">Email Templates</h3>
+            </div>
+            <p class="settings-card-description">Manage all email templates with dynamic tokens - Offers, References, Notifications.</p>
+            <ul class="settings-card-features">
+              <li>Offer letter emails</li>
+              <li>Reference requests</li>
+              <li>Faculty notifications</li>
+              <li>Acceptance/Rejection</li>
+            </ul>
+            <a href="/dean/email-templates" class="settings-card-action" style="background: #9c27b0; color: #fff;">Manage Templates →</a>
           </div>
           
           <!-- Applications Overview -->
@@ -3080,8 +3080,230 @@ class DeanDashboardController extends ControllerBase {
   /**
    * Redirect to email settings (SMTP configuration).
    */
+  /**
+   * Email settings overview page.
+   */
   public function emailSettingsRedirect() {
-    return new \Symfony\Component\HttpFoundation\RedirectResponse('/admin/config/system/smtp');
+    $build = [];
+    
+    $build['#attached']['library'][] = 'avt_internship/dashboard-styles';
+    $build['#attached']['html_head'][] = [
+      [
+        '#tag' => 'style',
+        '#value' => '
+          .email-settings-container {
+            max-width: 1200px;
+            margin: 0 auto;
+          }
+          
+          .email-card {
+            background: #fff;
+            border: 1px solid #e0e0e0;
+            border-radius: 12px;
+            padding: 30px;
+            margin-bottom: 25px;
+            box-shadow: 0 2px 8px rgba(0,0,0,0.08);
+          }
+          
+          .email-card h3 {
+            margin: 0 0 15px 0;
+            color: #333;
+            font-size: 20px;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+          }
+          
+          .email-card-icon {
+            font-size: 24px;
+          }
+          
+          .email-card-description {
+            color: #666;
+            margin-bottom: 20px;
+            line-height: 1.6;
+          }
+          
+          .config-list {
+            list-style: none;
+            padding: 0;
+            margin: 20px 0;
+          }
+          
+          .config-list li {
+            padding: 12px 15px;
+            background: #f8f9fa;
+            border-left: 4px solid #17a2b8;
+            margin-bottom: 10px;
+            border-radius: 4px;
+          }
+          
+          .config-list li strong {
+            color: #333;
+          }
+          
+          .email-action-btn {
+            display: inline-block;
+            padding: 10px 20px;
+            background: #17a2b8;
+            color: #fff;
+            border-radius: 6px;
+            text-decoration: none;
+            font-weight: 500;
+            transition: all 0.2s ease;
+          }
+          
+          .email-action-btn:hover {
+            background: #138496;
+            transform: translateY(-2px);
+          }
+          
+          .info-alert {
+            background: #d1ecf1;
+            border: 1px solid #bee5eb;
+            border-radius: 6px;
+            padding: 15px;
+            margin: 20px 0;
+            color: #0c5460;
+          }
+          
+          .info-alert strong {
+            display: block;
+            margin-bottom: 8px;
+          }
+          
+          .back-link {
+            display: inline-block;
+            margin-top: 30px;
+            padding: 10px 20px;
+            background: #6c757d;
+            color: #fff;
+            border-radius: 6px;
+            text-decoration: none;
+            font-weight: 500;
+            transition: all 0.2s ease;
+          }
+          
+          .back-link:hover {
+            background: #5a6268;
+            transform: translateX(-5px);
+          }
+        ',
+      ],
+      'email-settings-styles',
+    ];
+    
+    // Get current site email configuration
+    $site_config = \Drupal::config('system.site');
+    $site_mail = $site_config->get('mail') ?: 'Not configured';
+    $site_name = $site_config->get('name');
+    
+    // Check if avt_communication module exists
+    $module_handler = \Drupal::service('module_handler');
+    $avt_comm_enabled = $module_handler->moduleExists('avt_communication');
+    
+    $build['header'] = [
+      '#markup' => '<div class="email-settings-container">
+        <div class="dashboard-header" style="background: linear-gradient(135deg, #dc3545 0%, #c82333 100%); color: white; padding: 30px; border-radius: 8px; margin-bottom: 30px; box-shadow: 0 4px 6px rgba(0,0,0,0.1);">
+          <h1 style="margin: 0 0 10px 0; font-size: 32px;">📧 Email Configuration</h1>
+          <p style="margin: 0; font-size: 16px; opacity: 0.95;">Configure SMTP settings, email templates, and notification preferences</p>
+        </div>',
+    ];
+    
+    $build['smtp_config'] = [
+      '#markup' => '
+        <div class="email-card">
+          <h3><span class="email-card-icon">⚙️</span> SMTP Configuration</h3>
+          <p class="email-card-description">Configure SMTP server settings for sending emails from the internship portal.</p>
+          
+          <div class="info-alert">
+            <strong>Current System Mail:</strong>
+            ' . $site_mail . '
+          </div>
+          
+          <ul class="config-list">
+            <li><strong>SMTP Server:</strong> Configure at <code>/admin/config/system/smtp</code> (requires SMTP module)</li>
+            <li><strong>Site Email:</strong> Set at <code>/admin/config/system/site-information</code></li>
+            <li><strong>Email Module:</strong> ' . ($avt_comm_enabled ? '✅ AVT Communication enabled' : '❌ AVT Communication disabled') . '</li>
+            <li><strong>AVT Communication:</strong> Full email and SMS settings at <a href="/admin/config/system/avt-communication/dashboard">Communication Dashboard</a></li>
+          </ul>
+          
+          <div style="display: flex; gap: 10px; flex-wrap: wrap;">
+            <a href="/admin/config/system/site-information" class="email-action-btn">Configure Site Email →</a>
+            ' . ($avt_comm_enabled ? '<a href="/admin/config/system/avt-communication/dashboard" class="email-action-btn" style="background: #28a745;">Communication Dashboard →</a>' : '') . '
+          </div>
+        </div>',
+    ];
+    
+    $build['email_templates'] = [
+      '#markup' => '
+        <div class="email-card">
+          <h3><span class="email-card-icon">📝</span> Email Templates</h3>
+          <p class="email-card-description">Manage all email templates from one central location.</p>
+          
+          <div style="background: #d1ecf1; border: 1px solid #bee5eb; padding: 15px; border-radius: 6px; margin: 15px 0;">
+            <strong>✨ New Centralized Email Template Management</strong><br>
+            All email templates (Offer Letters, References, Faculty Notifications, etc.) can now be managed from a single settings page with dynamic token replacement.
+          </div>
+          
+          <ul class="config-list">
+            <li><strong>All Email Templates:</strong> <a href="/dean/email-templates">Email Template Settings</a> ⭐ New!</li>
+            <li><strong>Offer Letters:</strong> <a href="/dean/offer-settings">Offer Letter Settings</a></li>
+            <li><strong>Reference Approvals:</strong> <a href="/dean/reference-settings">Reference Settings</a></li>
+          </ul>
+          
+          <div style="margin-top: 20px;">
+            <a href="/dean/email-templates" class="email-action-btn" style="background: #28a745;">Manage All Email Templates →</a>
+          </div>
+        </div>',
+    ];
+    
+    $build['sender_addresses'] = [
+      '#markup' => '
+        <div class="email-card">
+          <h3><span class="email-card-icon">👤</span> Sender Addresses</h3>
+          <p class="email-card-description">Configure sender names and email addresses for different email types.</p>
+          
+          <ul class="config-list">
+            <li><strong>Default Site Email:</strong> ' . $site_mail . '</li>
+            <li><strong>System Name:</strong> ' . $site_name . '</li>
+            <li><strong>Reference Emails:</strong> Configured in <a href="/dean/reference-settings">Reference Settings</a></li>
+            <li><strong>Offer Letter Emails:</strong> Configured in <a href="/dean/offer-settings">Offer Letter Settings</a></li>
+          </ul>
+          
+          <div class="info-alert">
+            <strong>Note:</strong> Sender addresses can be customized per notification type in their respective settings pages.
+          </div>
+        </div>',
+    ];
+    
+    $build['notifications'] = [
+      '#markup' => '
+        <div class="email-card">
+          <h3><span class="email-card-icon">🔔</span> Notification Settings</h3>
+          <p class="email-card-description">System automatically sends notifications at various stages of the internship application process.</p>
+          
+          <ul class="config-list">
+            <li><strong>Student Submissions:</strong> Confirmation emails sent on form submission</li>
+            <li><strong>Faculty Notifications:</strong> Alerts when students select faculty members</li>
+            <li><strong>Reference Requests:</strong> Approval emails sent to references</li>
+            <li><strong>Offer Letters:</strong> Automated emails with offer letter PDFs</li>
+            <li><strong>Dean Notifications:</strong> Updates on application status changes</li>
+          </ul>
+          
+          <div class="info-alert">
+            <strong>Local Development:</strong> Emails are automatically skipped on local environments (*.lndo.site, localhost) to prevent timeouts.
+          </div>
+        </div>',
+    ];
+    
+    $build['back'] = [
+      '#markup' => '
+        <a href="/dean/settings-overview" class="back-link">← Back to Settings</a>
+      </div>',
+    ];
+    
+    return $build;
   }
 
   /**
@@ -3172,7 +3394,7 @@ class DeanDashboardController extends ControllerBase {
           'webform_label' => $webform->label(),
           'submission_id' => $submission_id,
           'applicant_name' => ($data['first_name'] ?? '') . ' ' . ($data['last_name'] ?? ''),
-          'email' => $data['email'] ?? '',
+          'email' => \Drupal\avt_internship\Helper\InternshipHelper::fetchStudentEmail($data),
           'created' => date('M d, Y', $submission->getCreatedTime()),
           'document' => $document,
           'offer' => $offer,
@@ -3329,7 +3551,7 @@ class DeanDashboardController extends ControllerBase {
           'webform_label' => $webform->label(),
           'submission_id' => $submission_id,
           'applicant_name' => ($data['first_name'] ?? '') . ' ' . ($data['last_name'] ?? ''),
-          'email' => $data['email'] ?? '',
+          'email' => \Drupal\avt_internship\Helper\InternshipHelper::fetchStudentEmail($data),
           'accepted_date' => date('M d, Y', strtotime($offer->response_date)),
           'certificate' => $certificate,
         ];
@@ -3543,10 +3765,8 @@ class DeanDashboardController extends ControllerBase {
         
         // Get applicant info
         $applicant_name = $data['first_name'] . ' ' . $data['last_name'];
-        if (isset($data['name'])) $applicant_name = $data['name'];
-        elseif (isset($data['full_name'])) $applicant_name = $data['full_name'];
-        
-        $applicant_email = $data['email'] ?? $data['email_id'] ?? $data['email_address'] ?? 'Not provided';
+        $applicant_name = \Drupal\avt_internship\Helper\InternshipHelper::fetchStudentName($data, 'Unknown Applicant');
+        $applicant_email = \Drupal\avt_internship\Helper\InternshipHelper::fetchStudentEmail($data) ?: 'Not provided';
         
         // Faculty reviewer
         $faculty_reviewer = $data['faculty_reviewer'] ?? 'Unknown';

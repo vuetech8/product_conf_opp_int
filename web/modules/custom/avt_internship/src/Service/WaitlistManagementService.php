@@ -257,7 +257,7 @@ class WaitlistManagementService {
           'submission_id' => $submission_id,
           'batch' => $new_batch,
           'applicant_name' => ($data['first_name'] ?? '') . ' ' . ($data['last_name'] ?? ''),
-          'applicant_email' => $data['email'] ?? $data['email_id'] ?? '',
+          'applicant_email' => \Drupal\avt_internship\Helper\InternshipHelper::fetchStudentEmail($data),
         ];
       }
 
@@ -435,7 +435,7 @@ class WaitlistManagementService {
             'submission_id' => $submission_id,
             'status' => 'success',
             'name' => ($data['first_name'] ?? '') . ' ' . ($data['last_name'] ?? ''),
-            'email' => $data['email'] ?? $data['email_id'] ?? '',
+            'email' => \Drupal\avt_internship\Helper\InternshipHelper::fetchStudentEmail($data),
           ];
         }
         else {
@@ -520,7 +520,7 @@ class WaitlistManagementService {
     $config = $this->configFactory->get('avt_internship.offer_letter_settings');
     
     // Get recipient email
-    $to_email = $data['email'] ?? $data['email_id'] ?? NULL;
+    $to_email = \Drupal\avt_internship\Helper\InternshipHelper::fetchStudentEmail($data) ?: NULL;
     if (!$to_email) {
       $this->logger->error('No email found for submission @sid', ['@sid' => $submission_id]);
       return FALSE;

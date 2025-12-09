@@ -1271,6 +1271,9 @@ function avt_internship_send_faculty_notifications($faculty_info, $data, $webfor
   // Generate faculty dashboard URL (login page)
   $dashboard_url = \Drupal\Core\Url::fromRoute('avt_internship.faculty_dashboard', [], ['absolute' => TRUE])->toString();
   
+  // Get email template helper
+  $email_helper = \Drupal::service('avt_internship.email_template_helper');
+  
   $results = [];
   
   foreach ($faculty_info as $faculty_data) {
@@ -1278,9 +1281,25 @@ function avt_internship_send_faculty_notifications($faculty_info, $data, $webfor
     $faculty_name = $faculty_data['name'];
     $topics_list = implode(', ', $faculty_data['topics']);
     
-    $subject = 'New Internship Application - Student Selected Your Topic';
+    // Prepare tokens for email template
+    $tokens = [
+      'faculty_name' => $faculty_name,
+      'student_name' => $student_name,
+      'student_email' => $student_email,
+      'student_institution' => $student_institution,
+      'topics_list' => $topics_list,
+      'dashboard_url' => $dashboard_url,
+      'submission_id' => $submission_id,
+      'webform_title' => $webform_title,
+      'site_name' => \Drupal::config('system.site')->get('name'),
+      'site_url' => \Drupal::request()->getSchemeAndHttpHost(),
+    ];
     
-    $body = '
+    $subject = $email_helper->getProcessedTemplate('faculty_notification', $tokens, 'subject');
+    $body = $email_helper->getProcessedTemplate('faculty_notification', $tokens, 'body');
+    
+    // Old hardcoded email template (removed, now using dynamic templates)
+    /* $body = '
       <div style="font-family: Arial, sans-serif; max-width: 600px; margin: 0 auto; padding: 20px; border: 1px solid #ddd; border-radius: 8px;">
         <div style="background: linear-gradient(135deg, #667eea 0%, #764ba2 100%); color: white; padding: 20px; border-radius: 8px 8px 0 0; text-align: center;">
           <h2 style="margin: 0;">New Internship Application</h2>
@@ -1374,9 +1393,9 @@ function avt_internship_send_faculty_notifications($faculty_info, $data, $webfor
           </p>
         </div>
       </div>
-    ';
+    '; */
     
-    // Send email using AVT Communication module
+    // Send email using template helper
     $result = [
       'email' => $faculty_email,
       'name' => $faculty_name,
@@ -1385,18 +1404,10 @@ function avt_internship_send_faculty_notifications($faculty_info, $data, $webfor
       'status' => 'failed',
     ];
     
-    if (function_exists('avt_send_email')) {
-      // Skip email sending in local development to avoid timeouts
-      $is_local = (strpos(\Drupal::request()->getHost(), 'lndo.site') !== FALSE || 
-                   strpos(\Drupal::request()->getHost(), 'localhost') !== FALSE);
-      
-      if ($is_local) {
-        \Drupal::logger('avt_internship')->notice('LOCAL: Email skipped for @email (faculty notification)', ['@email' => $faculty_email]);
-        $result['status'] = 'skipped_local';
-      } else {
-        avt_send_email($faculty_email, $subject, $body, ['name' => $faculty_name]);
-        $result['status'] = 'sent';
-      }
+    $sent = $email_helper->sendTemplatedEmail('faculty_notification', $faculty_email, $tokens, $faculty_name);
+    
+    if ($sent) {
+      $result['status'] = avt_internship_is_development_mode() ? 'skipped_local' : 'sent';
     }
     
     $results[] = $result;
@@ -1566,13 +1577,11 @@ function avt_internship_send_reference_approval_emails($references, $data, $webf
   $webform_title = $webform->label();
   $submission_id = $webform_submission->id();
   
-  // Load reference settings configured by Dean/SA
-  $config = \Drupal::config('avt_internship.reference_settings');
-  $email_subject_template = $config->get('reference_email_subject') ?: 'Reference Approval Request - [applicant_name]';
-  $email_body_template = $config->get('reference_email_body') ?: '';
-  $expiry_days = $config->get('reference_link_expiry_days') ?: 14;
-  $from_name = $config->get('reference_email_from_name') ?: 'IIST Internship Portal';
-  $from_email = $config->get('reference_email_from_address') ?: \Drupal::config('system.site')->get('mail');
+  // Get email template helper
+  $email_helper = \Drupal::service('avt_internship.email_template_helper');
+  
+  // Get expiry days from email templates config
+  $expiry_days = $email_helper->getEmailSetting('reference_link_expiry_days', 14);
   
   $site_config = \Drupal::config('system.site');
   $site_name = $site_config->get('name');
@@ -1625,47 +1634,22 @@ function avt_internship_send_reference_approval_emails($references, $data, $webf
     // Get approver designation from reference data
     $approver_designation = $reference['designation'] ?? 'Not specified';
     
-    // Use configured email template if available, otherwise use default
-    if (!empty($email_body_template)) {
-      // Replace tokens in subject
-      $subject = str_replace(
-        ['[applicant_name]', '[applicant_email]', '[webform_title]', '[referee_name]', '[expiry_days]', '[site_name]'],
-        [$student_name, $student_email, $webform_title, $approver_name, $expiry_days, $site_name],
-        $email_subject_template
-      );
-      
-      // Replace tokens in body
-      $body = str_replace(
-        [
-          '[applicant_name]', '[applicant_email]', '[webform_title]',
-          '[referee_name]', '[referee_email]', '[referee_designation]',
-          '[approval_link]', '[expiry_days]', '[site_name]', '[site_url]'
-        ],
-        [
-          $student_name, $student_email, $webform_title,
-          $approver_name, $approver_email, $approver_designation,
-          $approval_url, $expiry_days, $site_name, $site_url
-        ],
-        $email_body_template
-      );
-      $body = nl2br($body);
-    } else {
-      // Default template
-      $subject = "Reference Approval Request - " . $student_name;
-      $body = "Dear " . $approver_name . ",\n\n";
-      $body .= "You have been requested to provide a reference for " . $student_name . " (" . $student_email . ") who has applied for an internship program at " . $site_name . ".\n\n";
-      $body .= "Application: " . $webform_title . "\n";
-      $body .= "Referee Designation: " . $approver_designation . "\n\n";
-      $body .= "Please click the link below to review the application and provide your reference:\n";
-      $body .= $approval_url . "\n\n";
-      $body .= "This link will expire in " . $expiry_days . " days.\n\n";
-      $body .= "If you have any questions, please contact us.\n\n";
-      $body .= "Thank you for your time and consideration.\n\n";
-      $body .= "Best regards,\n" . $site_name . "\n" . $site_url;
-      $body = nl2br($body);
-    }
+    // Prepare tokens for email template
+    $tokens = [
+      'referee_name' => $approver_name,
+      'referee_email' => $approver_email,
+      'referee_designation' => $approver_designation,
+      'student_name' => $student_name,
+      'student_email' => $student_email,
+      'approval_link' => $approval_url,
+      'expiry_days' => $expiry_days,
+      'site_name' => $site_name,
+      'site_url' => $site_url,
+      'webform_title' => $webform_title,
+      'submission_id' => $submission_id,
+    ];
     
-    // Send email using avt_communication module
+    // Send email using template helper
     $result = [
       'email' => $approver_email,
       'name' => $approver_name,
@@ -1674,25 +1658,14 @@ function avt_internship_send_reference_approval_emails($references, $data, $webf
       'status' => 'failed',
     ];
     
-    if (function_exists('avt_send_email')) {
-      // Skip email sending in local development to avoid timeouts
-      $is_local = (strpos(\Drupal::request()->getHost(), 'lndo.site') !== FALSE || 
-                   strpos(\Drupal::request()->getHost(), 'localhost') !== FALSE);
-      
-      if ($is_local) {
-        \Drupal::logger('avt_internship')->notice('LOCAL: Reference approval email skipped for @email (submission @sid)', [
-          '@email' => $approver_email,
-          '@sid' => $submission_id,
-        ]);
-        $result['status'] = 'skipped_local';
-      } else {
-        avt_send_email($approver_email, $subject, $body, ['name' => $approver_name]);
-        \Drupal::logger('avt_internship')->info('Reference approval email sent to @email for submission @sid', [
-          '@email' => $approver_email,
-          '@sid' => $submission_id,
-        ]);
-        $result['status'] = 'sent';
-      }
+    $sent = $email_helper->sendTemplatedEmail('reference', $approver_email, $tokens, $approver_name);
+    
+    if ($sent) {
+      $result['status'] = avt_internship_is_development_mode() ? 'skipped_local' : 'sent';
+      \Drupal::logger('avt_internship')->info('Reference approval email sent to @email for submission @sid', [
+        '@email' => $approver_email,
+        '@sid' => $submission_id,
+      ]);
     }
     
     $results[] = $result;

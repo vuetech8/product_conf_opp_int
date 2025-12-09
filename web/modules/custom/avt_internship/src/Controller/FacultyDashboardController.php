@@ -1314,25 +1314,9 @@ class FacultyDashboardController extends ControllerBase {
         $submission_id = $submission->id();
         $data = $submission->getData();
         
-        // Get applicant info
-        $applicant_name = 'Unknown Applicant';
-        $applicant_email = 'Not provided';
-        
-        if (isset($data['name'])) {
-          $applicant_name = $data['name'];
-        } elseif (isset($data['full_name'])) {
-          $applicant_name = $data['full_name'];
-        } elseif (isset($data['first_name']) && isset($data['last_name'])) {
-          $applicant_name = $data['first_name'] . ' ' . $data['last_name'];
-        }
-        //echo '<pre>';print_r($data);echo '</pre>';
-        if (isset($data['email'])) {
-          $applicant_email = $data['email'];
-        } elseif (isset($data['email_id'])) {
-          $applicant_email = $data['email_id'];
-        }elseif (isset($data['email_address'])) {
-          $applicant_email = $data['email_address'];
-        }
+        // Get applicant info using centralized helpers
+        $applicant_name = \Drupal\avt_internship\Helper\InternshipHelper::fetchStudentName($data, 'Unknown Applicant');
+        $applicant_email = \Drupal\avt_internship\Helper\InternshipHelper::fetchStudentEmail($data) ?: 'Not provided';
         //echo '<pre>';print_r($data);echo '</pre>';
         // Get faculty review status from custom table
         $faculty_review_status = $this->multiPreferenceService->getAggregatedReviewStatus(
@@ -1483,7 +1467,7 @@ class FacultyDashboardController extends ControllerBase {
     $build['#attached']['library'][] = 'core/drupal.bootstrap';
     
     $data = $submission->getData();
-    $applicant_name = $data['name'] ?? $data['full_name'] ?? 'Unknown Applicant';
+    $applicant_name = \Drupal\avt_internship\Helper\InternshipHelper::fetchStudentName($data, 'Unknown Applicant');
     
     // Check internship type to determine review display
     $internship_type = $data['internship_type'] ?? '';

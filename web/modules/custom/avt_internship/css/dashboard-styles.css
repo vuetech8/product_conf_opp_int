@@ -4615,3 +4615,287 @@
     font-size: 0.8rem;
   }
 }
+/* ============================================================================
+   EMAIL TEMPLATE ACCORDION STYLES
+   ============================================================================ */
+
+/* Email Template Form Container */
+#avt-internship-email-templates-form {
+  max-width: 1200px;
+  margin: 0 auto;
+  padding: 20px;
+}
+
+/* Bootstrap Alert Info Styling */
+.alert-info {
+  background-color: #e7f3ff;
+  border: 1px solid #b3d9ff;
+  border-radius: 8px;
+  padding: 20px;
+  margin-bottom: 25px;
+}
+
+.alert-info .alert-heading {
+  color: #004085;
+  font-size: 1.4em;
+  margin-bottom: 12px;
+  font-weight: 600;
+}
+
+.alert-info hr {
+  border-top: 1px solid #b3d9ff;
+  margin: 15px 0;
+}
+
+.alert-info code {
+  background-color: #fff;
+  border: 1px solid #d1e7ff;
+  padding: 2px 6px;
+  border-radius: 4px;
+  font-size: 0.9em;
+  color: #0056b3;
+}
+
+/* Accordion Container */
+#emailTemplateAccordion {
+  margin-bottom: 30px;
+}
+
+/* Accordion Items (Details Elements) */
+.accordion-item {
+  background: #fff;
+  border: 1px solid #e0e0e0;
+  border-radius: 8px;
+  overflow: hidden;
+  transition: all 0.3s ease;
+  box-shadow: 0 2px 4px rgba(0, 0, 0, 0.05);
+}
+
+.accordion-item:hover {
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.1);
+  border-color: #667eea;
+}
+
+.accordion-item.mb-2 {
+  margin-bottom: 12px;
+}
+
+/* Accordion Summary (Details Summary) */
+.accordion-item > summary {
+  background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+  color: white;
+  padding: 18px 24px;
+  font-size: 1.15em;
+  font-weight: 600;
+  cursor: pointer;
+  user-select: none;
+  list-style: none;
+  position: relative;
+  transition: all 0.3s ease;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+
+.accordion-item > summary::-webkit-details-marker {
+  display: none;
+}
+
+.accordion-item > summary::after {
+  content: '▼';
+  font-size: 0.9em;
+  transition: transform 0.3s ease;
+  display: inline-block;
+}
+
+.accordion-item[open] > summary::after {
+  transform: rotate(180deg);
+}
+
+.accordion-item > summary:hover {
+  background: linear-gradient(135deg, #5568d3 0%, #6a3f8f 100%);
+  padding-left: 28px;
+}
+
+/* Accordion Body (Details Content) */
+.accordion-item > div:not([role="button"]) {
+  padding: 24px;
+  background: #fafafa;
+  border-top: 2px solid #667eea;
+}
+
+/* Form Field Styling within Accordion */
+.accordion-item .form-item {
+  margin-bottom: 20px;
+}
+
+.accordion-item .form-item label {
+  font-weight: 600;
+  color: #333;
+  margin-bottom: 8px;
+  display: block;
+  font-size: 1.05em;
+}
+
+.accordion-item .form-item .description {
+  font-size: 0.9em;
+  color: #666;
+  margin-top: 6px;
+  font-style: italic;
+}
+
+/* Text Input Fields */
+.accordion-item input[type="text"],
+.accordion-item input[type="email"],
+.accordion-item input[type="number"],
+.accordion-item textarea,
+.accordion-item select {
+  width: 100%;
+  padding: 12px;
+  border: 1px solid #ddd;
+  border-radius: 6px;
+  font-size: 1em;
+  transition: all 0.3s ease;
+  background: white;
+}
+
+.accordion-item input[type="text"]:focus,
+.accordion-item input[type="email"]:focus,
+.accordion-item input[type="number"]:focus,
+.accordion-item textarea:focus,
+.accordion-item select:focus {
+  border-color: #667eea;
+  outline: none;
+  box-shadow: 0 0 0 3px rgba(102, 126, 234, 0.1);
+}
+
+/* WYSIWYG Editor Styling */
+.accordion-item .text-format-wrapper {
+  margin-bottom: 20px;
+}
+
+.accordion-item .filter-wrapper {
+  margin-top: 10px;
+}
+
+/* CKEditor Frame Styling */
+.accordion-item .cke {
+  border: 1px solid #ddd !important;
+  border-radius: 6px !important;
+  overflow: hidden;
+}
+
+.accordion-item .cke:focus-within {
+  border-color: #667eea !important;
+  box-shadow: 0 0 0 3px rgba(102, 126, 234, 0.1);
+}
+
+/* Checkbox Styling */
+.accordion-item input[type="checkbox"] {
+  width: 20px;
+  height: 20px;
+  margin-right: 10px;
+  cursor: pointer;
+  accent-color: #667eea;
+}
+
+/* Form Actions (Submit Button) */
+.form-actions {
+  margin-top: 30px;
+  padding-top: 20px;
+  border-top: 2px solid #e0e0e0;
+  text-align: right;
+}
+
+.form-actions .button--primary {
+  background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+  color: white;
+  padding: 14px 32px;
+  font-size: 1.1em;
+  font-weight: 600;
+  border: none;
+  border-radius: 8px;
+  cursor: pointer;
+  transition: all 0.3s ease;
+  box-shadow: 0 4px 12px rgba(102, 126, 234, 0.3);
+}
+
+.form-actions .button--primary:hover {
+  background: linear-gradient(135deg, #5568d3 0%, #6a3f8f 100%);
+  transform: translateY(-2px);
+  box-shadow: 0 6px 16px rgba(102, 126, 234, 0.4);
+}
+
+.form-actions .button--primary:active {
+  transform: translateY(0);
+  box-shadow: 0 2px 8px rgba(102, 126, 234, 0.3);
+}
+
+/* Responsive Design */
+@media (max-width: 768px) {
+  #avt-internship-email-templates-form {
+    padding: 10px;
+  }
+  
+  .accordion-item > summary {
+    padding: 14px 18px;
+    font-size: 1em;
+  }
+  
+  .accordion-item > div:not([role="button"]) {
+    padding: 18px;
+  }
+  
+  .alert-info {
+    padding: 15px;
+  }
+  
+  .alert-info .alert-heading {
+    font-size: 1.2em;
+  }
+}
+
+/* Animation for Opening Accordion */
+@keyframes slideDown {
+  from {
+    opacity: 0;
+    transform: translateY(-10px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+.accordion-item[open] > div:not([role="button"]) {
+  animation: slideDown 0.3s ease;
+}
+
+/* Token Examples Highlight */
+.accordion-item .form-item .description code {
+  background-color: #fff;
+  border: 1px solid #d1e7ff;
+  padding: 2px 6px;
+  border-radius: 4px;
+  font-size: 0.9em;
+  color: #0056b3;
+  font-family: 'Courier New', monospace;
+}
+
+/* Required Field Indicator */
+.accordion-item .form-required::after {
+  content: '*';
+  color: #dc3545;
+  margin-left: 4px;
+  font-weight: bold;
+}
+
+/* Field Groups within Accordion */
+.accordion-item .field-group {
+  background: white;
+  padding: 15px;
+  border-radius: 6px;
+  margin-bottom: 15px;
+  border: 1px solid #e9ecef;
+}
+

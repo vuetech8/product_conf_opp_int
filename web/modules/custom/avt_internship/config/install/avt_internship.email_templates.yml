@@ -1,0 +1,146 @@
+offer_email_subject: 'Internship Offer Letter from IIST'
+offer_email_body: '<div style="font-family: Arial, sans-serif; max-width: 600px; margin: 0 auto;">
+  <div style="background: linear-gradient(135deg, #667eea 0%, #764ba2 100%); color: white; padding: 20px; text-align: center;">
+    <h2>Internship Offer Letter</h2>
+  </div>
+  
+  <div style="padding: 30px; background: #f8f9fa;">
+    <p>Dear <strong>[student_name]</strong>,</p>
+    
+    <p>Congratulations! We are pleased to offer you an internship position at <strong>[site_name]</strong>.</p>
+    
+    <div style="background: white; padding: 20px; border-left: 4px solid #667eea; margin: 20px 0;">
+      <h3>Offer Details</h3>
+      <p><strong>Document Number:</strong> [document_number]</p>
+      <p><strong>Offer Expires:</strong> [expiry_date]</p>
+    </div>
+    
+    <div style="text-align: center; margin: 30px 0;">
+      <a href="[acceptance_url]" style="background: #28a745; color: white; padding: 15px 40px; text-decoration: none; border-radius: 5px; display: inline-block;">
+        Review & Accept Offer
+      </a>
+    </div>
+    
+    <p>Please review the attached offer letter and respond before <strong>[expiry_date]</strong>.</p>
+  </div>
+</div>'
+offer_expiry_days: 7
+offer_max_resends: 3
+
+resend_email_subject: 'Reminder: Internship Offer Letter from IIST'
+resend_email_body: '<div style="font-family: Arial, sans-serif; max-width: 600px; margin: 0 auto;">
+  <div style="background: #ffc107; color: #000; padding: 20px; text-align: center;">
+    <h2>⏰ Reminder: Internship Offer</h2>
+  </div>
+  
+  <div style="padding: 30px;">
+    <p>Dear <strong>[student_name]</strong>,</p>
+    
+    <p>This is a reminder about your pending internship offer from <strong>[site_name]</strong>.</p>
+    
+    <p>Your offer will expire on <strong>[expiry_date]</strong>. Please respond as soon as possible.</p>
+    
+    <div style="text-align: center; margin: 30px 0;">
+      <a href="[acceptance_url]" style="background: #28a745; color: white; padding: 15px 40px; text-decoration: none; border-radius: 5px;">
+        Review & Accept Offer
+      </a>
+    </div>
+  </div>
+</div>'
+
+reference_email_subject: 'Reference Approval Request - [student_name]'
+reference_email_body: '<p>Dear <strong>[referee_name]</strong>,</p>
+
+<p>You have been requested to provide a reference for <strong>[student_name]</strong> ([student_email]) who has applied for an internship program at [site_name].</p>
+
+<p><strong>Your Designation:</strong> [referee_designation]</p>
+
+<p>Please click the link below to review the application and provide your reference:</p>
+
+<p><a href="[approval_link]">[approval_link]</a></p>
+
+<p>This link will expire in <strong>[expiry_days] days</strong>.</p>
+
+<p>If you have any questions, please contact us.</p>
+
+<p>Thank you for your time and consideration.</p>
+
+<p>Best regards,<br>[site_name]</p>'
+reference_link_expiry_days: 14
+
+faculty_notification_subject: 'New Internship Application - Student Selected Your Topic'
+faculty_notification_body: '<div style="font-family: Arial, sans-serif; max-width: 600px; margin: 0 auto;">
+  <h2>New Internship Application</h2>
+  
+  <p>Dear <strong>[faculty_name]</strong>,</p>
+  
+  <p>A student has applied for an internship and selected your topic(s).</p>
+  
+  <div style="background: #f8f9fa; padding: 20px; margin: 20px 0; border-left: 4px solid #007bff;">
+    <h3>Student Information</h3>
+    <p><strong>Name:</strong> [student_name]</p>
+    <p><strong>Email:</strong> [student_email]</p>
+    <p><strong>Institution:</strong> [student_institution]</p>
+    <p><strong>Selected Topics:</strong> [topics_list]</p>
+  </div>
+  
+  <p><a href="[dashboard_url]">View in Faculty Dashboard</a></p>
+  
+  <p>Please review the application and provide your feedback.</p>
+</div>'
+
+dean_new_application_subject: 'New Internship Application Submitted'
+dean_new_application_body: '<p>Dear Dean,</p>
+
+<p>A new internship application has been submitted.</p>
+
+<p><strong>Applicant:</strong> [student_name] ([student_email])</p>
+<p><strong>Application ID:</strong> [submission_id]</p>
+<p><strong>Program:</strong> [webform_title]</p>
+
+<p>Please review the application in the Dean Dashboard.</p>
+
+<p>Best regards,<br>Internship Portal</p>'
+
+acceptance_email_subject: 'Internship Offer Accepted - Next Steps'
+acceptance_email_body: '<div style="font-family: Arial, sans-serif; max-width: 600px; margin: 0 auto;">
+  <div style="background: #28a745; color: white; padding: 20px; text-align: center;">
+    <h2>✅ Offer Accepted - Next Steps</h2>
+  </div>
+  
+  <div style="padding: 30px;">
+    <p>Dear <strong>[student_name]</strong>,</p>
+    
+    <p>Thank you for accepting the internship offer at <strong>[site_name]</strong>!</p>
+    
+    <h3>Next Steps:</h3>
+    <ol>
+      <li>Note your joining date: <strong>[joining_date]</strong></li>
+      <li>Prepare necessary documents</li>
+      <li>Contact the coordinator if you have questions: [coordinator_email]</li>
+    </ol>
+    
+    <p>We look forward to welcoming you!</p>
+  </div>
+</div>'
+
+rejection_email_subject: 'Internship Application Status Update'
+rejection_email_body: '<p>Dear <strong>[student_name]</strong>,</p>
+
+<p>Thank you for your interest in the internship program at [site_name].</p>
+
+<p>After careful review, we regret to inform you that we are unable to offer you a position at this time.</p>
+
+<p><strong>Reason:</strong> [rejection_reason]</p>
+
+<p>We encourage you to apply again in the future.</p>
+
+<p>Best wishes for your academic and professional endeavors.</p>
+
+<p>Sincerely,<br>[site_name]</p>'
+
+from_name: 'IIST Internship Portal'
+from_email: ''
+reply_to_email: ''
+cc_dean_on_applications: false
+dean_email: ''

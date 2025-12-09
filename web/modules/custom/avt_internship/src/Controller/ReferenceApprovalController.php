@@ -120,8 +120,8 @@ class ReferenceApprovalController extends ControllerBase {
     
     if ($submission) {
       $data = $submission->getData();
-      $applicant_name = $data['name'] ?? $data['full_name'] ?? 'Unknown';
-      $applicant_email = $data['email'] ?? $data['email_id'] ?? '';
+      $applicant_name = \Drupal\avt_internship\Helper\InternshipHelper::fetchStudentName($data, 'Unknown');
+      $applicant_email = \Drupal\avt_internship\Helper\InternshipHelper::fetchStudentEmail($data);
       $webform_title = $submission->getWebform()->label();
     }
 

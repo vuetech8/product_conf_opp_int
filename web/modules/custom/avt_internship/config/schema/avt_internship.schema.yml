@@ -1,0 +1,85 @@
+avt_internship.email_templates:
+  type: config_object
+  label: 'Email Template Settings'
+  mapping:
+    # Offer Letter Emails
+    offer_email_subject:
+      type: string
+      label: 'Offer Email Subject'
+    offer_email_body:
+      type: text
+      label: 'Offer Email Body'
+    offer_expiry_days:
+      type: integer
+      label: 'Offer Expiry Days'
+    offer_max_resends:
+      type: integer
+      label: 'Maximum Resend Count'
+    
+    # Offer Resend Emails
+    resend_email_subject:
+      type: string
+      label: 'Resend Email Subject'
+    resend_email_body:
+      type: text
+      label: 'Resend Email Body'
+    
+    # Reference Approval Emails
+    reference_email_subject:
+      type: string
+      label: 'Reference Email Subject'
+    reference_email_body:
+      type: text
+      label: 'Reference Email Body'
+    reference_link_expiry_days:
+      type: integer
+      label: 'Reference Link Expiry Days'
+    
+    # Faculty Notification Emails
+    faculty_notification_subject:
+      type: string
+      label: 'Faculty Notification Subject'
+    faculty_notification_body:
+      type: text
+      label: 'Faculty Notification Body'
+    
+    # Dean Notification Emails
+    dean_new_application_subject:
+      type: string
+      label: 'Dean New Application Subject'
+    dean_new_application_body:
+      type: text
+      label: 'Dean New Application Body'
+    
+    # Acceptance Confirmation Emails
+    acceptance_email_subject:
+      type: string
+      label: 'Acceptance Email Subject'
+    acceptance_email_body:
+      type: text
+      label: 'Acceptance Email Body'
+    
+    # Rejection Notification Emails
+    rejection_email_subject:
+      type: string
+      label: 'Rejection Email Subject'
+    rejection_email_body:
+      type: text
+      label: 'Rejection Email Body'
+    
+    # Global Settings
+    from_name:
+      type: string
+      label: 'From Name'
+    from_email:
+      type: email
+      label: 'From Email Address'
+    reply_to_email:
+      type: email
+      label: 'Reply-To Email'
+    cc_dean_on_applications:
+      type: boolean
+      label: 'CC Dean on Applications'
+    dean_email:
+      type: email
+      label: 'Dean Email Address'

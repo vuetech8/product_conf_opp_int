@@ -98,8 +98,8 @@ class OfferAcceptanceController extends ControllerBase {
     $build = [
       '#theme' => 'offer_acceptance_page',
       '#token' => $token,
-      '#student_name' => $data['name'] ?? '',
-      '#student_email' => $data['email'] ?? '',
+      '#student_name' => \Drupal\avt_internship\Helper\InternshipHelper::fetchStudentName($data, ''),
+      '#student_email' => \Drupal\avt_internship\Helper\InternshipHelper::fetchStudentEmail($data),
       '#programme' => $data['programme'] ?? '',
       '#institution' => $data['name_and_location_of_institution'] ?? '',
       '#start_date' => $data['from_date'] ?? '',

@@ -1097,4 +1097,69 @@ class InternshipHelper {
     return 'reviewed';
   }
 
+  /**
+   * Fetch student email from webform submission data.
+   * Centralized method to get student email with fallback logic.
+   * 
+   * @param array $data
+   *   The webform submission data array.
+   * 
+   * @return string
+   *   The student email address, or empty string if not found.
+   */
+  public static function fetchStudentEmail(array $data) {
+    // Try common email field names
+    if (!empty($data['email'])) {
+      return $data['email'];
+    }
+    elseif (!empty($data['email_address'])) {
+      return $data['email_address'];
+    }
+    elseif (!empty($data['email_id'])) {
+      return $data['email_id'];
+    }
+    
+    // Search all data fields for email pattern as last resort
+    foreach ($data as $key => $value) {
+      if (is_string($value) && filter_var($value, FILTER_VALIDATE_EMAIL)) {
+        return $value;
+      }
+    }
+    
+    return '';
+  }
+
+  /**
+   * Fetch student name from webform submission data.
+   * Centralized method to get student name with fallback logic.
+   * 
+   * @param array $data
+   *   The webform submission data array.
+   * @param string $default
+   *   Default value if name not found. Defaults to 'Student'.
+   * 
+   * @return string
+   *   The student name, or default value if not found.
+   */
+  public static function fetchStudentName(array $data, $default = 'Student') {
+    // Try common name fields
+    if (!empty($data['name']) && $data['name'] !== $default) {
+      return $data['name'];
+    }
+    elseif (!empty($data['full_name']) && $data['full_name'] !== $default) {
+      return $data['full_name'];
+    }
+    
+    // Try combining first and last name
+    $first_name = $data['first_name'] ?? '';
+    $last_name = $data['last_name'] ?? '';
+    $combined = trim($first_name . ' ' . $last_name);
+    
+    if (!empty($combined)) {
+      return $combined;
+    }
+    
+    return $default;
+  }
+
 }

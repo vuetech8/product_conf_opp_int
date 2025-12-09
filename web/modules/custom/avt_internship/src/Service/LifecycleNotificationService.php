@@ -62,8 +62,8 @@ class LifecycleNotificationService {
     }
 
     $data = $submission->getData();
-    $student_name = $data['name'] ?? $data['full_name'] ?? 'Student';
-    $student_email = $data['email'] ?? $data['email_address'] ?? 'N/A';
+    $student_name = \Drupal\avt_internship\Helper\InternshipHelper::fetchStudentName($data);
+    $student_email = \Drupal\avt_internship\Helper\InternshipHelper::fetchStudentEmail($data) ?: 'N/A';
 
     // Status labels
     $status_labels = [
@@ -203,8 +203,8 @@ class LifecycleNotificationService {
     }
 
     $data = $submission->getData();
-    $student_name = $data['name'] ?? $data['full_name'] ?? 'Student';
-    $student_email = $data['email'] ?? $data['email_address'] ?? NULL;
+    $student_name = \Drupal\avt_internship\Helper\InternshipHelper::fetchStudentName($data);
+    $student_email = \Drupal\avt_internship\Helper\InternshipHelper::fetchStudentEmail($data) ?: NULL;
 
     if (empty($student_email)) {
       return;

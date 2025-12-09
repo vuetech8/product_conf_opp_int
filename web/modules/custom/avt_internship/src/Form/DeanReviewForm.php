@@ -119,7 +119,7 @@ class DeanReviewForm extends FormBase {
     $form['#attached']['library'][] = 'avt_internship/dashboard-styles';
     $form['#attributes']['class'][] = 'dean-review-form';
 
-    $applicant_name = $data['name'] ?? $data['full_name'] ?? 'Unknown Applicant';
+    $applicant_name = \Drupal\avt_internship\Helper\InternshipHelper::fetchStudentName($data, 'Unknown Applicant');
     
     $form['header'] = [
       '#type' => 'markup',
@@ -739,15 +739,6 @@ class DeanReviewForm extends FormBase {
         // Calculate overall status from preference reviews
         $overall_status = $multi_pref_service->getOverallDeanStatus($submission_id);
         
-        // Update submission metadata (status is now in custom table, not webform data)
-        $current_data['admin_reviewer'] = $this->currentUser->getDisplayName();
-        $current_data['admin_reviewer_id'] = $this->currentUser->id();
-        $current_data['admin_review_timestamp'] = time();
-        $current_data['admin_review_date'] = date('Y-m-d H:i:s');
-        
-        $submission->setData($current_data);
-        $submission->save();
-        
         $this->messenger->addStatus($this->t('Saved @count preference reviews. Overall status: @status', [
           '@count' => $preferences_saved,
           '@status' => ucfirst(str_replace('_', ' ', $overall_status)),
@@ -782,16 +773,6 @@ class DeanReviewForm extends FormBase {
             $this->currentUser->id()
           );
         }
-
-        // Update only metadata in webform submission (not decision/status)
-        $current_data['admin_reviewer'] = $this->currentUser->getDisplayName();
-        $current_data['admin_reviewer_id'] = $this->currentUser->id();
-        $current_data['admin_review_timestamp'] = time();
-        $current_data['admin_review_date'] = date('Y-m-d H:i:s');
-
-        // Save updated metadata to webform submission
-        $submission->setData($current_data);
-        $submission->save();
 
         // Add success message for regular internships
         $message = 'Review has been saved successfully.';

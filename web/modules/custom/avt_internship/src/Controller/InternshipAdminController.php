@@ -66,6 +66,9 @@ class InternshipAdminController extends ControllerBase {
         'file_system' => [
           '#markup' => '<a href="/admin/config/media/file-system" class="btn btn-outline-success">📁 File System</a>',
         ],
+        'communication' => [
+          '#markup' => '<a href="/admin/config/system/avt-communication/dashboard" class="btn btn-outline-danger">📡 Communication System</a>',
+        ],
       ],
     ];
 

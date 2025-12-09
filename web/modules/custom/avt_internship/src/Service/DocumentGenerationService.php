@@ -78,7 +78,7 @@ class DocumentGenerationService {
       // Prepare template variables
       $variables = [
         'student_name' => $data['name'] ?? '',
-        'student_email' => $data['email'] ?? '',
+        'student_email' => \Drupal\avt_internship\Helper\InternshipHelper::fetchStudentEmail($data),
         'programme' => $data['programme'] ?? '',
         'institution' => $data['name_and_location_of_institution'] ?? '',
         'faculty_name' => $this->getFacultyName($data['faculty_supervisor'] ?? ''),

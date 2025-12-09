@@ -294,6 +294,15 @@ avt_internship.dean_email_settings:
     _role: 'dean_sa'
   methods: [GET]
 
+avt_internship.email_template_settings:
+  path: '/dean/email-templates'
+  defaults:
+    _form: '\Drupal\avt_internship\Form\EmailTemplateSettingsForm'
+    _title: 'Email Template Settings'
+  requirements:
+    _role: 'dean_sa'
+  methods: [GET, POST]
+
 avt_internship.dean_user_management:
   path: '/dean/user-management'
   defaults:

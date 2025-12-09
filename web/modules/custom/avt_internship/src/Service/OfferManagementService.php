@@ -202,26 +202,8 @@ class OfferManagementService {
     $base_url = \Drupal::request()->getSchemeAndHttpHost();
     $acceptance_url = "{$base_url}/internship/offer/accept/{$token}";
     
-    // Get student email - try multiple field variations
-    $student_email = '';
-    if (!empty($data['email'])) {
-      $student_email = $data['email'];
-    }
-    elseif (!empty($data['email_address'])) {
-      $student_email = $data['email_address'];
-    }
-    elseif (!empty($data['email_id'])) {
-      $student_email = $data['email_id'];
-    }
-    else {
-      // Search all data fields for email pattern
-      foreach ($data as $key => $value) {
-        if (is_string($value) && filter_var($value, FILTER_VALIDATE_EMAIL)) {
-          $student_email = $value;
-          break;
-        }
-      }
-    }
+    // Get student email using centralized helper
+    $student_email = \Drupal\avt_internship\Helper\InternshipHelper::fetchStudentEmail($data);
     
     if (empty($student_email)) {
       \Drupal::logger('avt_internship')->error('No email found for submission @sid', [
@@ -230,29 +212,40 @@ class OfferManagementService {
       return FALSE;
     }
     
-    // Get student name
-    $student_name = $data['name'] ?? $data['full_name'] ?? 'Student';
-    if (empty($student_name) || $student_name === 'Student') {
-      $student_name = ($data['first_name'] ?? '') . ' ' . ($data['last_name'] ?? '');
-      $student_name = trim($student_name);
-    }
-    if (empty($student_name)) {
-      $student_name = 'Student';
-    }
+    // Get student name using centralized helper
+    $student_name = \Drupal\avt_internship\Helper\InternshipHelper::fetchStudentName($data);
 
     // Get expiry date
     $expiry_timestamp = $this->getOfferExpiry($token);
     $expiry_date = date('F d, Y', $expiry_timestamp);
     
-    // Prepare email content
-    $subject = $config->get('email_subject') ?? 'Internship Offer Letter from IIST';
+    // Get email template helper
+    $email_helper = \Drupal::service('avt_internship.email_template_helper');
     
     $file_url = $file->createFileUrl(FALSE);
     $download_url = \Drupal\Core\Url::fromRoute('avt_internship.download_offer_token', [
       'token' => $token,
     ], ['absolute' => TRUE])->toString();
     
-    $body = '
+    // Prepare tokens for email template
+    $tokens = [
+      'student_name' => $student_name,
+      'document_number' => $document->document_number,
+      'expiry_date' => $expiry_date,
+      'acceptance_url' => $acceptance_url,
+      'download_url' => $download_url,
+      'site_name' => \Drupal::config('system.site')->get('name'),
+      'site_url' => \Drupal::request()->getSchemeAndHttpHost(),
+      'submission_id' => $submission_id,
+    ];
+    
+    // Get subject and body from templates
+    $subject = $email_helper->getProcessedTemplate('offer', $tokens, 'subject');
+    $body = $email_helper->getProcessedTemplate('offer', $tokens, 'body');
+    
+    // Fallback to hardcoded template if dynamic template is empty (for backward compatibility)
+    if (empty($body)) {
+      $body = '
       <div style="font-family: Arial, sans-serif; max-width: 600px; margin: 0 auto; padding: 20px; border: 1px solid #ddd; border-radius: 8px;">
         <div style="background: linear-gradient(135deg, #667eea 0%, #764ba2 100%); color: white; padding: 20px; border-radius: 8px 8px 0 0; text-align: center;">
           <h2 style="margin: 0;">Internship Offer Letter</h2>
@@ -300,6 +293,7 @@ class OfferManagementService {
         </div>
       </div>
     ';
+    }
 
     // Send email using AVT Communication module
     $result = FALSE;
@@ -827,7 +821,7 @@ class OfferManagementService {
 
     $data = $submission->getData();
     $student_name = $data['name'] ?? $data['full_name'] ?? 'Student';
-    $student_email = $data['email'] ?? $data['email_address'] ?? 'N/A';
+    $student_email = \Drupal\avt_internship\Helper\InternshipHelper::fetchStudentEmail($data) ?: 'N/A';
     
     $subject = "Internship Offer {$action} - {$student_name}";
     
@@ -974,7 +968,7 @@ class OfferManagementService {
     $expiry_date = date('F d, Y', $offer->expires_at);
     
     // Get student email and name
-    $student_email = $data['email'] ?? $data['email_address'] ?? '';
+    $student_email = \Drupal\avt_internship\Helper\InternshipHelper::fetchStudentEmail($data);
     $student_name = $data['name'] ?? $data['full_name'] ?? 'Student';
     
     if (empty($student_email)) {
