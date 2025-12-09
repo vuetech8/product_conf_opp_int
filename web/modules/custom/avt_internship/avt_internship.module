@@ -23,7 +23,7 @@ require_once __DIR__ . '/avt_internship_confirmation.inc';
  * Set to TRUE to skip email sending (useful for local development).
  * Set to FALSE for production to enable email sending.
  */
-define('AVT_INTERNSHIP_DEVELOPMENT_MODE', TRUE);
+define('AVT_INTERNSHIP_DEVELOPMENT_MODE', FALSE);
 
 /**
  * Helper function to check if we're in development mode.
