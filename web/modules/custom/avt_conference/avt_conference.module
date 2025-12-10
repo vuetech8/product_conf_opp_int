@@ -79,6 +79,14 @@ function avt_conference_user_insert($account) {
     return;
   }
   
+  // Log the initial password hash IMMEDIATELY
+  $initial_pass_hash = $account->getPassword();
+  \Drupal::logger('avt_conference')->info('INITIAL password hash for @username (@uid): @hash', [
+    '@username' => $account->getAccountName(),
+    '@uid' => $account->id(),
+    '@hash' => substr($initial_pass_hash, 0, 40) . '...',
+  ]);
+  
   // Check if user already has specific roles
   $existing_roles = $account->getRoles(TRUE); // Get roles excluding 'authenticated'
   
