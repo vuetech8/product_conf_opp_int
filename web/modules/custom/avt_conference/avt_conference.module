@@ -8,6 +8,7 @@
 use Drupal\Core\Form\FormStateInterface;
 use Drupal\Core\Routing\RouteMatchInterface;
 use Drupal\node\Entity\Node;
+use Drupal\user\Entity\User;
 
 /**
  * Global constant for development mode.
@@ -84,16 +85,23 @@ function avt_conference_user_insert($account) {
   }
   
   // Block user until email verification
-  $account->block();
-  $account->save();
+  // IMPORTANT: Reload the user entity to ensure we have the fully saved user
+  // including the password that was set during registration
+  $uid = $account->id();
+  $account = User::load($uid);
   
-  // Send verification email
-  avt_conference_send_verification_email($account);
-  
-  \Drupal::logger('avt_conference')->info('User @username (@uid) created and blocked until email verification', [
-    '@username' => $account->getAccountName(),
-    '@uid' => $account->id(),
-  ]);
+  if ($account) {
+    $account->block();
+    $account->save();
+    
+    // Send verification email
+    avt_conference_send_verification_email($account);
+    
+    \Drupal::logger('avt_conference')->info('User @username (@uid) created and blocked until email verification', [
+      '@username' => $account->getAccountName(),
+      '@uid' => $account->id(),
+    ]);
+  }
 }
 
 /**
