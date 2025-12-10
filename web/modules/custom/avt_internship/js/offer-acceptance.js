@@ -1,50 +1,62 @@
 /**
  * @file
  * JavaScript for offer acceptance page interactions.
+ * 
+ * This file provides additional enhancements like countdown timer.
+ * Main functionality is in the template's inline script.
  */
 
-(function ($, Drupal) {
+(function () {
   'use strict';
 
-  Drupal.behaviors.offerAcceptance = {
-    attach: function (context, settings) {
-      // Add loading indicators
-      $('.btn-accept, .btn-reject', context).once('offer-actions').on('click', function() {
-        $(this).addClass('processing');
-      });
+  // Only execute if we're on the offer acceptance page
+  if (!document.querySelector('.offer-acceptance-container')) {
+    return;
+  }
 
-      // Countdown timer for expiry
-      const expiresAt = $('.expires-at-timestamp').data('timestamp');
-      if (expiresAt) {
-        updateCountdown(expiresAt);
-        setInterval(function() {
-          updateCountdown(expiresAt);
-        }, 60000); // Update every minute
-      }
-
-      // Keyboard shortcuts
-      $(document, context).once('keyboard-shortcuts').on('keydown', function(e) {
-        // ESC to close modals
-        if (e.key === 'Escape') {
-          $('.modal').hide();
-        }
-      });
-
-      // Click outside modal to close
-      $('.modal', context).once('modal-close').on('click', function(e) {
-        if ($(e.target).hasClass('modal')) {
-          $(this).hide();
-        }
+  // Keyboard shortcuts
+  document.addEventListener('keydown', function(e) {
+    // ESC to close modals
+    if (e.key === 'Escape') {
+      const modals = document.querySelectorAll('.modal');
+      modals.forEach(function(modal) {
+        modal.style.display = 'none';
       });
     }
-  };
+  });
+
+  // Click outside modal to close
+  const modals = document.querySelectorAll('.modal');
+  modals.forEach(function(modal) {
+    modal.addEventListener('click', function(e) {
+      if (e.target === modal) {
+        modal.style.display = 'none';
+      }
+    });
+  });
+
+  // Countdown timer for expiry (if element exists)
+  const expiryElement = document.querySelector('.expires-at-timestamp');
+  if (expiryElement) {
+    const expiresAt = parseInt(expiryElement.dataset.timestamp);
+    if (expiresAt) {
+      updateCountdown(expiresAt);
+      setInterval(function() {
+        updateCountdown(expiresAt);
+      }, 60000); // Update every minute
+    }
+  }
 
   function updateCountdown(expiresAt) {
+    const countdownElement = document.querySelector('.countdown');
+    if (!countdownElement) return;
+
     const now = Math.floor(Date.now() / 1000);
     const remaining = expiresAt - now;
     
     if (remaining <= 0) {
-      $('.countdown').text('Expired').addClass('expired');
+      countdownElement.textContent = 'Expired';
+      countdownElement.classList.add('expired');
       return;
     }
 
@@ -61,7 +73,7 @@
       countdownText = minutes + ' minute' + (minutes > 1 ? 's' : '');
     }
 
-    $('.countdown').text(countdownText);
+    countdownElement.textContent = countdownText;
   }
 
-})(jQuery, Drupal);
+})();

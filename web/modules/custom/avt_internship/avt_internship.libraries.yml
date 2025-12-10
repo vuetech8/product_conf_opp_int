@@ -90,9 +90,6 @@ offer_acceptance:
       css/offer-acceptance.css: {}
   js:
     js/offer-acceptance.js: {}
-  dependencies:
-    - core/drupal
-    - core/jquery
 
 offer_manager:
   version: 1.x
