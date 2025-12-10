@@ -2580,6 +2580,17 @@ textarea {
   padding-left: 0px;
 }
 
+.opportunity-contact-block .field--name-body {
+  display: -webkit-box;
+  display: -ms-flexbox;
+  display: flex;
+  gap: 50px;
+  background: #11718c;
+  color: #fff;
+  padding: 20px;
+  border-radius: 8px;
+}
+
 .card-grid .view-content {
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(370px, 1fr));

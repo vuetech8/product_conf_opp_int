@@ -461,3 +461,14 @@
         }
     }
 }
+
+.opportunity-contact-block {
+    .field--name-body {
+        display: flex;
+        gap: 50px;
+        background: #11718c;
+        color: #fff;
+        padding: 20px;
+        border-radius: 8px;
+    }
+}
