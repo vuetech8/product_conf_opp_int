@@ -1291,18 +1291,39 @@ function avt_conference_send_verification_email($account) {
     }
     else {
       $result = FALSE;
+      \Drupal::logger('avt_conference')->error('avt_send_email() function not found. Make sure avt_communication module is enabled.');
     }
   }
   
-  if ($result) {
+  // Check if result is an array (from avt_send_email) or boolean
+  $success = FALSE;
+  if (is_array($result)) {
+    $success = $result['success'] ?? FALSE;
+    if (!$success) {
+      // Log detailed error from email service
+      \Drupal::logger('avt_conference')->error('Failed to send verification email to @email. Error: @error, Method: @method', [
+        '@email' => $email,
+        '@error' => $result['message'] ?? 'Unknown error',
+        '@method' => $result['method'] ?? 'unknown',
+      ]);
+    }
+  }
+  elseif ($result === TRUE) {
+    $success = TRUE;
+  }
+  
+  if ($success) {
     \Drupal::logger('avt_conference')->info('Verification email sent to @email for user @username', [
       '@email' => $email,
       '@username' => $account->getAccountName(),
     ]);
   }
   else {
-    \Drupal::logger('avt_conference')->error('Failed to send verification email to @email', [
-      '@email' => $email,
-    ]);
+    // Generic fallback error if we don't have details
+    if (!is_array($result)) {
+      \Drupal::logger('avt_conference')->error('Failed to send verification email to @email (result was not success)', [
+        '@email' => $email,
+      ]);
+    }
   }
 }
