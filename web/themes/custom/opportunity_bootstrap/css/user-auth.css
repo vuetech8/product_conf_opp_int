@@ -1,0 +1,275 @@
+/**
+ * @file
+ * User Authentication Pages Styling
+ * Styles for login, registration, and password reset pages
+ */
+
+/* Hide tabs on user authentication pages */
+.user-auth-wrapper .nav-tabs,
+.user-auth-wrapper .tabs,
+.user-page-wrapper .nav-tabs,
+.user-page-wrapper .tabs,
+body.path-user .nav-tabs,
+body.path-user .tabs {
+  display: none !important;
+}
+
+/* Common User Page Wrapper Styles */
+.user-auth-wrapper {
+  min-height: 70vh;
+  padding: 60px 0;
+  background-color: #f8f9fa;
+}
+
+.user-page-wrapper {
+  background-color: #f8f9fa;
+  min-height: calc(100vh - 200px);
+}
+
+.user-auth-page-container {
+  min-height: 60vh;
+}
+
+/* User Auth Banner Styles */
+.user-auth-banner {
+  position: relative;
+  overflow: hidden;
+}
+
+.user-auth-banner .banner-content h1 {
+  text-shadow: 2px 2px 4px rgba(0, 0, 0, 0.7);
+  margin-bottom: 1rem;
+}
+
+.user-auth-banner .banner-content p {
+  text-shadow: 1px 1px 2px rgba(0, 0, 0, 0.7);
+  font-size: 1.25rem;
+}
+
+/* Card Styles */
+.user-auth-box {
+  animation: fadeInUp 0.6s ease-out;
+  border-radius: 15px !important;
+  overflow: hidden;
+}
+
+@keyframes fadeInUp {
+  from {
+    opacity: 0;
+    transform: translateY(30px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+/* Card Header Styles */
+.user-auth-box .card-header {
+  border-radius: 0 !important;
+  border-bottom: 3px solid rgba(255, 255, 255, 0.3);
+}
+
+.user-auth-box .card-header h3 {
+  font-weight: 600;
+  font-size: 1.75rem;
+}
+
+/* Form Styles */
+.user-auth-box .form-item,
+.user-auth-box .js-form-item {
+  margin-bottom: 1.5rem;
+}
+
+.user-auth-box label {
+  font-weight: 600;
+  color: #495057;
+  margin-bottom: 0.5rem;
+  font-size: 0.95rem;
+}
+
+.user-auth-box input[type="text"],
+.user-auth-box input[type="password"],
+.user-auth-box input[type="email"],
+.user-auth-box .form-control {
+  border-radius: 8px;
+  border: 2px solid #e1e8ed;
+  padding: 12px 15px;
+  font-size: 1rem;
+  transition: all 0.3s ease;
+}
+
+.user-auth-box input[type="text"]:focus,
+.user-auth-box input[type="password"]:focus,
+.user-auth-box input[type="email"]:focus,
+.user-auth-box .form-control:focus {
+  border-color: #667eea;
+  box-shadow: 0 0 0 0.2rem rgba(102, 126, 234, 0.25);
+  outline: none;
+}
+
+/* Submit Button Styles */
+.user-auth-box .form-actions {
+  margin-top: 1.5rem;
+  margin-bottom: 0;
+}
+
+.user-auth-box .form-submit,
+.user-auth-box button[type="submit"] {
+  padding: 12px 20px;
+  font-size: 1.1rem;
+  font-weight: 600;
+  border-radius: 8px;
+  text-transform: uppercase;
+  letter-spacing: 0.5px;
+  transition: all 0.3s ease;
+}
+
+.user-auth-box .form-submit:hover,
+.user-auth-box button[type="submit"]:hover {
+  transform: translateY(-2px);
+  box-shadow: 0 10px 20px rgba(0, 0, 0, 0.3);
+}
+
+/* Card Footer Links */
+.card-footer .btn {
+  border-radius: 8px;
+  padding: 10px 25px;
+  font-weight: 600;
+  transition: all 0.3s ease;
+  text-transform: none;
+}
+
+.card-footer .btn:hover {
+  transform: translateY(-2px);
+  box-shadow: 0 5px 15px rgba(0, 0, 0, 0.2);
+}
+
+.card-footer .btn-block {
+  display: block;
+  width: 100%;
+}
+
+/* Divider Style */
+.divider hr {
+  border-top: 2px solid #e1e8ed;
+}
+
+/* Help Text Styles */
+.help-text {
+  background-color: #f8f9fa;
+  padding: 15px;
+  border-radius: 8px;
+}
+
+.help-text ul li {
+  padding: 5px 0;
+}
+
+/* Alert Styles */
+.alert {
+  border-radius: 8px;
+  border: none;
+}
+
+.alert-info {
+  background-color: #e7f3ff;
+  color: #004085;
+}
+
+/* Description Text */
+.description {
+  font-size: 0.875rem;
+  color: #6c757d;
+  margin-top: 0.25rem;
+}
+
+/* Error Messages */
+.form-item--error-message {
+  color: #dc3545;
+  font-size: 0.875rem;
+  margin-top: 0.5rem;
+}
+
+.form-item--error input {
+  border-color: #dc3545 !important;
+}
+
+/* Back to Home Link */
+.user-auth-wrapper .text-center a {
+  color: #495057;
+  font-weight: 500;
+  text-decoration: none;
+  transition: all 0.3s ease;
+  display: inline-block;
+}
+
+.user-auth-wrapper .text-center a:hover {
+  color: #667eea;
+  transform: translateX(-5px);
+}
+
+/* Forgot Password Link */
+.forgot-password-link a {
+  color: #667eea;
+  font-weight: 600;
+  transition: color 0.3s ease;
+}
+
+.forgot-password-link a:hover {
+  color: #764ba2;
+}
+
+/* Responsive Adjustments */
+@media (max-width: 768px) {
+  .user-auth-box {
+    margin-top: 2rem !important;
+  }
+  
+  .user-auth-box .card-header h3 {
+    font-size: 1.5rem;
+  }
+}
+
+/* Icon Styling */
+.user-auth-box .fas {
+  font-size: 0.9em;
+}
+
+/* Card Footer Text */
+.card-footer p {
+  font-size: 0.95rem;
+}
+
+/* Improve spacing */
+.user-login-links,
+.user-register-links,
+.user-password-links {
+  padding: 0;
+}
+
+/* Button Icon Spacing */
+.btn i {
+  margin-right: 8px;
+}
+
+/* Make sure form doesn't have extra margins */
+.user-auth-box form {
+  margin: 0;
+}
+
+/* Hide page title on user pages */
+.user-page-wrapper .page-title,
+.user-page-wrapper h1.title {
+  display: none;
+}
+
+/* User Content Wrapper */
+.user-content-section {
+  background: transparent;
+  padding: 0;
+}
+
+.user-content-inner {
+  background: transparent;
+}
