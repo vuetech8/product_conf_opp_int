@@ -79,38 +79,19 @@ function avt_conference_user_insert($account) {
     return;
   }
   
+  $uid = $account->id();
+  $username = $account->getAccountName();
+  
   // Log the initial password hash IMMEDIATELY
   $initial_pass_hash = $account->getPassword();
   \Drupal::logger('avt_conference')->info('INITIAL password hash for @username (@uid): @hash (length: @len)', [
-    '@username' => $account->getAccountName(),
-    '@uid' => $account->id(),
+    '@username' => $username,
+    '@uid' => $uid,
     '@hash' => $initial_pass_hash ? substr($initial_pass_hash, 0, 40) . '...' : 'EMPTY/NULL',
     '@len' => $initial_pass_hash ? strlen($initial_pass_hash) : 0,
   ]);
   
-  // Check if user already has specific roles
-  $existing_roles = $account->getRoles(TRUE); // Get roles excluding 'authenticated'
-  
-  // If user has no roles (only authenticated), assign participant role
-  if (empty($existing_roles)) {
-    // Check if participant role exists
-    $role_storage = \Drupal::entityTypeManager()->getStorage('user_role');
-    $participant_role = $role_storage->load('participant');
-    
-    if ($participant_role) {
-      $account->addRole('participant');
-      
-      \Drupal::logger('avt_conference')->info('Automatically assigned participant role to user @username (@uid)', [
-        '@username' => $account->getAccountName(),
-        '@uid' => $account->id(),
-      ]);
-    }
-  }
-  
-  // Block user until email verification
-  // IMPORTANT: Reload the user entity to ensure we have the fully saved user
-  // including the password that was set during registration
-  $uid = $account->id();
+  // Reload user entity
   $original_pass_before_reload = $account->getPassword();
   
   $account = User::load($uid);
@@ -168,41 +149,55 @@ function avt_conference_user_insert($account) {
       '@match' => ($original_pass_before_reload === $final_pass) ? 'YES' : 'NO',
     ]);
     
-    // CRITICAL FIX: Restore the correct password hash from tempstore
+    // CRITICAL FIX: Restore the correct password from tempstore
     $tempstore = \Drupal::service('tempstore.private')->get('avt_conference');
-    $stored_password_data = $tempstore->get('password_hash_' . $account->getAccountName());
+    $stored_password_data = $tempstore->get('raw_password_' . $account->getAccountName());
     
-    if ($stored_password_data && isset($stored_password_data['hash'])) {
-      $correct_hash = $stored_password_data['hash'];
+    if ($stored_password_data && isset($stored_password_data['password'])) {
+      $raw_password = $stored_password_data['password'];
       
-      // Check if current password is different from what user entered
-      if ($final_pass !== $correct_hash) {
-        \Drupal::logger('avt_conference')->warning('Password was corrupted! Restoring correct hash for @username (@uid). Corrupted=@bad, Correct=@good', [
-          '@username' => $account->getAccountName(),
-          '@uid' => $account->id(),
-          '@bad' => substr($final_pass, 0, 40) . '...',
-          '@good' => substr($correct_hash, 0, 40) . '...',
-        ]);
+      // Reload the account and set the password properly
+      $account = User::load($uid);
+      $account->setPassword($raw_password);
+      $account->save();
+      
+      // Verify it was saved correctly
+      $account = User::load($uid);
+      $new_hash = $account->getPassword();
+      
+      // Test if the password works
+      $password_service = \Drupal::service('password');
+      $test_result = $password_service->check($raw_password, $new_hash);
+      
+      \Drupal::logger('avt_conference')->info('Password SET for @username (@uid): Hash=@hash, Test=@test', [
+        '@username' => $account->getAccountName(),
+        '@uid' => $account->id(),
+        '@hash' => substr($new_hash, 0, 40) . '...',
+        '@test' => $test_result ? 'PASS' : 'FAIL',
+      ]);
+      
+      // Clean up tempstore
+      $tempstore->delete('raw_password_' . $account->getAccountName());
+    }
+    
+    // Assign participant role if user has no roles
+    $account = User::load($uid);
+    $existing_roles = $account->getRoles(TRUE); // Get roles excluding 'authenticated'
+    
+    if (empty($existing_roles)) {
+      // Check if participant role exists
+      $role_storage = \Drupal::entityTypeManager()->getStorage('user_role');
+      $participant_role = $role_storage->load('participant');
+      
+      if ($participant_role) {
+        $account->addRole('participant');
+        $account->save();
         
-        // Directly update the password hash in the database
-        \Drupal::database()->update('users_field_data')
-          ->fields(['pass' => $correct_hash])
-          ->condition('uid', $uid)
-          ->execute();
-        
-        \Drupal::logger('avt_conference')->info('Password hash RESTORED for @username (@uid)', [
-          '@username' => $account->getAccountName(),
-          '@uid' => $account->id(),
-        ]);
-      } else {
-        \Drupal::logger('avt_conference')->info('Password hash is correct for @username (@uid)', [
+        \Drupal::logger('avt_conference')->info('Automatically assigned participant role to user @username (@uid)', [
           '@username' => $account->getAccountName(),
           '@uid' => $account->id(),
         ]);
       }
-      
-      // Clean up tempstore
-      $tempstore->delete('password_hash_' . $account->getAccountName());
     }
     
     // Send our custom verification email instead
@@ -616,27 +611,23 @@ function avt_conference_node_form_validate($form, FormStateInterface $form_state
  * Custom submit handler for user registration form.
  */
 /**
- * Validation handler for user registration form to STORE password hash for later restoration.
+ * Validation handler for user registration form to STORE raw password for later use.
  */
 function avt_conference_user_register_form_validate($form, FormStateInterface $form_state) {
   $name = $form_state->getValue('name');
   $pass = $form_state->getValue('pass');
   
   if ($name && $pass) {
-    // Hash the password and store it in tempstore so we can restore it if needed
-    $password_service = \Drupal::service('password');
-    $correct_hash = $password_service->hash($pass);
-    
-    // Store in tempstore with username as key (since we don't have UID yet)
+    // Store the RAW password in tempstore (will hash it properly in hook_user_insert)
     $tempstore = \Drupal::service('tempstore.private')->get('avt_conference');
-    $tempstore->set('password_hash_' . $name, [
-      'hash' => $correct_hash,
+    $tempstore->set('raw_password_' . $name, [
+      'password' => $pass,
       'timestamp' => time(),
     ]);
     
-    \Drupal::logger('avt_conference')->info('REGISTRATION VALIDATION for @username: Stored correct password hash=@hash', [
+    \Drupal::logger('avt_conference')->info('REGISTRATION VALIDATION for @username: Stored raw password (length=@len)', [
       '@username' => $name,
-      '@hash' => substr($correct_hash, 0, 40) . '...',
+      '@len' => strlen($pass),
     ]);
   }
 }
