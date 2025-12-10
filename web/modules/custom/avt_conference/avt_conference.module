@@ -94,7 +94,7 @@ function avt_conference_user_insert($account) {
     $account->block();
     $account->save();
     
-    // Send verification email
+    // Send our custom verification email instead
     avt_conference_send_verification_email($account);
     
     \Drupal::logger('avt_conference')->info('User @username (@uid) created and blocked until email verification', [
@@ -261,6 +261,14 @@ function avt_conference_form_alter(&$form, FormStateInterface $form_state, $form
       if (!$current_user->hasPermission('administer users')) {
         $form['account']['roles']['#access'] = FALSE;
       }
+    }
+    
+    // CRITICAL: Disable Drupal's default account notification emails
+    // These emails contain one-time login links that invalidate the user's password
+    // We send our own verification email instead
+    if (isset($form['account']['notify'])) {
+      $form['account']['notify']['#default_value'] = FALSE;
+      $form['account']['notify']['#access'] = FALSE;
     }
     
     // Add custom submit handler to redirect to thank you page
