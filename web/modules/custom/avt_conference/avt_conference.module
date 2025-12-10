@@ -158,6 +158,43 @@ function avt_conference_mail_alter(&$message) {
  * 
  * Activate blocked user accounts on first login (after email verification).
  */
+/**
+ * Custom validation handler for user login form to log detailed info.
+ */
+function avt_conference_user_login_form_validate($form, FormStateInterface $form_state) {
+  $name = $form_state->getValue('name');
+  $pass = $form_state->getValue('pass');
+  
+  if ($name) {
+    // Load user by name
+    $users = \Drupal::entityTypeManager()
+      ->getStorage('user')
+      ->loadByProperties(['name' => $name]);
+    
+    if ($users) {
+      $account = reset($users);
+      $password_service = \Drupal::service('password');
+      $stored_hash = $account->getPassword();
+      
+      // Check if password matches
+      $password_match = $password_service->check($pass, $stored_hash);
+      
+      \Drupal::logger('avt_conference')->info('Login attempt for @username (@uid): Status=@status, Blocked=@blocked, Password Match=@match, Hash=@hash', [
+        '@username' => $account->getAccountName(),
+        '@uid' => $account->id(),
+        '@status' => $account->get('status')->value,
+        '@blocked' => $account->isBlocked() ? 'Yes' : 'No',
+        '@match' => $password_match ? 'YES' : 'NO',
+        '@hash' => substr($stored_hash, 0, 30) . '...',
+      ]);
+    } else {
+      \Drupal::logger('avt_conference')->info('Login attempt for unknown username: @name', [
+        '@name' => $name,
+      ]);
+    }
+  }
+}
+
 function avt_conference_user_login($account) {
   // If user is blocked, activate them (they verified email via link)
   if ($account->isBlocked()) {
@@ -291,6 +328,11 @@ function avt_conference_preprocess_node(&$variables) {
  * Implements hook_form_alter().
  */
 function avt_conference_form_alter(&$form, FormStateInterface $form_state, $form_id) {
+  // User login form - add validation logging
+  if ($form_id === 'user_login_form') {
+    array_unshift($form['#validate'], 'avt_conference_user_login_form_validate');
+  }
+  
   // User registration form customizations
   if ($form_id === 'user_register_form') {
     // Ensure password field is available
