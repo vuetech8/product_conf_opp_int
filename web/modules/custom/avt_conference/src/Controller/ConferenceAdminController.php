@@ -288,7 +288,9 @@ class ConferenceAdminController extends ControllerBase {
               ])->toString() . '
               <a href="/admin/content?type=conference" class="btn btn-outline-primary">🎯 All Conferences</a>
               <a href="/admin/structure/webform" class="btn btn-outline-info">📝 Webforms</a>
-              <a href="/admin/config" class="btn btn-outline-secondary">⚙️ Configuration</a>
+              ' . Link::createFromRoute('⚙️ Settings', 'avt_conference.settings_overview', [], [
+                'attributes' => ['class' => ['btn', 'btn-warning']],
+              ])->toString() . '
             </div>
           </div>
         </div>

@@ -18,6 +18,16 @@ avt_conference.admin_dashboard:
     _permission: 'access admin dashboard'
   methods: [GET]
 
+# Settings overview page
+avt_conference.settings_overview:
+  path: '/admin/conference/settings-overview'
+  defaults:
+    _controller: '\Drupal\avt_conference\Controller\SettingsOverviewController::overview'
+    _title: 'Conference System Settings'
+  requirements:
+    _permission: 'administer site configuration'
+  methods: [GET]
+
 # User guide and documentation
 avt_conference.guide_overview:
   path: '/admin/conference/guide'
@@ -607,7 +617,7 @@ avt_conference.user_management_settings:
     _permission: 'administer site configuration'
 
 avt_conference.email_template_settings:
-  path: '/admin/conference/email-templates'
+  path: '/admin/conference/settings/email-templates'
   defaults:
     _form: '\Drupal\avt_conference\Form\EmailTemplateSettingsForm'
     _title: 'Email Template Settings'

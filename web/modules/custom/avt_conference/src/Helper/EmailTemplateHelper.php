@@ -101,6 +101,16 @@ class EmailTemplateHelper {
    *   TRUE on success, FALSE on failure.
    */
   public function sendTemplatedEmail($template_type, $to_email, array $tokens = [], $to_name = '') {
+    // Check development mode - skip email in local development
+    if (function_exists('avt_conference_is_development_mode') && avt_conference_is_development_mode()) {
+      \Drupal::logger('avt_conference')->info('🔧 DEVELOPMENT MODE: Skipped @template email to @email (@name)', [
+        '@template' => $template_type,
+        '@email' => $to_email,
+        '@name' => $to_name ?: 'N/A',
+      ]);
+      return TRUE; // Return success so process continues
+    }
+    
     // Get subject and body
     $subject = $this->getProcessedTemplate($template_type, $tokens, 'subject');
     $body = $this->getProcessedTemplate($template_type, $tokens, 'body');

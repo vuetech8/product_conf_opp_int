@@ -308,6 +308,23 @@ class EmailTemplateSettingsForm extends ConfigFormBase {
       '#description' => $this->t('Tokens: [user_name], [site_name], [verification_url], [expiry_hours]'),
     ];
 
+    $form['accordion_wrapper']['registration_emails']['email_verification_expiry_hours'] = [
+      '#type' => 'number',
+      '#title' => $this->t('Verification Link Expiry (hours)'),
+      '#default_value' => $config->get('email_verification_expiry_hours') ?? 24,
+      '#min' => 1,
+      '#max' => 168,
+      '#required' => TRUE,
+      '#description' => $this->t('Number of hours before the verification link expires (default: 24 hours, max: 7 days)'),
+    ];
+
+    $form['accordion_wrapper']['registration_emails']['block_until_verified'] = [
+      '#type' => 'checkbox',
+      '#title' => $this->t('Block users until email verified'),
+      '#default_value' => $config->get('block_until_verified') ?? TRUE,
+      '#description' => $this->t('If enabled, new user accounts will be blocked until they verify their email address.'),
+    ];
+
     // ==========================================================================
     // GLOBAL EMAIL SETTINGS
     // ==========================================================================
@@ -393,6 +410,8 @@ class EmailTemplateSettingsForm extends ConfigFormBase {
     $config->set('registration_confirmation_body', is_array($values['registration_confirmation_body']) ? $values['registration_confirmation_body']['value'] : $values['registration_confirmation_body']);
     $config->set('email_verification_subject', $values['email_verification_subject']);
     $config->set('email_verification_body', is_array($values['email_verification_body']) ? $values['email_verification_body']['value'] : $values['email_verification_body']);
+    $config->set('email_verification_expiry_hours', $values['email_verification_expiry_hours']);
+    $config->set('block_until_verified', $values['block_until_verified']);
     
     // Global Settings
     $config->set('from_name', $values['from_name']);

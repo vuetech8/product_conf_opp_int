@@ -10,6 +10,35 @@ use Drupal\Core\Routing\RouteMatchInterface;
 use Drupal\node\Entity\Node;
 
 /**
+ * Global constant for development mode.
+ * Set to TRUE to skip email sending (useful for local development).
+ * Set to FALSE for production to enable email sending.
+ */
+define('AVT_CONFERENCE_DEVELOPMENT_MODE', FALSE);
+
+/**
+ * Helper function to check if we're in development mode.
+ * 
+ * @return bool
+ *   TRUE if in development mode (skip emails), FALSE for production.
+ */
+function avt_conference_is_development_mode() {
+  // Check constant first
+  if (defined('AVT_CONFERENCE_DEVELOPMENT_MODE') && AVT_CONFERENCE_DEVELOPMENT_MODE) {
+    return TRUE;
+  }
+  
+  // Check if site is running on .lndo.site domain (Lando local development)
+  $request = \Drupal::request();
+  $host = $request->getHost();
+  if (strpos($host, '.lndo.site') !== FALSE || strpos($host, 'localhost') !== FALSE) {
+    return TRUE;
+  }
+  
+  return FALSE;
+}
+
+/**
  * Implements hook_help().
  */
 function avt_conference_help($route_name, RouteMatchInterface $route_match) {
@@ -25,6 +54,69 @@ function avt_conference_help($route_name, RouteMatchInterface $route_match) {
         . '<li>' . t('Enable conference registration and payment processing') . '</li>'
         . '</ul>'
         . '<p>' . t('Each conference has its own landing page with all relevant information including speakers, committee, important dates, and registration options.') . '</p>';
+  }
+}
+
+/**
+ * Implements hook_user_insert().
+ * 
+ * Automatically assigns participant role and handles email verification for new users.
+ */
+function avt_conference_user_insert($account) {
+  // Skip for admin or existing roles
+  if ($account->hasRole('administrator')) {
+    return;
+  }
+  
+  // Check if user already has specific roles
+  $existing_roles = $account->getRoles(TRUE); // Get roles excluding 'authenticated'
+  
+  // If user has no roles (only authenticated), assign participant role
+  if (empty($existing_roles)) {
+    // Check if participant role exists
+    $role_storage = \Drupal::entityTypeManager()->getStorage('user_role');
+    $participant_role = $role_storage->load('participant');
+    
+    if ($participant_role) {
+      $account->addRole('participant');
+      
+      \Drupal::logger('avt_conference')->info('Automatically assigned participant role to user @username (@uid)', [
+        '@username' => $account->getAccountName(),
+        '@uid' => $account->id(),
+      ]);
+    }
+  }
+  
+  // Block user until email verification
+  $account->block();
+  $account->save();
+  
+  // Send verification email
+  avt_conference_send_verification_email($account);
+  
+  \Drupal::logger('avt_conference')->info('User @username (@uid) created and blocked until email verification', [
+    '@username' => $account->getAccountName(),
+    '@uid' => $account->id(),
+  ]);
+}
+
+/**
+ * Implements hook_user_login().
+ * 
+ * Activate blocked user accounts on first login (after email verification).
+ */
+function avt_conference_user_login($account) {
+  // If user is blocked, activate them (they verified email via link)
+  if ($account->isBlocked()) {
+    $account->activate();
+    $account->save();
+    
+    \Drupal::messenger()->addMessage(\Drupal::translation()->translate('✅ Welcome! Your account has been activated.'));
+    
+    \Drupal::logger('avt_conference')->info('User @username (@uid) activated after email verification', [
+      '@username' => $account->getAccountName(),
+      '@uid' => $account->id(),
+    ]);
   }
 }
 
@@ -140,6 +232,28 @@ function avt_conference_preprocess_node(&$variables) {
  * Implements hook_form_alter().
  */
 function avt_conference_form_alter(&$form, FormStateInterface $form_state, $form_id) {
+  // User registration form customizations
+  if ($form_id === 'user_register_form') {
+    // Ensure password field is available
+    if (!isset($form['account']['pass'])) {
+      $form['account']['pass'] = [
+        '#type' => 'password_confirm',
+        '#title' => t('Password'),
+        '#description' => t('Provide a password for your account. It must be at least 8 characters long.'),
+        '#required' => TRUE,
+        '#weight' => -1,
+      ];
+    }
+    
+    // Hide roles field from regular users
+    if (isset($form['account']['roles'])) {
+      $current_user = \Drupal::currentUser();
+      if (!$current_user->hasPermission('administer users')) {
+        $form['account']['roles']['#access'] = FALSE;
+      }
+    }
+  }
+  
   // Filter conference reference field for speakers and committee based on assigned admins
   if (in_array($form_id, [
     'node_conference_speaker_form',
@@ -581,35 +695,6 @@ function avt_conference_validate_unique_webforms($form, FormStateInterface $form
       }
     }
   }
-}
-
-/**
- * Implements hook_user_insert().
- * 
- * Handle new user registration with email verification.
- */
-function avt_conference_user_insert($account) {
-  // Skip for user 1 and admins
-  if ($account->id() == 1 || $account->hasRole('administrator')) {
-    return;
-  }
-  
-  // Auto-assign participant role
-  if (!$account->hasRole('participant')) {
-    $account->addRole('participant');
-  }
-  
-  // Block user until email verification
-  $account->block();
-  $account->save();
-  
-  // Send verification email
-  avt_conference_send_verification_email($account);
-  
-  \Drupal::logger('avt_conference')->info('New user @username (@uid) registered - email verification required', [
-    '@username' => $account->getAccountName(),
-    '@uid' => $account->id(),
-  ]);
 }
 
 /**
@@ -1113,6 +1198,15 @@ function avt_conference_send_verification_email($account) {
     'verification_url' => $verification_url,
     'expiry_hours' => '24',
   ];
+  
+  // Check development mode - skip email in local development
+  if (avt_conference_is_development_mode()) {
+    \Drupal::logger('avt_conference')->info('🔧 DEVELOPMENT MODE: Skipped verification email to @email (would have sent to: @username)', [
+      '@email' => $email,
+      '@username' => $user_name,
+    ]);
+    return TRUE; // Return success so process continues
+  }
   
   // Check if template exists, otherwise use inline HTML
   $config_templates = \Drupal::config('avt_conference.email_templates');
