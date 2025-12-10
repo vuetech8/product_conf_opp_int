@@ -337,7 +337,7 @@ class DeanDashboardController extends ControllerBase {
           
           // Get dean decision from custom table
           $dean_sa_status = $this->getDeanDecision($submission->id());
-          $dean_status = \Drupal\avt_internship\Helper\InternshipHelper::getDeanDecision($submission_id);
+          $dean_status = \Drupal\avt_internship\Helper\InternshipHelper::getDeanDecision($submission->id());
           
           $total_submissions++;
           

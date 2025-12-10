@@ -525,7 +525,7 @@
             🎓 Generate Certificate Now
           </a>
         {% elseif lifecycle_status in ['discontinued', 'offer_rejected'] %}
-          <a href="#" class="action-btn" style="opacity: 0.5; cursor: not-allowed;" onclick="alert('Certificate Not Applicable\n\nThis internship was {{ lifecycle_status|replace('_', ' ') }}.'); return false;">
+          <a href="#" class="action-btn" style="opacity: 0.5; cursor: not-allowed;" onclick="alert('Certificate Not Applicable\n\nThis internship was {{ lifecycle_status|replace({'_': ' '}) }}.'); return false;">
             🎓 Generate Certificate
           </a>
         {% else %}
