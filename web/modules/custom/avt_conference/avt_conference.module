@@ -111,19 +111,30 @@ function avt_conference_user_insert($account) {
  * which contain one-time login links that invalidate the user's password.
  */
 function avt_conference_mail_alter(&$message) {
-  // Block Drupal's default user account emails during registration
+  // Block Drupal's default user account emails during registration AND activation
   // We send our own custom verification email instead
   if (isset($message['id']) && in_array($message['id'], [
     'user_register_no_approval_required',
     'user_register_admin_created',
     'user_register_pending_approval',
     'user_register_pending_approval_admin',
+    'user_status_activated',  // Block activation emails
+    'user_status_blocked',     // Block blocking emails
   ])) {
     // Cancel the email by setting send to FALSE
     $message['send'] = FALSE;
     
     \Drupal::logger('avt_conference')->info('Blocked default Drupal account email: @id', [
       '@id' => $message['id'],
+    ]);
+  }
+  
+  // Also block by subject line pattern (catch-all for account details emails)
+  if (isset($message['subject']) && strpos($message['subject'], 'Account details for') !== FALSE) {
+    $message['send'] = FALSE;
+    
+    \Drupal::logger('avt_conference')->info('Blocked account details email by subject: @subject', [
+      '@subject' => $message['subject'],
     ]);
   }
 }
