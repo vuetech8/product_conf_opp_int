@@ -320,7 +320,7 @@ ui:
   support_disabled: false
   details_save: true
   description_help: true
-  toolbar_item: false
+  toolbar_item: true
 libraries:
   excluded_libraries:
     - choices

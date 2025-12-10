@@ -49,4 +49,20 @@ avt_opportunity.settings:
     _title: 'Opportunity System Settings'
   requirements:
     _permission: 'administer site configuration'
+
+avt_opportunity.registration_thank_you:
+  path: '/user/registration-complete'
+  defaults:
+    _controller: '\Drupal\avt_opportunity\Controller\RegistrationThankYouController::thankYou'
+    _title: 'Registration Successful'
+  requirements:
+    _access: 'TRUE'
+
+avt_opportunity.verify_email:
+  path: '/user/verify-email/{uid}/{token}'
+  defaults:
+    _controller: '\Drupal\avt_opportunity\Controller\EmailVerificationController::verify'
+    _title: 'Verify Email'
+  requirements:
+    _permission: 'administer site configuration'
   methods: [GET, POST]

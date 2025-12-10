@@ -1,0 +1,309 @@
+<?php
+
+/**
+ * @file
+ * Opportunity System module for managing job/internship opportunities.
+ */
+
+use Drupal\Core\Form\FormStateInterface;
+use Drupal\user\Entity\User;
+
+/**
+ * Implements hook_user_presave().
+ * 
+ * Disable email notifications for new user registrations.
+ */
+function avt_opportunity_user_presave(User $account) {
+  // For new user registrations, disable notify flag
+  if ($account->isNew() && !$account->hasRole('administrator')) {
+    $account->_skipProtectedUserFieldConstraint = TRUE;
+  }
+}
+
+/**
+ * Implements hook_user_insert().
+ * 
+ * Automatically assigns candidate role and handles email verification for new users.
+ */
+function avt_opportunity_user_insert($account) {
+  // Skip for admin or existing roles
+  if ($account->hasRole('administrator')) {
+    return;
+  }
+  
+  $uid = $account->id();
+  $account = User::load($uid);
+  
+  if ($account) {
+    // Block user until email verification
+    $account->block();
+    $account->save();
+    
+    // Restore correct password from tempstore
+    $tempstore = \Drupal::service('tempstore.private')->get('avt_opportunity');
+    $stored_password_data = $tempstore->get('raw_password_' . $account->getAccountName());
+    
+    if ($stored_password_data && isset($stored_password_data['password'])) {
+      $raw_password = $stored_password_data['password'];
+      
+      // Set the password properly using Drupal's method
+      $account = User::load($uid);
+      $account->setPassword($raw_password);
+      $account->save();
+      
+      // Clean up tempstore
+      $tempstore->delete('raw_password_' . $account->getAccountName());
+    }
+    
+    // Assign candidate role if user has no roles
+    $account = User::load($uid);
+    $existing_roles = $account->getRoles(TRUE); // Get roles excluding 'authenticated'
+    
+    if (empty($existing_roles)) {
+      // Check if candidate role exists
+      $role_storage = \Drupal::entityTypeManager()->getStorage('user_role');
+      $candidate_role = $role_storage->load('candidate');
+      
+      if ($candidate_role) {
+        $account->addRole('candidate');
+        $account->save();
+        
+        \Drupal::logger('avt_opportunity')->info('Automatically assigned candidate role to user @username (@uid)', [
+          '@username' => $account->getAccountName(),
+          '@uid' => $account->id(),
+        ]);
+      }
+    }
+    
+    // Send our custom verification email instead
+    avt_opportunity_send_verification_email($account);
+    
+    \Drupal::logger('avt_opportunity')->info('User @username (@uid) created and blocked until email verification', [
+      '@username' => $account->getAccountName(),
+      '@uid' => $account->id(),
+    ]);
+  }
+}
+
+/**
+ * Implements hook_mail_alter().
+ * 
+ * Prevent Drupal from sending default account notification emails.
+ */
+function avt_opportunity_mail_alter(&$message) {
+  // Block Drupal's default user account emails
+  if (isset($message['id']) && in_array($message['id'], [
+    'user_register_no_approval_required',
+    'user_register_admin_created',
+    'user_register_pending_approval',
+    'user_register_pending_approval_admin',
+    'user_status_activated',
+    'user_status_blocked',
+  ])) {
+    $message['send'] = FALSE;
+    
+    \Drupal::logger('avt_opportunity')->info('Blocked default Drupal account email: @id', [
+      '@id' => $message['id'],
+    ]);
+  }
+  
+  // Also block by subject line pattern
+  if (isset($message['subject']) && strpos($message['subject'], 'Account details for') !== FALSE) {
+    $message['send'] = FALSE;
+    
+    \Drupal::logger('avt_opportunity')->info('Blocked account details email by subject: @subject', [
+      '@subject' => $message['subject'],
+    ]);
+  }
+}
+
+/**
+ * Implements hook_user_login().
+ */
+function avt_opportunity_user_login($account) {
+  // If user is blocked, activate them (they verified email via link)
+  if ($account->isBlocked()) {
+    $account->activate();
+    $account->save();
+    
+    \Drupal::messenger()->addMessage(\Drupal::translation()->translate('✅ Welcome! Your account has been activated.'));
+    
+    \Drupal::logger('avt_opportunity')->info('User @username (@uid) activated after email verification', [
+      '@username' => $account->getAccountName(),
+      '@uid' => $account->id(),
+    ]);
+  }
+}
+
+/**
+ * Implements hook_form_alter().
+ */
+function avt_opportunity_form_alter(&$form, FormStateInterface $form_state, $form_id) {
+  // User registration form customizations
+  if ($form_id === 'user_register_form') {
+    // Ensure password field is available
+    if (!isset($form['account']['pass'])) {
+      $form['account']['pass'] = [
+        '#type' => 'password_confirm',
+        '#title' => t('Password'),
+        '#description' => t('Provide a password for your account. It must be at least 8 characters long.'),
+        '#required' => TRUE,
+        '#weight' => -1,
+      ];
+    }
+    
+    // Hide roles field from regular users
+    if (isset($form['account']['roles'])) {
+      $current_user = \Drupal::currentUser();
+      if (!$current_user->hasPermission('administer users')) {
+        $form['account']['roles']['#access'] = FALSE;
+      }
+    }
+    
+    // Disable Drupal's default account notification emails
+    if (isset($form['account']['notify'])) {
+      $form['account']['notify']['#default_value'] = FALSE;
+      $form['account']['notify']['#access'] = FALSE;
+    }
+    
+    // Add validation handler to store password
+    $form['#validate'][] = 'avt_opportunity_user_register_form_validate';
+    
+    // Add custom submit handler to redirect to thank you page
+    $form['actions']['submit']['#submit'][] = 'avt_opportunity_user_register_form_submit';
+  }
+}
+
+/**
+ * Validation handler for user registration form to store password for proper hashing.
+ */
+function avt_opportunity_user_register_form_validate($form, FormStateInterface $form_state) {
+  $name = $form_state->getValue('name');
+  $pass = $form_state->getValue('pass');
+  
+  if ($name && $pass) {
+    // Store password in tempstore to ensure it's properly set after user creation
+    $tempstore = \Drupal::service('tempstore.private')->get('avt_opportunity');
+    $tempstore->set('raw_password_' . $name, [
+      'password' => $pass,
+      'timestamp' => time(),
+    ]);
+  }
+}
+
+/**
+ * Custom submit handler for user registration form.
+ */
+function avt_opportunity_user_register_form_submit($form, FormStateInterface $form_state) {
+  // Get the email address from form values
+  $email = $form_state->getValue('mail');
+  
+  // Store email in session to display on thank you page
+  $request = \Drupal::request();
+  $session = $request->getSession();
+  $session->set('registration_email', $email);
+  
+  // Redirect to thank you page
+  $form_state->setRedirect('avt_opportunity.registration_thank_you', [], ['query' => ['email' => $email]]);
+}
+
+/**
+ * Implements hook_theme().
+ */
+function avt_opportunity_theme() {
+  return [
+    'registration_thank_you' => [
+      'variables' => [
+        'email' => NULL,
+      ],
+      'template' => 'registration-thank-you',
+    ],
+  ];
+}
+
+/**
+ * Send verification email to new user.
+ */
+function avt_opportunity_send_verification_email($account) {
+  $config = \Drupal::config('system.site');
+  $site_name = $config->get('name');
+  $user_name = $account->getDisplayName();
+  $email = $account->getEmail();
+  
+  // Create secure verification token
+  $timestamp = time();
+  $token = hash('sha256', $account->id() . $account->getEmail() . $account->getCreatedTime() . $timestamp . \Drupal::service('private_key')->get());
+  
+  // Store token with 24-hour expiry in tempstore
+  $tempstore = \Drupal::service('tempstore.private')->get('avt_opportunity');
+  $tempstore->set('verify_' . $account->id(), [
+    'token' => $token,
+    'expires' => $timestamp + 86400, // 24 hours
+  ], 86400);
+  
+  $verification_url = \Drupal\Core\Url::fromRoute('avt_opportunity.verify_email', [
+    'uid' => $account->id(),
+    'token' => $token
+  ], ['absolute' => TRUE])->toString();
+  
+  // Send email
+  if (function_exists('avt_send_email')) {
+    $subject = 'Verify Your Email Address - ' . $site_name;
+    
+    $body = '
+      <div style="font-family: Arial, sans-serif; max-width: 600px; margin: 0 auto; padding: 20px; border: 1px solid #ddd; border-radius: 8px;">
+        <div style="background: linear-gradient(135deg, #667eea 0%, #764ba2 100%); color: white; padding: 20px; text-align: center; border-radius: 5px;">
+          <h2 style="margin: 0;">✉️ Verify Your Email Address</h2>
+        </div>
+        
+        <div style="padding: 30px 20px;">
+          <p style="font-size: 16px;">Dear <strong>' . htmlspecialchars($user_name) . '</strong>,</p>
+          
+          <p>Welcome to <strong>' . htmlspecialchars($site_name) . '</strong>!</p>
+          
+          <p>Your account has been created successfully. To activate your account and start using our services, please verify your email address by clicking the button below:</p>
+          
+          <div style="text-align: center; margin: 30px 0;">
+            <a href="' . $verification_url . '" style="display: inline-block; padding: 15px 40px; background: #28a745; color: white; text-decoration: none; border-radius: 5px; font-weight: bold; font-size: 16px;">Verify Email Address</a>
+          </div>
+          
+          <div style="background: #f8f9fa; padding: 15px; border-left: 4px solid #ffc107; margin: 20px 0;">
+            <p style="margin: 0; font-size: 14px;">⏰ <strong>Important:</strong> This verification link will expire in <strong>24 hours</strong>.</p>
+          </div>
+          
+          <p style="font-size: 14px; color: #666;">If the button doesn\'t work, copy and paste this link into your browser:</p>
+          <p style="word-break: break-all; font-size: 12px; color: #007bff;">' . $verification_url . '</p>
+          
+          <hr style="border: none; border-top: 1px solid #ddd; margin: 30px 0;">
+          
+          <p style="font-size: 13px; color: #666;">If you did not create this account, please ignore this email or contact us if you have concerns.</p>
+          
+          <p style="margin-top: 30px;">Best regards,<br><strong>' . htmlspecialchars($site_name) . ' Team</strong></p>
+        </div>
+        
+        <div style="background: #f8f9fa; padding: 15px; text-align: center; border-radius: 5px; margin-top: 20px;">
+          <p style="margin: 0; font-size: 12px; color: #999;">This is an automated email. Please do not reply to this message.</p>
+        </div>
+      </div>
+    ';
+    
+    $result = avt_send_email($email, $subject, $body, [
+      'name' => $user_name,
+      'format_html' => FALSE,
+    ]);
+    
+    $success = is_array($result) ? ($result['success'] ?? FALSE) : ($result === TRUE);
+    
+    if ($success) {
+      \Drupal::logger('avt_opportunity')->info('Verification email sent to @email for user @username', [
+        '@email' => $email,
+        '@username' => $account->getAccountName(),
+      ]);
+    }
+    else {
+      \Drupal::logger('avt_opportunity')->error('Failed to send verification email to @email', [
+        '@email' => $email,
+      ]);
+    }
+  }
+}
