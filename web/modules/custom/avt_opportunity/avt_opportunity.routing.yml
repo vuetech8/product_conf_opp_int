@@ -1,3 +1,23 @@
+# Candidate Dashboard
+avt_opportunity.candidate_dashboard:
+  path: '/candidate/dashboard'
+  defaults:
+    _controller: '\Drupal\avt_opportunity\Controller\CandidateDashboardController::candidateDashboard'
+    _title: 'Candidate Dashboard'
+  requirements:
+    _permission: 'access candidate dashboard'
+  methods: [GET]
+
+# Opportunity Admin Dashboard
+avt_opportunity.opportunity_admin_dashboard:
+  path: '/opportunity-admin/dashboard'
+  defaults:
+    _controller: '\Drupal\avt_opportunity\Controller\OpportunityAdminDashboardController::opportunityAdminDashboard'
+    _title: 'Opportunity Admin Dashboard'
+  requirements:
+    _permission: 'access opportunity admin dashboard'
+  methods: [GET]
+
 avt_opportunity.admin_dashboard:
   path: '/admin/content/opportunity'
   defaults:

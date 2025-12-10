@@ -5,6 +5,51 @@
  * Install, update and uninstall functions for the avt_opportunity module.
  */
 
+use Drupal\user\Entity\Role;
+
+/**
+ * Implements hook_install().
+ */
+function avt_opportunity_install() {
+  // Assign permissions to candidate role.
+  $candidate_permissions = [
+    'access candidate dashboard',
+    'view own opportunity applications',
+    'access opportunity content',
+    'access user dashboard',
+  ];
+  
+  $candidate_role = Role::load('candidate');
+  if ($candidate_role) {
+    foreach ($candidate_permissions as $permission) {
+      $candidate_role->grantPermission($permission);
+    }
+    $candidate_role->save();
+  }
+  
+  // Assign permissions to opportunity_admin role.
+  $admin_permissions = [
+    'access opportunity admin dashboard',
+    'access admin dashboard',
+    'manage assigned opportunity webforms',
+    'view assigned opportunity submissions',
+    'edit assigned opportunity submissions',
+    'delete assigned opportunity submissions',
+    'access webform submissions',
+    'manage webform submissions',
+  ];
+  
+  $admin_role = Role::load('opportunity_admin');
+  if ($admin_role) {
+    foreach ($admin_permissions as $permission) {
+      $admin_role->grantPermission($permission);
+    }
+    $admin_role->save();
+  }
+  
+  \Drupal::messenger()->addStatus(t('AVT Opportunity module installed successfully. Permissions have been automatically assigned to candidate and opportunity_admin roles.'));
+}
+
 /**
  * Implements hook_schema().
  */
@@ -113,4 +158,47 @@ function avt_opportunity_update_9001() {
   $schema = avt_opportunity_schema();
   \Drupal::database()->schema()->createTable('avt_opportunity_reference_approvals', $schema['avt_opportunity_reference_approvals']);
   return t('Created avt_opportunity_reference_approvals table.');
+}
+
+/**
+ * Assign dashboard permissions to candidate and opportunity_admin roles.
+ */
+function avt_opportunity_update_9002() {
+  // Assign permissions to candidate role.
+  $candidate_permissions = [
+    'access candidate dashboard',
+    'view own opportunity applications',
+    'access opportunity content',
+    'access user dashboard',
+  ];
+  
+  $candidate_role = Role::load('candidate');
+  if ($candidate_role) {
+    foreach ($candidate_permissions as $permission) {
+      $candidate_role->grantPermission($permission);
+    }
+    $candidate_role->save();
+  }
+  
+  // Assign permissions to opportunity_admin role.
+  $admin_permissions = [
+    'access opportunity admin dashboard',
+    'access admin dashboard',
+    'manage assigned opportunity webforms',
+    'view assigned opportunity submissions',
+    'edit assigned opportunity submissions',
+    'delete assigned opportunity submissions',
+    'access webform submissions',
+    'manage webform submissions',
+  ];
+  
+  $admin_role = Role::load('opportunity_admin');
+  if ($admin_role) {
+    foreach ($admin_permissions as $permission) {
+      $admin_role->grantPermission($permission);
+    }
+    $admin_role->save();
+  }
+  
+  return t('Dashboard permissions assigned to candidate and opportunity_admin roles.');
 }

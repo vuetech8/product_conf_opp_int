@@ -1,9 +1,24 @@
 avt_opportunity.admin:
-  title: 'Opportunity Management'
+  title: '💼 Opportunity Management'
   description: 'Manage opportunity system settings and content'
   parent: system.admin_content
   route_name: avt_opportunity.admin_dashboard
   weight: -10
+
+# Dashboard menu links in toolbar for quick access
+avt_opportunity.candidate_menu:
+  title: '🎓 Candidate Dashboard'
+  description: 'Manage your opportunity applications'
+  route_name: avt_opportunity.candidate_dashboard
+  parent: system.admin
+  weight: -12
+
+avt_opportunity.opportunity_admin_menu:
+  title: '🎯 Opportunity Admin Dashboard'
+  description: 'Opportunity administrator management dashboard'
+  route_name: avt_opportunity.opportunity_admin_dashboard
+  parent: system.admin
+  weight: -14
 
 avt_opportunity.user_guide:
   title: '📚 User Guide & Documentation'

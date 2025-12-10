@@ -1,0 +1,52 @@
+access admin dashboard:
+  title: 'Access admin dashboard'
+  description: 'Full system access for administrators'
+
+access opportunity admin dashboard:
+  title: 'Access opportunity admin dashboard'
+  description: 'Allows opportunity admins to create and manage opportunities, view applications'
+
+access candidate dashboard:
+  title: 'Access candidate dashboard'
+  description: 'Allows candidates to apply for opportunities and view application status'
+
+access user dashboard:
+  title: 'Access user dashboard'
+  description: 'Allows users to access their personal dashboard'
+
+view own opportunity applications:
+  title: 'View own opportunity applications'
+  description: 'View your own opportunity applications and submissions'
+
+access opportunity content:
+  title: 'Access opportunity content'
+  description: 'View published opportunity listings and details'
+
+# Opportunity Admin Webform Permissions
+manage assigned opportunity webforms:
+  title: 'Manage assigned opportunity webforms'
+  description: 'Create, edit, and manage webforms for assigned opportunities'
+  restrict access: TRUE
+
+view assigned opportunity submissions:
+  title: 'View assigned opportunity submissions'
+  description: 'View webform submissions for assigned opportunities'
+  restrict access: TRUE
+
+edit assigned opportunity submissions:
+  title: 'Edit assigned opportunity submissions'
+  description: 'Edit webform submissions for assigned opportunities'
+  restrict access: TRUE
+
+delete assigned opportunity submissions:
+  title: 'Delete assigned opportunity submissions'
+  description: 'Delete webform submissions for assigned opportunities'
+  restrict access: TRUE
+
+access webform submissions:
+  title: 'Access webform submissions'
+  description: 'Allows access to view webform submissions for opportunities'
+
+manage webform submissions:
+  title: 'Manage webform submissions'
+  description: 'Allows full management of opportunity webform submissions'
