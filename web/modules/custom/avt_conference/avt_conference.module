@@ -427,6 +427,9 @@ function avt_conference_form_alter(&$form, FormStateInterface $form_state, $form
       $form['account']['notify']['#access'] = FALSE;
     }
     
+    // Add validation handler to log password info BEFORE user creation
+    $form['#validate'][] = 'avt_conference_user_register_form_validate';
+    
     // Add custom submit handler to redirect to thank you page
     $form['actions']['submit']['#submit'][] = 'avt_conference_user_register_form_submit';
   }
@@ -574,6 +577,26 @@ function avt_conference_node_form_validate($form, FormStateInterface $form_state
 /**
  * Custom submit handler for user registration form.
  */
+/**
+ * Validation handler for user registration form to log password info.
+ */
+function avt_conference_user_register_form_validate($form, FormStateInterface $form_state) {
+  $name = $form_state->getValue('name');
+  $pass = $form_state->getValue('pass');
+  
+  if ($name && $pass) {
+    // Hash the password to see what it should look like
+    $password_service = \Drupal::service('password');
+    $test_hash = $password_service->hash($pass);
+    
+    \Drupal::logger('avt_conference')->info('REGISTRATION VALIDATION for @username: Password length=@len, Test hash=@hash', [
+      '@username' => $name,
+      '@len' => strlen($pass),
+      '@hash' => substr($test_hash, 0, 40) . '...',
+    ]);
+  }
+}
+
 function avt_conference_user_register_form_submit($form, FormStateInterface $form_state) {
   // Get the email address from form values
   $email = $form_state->getValue('mail');
