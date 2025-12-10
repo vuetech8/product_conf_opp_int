@@ -2037,6 +2037,59 @@ textarea {
   border-radius: 50px;
 }
 
+.home-page-button-block {
+  padding-left: 0px;
+  padding-right: 0px;
+  padding-top: 20px;
+  padding-bottom: 20px;
+}
+@media (min-width: 1201px) {
+  .home-page-button-block {
+    padding-left: 50px;
+    padding-right: 50px;
+  }
+}
+@media (min-width: 1400px) {
+  .home-page-button-block {
+    padding-left: 70px;
+    padding-right: 70px;
+  }
+}
+@media (min-width: 1600px) {
+  .home-page-button-block {
+    padding-left: 150px;
+    padding-right: 150px;
+  }
+}
+@media (min-width: 1360px) {
+  .home-page-button-block {
+    padding-top: 40px;
+    padding-bottom: 40px;
+  }
+}
+@media (min-width: 1600px) {
+  .home-page-button-block {
+    padding-top: 50px;
+    padding-bottom: 50px;
+  }
+}
+.home-page-button-block .col-12 {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  grid-gap: 15px;
+}
+.home-page-button-block .col-12 .block-inline-blocktitle-description-and-icon-card {
+  margin-bottom: 0px;
+  background-color: #fd9226;
+  padding: 15px 30px;
+  font-size: 1.3rem;
+  border-radius: 7px;
+  text-align: center;
+}
+.home-page-button-block .col-12 .block-inline-blocktitle-description-and-icon-card a {
+  color: #fff;
+}
+
 .page-breadcum {
   background: none !important;
 }
@@ -2414,6 +2467,114 @@ textarea {
 .general-form-detail .view-header,
 .office-order .view-header {
   text-align: right;
+}
+
+.computing-grid-block .col-12 {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  grid-gap: 15px;
+}
+.computing-grid-block .col-12 .block-inline-blocktitle-description-and-icon-card {
+  margin-bottom: 0px;
+  background-color: #fd9226;
+  padding: 15px 30px;
+  font-size: 1.3rem;
+  border-radius: 7px;
+  text-align: center;
+}
+.computing-grid-block .col-12 .block-inline-blocktitle-description-and-icon-card a {
+  color: #fff;
+}
+.computing-grid-block .col-12 .block-inline-blocktitle-description-and-icon-card:hover {
+  background-color: #31849b;
+}
+
+.job-positions-desc-block h2 {
+  color: #FD9226;
+  font-size: 2.5rem;
+  font-family: "Lato-Bold";
+}
+
+.research-positions-desc-block h2 {
+  color: #FD9226;
+  font-size: 2.5rem;
+  font-family: "Lato-Bold";
+}
+
+.opportunity-left-sidemenu {
+  background: #156278;
+  padding: 20px 15px;
+}
+.opportunity-left-sidemenu .left-menubar ul {
+  padding: 0px;
+  margin: 0px;
+  list-style-type: none;
+}
+.opportunity-left-sidemenu .left-menubar ul li {
+  padding: 12px 0px;
+  font-size: 1.2rem;
+  border-bottom: 1px solid hsla(0, 0%, 100%, 0.5411764706);
+  display: -webkit-box;
+  display: -ms-flexbox;
+  display: flex;
+  margin-bottom: 0px;
+}
+.opportunity-left-sidemenu .left-menubar ul li a {
+  color: #fff;
+  text-decoration: none;
+  position: relative;
+  -webkit-transition: all 0.5s;
+  transition: all 0.5s;
+}
+.opportunity-left-sidemenu .left-menubar ul li:last-child {
+  border-bottom: 0px;
+}
+.opportunity-left-sidemenu .left-menubar ul li:hover a {
+  padding-left: 10px;
+  color: #FD9226;
+}
+
+.opportunity-accordion {
+  margin-top: 50px;
+}
+.opportunity-accordion .field__item {
+  margin-bottom: 8px;
+  overflow: hidden;
+}
+.opportunity-accordion .field__item:hover .field--name-field-accordion-heading {
+  background-color: #FD9226;
+}
+.opportunity-accordion .field__item .field--name-field-accordion-heading {
+  padding: 10px 15px;
+  color: #fff;
+  background-color: #31849b;
+  font-size: 1.2rem;
+  margin-bottom: 0px;
+  font-family: "Lato-Bold";
+  display: -webkit-box;
+  display: -ms-flexbox;
+  display: flex;
+  -webkit-box-pack: justify;
+      -ms-flex-pack: justify;
+          justify-content: space-between;
+  -webkit-box-align: center;
+      -ms-flex-align: center;
+          align-items: center;
+  cursor: pointer;
+  border-radius: 5px;
+}
+.opportunity-accordion .field__item .field--name-field-accordion-heading::after {
+  content: "\f282";
+  font-family: bootstrap-icons !important;
+  font-size: 1.2rem;
+}
+.opportunity-accordion .field__item .field--name-field-accordion-body {
+  padding: 15px;
+  display: none;
+  margin: 0px;
+}
+.opportunity-accordion .field__item .field--name-field-accordion-body ul {
+  padding-left: 0px;
 }
 
 .card-grid .view-content {

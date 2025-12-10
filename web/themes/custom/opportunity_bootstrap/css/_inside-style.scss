@@ -346,3 +346,119 @@
         text-align: right;
     }
 }
+
+.computing-grid-block {
+    .col-12 {
+        display: grid;
+        grid-template-columns: repeat(4, 1fr);
+        grid-gap: 15px;
+        .block-inline-blocktitle-description-and-icon-card {
+            margin-bottom: 0px;
+            background-color: #fd9226;
+            padding: 15px 30px;
+            font-size: 1.3rem;
+            border-radius: 7px;
+            text-align: center;
+            a {
+                color: #fff;
+            }
+            &:hover {
+                background-color: c.$iist-secondary-color;
+            }
+        }
+    }
+}
+
+.job-positions-desc-block {
+    h2 {
+        color: c.$iist-primary-color;
+        font-size: 2.5rem;
+        font-family: f.$lato-bold;
+    }
+}
+.research-positions-desc-block {
+    h2 {
+        color: c.$iist-primary-color;
+        font-size: 2.5rem;
+        font-family: f.$lato-bold;
+    }
+}
+
+.opportunity-left-sidemenu {
+    background: #156278;
+    padding: 20px 15px;
+    .left-menubar {
+        ul {
+            padding: 0px;
+            margin: 0px;
+            list-style-type: none;
+            li {
+                padding: 12px 0px;
+                font-size: 1.2rem;
+                border-bottom: 1px solid hsla(0, 0%, 100%, 0.5411764706);
+                display: flex;
+                margin-bottom: 0px;
+                a {
+                    color: #fff;
+                    text-decoration: none;
+                    position: relative;
+
+                    transition: all 0.5s;
+                }
+                &:last-child {
+                    border-bottom: 0px;
+                }
+                &:hover {
+                    a {
+                        padding-left: 10px;
+                        color: c.$iist-primary-color;
+                    }
+                }
+            }
+        }
+    }
+}
+
+.opportunity-accordion {
+    margin-top: 50px;
+    .field__item {
+        margin-bottom: 8px;
+
+        overflow: hidden;
+
+        &:hover {
+            .field--name-field-accordion-heading {
+                background-color: c.$iist-primary-color;
+            }
+        }
+
+        .field--name-field-accordion-heading {
+            padding: 10px 15px;
+            color: #fff;
+            background-color: c.$iist-secondary-color;
+            font-size: 1.2rem;
+            margin-bottom: 0px;
+            font-family: f.$lato-bold;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            cursor: pointer;
+            border-radius: 5px;
+            &::after {
+                content: "\f282";
+                font-family: bootstrap-icons !important;
+                font-size: 1.2rem;
+            }
+        }
+        .field--name-field-accordion-body {
+            padding: 15px;
+
+            display: none;
+            margin: 0px;
+
+            ul {
+                padding-left: 0px;
+            }
+        }
+    }
+}
