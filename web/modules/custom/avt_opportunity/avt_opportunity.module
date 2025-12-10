@@ -9,6 +9,31 @@ use Drupal\Core\Form\FormStateInterface;
 use Drupal\user\Entity\User;
 
 /**
+ * Global constant for development mode.
+ * Set to TRUE to skip email sending (useful for local development).
+ * Set to FALSE for production to enable email sending.
+ */
+define('AVT_OPPORTUNITY_DEVELOPMENT_MODE', FALSE);
+
+/**
+ * Helper function to check if we're in development mode.
+ * 
+ * @return bool
+ *   TRUE if in development mode (skip emails), FALSE for production.
+ */
+function avt_opportunity_is_development_mode() {
+  // ONLY check the constant - do not auto-detect based on hostname
+  // This allows production sites to run on Lando/localhost infrastructure
+  // while still sending real emails when constant is set to FALSE
+  if (defined('AVT_OPPORTUNITY_DEVELOPMENT_MODE')) {
+    return AVT_OPPORTUNITY_DEVELOPMENT_MODE;
+  }
+  
+  // Default to FALSE (production mode) if constant is not defined
+  return FALSE;
+}
+
+/**
  * Implements hook_user_presave().
  * 
  * Disable email notifications for new user registrations.
@@ -246,6 +271,15 @@ function avt_opportunity_send_verification_email($account) {
     'token' => $token
   ], ['absolute' => TRUE])->toString();
   
+  // Check development mode - skip email in local development
+  if (avt_opportunity_is_development_mode()) {
+    \Drupal::logger('avt_opportunity')->info('🔧 DEVELOPMENT MODE: Skipped verification email to @email (would have sent to: @username)', [
+      '@email' => $email,
+      '@username' => $user_name,
+    ]);
+    return TRUE; // Return success so process continues
+  }
+  
   // Send email
   if (function_exists('avt_send_email')) {
     $subject = 'Verify Your Email Address - ' . $site_name;
@@ -306,4 +340,66 @@ function avt_opportunity_send_verification_email($account) {
       ]);
     }
   }
+}
+
+/**
+ * Get candidate name from webform submission data.
+ * 
+ * @param array $data
+ *   The webform submission data.
+ * 
+ * @return string
+ *   The candidate name.
+ */
+function avt_opportunity_get_candidate_name(array $data) {
+  // Try various common field names
+  $possible_fields = [
+    'full_name',
+    'name',
+    'candidate_name',
+    'applicant_name',
+    'first_name',
+    'student_name',
+  ];
+  
+  foreach ($possible_fields as $field) {
+    if (!empty($data[$field])) {
+      return $data[$field];
+    }
+  }
+  
+  // Try combining first and last name
+  if (!empty($data['first_name']) && !empty($data['last_name'])) {
+    return $data['first_name'] . ' ' . $data['last_name'];
+  }
+  
+  return 'N/A';
+}
+
+/**
+ * Get candidate email from webform submission data.
+ * 
+ * @param array $data
+ *   The webform submission data.
+ * 
+ * @return string
+ *   The candidate email.
+ */
+function avt_opportunity_get_candidate_email(array $data) {
+  // Try various common field names
+  $possible_fields = [
+    'email',
+    'email_address',
+    'candidate_email',
+    'applicant_email',
+    'student_email',
+  ];
+  
+  foreach ($possible_fields as $field) {
+    if (!empty($data[$field])) {
+      return $data[$field];
+    }
+  }
+  
+  return 'N/A';
 }

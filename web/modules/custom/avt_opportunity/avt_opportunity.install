@@ -1,0 +1,116 @@
+<?php
+
+/**
+ * @file
+ * Install, update and uninstall functions for the avt_opportunity module.
+ */
+
+/**
+ * Implements hook_schema().
+ */
+function avt_opportunity_schema() {
+  $schema['avt_opportunity_reference_approvals'] = [
+    'description' => 'Stores reference approval requests and responses for opportunity applications',
+    'fields' => [
+      'id' => [
+        'type' => 'serial',
+        'not null' => TRUE,
+        'description' => 'Primary Key: Unique reference approval ID.',
+      ],
+      'submission_id' => [
+        'type' => 'int',
+        'not null' => TRUE,
+        'description' => 'The webform submission ID.',
+      ],
+      'approver_type' => [
+        'type' => 'varchar',
+        'length' => 50,
+        'not null' => TRUE,
+        'description' => 'Type of approver (faculty_reference, hod_functionary_reference, etc.)',
+      ],
+      'approver_name' => [
+        'type' => 'varchar',
+        'length' => 255,
+        'not null' => TRUE,
+        'description' => 'Name of the approver.',
+      ],
+      'approver_email' => [
+        'type' => 'varchar',
+        'length' => 255,
+        'not null' => TRUE,
+        'description' => 'Email address of the approver.',
+      ],
+      'approver_designation' => [
+        'type' => 'varchar',
+        'length' => 255,
+        'not null' => FALSE,
+        'description' => 'Designation of the approver.',
+      ],
+      'field_name' => [
+        'type' => 'varchar',
+        'length' => 255,
+        'not null' => TRUE,
+        'description' => 'The webform field machine name that triggered this approval.',
+      ],
+      'approval_token' => [
+        'type' => 'varchar',
+        'length' => 255,
+        'not null' => TRUE,
+        'description' => 'Unique token for approval link.',
+      ],
+      'status' => [
+        'type' => 'varchar',
+        'length' => 20,
+        'not null' => TRUE,
+        'default' => 'pending',
+        'description' => 'Approval status: pending, approved, rejected.',
+      ],
+      'comments' => [
+        'type' => 'text',
+        'size' => 'big',
+        'not null' => FALSE,
+        'description' => 'Comments provided by the approver.',
+      ],
+      'file_id' => [
+        'type' => 'int',
+        'not null' => FALSE,
+        'description' => 'File ID of uploaded recommendation letter.',
+      ],
+      'submitted_at' => [
+        'type' => 'int',
+        'not null' => FALSE,
+        'description' => 'Unix timestamp when the approval was submitted.',
+      ],
+      'created_at' => [
+        'type' => 'int',
+        'not null' => TRUE,
+        'description' => 'Unix timestamp when the approval request was created.',
+      ],
+      'token_expires_at' => [
+        'type' => 'int',
+        'not null' => TRUE,
+        'description' => 'Unix timestamp when the approval token expires.',
+      ],
+    ],
+    'primary key' => ['id'],
+    'unique keys' => [
+      'approval_token' => ['approval_token'],
+    ],
+    'indexes' => [
+      'submission_id' => ['submission_id'],
+      'approver_email' => ['approver_email'],
+      'status' => ['status'],
+    ],
+  ];
+
+  return $schema;
+}
+
+/**
+ * Create the avt_opportunity_reference_approvals table.
+ */
+function avt_opportunity_update_9001() {
+  $schema = avt_opportunity_schema();
+  \Drupal::database()->schema()->createTable('avt_opportunity_reference_approvals', $schema['avt_opportunity_reference_approvals']);
+  return t('Created avt_opportunity_reference_approvals table.');
+}

@@ -64,5 +64,31 @@ avt_opportunity.verify_email:
     _controller: '\Drupal\avt_opportunity\Controller\EmailVerificationController::verify'
     _title: 'Verify Email'
   requirements:
-    _permission: 'administer site configuration'
+    _access: 'TRUE'
+  methods: [GET]
+
+avt_opportunity.reference_approval_form:
+  path: '/opportunity/reference/approve/{token}'
+  defaults:
+    _form: '\Drupal\avt_opportunity\Form\ReferenceApprovalForm'
+    _title: 'Reference Approval'
+  requirements:
+    _access: 'TRUE'
   methods: [GET, POST]
+
+avt_opportunity.reference_approval_thank_you:
+  path: '/opportunity/reference/thank-you'
+  defaults:
+    _controller: '\Drupal\avt_opportunity\Controller\ReferenceApprovalController::thankYou'
+    _title: 'Thank You'
+  requirements:
+    _access: 'TRUE'
+
+avt_opportunity.reference_approval_resend:
+  path: '/admin/opportunity/reference/resend/{approval_id}'
+  defaults:
+    _controller: '\Drupal\avt_opportunity\Controller\ReferenceApprovalController::resendEmail'
+    _title: 'Resend Reference Approval'
+  requirements:
+    _permission: 'administer webform'
+  methods: [GET]
