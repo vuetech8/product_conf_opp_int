@@ -132,6 +132,9 @@
             a {
                 color: #fff;
             }
+            &:hover {
+                background-color: c.$iist-secondary-color;
+            }
         }
     }
 }

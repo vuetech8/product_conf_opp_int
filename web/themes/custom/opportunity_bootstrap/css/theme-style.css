@@ -2089,6 +2089,9 @@ textarea {
 .home-page-button-block .col-12 .block-inline-blocktitle-description-and-icon-card a {
   color: #fff;
 }
+.home-page-button-block .col-12 .block-inline-blocktitle-description-and-icon-card:hover {
+  background-color: #31849b;
+}
 
 footer {
   margin-top: 0px;
