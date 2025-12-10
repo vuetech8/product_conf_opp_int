@@ -95,3 +95,11 @@ conference-registration-widget:
       css/conference-registration-widget.css: {}
   dependencies:
     - core/drupal
+
+registration-thank-you:
+  version: 1.x
+  css:
+    theme:
+      css/registration-thank-you.css: {}
+  dependencies:
+    - core/drupal

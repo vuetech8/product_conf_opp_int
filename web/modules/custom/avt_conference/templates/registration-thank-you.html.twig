@@ -1,0 +1,170 @@
+{#
+/**
+ * @file
+ * Template for Registration Thank You page.
+ *
+ * Available variables:
+ * - email: The registered user's email address
+ */
+#}
+<div class="registration-thank-you-page">
+  <div class="container py-5">
+    <div class="row justify-content-center">
+      <div class="col-lg-8 col-md-10">
+        
+        {# Success Banner #}
+        <div class="success-banner text-center mb-5">
+          <div class="success-icon mb-4">
+            <svg xmlns="http://www.w3.org/2000/svg" width="80" height="80" fill="currentColor" class="bi bi-check-circle-fill text-success" viewBox="0 0 16 16">
+              <path d="M16 8A8 8 0 1 1 0 8a8 8 0 0 1 16 0zm-3.97-3.03a.75.75 0 0 0-1.08.022L7.477 9.417 5.384 7.323a.75.75 0 0 0-1.06 1.06L6.97 11.03a.75.75 0 0 0 1.079-.02l3.992-4.99a.75.75 0 0 0-.01-1.05z"/>
+            </svg>
+          </div>
+          <h1 class="display-4 fw-bold mb-3">{{ 'Registration Successful!'|t }}</h1>
+          <p class="lead text-muted">{{ 'Thank you for registering with the Conference System'|t }}</p>
+        </div>
+
+        {# Information Card #}
+        <div class="card shadow-sm border-0 mb-4">
+          <div class="card-body p-4">
+            <h2 class="h4 mb-4 text-primary">
+              <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" fill="currentColor" class="bi bi-info-circle me-2" viewBox="0 0 16 16">
+                <path d="M8 15A7 7 0 1 1 8 1a7 7 0 0 1 0 14zm0 1A8 8 0 1 0 8 0a8 8 0 0 0 0 16z"/>
+                <path d="m8.93 6.588-2.29.287-.082.38.45.083c.294.07.352.176.288.469l-.738 3.468c-.194.897.105 1.319.808 1.319.545 0 1.178-.252 1.465-.598l.088-.416c-.2.176-.492.246-.686.246-.275 0-.375-.193-.304-.533L8.93 6.588zM9 4.5a1 1 0 1 1-2 0 1 1 0 0 1 2 0z"/>
+              </svg>
+              {{ 'What happens next?'|t }}
+            </h2>
+            
+            {% if email %}
+            <div class="alert alert-info mb-4" role="alert">
+              <strong>{{ 'Your email:'|t }}</strong> {{ email }}
+            </div>
+            {% endif %}
+
+            <div class="steps-list">
+              {# Step 1 #}
+              <div class="step-item d-flex mb-4 pb-4 border-bottom">
+                <div class="step-number me-3">
+                  <span class="badge bg-primary rounded-circle" style="width: 35px; height: 35px; display: flex; align-items: center; justify-content: center; font-size: 1.1rem;">1</span>
+                </div>
+                <div class="step-content">
+                  <h3 class="h5 mb-2">{{ 'Check Your Email'|t }}</h3>
+                  <p class="text-muted mb-0">{{ 'A verification email has been sent to your registered email address. Please check your inbox (and spam folder if needed).'|t }}</p>
+                </div>
+              </div>
+
+              {# Step 2 #}
+              <div class="step-item d-flex mb-4 pb-4 border-bottom">
+                <div class="step-number me-3">
+                  <span class="badge bg-primary rounded-circle" style="width: 35px; height: 35px; display: flex; align-items: center; justify-content: center; font-size: 1.1rem;">2</span>
+                </div>
+                <div class="step-content">
+                  <h3 class="h5 mb-2">{{ 'Verify Your Email Address'|t }}</h3>
+                  <p class="text-muted mb-0">{{ 'Click the verification link in the email to activate your account. This link will expire in 24 hours.'|t }}</p>
+                </div>
+              </div>
+
+              {# Step 3 #}
+              <div class="step-item d-flex mb-4 pb-4 border-bottom">
+                <div class="step-number me-3">
+                  <span class="badge bg-primary rounded-circle" style="width: 35px; height: 35px; display: flex; align-items: center; justify-content: center; font-size: 1.1rem;">3</span>
+                </div>
+                <div class="step-content">
+                  <h3 class="h5 mb-2">{{ 'Account Activation'|t }}</h3>
+                  <p class="text-muted mb-0">{{ 'Once you verify your email, your account will be automatically activated and you can log in.'|t }}</p>
+                </div>
+              </div>
+
+              {# Step 4 #}
+              <div class="step-item d-flex mb-4">
+                <div class="step-number me-3">
+                  <span class="badge bg-primary rounded-circle" style="width: 35px; height: 35px; display: flex; align-items: center; justify-content: center; font-size: 1.1rem;">4</span>
+                </div>
+                <div class="step-content">
+                  <h3 class="h5 mb-2">{{ 'Access Your Dashboard'|t }}</h3>
+                  <p class="text-muted mb-0">{{ 'After logging in, you will have access to your participant dashboard where you can register for conferences, submit abstracts, and manage your profile.'|t }}</p>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        {# Important Guidelines #}
+        <div class="card shadow-sm border-0 mb-4 bg-light">
+          <div class="card-body p-4">
+            <h2 class="h4 mb-4 text-warning">
+              <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" fill="currentColor" class="bi bi-exclamation-triangle me-2" viewBox="0 0 16 16">
+                <path d="M7.938 2.016A.13.13 0 0 1 8.002 2a.13.13 0 0 1 .063.016.146.146 0 0 1 .054.057l6.857 11.667c.036.06.035.124.002.183a.163.163 0 0 1-.054.06.116.116 0 0 1-.066.017H1.146a.115.115 0 0 1-.066-.017.163.163 0 0 1-.054-.06.176.176 0 0 1 .002-.183L7.884 2.073a.147.147 0 0 1 .054-.057zm1.044-.45a1.13 1.13 0 0 0-1.96 0L.165 13.233c-.457.778.091 1.767.98 1.767h13.713c.889 0 1.438-.99.98-1.767L8.982 1.566z"/>
+                <path d="M7.002 12a1 1 0 1 1 2 0 1 1 0 0 1-2 0zM7.1 5.995a.905.905 0 1 1 1.8 0l-.35 3.507a.552.552 0 0 1-1.1 0L7.1 5.995z"/>
+              </svg>
+              {{ 'Important Guidelines'|t }}
+            </h2>
+            
+            <ul class="list-unstyled mb-0">
+              <li class="mb-3">
+                <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" fill="currentColor" class="bi bi-check2 text-success me-2" viewBox="0 0 16 16">
+                  <path d="M13.854 3.646a.5.5 0 0 1 0 .708l-7 7a.5.5 0 0 1-.708 0l-3.5-3.5a.5.5 0 1 1 .708-.708L6.5 10.293l6.646-6.647a.5.5 0 0 1 .708 0z"/>
+                </svg>
+                <strong>{{ 'Email Verification is Required:'|t }}</strong> {{ 'Your account will remain inactive until you verify your email address.'|t }}
+              </li>
+              <li class="mb-3">
+                <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" fill="currentColor" class="bi bi-check2 text-success me-2" viewBox="0 0 16 16">
+                  <path d="M13.854 3.646a.5.5 0 0 1 0 .708l-7 7a.5.5 0 0 1-.708 0l-3.5-3.5a.5.5 0 1 1 .708-.708L6.5 10.293l6.646-6.647a.5.5 0 0 1 .708 0z"/>
+                </svg>
+                <strong>{{ 'Keep Your Password Safe:'|t }}</strong> {{ 'Never share your password with anyone. Use a strong, unique password.'|t }}
+              </li>
+              <li class="mb-3">
+                <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" fill="currentColor" class="bi bi-check2 text-success me-2" viewBox="0 0 16 16">
+                  <path d="M13.854 3.646a.5.5 0 0 1 0 .708l-7 7a.5.5 0 0 1-.708 0l-3.5-3.5a.5.5 0 1 1 .708-.708L6.5 10.293l6.646-6.647a.5.5 0 0 1 .708 0z"/>
+                </svg>
+                <strong>{{ 'Complete Your Profile:'|t }}</strong> {{ 'After logging in, complete your profile information for a better experience.'|t }}
+              </li>
+              <li class="mb-0">
+                <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" fill="currentColor" class="bi bi-check2 text-success me-2" viewBox="0 0 16 16">
+                  <path d="M13.854 3.646a.5.5 0 0 1 0 .708l-7 7a.5.5 0 0 1-.708 0l-3.5-3.5a.5.5 0 1 1 .708-.708L6.5 10.293l6.646-6.647a.5.5 0 0 1 .708 0z"/>
+                </svg>
+                <strong>{{ 'Need Help?'|t }}</strong> {{ 'If you don\'t receive the verification email within 15 minutes, please contact support.'|t }}
+              </li>
+            </ul>
+          </div>
+        </div>
+
+        {# Troubleshooting #}
+        <div class="card shadow-sm border-0 mb-4">
+          <div class="card-body p-4">
+            <h2 class="h5 mb-3">
+              <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" fill="currentColor" class="bi bi-question-circle me-2" viewBox="0 0 16 16">
+                <path d="M8 15A7 7 0 1 1 8 1a7 7 0 0 1 0 14zm0 1A8 8 0 1 0 8 0a8 8 0 0 0 0 16z"/>
+                <path d="M5.255 5.786a.237.237 0 0 0 .241.247h.825c.138 0 .248-.113.266-.25.09-.656.54-1.134 1.342-1.134.686 0 1.314.343 1.314 1.168 0 .635-.374.927-.965 1.371-.673.489-1.206 1.06-1.168 1.987l.003.217a.25.25 0 0 0 .25.246h.811a.25.25 0 0 0 .25-.25v-.105c0-.718.273-.927 1.01-1.486.609-.463 1.244-.977 1.244-2.056 0-1.511-1.276-2.241-2.673-2.241-1.267 0-2.655.59-2.75 2.286zm1.557 5.763c0 .533.425.927 1.01.927.609 0 1.028-.394 1.028-.927 0-.552-.42-.94-1.029-.94-.584 0-1.009.388-1.009.94z"/>
+              </svg>
+              {{ 'Didn\'t receive the verification email?'|t }}
+            </h2>
+            <ul class="mb-0 text-muted">
+              <li>{{ 'Check your spam or junk folder'|t }}</li>
+              <li>{{ 'Make sure you entered the correct email address'|t }}</li>
+              <li>{{ 'Wait a few minutes - emails can sometimes be delayed'|t }}</li>
+              <li>{{ 'Contact the site administrator if you still don\'t receive it'|t }}</li>
+            </ul>
+          </div>
+        </div>
+
+        {# Action Buttons #}
+        <div class="text-center mt-5">
+          <a href="{{ url('<front>') }}" class="btn btn-primary btn-lg me-3">
+            <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" fill="currentColor" class="bi bi-house-door me-2" viewBox="0 0 16 16">
+              <path d="M8.354 1.146a.5.5 0 0 0-.708 0l-6 6A.5.5 0 0 0 1.5 7.5v7a.5.5 0 0 0 .5.5h4.5a.5.5 0 0 0 .5-.5v-4h2v4a.5.5 0 0 0 .5.5H14a.5.5 0 0 0 .5-.5v-7a.5.5 0 0 0-.146-.354L13 5.793V2.5a.5.5 0 0 0-.5-.5h-1a.5.5 0 0 0-.5.5v1.293L8.354 1.146zM2.5 14V7.707l5.5-5.5 5.5 5.5V14H10v-4a.5.5 0 0 0-.5-.5h-3a.5.5 0 0 0-.5.5v4H2.5z"/>
+            </svg>
+            {{ 'Go to Homepage'|t }}
+          </a>
+          <a href="{{ url('user.login') }}" class="btn btn-outline-primary btn-lg">
+            <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" fill="currentColor" class="bi bi-box-arrow-in-right me-2" viewBox="0 0 16 16">
+              <path fill-rule="evenodd" d="M6 3.5a.5.5 0 0 1 .5-.5h8a.5.5 0 0 1 .5.5v9a.5.5 0 0 1-.5.5h-8a.5.5 0 0 1-.5-.5v-2a.5.5 0 0 0-1 0v2A1.5 1.5 0 0 0 6.5 14h8a1.5 1.5 0 0 0 1.5-1.5v-9A1.5 1.5 0 0 0 14.5 2h-8A1.5 1.5 0 0 0 5 3.5v2a.5.5 0 0 0 1 0v-2z"/>
+              <path fill-rule="evenodd" d="M11.854 8.354a.5.5 0 0 0 0-.708l-3-3a.5.5 0 1 0-.708.708L10.293 7.5H1.5a.5.5 0 0 0 0 1h8.793l-2.147 2.146a.5.5 0 0 0 .708.708l3-3z"/>
+            </svg>
+            {{ 'Login'|t }}
+          </a>
+        </div>
+
+      </div>
+    </div>
+  </div>
+</div>

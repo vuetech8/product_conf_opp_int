@@ -1,0 +1,162 @@
+/**
+ * @file
+ * Styles for the Registration Thank You page.
+ */
+
+.registration-thank-you-page {
+  background: #f8f9fa;
+  min-height: 100vh;
+  padding: 40px 0;
+}
+
+.registration-thank-you-page .success-banner {
+  animation: fadeInUp 0.6s ease-out;
+}
+
+.registration-thank-you-page .success-icon {
+  animation: scaleIn 0.5s ease-out 0.2s backwards;
+}
+
+.registration-thank-you-page .card {
+  border-radius: 10px;
+  transition: transform 0.2s ease, box-shadow 0.2s ease;
+  animation: fadeInUp 0.6s ease-out 0.3s backwards;
+}
+
+.registration-thank-you-page .card:hover {
+  transform: translateY(-2px);
+  box-shadow: 0 0.5rem 1.5rem rgba(0, 0, 0, 0.15) !important;
+}
+
+.registration-thank-you-page .step-item {
+  transition: all 0.2s ease;
+}
+
+.registration-thank-you-page .step-item:hover {
+  background-color: rgba(0, 123, 255, 0.02);
+  border-radius: 8px;
+  padding-left: 10px;
+}
+
+.registration-thank-you-page .step-number .badge {
+  font-weight: 600;
+  box-shadow: 0 2px 8px rgba(0, 123, 255, 0.2);
+}
+
+.registration-thank-you-page h1 {
+  color: #2c3e50;
+}
+
+.registration-thank-you-page h2 {
+  color: #34495e;
+}
+
+.registration-thank-you-page .btn-lg {
+  padding: 12px 30px;
+  font-weight: 500;
+  border-radius: 8px;
+  transition: all 0.3s ease;
+}
+
+.registration-thank-you-page .btn-primary {
+  background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+  border: none;
+}
+
+.registration-thank-you-page .btn-primary:hover {
+  background: linear-gradient(135deg, #764ba2 0%, #667eea 100%);
+  transform: translateY(-2px);
+  box-shadow: 0 6px 20px rgba(102, 126, 234, 0.4);
+}
+
+.registration-thank-you-page .btn-outline-primary {
+  border-width: 2px;
+}
+
+.registration-thank-you-page .btn-outline-primary:hover {
+  transform: translateY(-2px);
+  box-shadow: 0 6px 20px rgba(0, 123, 255, 0.2);
+}
+
+.registration-thank-you-page .alert-info {
+  border-left: 4px solid #0dcaf0;
+  background-color: #cff4fc;
+  border-radius: 8px;
+}
+
+/* Animations */
+@keyframes fadeInUp {
+  from {
+    opacity: 0;
+    transform: translateY(30px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@keyframes scaleIn {
+  from {
+    opacity: 0;
+    transform: scale(0.5);
+  }
+  to {
+    opacity: 1;
+    transform: scale(1);
+  }
+}
+
+/* SVG icon colors */
+.registration-thank-you-page svg.text-success {
+  color: #28a745 !important;
+}
+
+.registration-thank-you-page svg.text-primary {
+  color: #007bff !important;
+}
+
+.registration-thank-you-page svg.text-warning {
+  color: #ffc107 !important;
+}
+
+/* Responsive adjustments */
+@media (max-width: 768px) {
+  .registration-thank-you-page {
+    padding: 20px 0;
+  }
+  
+  .registration-thank-you-page .display-4 {
+    font-size: 2rem;
+  }
+  
+  .registration-thank-you-page .card-body {
+    padding: 1.5rem !important;
+  }
+  
+  .registration-thank-you-page .btn-lg {
+    display: block;
+    width: 100%;
+    margin-bottom: 10px;
+  }
+  
+  .registration-thank-you-page .text-center .btn-lg.me-3 {
+    margin-right: 0 !important;
+  }
+}
+
+/* Print styles */
+@media print {
+  .registration-thank-you-page .btn {
+    display: none;
+  }
+  
+  .registration-thank-you-page {
+    background: white;
+  }
+  
+  .registration-thank-you-page .card {
+    box-shadow: none !important;
+    border: 1px solid #dee2e6;
+  }
+}

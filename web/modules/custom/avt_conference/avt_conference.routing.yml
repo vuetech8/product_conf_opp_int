@@ -1,3 +1,13 @@
+# Registration thank you page
+avt_conference.registration_thank_you:
+  path: '/user/registration-complete'
+  defaults:
+    _controller: '\Drupal\avt_conference\Controller\RegistrationThankYouController::thankYou'
+    _title: 'Registration Complete'
+  requirements:
+    _access: 'TRUE'
+  methods: [GET]
+
 # System overview page
 avt_conference.overview:
   path: '/admin/conference/overview'
