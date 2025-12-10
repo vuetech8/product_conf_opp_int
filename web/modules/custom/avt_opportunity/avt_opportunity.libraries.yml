@@ -39,3 +39,10 @@ webforms:
       css/opportunity-webforms.css: {}
   dependencies:
     - core/drupal
+
+registration-thank-you:
+  css:
+    theme:
+      css/registration-thank-you.css: {}
+  dependencies:
+    - core/drupal

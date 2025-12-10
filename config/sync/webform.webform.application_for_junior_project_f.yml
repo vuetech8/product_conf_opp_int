@@ -1,0 +1,512 @@
+uuid: 05b8a35c-eff4-4f47-966b-8af61afacc2e
+langcode: en-gb
+status: open
+dependencies: {  }
+weight: 0
+open: null
+close: null
+uid: 1
+template: false
+archive: false
+id: application_for_junior_project_f
+title: 'Application for Junior Project Fellow'
+description: ''
+categories: {  }
+elements: |-
+  personal_details:
+    '#type': webform_wizard_page
+    '#title': 'Personal Details'
+    '#open': true
+    name:
+      '#type': textfield
+      '#title': Name
+      '#placeholder': 'Please Enter the Full Name'
+      '#required': true
+    father_s_name:
+      '#type': textfield
+      '#title': "Father's Name"
+      '#required': true
+    email:
+      '#type': email
+      '#title': Email
+      '#required': true
+    telephone_number:
+      '#type': webform_telephone
+      '#title': 'Telephone Number(with STD Code)'
+      '#type__access': false
+      '#phone__international_initial_country': IN
+    mobile_number:
+      '#type': tel
+      '#title': 'Mobile Number'
+      '#required': true
+      '#international': true
+      '#international_initial_country': IN
+    gender:
+      '#type': select
+      '#title': Gender
+      '#options':
+        Male: Male
+        Female: Female
+        Other: Other
+      '#empty_option': Gender
+      '#required': true
+    name_of_parent:
+      '#type': textfield
+      '#title': 'Name of parent/spouse in the case of female applicant,if married'
+    religion:
+      '#type': select
+      '#title': Religion
+      '#options':
+        Hinduism: Hinduism
+        Islam: Islam
+        Christian: Christian
+        Jainism: Jainism
+        Judaism: Judaism
+        Other: Other
+      '#empty_option': Religion
+      '#required': true
+    category:
+      '#type': select
+      '#title': Category
+      '#options':
+        OBC: OBC
+        SC/ST: SC/ST
+        General: General
+        EWS: EWS
+      '#empty_option': Category
+      '#required': true
+    disability:
+      '#type': select
+      '#title': 'Are you a Person with Disability (PWD)*'
+      '#options':
+        'Yes': 'Yes'
+        'No': 'No'
+      '#empty_option': Category
+      '#required': true
+    date_of_birth:
+      '#type': date
+      '#title': 'Date of Birth'
+      '#required': true
+    aadhaar_no:
+      '#type': number
+      '#title': 'Aadhaar No'
+      '#required': true
+    annual_family_income:
+      '#type': textfield
+      '#title': 'Annual Family Income'
+      '#required': true
+    state_of_domicile:
+      '#type': select
+      '#title': 'State of Domicile'
+      '#options':
+        Karnataka: Karnataka
+        Kerala: Kerala
+      '#empty_option': 'State of Domicile'
+      '#required': true
+    nearest_railway_station:
+      '#type': textfield
+      '#title': 'Nearest Railway Station'
+      '#required': true
+    nationality:
+      '#type': textfield
+      '#title': Nationality
+      '#required': true
+    presents_address:
+      '#type': label
+      '#title': 'Present Address'
+      '#required': true
+    address:
+      '#type': webform_address
+      '#title': Address
+      '#required': true
+      '#address__placeholder': Address
+      '#address__required': true
+      '#address_2__placeholder': 'Address 2'
+      '#address_2__required': true
+      '#city__placeholder': City/Town
+      '#city__required': true
+      '#state_province__placeholder': State/Province
+      '#state_province__type': textfield
+      '#postal_code__placeholder': 'ZIP/Postal Code'
+      '#postal_code__required': true
+      '#country__placeholder': Country
+      '#country__required': true
+      '#flexbox': '1'
+    same_as_present_address:
+      '#type': checkboxes
+      '#title': 'Same as Present Address'
+      '#title_display': none
+      '#prepopulate': true
+      '#options':
+        'Same as Present Address': 'Same as Present Address'
+      '#unique': true
+      '#unique_entity': true
+      '#unique_user': true
+    permanent_address:
+      '#type': webform_address
+      '#title': 'Permanent Address'
+      '#required': true
+      '#address__title': 'Permanent Address'
+      '#address__placeholder': 'Permanent Address'
+      '#address__required': true
+      '#address_2__placeholder': 'Address 2'
+      '#address_2__required': true
+      '#city__placeholder': City/Town
+      '#city__required': true
+      '#state_province__placeholder': State/Province
+      '#state_province__required': true
+      '#state_province__type': textfield
+      '#postal_code__placeholder': 'ZIP/Postal Code'
+      '#postal_code__required': true
+      '#country__placeholder': Country
+      '#country__required': true
+  academic_details:
+    '#type': webform_wizard_page
+    '#title': 'Academic Details'
+    '#open': true
+    processed_text:
+      '#type': processed_text
+      '#text': '<p>(Applicants who have pursued degree/specialization in related areas other than listed ones shall choose Others and enter the qualification as given in their degree certificate / marklist)</p>'
+      '#format': full_html
+    advanced_educational:
+      '#type': radios
+      '#title': 'Current Advanced Educational Status (Whether results has been declared or not by the University)'
+      '#options':
+        'Yes': 'Yes'
+        'No': 'No'
+      '#options_display': two_columns
+      '#required': true
+    pursuing:
+      '#type': radios
+      '#title': 'Whether pursuing any Higher Studies'
+      '#options':
+        'Yes': 'Yes'
+        'No': 'No'
+      '#options_display': two_columns
+      '#required': true
+    course:
+      '#type': textfield
+      '#title': Course
+    university_institution:
+      '#type': textfield
+      '#title': University/Institution
+    if_yes_fill_the_details:
+      '#type': webform_custom_composite
+      '#title': 'If Yes, Fill the details'
+      '#element':
+        exam:
+          '#type': select
+          '#options':
+            test: test
+          '#title': 'Name of Exam'
+        specialization:
+          '#type': textfield
+          '#title': Specialisation
+        board:
+          '#type': textfield
+          '#title': 'Board / University'
+        yearofpassing:
+          '#type': number
+          '#title': 'Year of Passing'
+          '#min': 1900
+          '#max': 2049
+        marks:
+          '#type': number
+          '#title': '% of mark'
+        cgpa:
+          '#type': number
+          '#title': CGPA
+        grade:
+          '#type': textfield
+          '#title': 'Grade / Class'
+  employment_details:
+    '#type': webform_wizard_page
+    '#title': 'Employment Details'
+    '#open': true
+    employment_status:
+      '#type': radios
+      '#title': 'Employment Status'
+      '#options':
+        'Yes': 'Yes'
+        'No': 'No'
+      '#options_display': two_columns
+    employment_detailss:
+      '#type': webform_custom_composite
+      '#title': 'Employment Details'
+      '#title_display': none
+      '#element':
+        name_of_organization:
+          '#type': textarea
+          '#title': 'Name of Organization with full address'
+        designation:
+          '#type': textfield
+          '#title': Designation
+        from_date:
+          '#type': date
+          '#title': 'Period of Service form date'
+        to_date:
+          '#type': date
+          '#title': 'Period of Service To date'
+        total_emoulment:
+          '#type': number
+          '#title': 'Total  Emoulment'
+        nature_work:
+          '#type': textarea
+          '#title': 'Nature of Work'
+        experience:
+          '#type': managed_file
+          '#title': Experience
+    breifly_explain:
+      '#type': textarea
+      '#title': 'Breifly explain how you spent the uncovered period between studies/ employment till now'
+    if_selected_minimum_time_required_to_join_the_position:
+      '#type': number
+      '#title': 'If selected, minimum time required to join the position'
+    photo:
+      '#type': managed_file
+      '#title': Photo
+      '#required': true
+      '#uri_scheme': public
+      '#file_preview': name
+      '#max_filesize': '2'
+    signature:
+      '#type': managed_file
+      '#title': Signature
+      '#required': true
+      '#uri_scheme': public
+      '#file_preview': name
+      '#max_filesize': '2'
+    consolidated_mark:
+      '#type': managed_file
+      '#title': 'Consolidated Mark Sheet(Diploma/B.Sc/BE/B.Tech/ME/M.Tech/M.Sc as applicable) Along With Test Score Certificates(GATE/NET/JEST/ JRF)'
+      '#required': true
+      '#uri_scheme': public
+      '#file_preview': name
+      '#max_filesize': '2'
+    degree_certificate:
+      '#type': managed_file
+      '#title': 'Degree Certificate(jpg/pdf/png) (Diploma/B.Sc/BE/B.Tech/ME/M.Tech/M.Sc as applicable)'
+      '#description': '<p>List of Uploads - PWD Certificate, if applicable</p>'
+      '#description_display': after
+      '#required': true
+      '#uri_scheme': public
+      '#file_preview': name
+      '#max_filesize': '2'
+    any_other:
+      '#type': textarea
+      '#title': 'Any Other Relevent Information (For example: Additional qualification, Achievements,GATE Score,Awards etc.)'
+  reference:
+    '#type': webform_wizard_page
+    '#title': Reference
+    '#open': true
+    references:
+      '#type': webform_custom_composite
+      '#title': Reference
+      '#multiple': 2
+      '#multiple__min_items': 2
+      '#multiple__empty_items': 2
+      '#element':
+        name_addres:
+          '#type': textarea
+          '#title': 'Name & Address'
+        email:
+          '#type': email
+          '#title': 'Email id'
+        contact_number:
+          '#type': tel
+          '#title': 'Contact Number'
+    declare:
+      '#type': checkbox
+      '#title': 'Declaration and Acknowledgement'
+      '#prepopulate': true
+      '#required': true
+      '#return_value': '[webform_submission:values:name_in_full_as_per_record]'
+    processed_text_01:
+      '#type': processed_text
+      '#text': '<p>I[webform_submission:values:name] declare that I have carefully read and understood the instructions and particulars supplied to me, and that all entries in this form are true to the best of my knowledge and belief.</p>'
+      '#format': full_html
+css: "address[address]\r\naddress[address_2]\r\naddress[city]\r\naddress[state_province]\r\naddress[postal_code]\r\naddress[country]\r\n\r\npermanent_address[address]\r\npermanent_address[address_2]\r\npermanent_address[city]\r\npermanent_address[state_province]\r\npermanent_address[postal_code]\r\npermanent_address[country]"
+javascript: "(function ($, Drupal, once) {\r\n  Drupal.behaviors.copyPresentAddressRobust = {\r\n    attach: function (context) {\r\n      var presentKey   = 'address';          \r\n      var permanentKey = 'permanent_address';\r\n      var checkboxBase = 'same_as_present_address';\r\n      \r\n      var fields = ['address','address_2','city','state_province','postal_code','country'];\r\n      var extraFields = [\r\n        {from: 'mobile_no', to: 'mobile'},\r\n        {from: 'email',     to: 'emails'}\r\n      ];\r\n      \r\n      var $checkboxInputs = $('input[type=\"checkbox\"][name^=\"' + checkboxBase + '\"]', context);\r\n      if ($checkboxInputs.length === 0) {\r\n        $checkboxInputs = $('input[type=\"checkbox\"][name=\"' + checkboxBase + '\"]', context);\r\n      }\r\n      if ($checkboxInputs.length === 0) {\r\n        $checkboxInputs = $('input[type=\"checkbox\"]', context).filter(function () {\r\n          return (this.name && this.name.indexOf(checkboxBase) !== -1) ||\r\n                 (this.id && this.id.indexOf(checkboxBase) !== -1);\r\n        });\r\n      }\r\n\r\n      function escRegex(s) {\r\n        return s.replace(/[-\\/\\\\^$*+?.()|[\\]{}]/g, '\\\\$&');\r\n      }\r\n\r\n      function findFieldElements(parentKey, field) {\r\n        var nodes = $('[name*=\"' + parentKey + '\"]', context).filter(function () {\r\n          return this.name && this.name.match(new RegExp(escRegex(parentKey) + '\\\\[' + escRegex(field) + '\\\\]'));\r\n        });\r\n        if (nodes.length === 0) {\r\n          nodes = $('[id*=\"' + parentKey + '\"]', context).filter(function () {\r\n            return this.id && this.id.indexOf(parentKey) !== -1 && this.id.indexOf(field) !== -1;\r\n          });\r\n        }\r\n        return nodes;\r\n      }\r\n      \r\n      function setReadonly($els, isRo) {\r\n        $els.each(function () {\r\n          var $el = $(this);\r\n          var tag = this.tagName.toLowerCase();\r\n          if (tag === 'select') {\r\n            if (isRo) {\r\n              $el.attr('data-copy-readonly', 'true')\r\n                 .attr('tabindex', '-1')\r\n                 .css('pointer-events', 'none');\r\n            } else {\r\n              $el.removeAttr('data-copy-readonly')\r\n                 .removeAttr('tabindex')\r\n                 .css('pointer-events', '');\r\n            }\r\n          } else {\r\n            $el.prop('readonly', !!isRo);\r\n          }\r\n          $el.toggleClass('copy-readonly', isRo); // add CSS hook\r\n        });\r\n      }\r\n\r\n      function copyValues() {\r\n        var checked = $checkboxInputs.is(':checked');\r\n\r\n        // address fields\r\n        fields.forEach(function (f) {\r\n          var $present   = findFieldElements(presentKey, f);\r\n          var $permanent = findFieldElements(permanentKey, f);\r\n\r\n          if ($present.length === 0) {\r\n            $present = findFieldElements('present_address', f);\r\n          }\r\n\r\n          $permanent.each(function (idx) {\r\n            var $perEl = $($permanent.get(idx));\r\n            var $preEl = $present.eq(idx);\r\n            var value  = $preEl.length ? $preEl.val() : $present.val();\r\n            $perEl.val(value);\r\n            setReadonly($perEl, checked);\r\n          });\r\n        });\r\n\r\n        extraFields.forEach(function (ef) {\r\n          var $from = $('[name=\"' + ef.from + '\"]', context);\r\n          var $to   = $('[name=\"' + ef.to + '\"]', context);\r\n          if ($from.length && $to.length) {\r\n            $to.val($from.val());\r\n            setReadonly($to, checked);\r\n          }\r\n        });\r\n      }\r\n\r\n      $(once('copyPresentAddress', $checkboxInputs, context)).on('change', copyValues);\r\n\r\n      fields.forEach(function (f) {\r\n        $(once('copyPresentAddressPresent', findFieldElements(presentKey, f), context))\r\n          .on('input change', function () {\r\n            if ($checkboxInputs.is(':checked')) {\r\n              var idx = findFieldElements(presentKey, f).index(this);\r\n              var $per = findFieldElements(permanentKey, f).eq(idx);\r\n              if ($per.length) {\r\n                $per.val($(this).val());\r\n              }\r\n            }\r\n          });\r\n      });\r\n      \r\n      extraFields.forEach(function (ef) {\r\n        $(once('copyExtraField', $('[name=\"' + ef.from + '\"]', context), context))\r\n          .on('input change', function () {\r\n            if ($checkboxInputs.is(':checked')) {\r\n              $('[name=\"' + ef.to + '\"]', context).val($(this).val());\r\n            }\r\n          });\r\n      });\r\n      \r\n      setTimeout(copyValues, 250);\r\n    }\r\n  };\r\n})(jQuery, Drupal, once);"
+settings:
+  ajax: false
+  ajax_scroll_top: form
+  ajax_progress_type: ''
+  ajax_effect: ''
+  ajax_speed: null
+  page: true
+  page_submit_path: ''
+  page_confirm_path: ''
+  page_theme_name: ''
+  form_title: both
+  form_submit_once: false
+  form_open_message: ''
+  form_close_message: ''
+  form_exception_message: ''
+  form_previous_submissions: true
+  form_confidential: false
+  form_confidential_message: ''
+  form_disable_remote_addr: false
+  form_convert_anonymous: false
+  form_prepopulate: false
+  form_prepopulate_source_entity: false
+  form_prepopulate_source_entity_required: false
+  form_prepopulate_source_entity_type: ''
+  form_unsaved: false
+  form_disable_back: false
+  form_submit_back: false
+  form_disable_autocomplete: false
+  form_novalidate: false
+  form_disable_inline_errors: false
+  form_required: false
+  form_autofocus: false
+  form_details_toggle: false
+  form_reset: false
+  form_access_denied: default
+  form_access_denied_title: ''
+  form_access_denied_message: ''
+  form_access_denied_attributes: {  }
+  form_file_limit: ''
+  form_attributes: {  }
+  form_method: ''
+  form_action: ''
+  share: false
+  share_node: false
+  share_theme_name: ''
+  share_title: true
+  share_page_body_attributes: {  }
+  submission_label: ''
+  submission_exception_message: ''
+  submission_locked_message: ''
+  submission_log: false
+  submission_excluded_elements: {  }
+  submission_exclude_empty: false
+  submission_exclude_empty_checkbox: false
+  submission_views: {  }
+  submission_views_replace: {  }
+  submission_user_columns: {  }
+  submission_user_duplicate: false
+  submission_access_denied: default
+  submission_access_denied_title: ''
+  submission_access_denied_message: ''
+  submission_access_denied_attributes: {  }
+  previous_submission_message: ''
+  previous_submissions_message: ''
+  autofill: false
+  autofill_message: ''
+  autofill_excluded_elements: {  }
+  wizard_progress_bar: true
+  wizard_progress_pages: false
+  wizard_progress_percentage: false
+  wizard_progress_link: false
+  wizard_progress_states: false
+  wizard_start_label: ''
+  wizard_preview_link: false
+  wizard_confirmation: true
+  wizard_confirmation_label: ''
+  wizard_auto_forward: true
+  wizard_auto_forward_hide_next_button: false
+  wizard_keyboard: true
+  wizard_track: ''
+  wizard_prev_button_label: ''
+  wizard_next_button_label: ''
+  wizard_toggle: false
+  wizard_toggle_show_label: ''
+  wizard_toggle_hide_label: ''
+  wizard_page_type: container
+  wizard_page_title_tag: h2
+  preview: 0
+  preview_label: ''
+  preview_title: ''
+  preview_message: ''
+  preview_attributes: {  }
+  preview_excluded_elements: {  }
+  preview_exclude_empty: true
+  preview_exclude_empty_checkbox: false
+  draft: none
+  draft_multiple: false
+  draft_auto_save: false
+  draft_saved_message: ''
+  draft_loaded_message: ''
+  draft_pending_single_message: ''
+  draft_pending_multiple_message: ''
+  confirmation_type: page
+  confirmation_url: ''
+  confirmation_title: ''
+  confirmation_message: ''
+  confirmation_attributes: {  }
+  confirmation_back: true
+  confirmation_back_label: ''
+  confirmation_back_attributes: {  }
+  confirmation_exclude_query: false
+  confirmation_exclude_token: false
+  confirmation_update: false
+  limit_total: null
+  limit_total_interval: null
+  limit_total_message: ''
+  limit_total_unique: false
+  limit_user: null
+  limit_user_interval: null
+  limit_user_message: ''
+  limit_user_unique: false
+  entity_limit_total: null
+  entity_limit_total_interval: null
+  entity_limit_user: null
+  entity_limit_user_interval: null
+  purge: none
+  purge_days: null
+  results_disabled: false
+  results_disabled_ignore: false
+  results_customize: false
+  token_view: false
+  token_update: false
+  token_delete: false
+  serial_disabled: false
+access:
+  create:
+    roles:
+      - anonymous
+      - authenticated
+    users: {  }
+    permissions: {  }
+  view_any:
+    roles: {  }
+    users: {  }
+    permissions: {  }
+  update_any:
+    roles: {  }
+    users: {  }
+    permissions: {  }
+  delete_any:
+    roles: {  }
+    users: {  }
+    permissions: {  }
+  purge_any:
+    roles: {  }
+    users: {  }
+    permissions: {  }
+  view_own:
+    roles: {  }
+    users: {  }
+    permissions: {  }
+  update_own:
+    roles: {  }
+    users: {  }
+    permissions: {  }
+  delete_own:
+    roles: {  }
+    users: {  }
+    permissions: {  }
+  administer:
+    roles: {  }
+    users: {  }
+    permissions: {  }
+  test:
+    roles: {  }
+    users: {  }
+    permissions: {  }
+  configuration:
+    roles: {  }
+    users: {  }
+    permissions: {  }
+handlers: {  }
+variants: {  }

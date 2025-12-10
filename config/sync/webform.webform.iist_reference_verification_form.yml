@@ -1,0 +1,723 @@
+uuid: 1d6671c7-45ae-4795-bd24-c391565909a5
+langcode: en-gb
+status: '1'
+dependencies: {  }
+_core:
+  default_config_hash: oEcDmgNMFs17jWhYVOdr2W7zqZgb8h2VXd6hKNHjFV8
+weight: 0
+open: '1'
+close: null
+uid: 1
+template: false
+archive: false
+id: iist_reference_verification_form
+title: 'IIST Reference Verification Form'
+description: 'A comprehensive reference verification form for IIST admissions with integrated reference verification system.'
+categories: {  }
+elements: |
+  # Form Header
+  form_header:
+    '#type': markup
+    '#markup': |
+      <div class="webform-header iist-header">
+        <div class="iist-logo-section">
+          <img src="/themes/custom/iist_theme/assets/images/iist-logo.png" alt="IIST Logo" class="iist-logo" />
+        </div>
+        <div class="form-title-section">
+          <h1>Indian Institute of Space Science and Technology</h1>
+          <h2>Reference Verification Form</h2>
+          <p class="form-subtitle">Please fill out all required information accurately. References will be automatically contacted for verification.</p>
+        </div>
+      </div>
+      
+  # Personal Information Section
+  personal_information:
+    '#type': webform_section
+    '#title': 'Personal Information'
+    '#description': 'Please provide your basic personal information.'
+    
+    applicant_name:
+      '#type': textfield
+      '#title': 'Full Name'
+      '#description': 'Enter your complete name as it appears on official documents.'
+      '#required': true
+      '#size': 60
+      '#maxlength': 255
+      
+    applicant_email:
+      '#type': email
+      '#title': 'Email Address'
+      '#description': 'A valid email address where you can be contacted.'
+      '#required': true
+      
+    phone_number:
+      '#type': tel
+      '#title': 'Phone Number'
+      '#description': 'Include country code (e.g., +91-9876543210)'
+      '#required': true
+      '#pattern': '^\+?[1-9]\d{1,14}$'
+      
+    date_of_birth:
+      '#type': date
+      '#title': 'Date of Birth'
+      '#required': true
+      '#date_date_format': 'Y-m-d'
+      
+    nationality:
+      '#type': select
+      '#title': 'Nationality'
+      '#required': true
+      '#options':
+        'indian': 'Indian'
+        'other': 'Other (Please specify in additional information)'
+        
+  # Academic Information Section  
+  academic_information:
+    '#type': webform_section
+    '#title': 'Academic Information'
+    '#description': 'Please provide details about your educational background.'
+    
+    program_applying_for:
+      '#type': select
+      '#title': 'Program Applying For'
+      '#required': true
+      '#options':
+        'mtech_aerospace': 'M.Tech - Aerospace Engineering'
+        'mtech_avionics': 'M.Tech - Avionics'
+        'mtech_physical_sciences': 'M.Tech - Physical Sciences'
+        'msc_physics': 'M.Sc - Physics'
+        'msc_chemistry': 'M.Sc - Chemistry'
+        'msc_mathematics': 'M.Sc - Mathematics'
+        'phd_aerospace': 'Ph.D - Aerospace Engineering'
+        'phd_avionics': 'Ph.D - Avionics'
+        'phd_earth_space': 'Ph.D - Earth and Space Sciences'
+        'phd_physical_sciences': 'Ph.D - Physical Sciences'
+        'postdoc_fellowship': 'Post-Doctoral Fellowship'
+        
+    current_qualification:
+      '#type': textfield
+      '#title': 'Highest Qualification'
+      '#description': 'E.g., B.Tech Computer Science, M.Sc Physics, etc.'
+      '#required': true
+      
+    current_institution:
+      '#type': textfield
+      '#title': 'Current/Last Institution'
+      '#description': 'Name of the institution where you completed your highest qualification'
+      '#required': true
+      
+    graduation_year:
+      '#type': number
+      '#title': 'Year of Graduation'
+      '#required': true
+      '#min': 1990
+      '#max': 2030
+      
+    cgpa_percentage:
+      '#type': textfield
+      '#title': 'CGPA/Percentage'
+      '#description': 'Please specify CGPA out of 10 or percentage'
+      '#required': true
+      '#pattern': '^(\d{1,2}(\.\d{1,2})?(/10)?|([0-9]|[1-9][0-9]|100)%)$'
+      
+  # Research/Work Experience Section
+  experience_section:
+    '#type': webform_section
+    '#title': 'Research and Work Experience'
+    '#description': 'Please provide details about your research and professional experience.'
+    
+    research_experience:
+      '#type': textarea
+      '#title': 'Research Experience'
+      '#description': 'Describe your research experience, publications, projects, etc.'
+      '#rows': 4
+      
+    work_experience:
+      '#type': textarea
+      '#title': 'Work Experience'
+      '#description': 'Describe your professional work experience if any.'
+      '#rows': 4
+      
+    publications:
+      '#type': textarea
+      '#title': 'Publications and Achievements'
+      '#description': 'List your publications, awards, and other achievements.'
+      '#rows': 4
+      
+  # Reference Information Section - The Core Component
+  reference_information:
+    '#type': webform_section
+    '#title': 'Reference Information'
+    '#description': |
+      <div class="reference-instructions">
+        <h4>Important Instructions for References:</h4>
+        <ul>
+          <li><strong>Three references are required</strong> for your application</li>
+          <li>References should be from academic or professional supervisors who know your work well</li>
+          <li>Each reference will receive an <strong>automatic email</strong> with a unique verification link</li>
+          <li>References must complete their verification within <strong>14 days</strong> of receiving the email</li>
+          <li>You will be notified when each reference completes their verification</li>
+          <li>Please ensure all email addresses are correct and currently active</li>
+        </ul>
+      </div>
+      
+    reference_composite:
+      '#type': webform_composite
+      '#title': 'Reference Details'
+      '#description': 'Please provide information for three references who can vouch for your academic and professional capabilities.'
+      '#required': true
+      '#multiple': 3
+      '#multiple__min_items': 3
+      '#multiple__max_items': 3
+      '#multiple__add_more_button_label': 'Add Reference'
+      '#multiple__remove_button_label': 'Remove Reference'
+      '#element':
+        reference_name:
+          '#type': textfield
+          '#title': 'Reference Name'
+          '#description': 'Full name of the reference person'
+          '#required': true
+          '#size': 50
+          
+        reference_email:
+          '#type': email
+          '#title': 'Reference Email'
+          '#description': 'Valid email address of the reference person'
+          '#required': true
+          
+        reference_designation:
+          '#type': textfield
+          '#title': 'Designation/Title'
+          '#description': 'E.g., Professor, Associate Professor, Senior Scientist, Manager, etc.'
+          '#required': true
+          
+        reference_institution:
+          '#type': textfield
+          '#title': 'Institution/Organization'
+          '#description': 'Name of the institution or organization where the reference person works'
+          '#required': true
+          
+        reference_phone:
+          '#type': tel
+          '#title': 'Phone Number'
+          '#description': 'Contact phone number of the reference person'
+          
+        relationship_type:
+          '#type': select
+          '#title': 'Relationship Type'
+          '#description': 'Your relationship with this reference person'
+          '#required': true
+          '#options':
+            'academic_supervisor': 'Academic Supervisor/Guide'
+            'thesis_advisor': 'Thesis/Project Advisor'
+            'course_instructor': 'Course Instructor/Professor'
+            'research_collaborator': 'Research Collaborator'
+            'work_supervisor': 'Work Supervisor/Manager'
+            'department_head': 'Department Head/Director'
+            'industry_mentor': 'Industry Mentor'
+            'other': 'Other (Please specify)'
+            
+        relationship_other:
+          '#type': textfield
+          '#title': 'Other Relationship (if selected "Other" above)'
+          '#states':
+            visible:
+              ':input[name="reference_composite[items][0][relationship_type]"]':
+                value: 'other'
+            required:
+              ':input[name="reference_composite[items][0][relationship_type]"]':
+                value: 'other'
+                
+        duration_known:
+          '#type': select
+          '#title': 'Duration Known'
+          '#description': 'How long have you known this reference person?'
+          '#required': true
+          '#options':
+            'less_than_1_year': 'Less than 1 year'
+            '1_2_years': '1-2 years'
+            '2_5_years': '2-5 years'
+            'more_than_5_years': 'More than 5 years'
+            
+        reference_context:
+          '#type': textarea
+          '#title': 'Context of Relationship'
+          '#description': 'Briefly describe in what context you know this person (course, project, work, etc.)'
+          '#rows': 2
+          
+  # Additional Information Section
+  additional_information:
+    '#type': webform_section
+    '#title': 'Additional Information'
+    
+    statement_of_purpose:
+      '#type': textarea
+      '#title': 'Statement of Purpose'
+      '#description': 'Please write a brief statement explaining your interest in the program and career goals (max 500 words).'
+      '#rows': 6
+      '#counter_type': 'word'
+      '#counter_maximum': 500
+      
+    special_circumstances:
+      '#type': textarea
+      '#title': 'Special Circumstances'
+      '#description': 'Any special circumstances or additional information you would like to mention.'
+      '#rows': 3
+      
+    heard_about_program:
+      '#type': select
+      '#title': 'How did you hear about this program?'
+      '#options':
+        'website': 'IIST Website'
+        'faculty_recommendation': 'Faculty Recommendation'
+        'friends_colleagues': 'Friends/Colleagues'
+        'social_media': 'Social Media'
+        'conference_seminar': 'Conference/Seminar'
+        'advertisement': 'Advertisement'
+        'other': 'Other'
+        
+  # File Uploads Section
+  supporting_documents:
+    '#type': webform_section
+    '#title': 'Supporting Documents'
+    '#description': 'Please upload the required supporting documents.'
+    
+    academic_transcripts:
+      '#type': managed_file
+      '#title': 'Academic Transcripts'
+      '#description': 'Upload your academic transcripts (PDF format preferred)'
+      '#required': true
+      '#file_extensions': 'pdf doc docx'
+      '#max_filesize': '10'
+      '#multiple': true
+      
+    resume_cv:
+      '#type': managed_file
+      '#title': 'Resume/CV'
+      '#description': 'Upload your current resume or curriculum vitae'
+      '#required': true
+      '#file_extensions': 'pdf doc docx'
+      '#max_filesize': '5'
+      
+    research_proposal:
+      '#type': managed_file
+      '#title': 'Research Proposal'
+      '#description': 'Upload your research proposal (if applicable)'
+      '#file_extensions': 'pdf doc docx'
+      '#max_filesize': '10'
+      
+    other_documents:
+      '#type': managed_file
+      '#title': 'Other Supporting Documents'
+      '#description': 'Upload any other supporting documents (certificates, publications, etc.)'
+      '#file_extensions': 'pdf doc docx jpg jpeg png'
+      '#max_filesize': '5'
+      '#multiple': true
+      
+  # Verification and Consent Section
+  verification_consent:
+    '#type': webform_section
+    '#title': 'Verification and Consent'
+    
+    information_accuracy:
+      '#type': checkbox
+      '#title': 'Information Accuracy Declaration'
+      '#description': 'I declare that all information provided in this application is true and accurate to the best of my knowledge.'
+      '#required': true
+      
+    reference_consent:
+      '#type': checkbox  
+      '#title': 'Reference Contact Consent'
+      '#description': 'I give consent for IIST to contact my references via email for verification purposes.'
+      '#required': true
+      
+    terms_conditions:
+      '#type': checkbox
+      '#title': 'Terms and Conditions'
+      '#description': 'I agree to the terms and conditions of IIST admission process.'
+      '#required': true
+      
+    data_privacy:
+      '#type': checkbox
+      '#title': 'Data Privacy Consent'
+      '#description': 'I understand and consent to the collection, processing, and storage of my personal data for admission purposes in accordance with applicable privacy laws.'
+      '#required': true
+      
+  # Application Instructions
+  application_instructions:
+    '#type': markup
+    '#markup': |
+      <div class="application-instructions">
+        <h4>What Happens After Submission?</h4>
+        <ol>
+          <li><strong>Immediate Confirmation:</strong> You will receive an email confirmation of your application submission.</li>
+          <li><strong>Reference Verification:</strong> Each of your three references will receive an automated email with a unique verification link.</li>
+          <li><strong>Reference Process:</strong> References have 14 days to complete their verification through our secure system.</li>
+          <li><strong>Status Updates:</strong> You will receive email notifications as each reference completes their verification.</li>
+          <li><strong>Application Review:</strong> Once all references are complete, your application will be reviewed by the admissions committee.</li>
+          <li><strong>Final Decision:</strong> You will be notified of the admission decision via email.</li>
+        </ol>
+        
+        <div class="contact-info">
+          <h4>Need Help?</h4>
+          <p><strong>Email:</strong> admissions@iist.ac.in</p>
+          <p><strong>Phone:</strong> +91-471-2568336</p>
+          <p><strong>Office Hours:</strong> Monday to Friday, 9:00 AM to 5:00 PM IST</p>
+        </div>
+      </div>
+      
+css: |
+  .webform-header.iist-header {
+    background: linear-gradient(135deg, #003f7f 0%, #0066cc 100%);
+    color: white;
+    padding: 30px;
+    border-radius: 8px;
+    margin-bottom: 30px;
+    text-align: center;
+  }
+
+  .iist-logo {
+    max-width: 120px;
+    height: auto;
+    margin-bottom: 20px;
+  }
+
+  .form-title-section h1 {
+    font-size: 28px;
+    margin: 0 0 10px 0;
+    font-weight: bold;
+  }
+
+  .form-title-section h2 {
+    font-size: 20px;
+    margin: 0 0 15px 0;
+    opacity: 0.9;
+  }
+
+  .form-subtitle {
+    font-size: 16px;
+    opacity: 0.8;
+    margin: 0;
+  }
+
+  .reference-instructions {
+    background-color: #e3f2fd;
+    border: 1px solid #bee5eb;
+    border-left: 4px solid #0066cc;
+    border-radius: 8px;
+    padding: 20px;
+    margin: 20px 0;
+  }
+
+  .reference-instructions h4 {
+    color: #0066cc;
+    margin: 0 0 15px 0;
+  }
+
+  .reference-instructions ul {
+    margin: 0;
+    padding-left: 20px;
+  }
+
+  .reference-instructions li {
+    margin-bottom: 8px;
+  }
+
+  .application-instructions {
+    background-color: #f8f9fa;
+    border: 1px solid #dee2e6;
+    border-radius: 8px;
+    padding: 25px;
+    margin: 30px 0;
+  }
+
+  .application-instructions h4 {
+    color: #003f7f;
+    margin: 0 0 15px 0;
+  }
+
+  .application-instructions ol {
+    padding-left: 20px;
+  }
+
+  .application-instructions li {
+    margin-bottom: 10px;
+  }
+
+  .contact-info {
+    background-color: #e8f4fd;
+    padding: 15px;
+    border-radius: 6px;
+    margin-top: 20px;
+  }
+
+  .contact-info h4 {
+    color: #003f7f;
+    margin: 0 0 10px 0;
+  }
+
+  .contact-info p {
+    margin: 5px 0;
+  }
+
+  /* Composite field styling */
+  .webform-composite-multiple-table thead th {
+    background-color: #003f7f;
+    color: white;
+    font-weight: bold;
+  }
+
+  .webform-composite-multiple-table tbody tr:nth-child(even) {
+    background-color: #f8f9fa;
+  }
+
+  /* Section styling */
+  .webform-section {
+    border: 1px solid #dee2e6;
+    border-radius: 8px;
+    padding: 20px;
+    margin: 20px 0;
+  }
+
+  .webform-section > legend {
+    background-color: #003f7f;
+    color: white;
+    padding: 10px 20px;
+    border-radius: 6px;
+    font-weight: bold;
+    font-size: 18px;
+  }
+javascript: ''
+settings:
+  ajax: false
+  ajax_scroll_top: form
+  ajax_progress_type: ''
+  ajax_effect: ''
+  ajax_speed: null
+  page: true
+  page_submit_path: ''
+  page_confirm_path: ''
+  page_theme_name: ''
+  form_title: source_entity_webform
+  form_submit_once: false
+  form_open_message: ''
+  form_close_message: ''
+  form_exception_message: ''
+  form_previous_submissions: true
+  form_confidential: false
+  form_confidential_message: ''
+  form_disable_remote_addr: false
+  form_convert_anonymous: false
+  form_prepopulate: false
+  form_prepopulate_source_entity: false
+  form_prepopulate_source_entity_required: false
+  form_prepopulate_source_entity_type: ''
+  form_unsaved: false
+  form_disable_back: false
+  form_submit_back: false
+  form_disable_autocomplete: false
+  form_novalidate: false
+  form_disable_inline_errors: false
+  form_required: false
+  form_autofocus: false
+  form_details_toggle: false
+  form_reset: false
+  form_access_denied: default
+  form_access_denied_title: ''
+  form_access_denied_message: ''
+  form_access_denied_attributes: {  }
+  form_file_limit: ''
+  form_attributes: {  }
+  form_method: ''
+  form_action: ''
+  share: false
+  share_node: false
+  share_theme_name: ''
+  share_title: true
+  share_page_body_attributes: {  }
+  submission_label: ''
+  submission_exception_message: ''
+  submission_locked_message: ''
+  submission_log: false
+  submission_excluded_elements: {  }
+  submission_exclude_empty: false
+  submission_exclude_empty_checkbox: false
+  submission_views: {  }
+  submission_views_replace: {  }
+  submission_user_columns: {  }
+  submission_user_duplicate: false
+  submission_access_denied: default
+  submission_access_denied_title: ''
+  submission_access_denied_message: ''
+  submission_access_denied_attributes: {  }
+  previous_submission_message: ''
+  previous_submissions_message: ''
+  autofill: false
+  autofill_message: ''
+  autofill_excluded_elements: {  }
+  wizard_progress_bar: true
+  wizard_progress_pages: false
+  wizard_progress_percentage: false
+  wizard_progress_link: false
+  wizard_progress_states: false
+  wizard_start_label: ''
+  wizard_preview_link: false
+  wizard_confirmation: true
+  wizard_confirmation_label: ''
+  wizard_auto_forward: true
+  wizard_auto_forward_hide_next_button: false
+  wizard_keyboard: true
+  wizard_track: ''
+  wizard_prev_button_label: ''
+  wizard_next_button_label: ''
+  wizard_toggle: false
+  wizard_toggle_show_label: ''
+  wizard_toggle_hide_label: ''
+  wizard_page_type: container
+  wizard_page_title_tag: h2
+  preview: 0
+  preview_label: ''
+  preview_title: ''
+  preview_message: ''
+  preview_attributes: {  }
+  preview_excluded_elements: {  }
+  preview_exclude_empty: true
+  preview_exclude_empty_checkbox: false
+  draft: authenticated
+  draft_multiple: false
+  draft_auto_save: false
+  draft_saved_message: ''
+  draft_loaded_message: ''
+  draft_pending_single_message: ''
+  draft_pending_multiple_message: ''
+  confirmation_type: page
+  confirmation_url: ''
+  confirmation_title: 'Application Submitted Successfully'
+  confirmation_message: |
+    <div class="confirmation-message">
+      <h2>Thank You for Your Application!</h2>
+      <p>Your application has been successfully submitted to IIST. Here's what happens next:</p>
+      
+      <div class="next-steps">
+        <h3>Next Steps:</h3>
+        <ol>
+          <li><strong>Email Confirmation:</strong> You will receive a confirmation email shortly.</li>
+          <li><strong>Reference Verification:</strong> Your references will receive automated emails with verification links.</li>
+          <li><strong>Reference Completion:</strong> You'll be notified as each reference completes their verification.</li>
+          <li><strong>Application Review:</strong> Once all references are complete, your application will be reviewed.</li>
+          <li><strong>Final Decision:</strong> You will be notified of the admission decision via email.</li>
+        </ol>
+      </div>
+      
+      <div class="important-notes">
+        <h3>Important Notes:</h3>
+        <ul>
+          <li>References have <strong>14 days</strong> to complete their verification</li>
+          <li>You can track the status of your references through email notifications</li>
+          <li>If you have any questions, contact admissions@iist.ac.in</li>
+        </ul>
+      </div>
+      
+      <div class="contact-support">
+        <h3>Need Support?</h3>
+        <p><strong>Email:</strong> admissions@iist.ac.in</p>
+        <p><strong>Phone:</strong> +91-471-2568336</p>
+      </div>
+    </div>
+  confirmation_attributes: {  }
+  confirmation_back: true
+  confirmation_back_label: ''
+  confirmation_back_attributes: {  }
+  confirmation_exclude_query: false
+  confirmation_exclude_token: false
+  confirmation_update: false
+  limit_total: null
+  limit_total_interval: null
+  limit_total_message: ''
+  limit_user: null
+  limit_user_interval: null
+  limit_user_message: ''
+  entity_limit_total: null
+  entity_limit_total_interval: null
+  entity_limit_user: null
+  entity_limit_user_interval: null
+  purge: none
+  purge_days: null
+  results_disabled: false
+  results_disabled_ignore: false
+  results_customize: false
+  token_view: false
+  token_update: false
+  token_delete: false
+  serial_disabled: false
+access:
+  create:
+    roles:
+      - anonymous
+      - authenticated
+    users: {  }
+    permissions: {  }
+  view_any:
+    roles: {  }
+    users: {  }
+    permissions: {  }
+  update_any:
+    roles: {  }
+    users: {  }
+    permissions: {  }
+  delete_any:
+    roles: {  }
+    users: {  }
+    permissions: {  }
+  purge_any:
+    roles: {  }
+    users: {  }
+    permissions: {  }
+  view_own:
+    roles:
+      - authenticated
+    users: {  }
+    permissions: {  }
+  update_own:
+    roles: {  }
+    users: {  }
+    permissions: {  }
+  delete_own:
+    roles: {  }
+    users: {  }
+    permissions: {  }
+  administer:
+    roles: {  }
+    users: {  }
+    permissions: {  }
+  test:
+    roles: {  }
+    users: {  }
+    permissions: {  }
+  configuration:
+    roles: {  }
+    users: {  }
+    permissions: {  }
+handlers:
+  avt_reference_verification:
+    id: avt_reference_verification_handler
+    handler_id: avt_reference_verification
+    label: 'AVT Reference Verification Handler'
+    notes: 'Handles automatic reference verification for submissions'
+    status: true
+    conditions: {  }
+    weight: 0
+    settings:
+      reference_field: reference_composite
+      reference_email_field: reference_email
+      reference_name_field: reference_name
+      applicant_email_field: applicant_email
+      applicant_name_field: applicant_name
+      program_field: program_applying_for
+      auto_send_verification: true
+      verification_expiry_days: 14
+      send_reminder_emails: true
+      reminder_intervals: '3,7,12'
+      admin_notification: true
+      admin_email: admissions@iist.ac.in
+variants: {  }

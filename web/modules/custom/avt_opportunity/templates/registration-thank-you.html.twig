@@ -1,0 +1,90 @@
+{#
+/**
+ * @file
+ * Template for registration thank you page.
+ *
+ * Available variables:
+ * - email: The registered user's email address.
+ */
+#}
+<div class="registration-thank-you">
+  <div class="thank-you-container">
+    <div class="success-banner">
+      <div class="success-icon">✓</div>
+      <h1>{{ 'Registration Successful!'|t }}</h1>
+      <p class="subtitle">{{ 'Your account has been created'|t }}</p>
+    </div>
+
+    <div class="verification-section">
+      <div class="info-box">
+        <h2>📧 {{ 'Check Your Email'|t }}</h2>
+        {% if email %}
+          <p class="email-display">{{ 'We\'ve sent a verification email to:'|t }}<br>
+            <strong>{{ email }}</strong>
+          </p>
+        {% else %}
+          <p>{{ 'We\'ve sent a verification email to your registered email address.'|t }}</p>
+        {% endif %}
+      </div>
+
+      <div class="steps-section">
+        <h3>{{ 'Next Steps'|t }}</h3>
+        <ol class="verification-steps">
+          <li>
+            <span class="step-number">1</span>
+            <div class="step-content">
+              <h4>{{ 'Open Your Email'|t }}</h4>
+              <p>{{ 'Check your inbox (and spam folder) for our verification email'|t }}</p>
+            </div>
+          </li>
+          <li>
+            <span class="step-number">2</span>
+            <div class="step-content">
+              <h4>{{ 'Click the Verification Link'|t }}</h4>
+              <p>{{ 'Click the verification button in the email to activate your account'|t }}</p>
+            </div>
+          </li>
+          <li>
+            <span class="step-number">3</span>
+            <div class="step-content">
+              <h4>{{ 'Log In'|t }}</h4>
+              <p>{{ 'Once verified, you can log in and start exploring opportunities'|t }}</p>
+            </div>
+          </li>
+          <li>
+            <span class="step-number">4</span>
+            <div class="step-content">
+              <h4>{{ 'Complete Your Profile'|t }}</h4>
+              <p>{{ 'Add your details to increase your chances of selection'|t }}</p>
+            </div>
+          </li>
+        </ol>
+      </div>
+
+      <div class="important-notes">
+        <h3>⚠️ {{ 'Important'|t }}</h3>
+        <ul>
+          <li>{{ 'The verification link will expire in 24 hours'|t }}</li>
+          <li>{{ 'You must verify your email before you can log in'|t }}</li>
+          <li>{{ 'If you don\'t receive the email within 5 minutes, check your spam folder'|t }}</li>
+        </ul>
+      </div>
+
+      <div class="troubleshooting">
+        <h3>{{ 'Need Help?'|t }}</h3>
+        <p>{{ 'If you didn\'t receive the verification email or have any issues:'|t }}</p>
+        <ul>
+          <li>{{ 'Check your spam/junk folder'|t }}</li>
+          <li>{{ 'Make sure you entered the correct email address'|t }}</li>
+          <li>{{ 'Wait a few minutes and check again'|t }}</li>
+          <li>{{ 'Contact support if the problem persists'|t }}</li>
+        </ul>
+      </div>
+
+      <div class="action-buttons">
+        <a href="/user/login" class="btn btn-primary">{{ 'Go to Login Page'|t }}</a>
+        <a href="/" class="btn btn-secondary">{{ 'Return to Homepage'|t }}</a>
+      </div>
+    </div>
+  </div>
+</div>
