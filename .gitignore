@@ -79,6 +79,9 @@ debug_*.php
 *.bak
 *.log
 
+# Ignore test data population scripts
+/scripts/populate_*.php
+
 # Ignore documentation development files (keep only docs/)
 *_PLAN.md
 *_COMPLETE.md
