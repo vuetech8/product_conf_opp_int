@@ -80,101 +80,24 @@ function avt_conference_user_insert($account) {
   }
   
   $uid = $account->id();
-  $username = $account->getAccountName();
-  
-  // Log the initial password hash IMMEDIATELY
-  $initial_pass_hash = $account->getPassword();
-  \Drupal::logger('avt_conference')->info('INITIAL password hash for @username (@uid): @hash (length: @len)', [
-    '@username' => $username,
-    '@uid' => $uid,
-    '@hash' => $initial_pass_hash ? substr($initial_pass_hash, 0, 40) . '...' : 'EMPTY/NULL',
-    '@len' => $initial_pass_hash ? strlen($initial_pass_hash) : 0,
-  ]);
-  
-  // Reload user entity
-  $original_pass_before_reload = $account->getPassword();
-  
   $account = User::load($uid);
   
   if ($account) {
-    $pass_after_reload = $account->getPassword();
-    
-    // Log if password changed during reload
-    if ($original_pass_before_reload !== $pass_after_reload) {
-      \Drupal::logger('avt_conference')->warning('Password CHANGED during reload for @username (@uid). Before: @before, After: @after', [
-        '@username' => $account->getAccountName(),
-        '@uid' => $account->id(),
-        '@before' => substr($original_pass_before_reload, 0, 30) . '...',
-        '@after' => substr($pass_after_reload, 0, 30) . '...',
-      ]);
-    }
-    
-    $pass_before_block = $account->getPassword();
+    // Block user until email verification
     $account->block();
-    $pass_after_block = $account->getPassword();
-    
-    // Log if password changed during block()
-    if ($pass_before_block !== $pass_after_block) {
-      \Drupal::logger('avt_conference')->warning('Password CHANGED during block() for @username (@uid). Before: @before, After: @after', [
-        '@username' => $account->getAccountName(),
-        '@uid' => $account->id(),
-        '@before' => substr($pass_before_block, 0, 30) . '...',
-        '@after' => substr($pass_after_block, 0, 30) . '...',
-      ]);
-    }
-    
-    $pass_before_save = $account->getPassword();
     $account->save();
-    $pass_after_save = $account->getPassword();
     
-    // Log if password changed during save()
-    if ($pass_before_save !== $pass_after_save) {
-      \Drupal::logger('avt_conference')->warning('Password CHANGED during save() for @username (@uid). Before: @before, After: @after', [
-        '@username' => $account->getAccountName(),
-        '@uid' => $account->id(),
-        '@before' => substr($pass_before_save, 0, 30) . '...',
-        '@after' => substr($pass_after_save, 0, 30) . '...',
-      ]);
-    }
-    
-    // Reload and verify final password
-    $account = User::load($uid);
-    $final_pass = $account->getPassword();
-    
-    \Drupal::logger('avt_conference')->info('Password tracking for @username (@uid): Original=@orig, Final=@final, Match=@match', [
-      '@username' => $account->getAccountName(),
-      '@uid' => $account->id(),
-      '@orig' => substr($original_pass_before_reload, 0, 30) . '...',
-      '@final' => substr($final_pass, 0, 30) . '...',
-      '@match' => ($original_pass_before_reload === $final_pass) ? 'YES' : 'NO',
-    ]);
-    
-    // CRITICAL FIX: Restore the correct password from tempstore
+    // Restore correct password from tempstore
     $tempstore = \Drupal::service('tempstore.private')->get('avt_conference');
     $stored_password_data = $tempstore->get('raw_password_' . $account->getAccountName());
     
     if ($stored_password_data && isset($stored_password_data['password'])) {
       $raw_password = $stored_password_data['password'];
       
-      // Reload the account and set the password properly
+      // Set the password properly using Drupal's method
       $account = User::load($uid);
       $account->setPassword($raw_password);
       $account->save();
-      
-      // Verify it was saved correctly
-      $account = User::load($uid);
-      $new_hash = $account->getPassword();
-      
-      // Test if the password works
-      $password_service = \Drupal::service('password');
-      $test_result = $password_service->check($raw_password, $new_hash);
-      
-      \Drupal::logger('avt_conference')->info('Password SET for @username (@uid): Hash=@hash, Test=@test', [
-        '@username' => $account->getAccountName(),
-        '@uid' => $account->id(),
-        '@hash' => substr($new_hash, 0, 40) . '...',
-        '@test' => $test_result ? 'PASS' : 'FAIL',
-      ]);
       
       // Clean up tempstore
       $tempstore->delete('raw_password_' . $account->getAccountName());
@@ -250,49 +173,6 @@ function avt_conference_mail_alter(&$message) {
  * 
  * Activate blocked user accounts on first login (after email verification).
  */
-/**
- * Custom validation handler for user login form to log detailed info.
- */
-function avt_conference_user_login_form_validate($form, FormStateInterface $form_state) {
-  $name = $form_state->getValue('name');
-  $pass = $form_state->getValue('pass');
-  
-  if ($name) {
-    // Load user by name
-    $users = \Drupal::entityTypeManager()
-      ->getStorage('user')
-      ->loadByProperties(['name' => $name]);
-    
-    if ($users) {
-      $account = reset($users);
-      $password_service = \Drupal::service('password');
-      $stored_hash = $account->getPassword();
-      
-      // Check if password matches
-      $password_match = $password_service->check($pass, $stored_hash);
-      
-      // Also manually verify by hashing the entered password
-      $manual_hash = $password_service->hash($pass);
-      $manual_check = $password_service->check($pass, $stored_hash);
-      
-      \Drupal::logger('avt_conference')->info('Login attempt for @username (@uid): Status=@status, Blocked=@blocked, Password Match=@match, Stored Hash=@hash, Pass Length=@len, Manual Check=@manual', [
-        '@username' => $account->getAccountName(),
-        '@uid' => $account->id(),
-        '@status' => $account->get('status')->value,
-        '@blocked' => $account->isBlocked() ? 'Yes' : 'No',
-        '@match' => $password_match ? 'YES' : 'NO',
-        '@hash' => substr($stored_hash, 0, 40) . '...',
-        '@len' => strlen($pass),
-        '@manual' => $manual_check ? 'YES' : 'NO',
-      ]);
-    } else {
-      \Drupal::logger('avt_conference')->info('Login attempt for unknown username: @name', [
-        '@name' => $name,
-      ]);
-    }
-  }
-}
-
 function avt_conference_user_login($account) {
   // If user is blocked, activate them (they verified email via link)
   if ($account->isBlocked()) {
@@ -426,11 +306,6 @@ function avt_conference_preprocess_node(&$variables) {
  * Implements hook_form_alter().
  */
 function avt_conference_form_alter(&$form, FormStateInterface $form_state, $form_id) {
-  // User login form - add validation logging
-  if ($form_id === 'user_login_form') {
-    array_unshift($form['#validate'], 'avt_conference_user_login_form_validate');
-  }
-  
   // User registration form customizations
   if ($form_id === 'user_register_form') {
     // Ensure password field is available
@@ -611,23 +486,18 @@ function avt_conference_node_form_validate($form, FormStateInterface $form_state
  * Custom submit handler for user registration form.
  */
 /**
- * Validation handler for user registration form to STORE raw password for later use.
+ * Validation handler for user registration form to store password for proper hashing.
  */
 function avt_conference_user_register_form_validate($form, FormStateInterface $form_state) {
   $name = $form_state->getValue('name');
   $pass = $form_state->getValue('pass');
   
   if ($name && $pass) {
-    // Store the RAW password in tempstore (will hash it properly in hook_user_insert)
+    // Store password in tempstore to ensure it's properly set after user creation
     $tempstore = \Drupal::service('tempstore.private')->get('avt_conference');
     $tempstore->set('raw_password_' . $name, [
       'password' => $pass,
       'timestamp' => time(),
-    ]);
-    
-    \Drupal::logger('avt_conference')->info('REGISTRATION VALIDATION for @username: Stored raw password (length=@len)', [
-      '@username' => $name,
-      '@len' => strlen($pass),
     ]);
   }
 }
