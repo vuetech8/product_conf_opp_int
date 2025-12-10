@@ -92,13 +92,13 @@ class ResendVerificationForm extends FormBase {
     }
     
     // Resend verification email
-    auto_assign_role_send_verification_email($user);
+    avt_conference_send_verification_email($user);
     
     $this->messenger()->addStatus($this->t('Verification email has been resent to @email. Please check your inbox (and spam folder).', [
       '@email' => $email,
     ]));
     
-    \Drupal::logger('auto_assign_role')->info('Verification email resent for user @username', [
+    \Drupal::logger('avt_conference')->info('Verification email resent for user @username', [
       '@username' => $user->getAccountName(),
     ]);
     
