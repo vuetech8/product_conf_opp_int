@@ -45,8 +45,27 @@ class EmailVerificationController extends ControllerBase {
     
     // Activate the account
     if ($user->isBlocked()) {
+      // Store the password hash before activation to preserve it
+      $original_pass = $user->get('pass')->value;
+      
       $user->activate();
       $user->save();
+      
+      // Verify password wasn't changed
+      $user = User::load($uid);
+      if ($user->get('pass')->value !== $original_pass) {
+        \Drupal::logger('avt_conference')->warning('Password was changed during activation for user @username (@uid). Original: @original, New: @new', [
+          '@username' => $user->getAccountName(),
+          '@uid' => $user->id(),
+          '@original' => substr($original_pass, 0, 20) . '...',
+          '@new' => substr($user->get('pass')->value, 0, 20) . '...',
+        ]);
+      } else {
+        \Drupal::logger('avt_conference')->info('Password preserved during activation for user @username (@uid)', [
+          '@username' => $user->getAccountName(),
+          '@uid' => $user->id(),
+        ]);
+      }
       
       // Delete used token
       $tempstore->delete('verify_' . $uid);
