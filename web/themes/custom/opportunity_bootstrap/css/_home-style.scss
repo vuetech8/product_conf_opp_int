@@ -114,3 +114,27 @@
         }
     }
 }
+
+.home-page-button-block {
+    @include margin-left-right();
+    @include all-section-padding-top-bttom();
+    .col-12 {
+        display: grid;
+        grid-template-columns: repeat(4, 1fr);
+        grid-gap: 15px;
+        .block-inline-blocktitle-description-and-icon-card {
+            margin-bottom: 0px;
+            background-color: #fd9226;
+            padding: 15px 30px;
+            font-size: 1.3rem;
+            border-radius: 7px;
+            text-align: center;
+            a {
+                color: #fff;
+            }
+            &:hover {
+                background-color: c.$iist-secondary-color;
+            }
+        }
+    }
+}

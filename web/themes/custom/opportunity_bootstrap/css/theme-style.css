@@ -2037,6 +2037,62 @@ textarea {
   border-radius: 50px;
 }
 
+.home-page-button-block {
+  padding-left: 0px;
+  padding-right: 0px;
+  padding-top: 20px;
+  padding-bottom: 20px;
+}
+@media (min-width: 1201px) {
+  .home-page-button-block {
+    padding-left: 50px;
+    padding-right: 50px;
+  }
+}
+@media (min-width: 1400px) {
+  .home-page-button-block {
+    padding-left: 70px;
+    padding-right: 70px;
+  }
+}
+@media (min-width: 1600px) {
+  .home-page-button-block {
+    padding-left: 150px;
+    padding-right: 150px;
+  }
+}
+@media (min-width: 1360px) {
+  .home-page-button-block {
+    padding-top: 40px;
+    padding-bottom: 40px;
+  }
+}
+@media (min-width: 1600px) {
+  .home-page-button-block {
+    padding-top: 50px;
+    padding-bottom: 50px;
+  }
+}
+.home-page-button-block .col-12 {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  grid-gap: 15px;
+}
+.home-page-button-block .col-12 .block-inline-blocktitle-description-and-icon-card {
+  margin-bottom: 0px;
+  background-color: #fd9226;
+  padding: 15px 30px;
+  font-size: 1.3rem;
+  border-radius: 7px;
+  text-align: center;
+}
+.home-page-button-block .col-12 .block-inline-blocktitle-description-and-icon-card a {
+  color: #fff;
+}
+.home-page-button-block .col-12 .block-inline-blocktitle-description-and-icon-card:hover {
+  background-color: #31849b;
+}
+
 footer {
   margin-top: 0px;
   background-color: #ffffff;
