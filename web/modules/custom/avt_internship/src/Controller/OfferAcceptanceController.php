@@ -136,19 +136,31 @@ class OfferAcceptanceController extends ControllerBase {
       ], 400);
     }
 
-    $result = $this->offerManagement->acceptOffer($token);
+    try {
+      $result = $this->offerManagement->acceptOffer($token);
 
-    if ($result['success']) {
+      if ($result['success']) {
+        return new JsonResponse([
+          'success' => TRUE,
+          'redirect_url' => '/internship/offer/thank-you?action=accepted',
+        ]);
+      }
+
       return new JsonResponse([
-        'success' => TRUE,
-        'redirect_url' => '/internship/offer/thank-you?action=accepted',
-      ]);
+        'success' => FALSE,
+        'error' => $result['error'] ?? 'Failed to accept offer.',
+      ], 400);
     }
-
-    return new JsonResponse([
-      'success' => FALSE,
-      'error' => $result['error'],
-    ], 400);
+    catch (\Exception $e) {
+      \Drupal::logger('avt_internship')->error('Error in acceptOffer controller: @message', [
+        '@message' => $e->getMessage(),
+      ]);
+      
+      return new JsonResponse([
+        'success' => FALSE,
+        'error' => 'An error occurred while processing your acceptance. Please contact the administrator.',
+      ], 500);
+    }
   }
 
   /**
@@ -174,19 +186,31 @@ class OfferAcceptanceController extends ControllerBase {
       ], 400);
     }
 
-    $result = $this->offerManagement->rejectOffer($token, $reason);
+    try {
+      $result = $this->offerManagement->rejectOffer($token, $reason);
 
-    if ($result['success']) {
+      if ($result['success']) {
+        return new JsonResponse([
+          'success' => TRUE,
+          'redirect_url' => '/internship/offer/thank-you?action=rejected',
+        ]);
+      }
+
       return new JsonResponse([
-        'success' => TRUE,
-        'redirect_url' => '/internship/offer/thank-you?action=rejected',
-      ]);
+        'success' => FALSE,
+        'error' => $result['error'] ?? 'Failed to reject offer.',
+      ], 400);
     }
-
-    return new JsonResponse([
-      'success' => FALSE,
-      'error' => $result['error'],
-    ], 400);
+    catch (\Exception $e) {
+      \Drupal::logger('avt_internship')->error('Error in rejectOffer controller: @message', [
+        '@message' => $e->getMessage(),
+      ]);
+      
+      return new JsonResponse([
+        'success' => FALSE,
+        'error' => 'An error occurred while processing your response. Your rejection was recorded, but there was an issue with automated processing.',
+      ], 500);
+    }
   }
 
   /**
