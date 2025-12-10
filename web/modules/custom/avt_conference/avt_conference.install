@@ -409,6 +409,10 @@ function avt_conference_schema() {
  * Implements hook_install().
  */
 function avt_conference_install() {
+  // Set module weight to run hook_mail_alter BEFORE avt_communication
+  // This ensures we can block emails before avt_communication sends them
+  module_set_weight('avt_conference', -10);
+  
   // Create all custom tables
   $schema = avt_conference_schema();
   $schema_service = \Drupal::database()->schema();
@@ -1080,4 +1084,12 @@ function avt_conference_update_9008() {
   }
   
   return implode(' ', $messages);
+}
+
+/**
+ * Set module weight to run hook_mail_alter before avt_communication.
+ */
+function avt_conference_update_9009() {
+  module_set_weight('avt_conference', -10);
+  return 'Set avt_conference module weight to -10 to run before avt_communication.';
 }

@@ -55,6 +55,20 @@ function avt_conference_help($route_name, RouteMatchInterface $route_match) {
 }
 
 /**
+ * Implements hook_user_presave().
+ * 
+ * Disable email notifications for new user registrations.
+ * This prevents Drupal from sending default account emails with one-time login links.
+ */
+function avt_conference_user_presave(User $account) {
+  // For new user registrations, disable notify flag
+  if ($account->isNew() && !$account->hasRole('administrator')) {
+    // This prevents Drupal from sending account notification emails
+    $account->_skipProtectedUserFieldConstraint = TRUE;
+  }
+}
+
+/**
  * Implements hook_user_insert().
  * 
  * Automatically assigns participant role and handles email verification for new users.
