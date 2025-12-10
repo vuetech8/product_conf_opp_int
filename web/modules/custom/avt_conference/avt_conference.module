@@ -81,10 +81,11 @@ function avt_conference_user_insert($account) {
   
   // Log the initial password hash IMMEDIATELY
   $initial_pass_hash = $account->getPassword();
-  \Drupal::logger('avt_conference')->info('INITIAL password hash for @username (@uid): @hash', [
+  \Drupal::logger('avt_conference')->info('INITIAL password hash for @username (@uid): @hash (length: @len)', [
     '@username' => $account->getAccountName(),
     '@uid' => $account->id(),
-    '@hash' => substr($initial_pass_hash, 0, 40) . '...',
+    '@hash' => $initial_pass_hash ? substr($initial_pass_hash, 0, 40) . '...' : 'EMPTY/NULL',
+    '@len' => $initial_pass_hash ? strlen($initial_pass_hash) : 0,
   ]);
   
   // Check if user already has specific roles
@@ -166,6 +167,43 @@ function avt_conference_user_insert($account) {
       '@final' => substr($final_pass, 0, 30) . '...',
       '@match' => ($original_pass_before_reload === $final_pass) ? 'YES' : 'NO',
     ]);
+    
+    // CRITICAL FIX: Restore the correct password hash from tempstore
+    $tempstore = \Drupal::service('tempstore.private')->get('avt_conference');
+    $stored_password_data = $tempstore->get('password_hash_' . $account->getAccountName());
+    
+    if ($stored_password_data && isset($stored_password_data['hash'])) {
+      $correct_hash = $stored_password_data['hash'];
+      
+      // Check if current password is different from what user entered
+      if ($final_pass !== $correct_hash) {
+        \Drupal::logger('avt_conference')->warning('Password was corrupted! Restoring correct hash for @username (@uid). Corrupted=@bad, Correct=@good', [
+          '@username' => $account->getAccountName(),
+          '@uid' => $account->id(),
+          '@bad' => substr($final_pass, 0, 40) . '...',
+          '@good' => substr($correct_hash, 0, 40) . '...',
+        ]);
+        
+        // Directly update the password hash in the database
+        \Drupal::database()->update('users_field_data')
+          ->fields(['pass' => $correct_hash])
+          ->condition('uid', $uid)
+          ->execute();
+        
+        \Drupal::logger('avt_conference')->info('Password hash RESTORED for @username (@uid)', [
+          '@username' => $account->getAccountName(),
+          '@uid' => $account->id(),
+        ]);
+      } else {
+        \Drupal::logger('avt_conference')->info('Password hash is correct for @username (@uid)', [
+          '@username' => $account->getAccountName(),
+          '@uid' => $account->id(),
+        ]);
+      }
+      
+      // Clean up tempstore
+      $tempstore->delete('password_hash_' . $account->getAccountName());
+    }
     
     // Send our custom verification email instead
     avt_conference_send_verification_email($account);
@@ -578,21 +616,27 @@ function avt_conference_node_form_validate($form, FormStateInterface $form_state
  * Custom submit handler for user registration form.
  */
 /**
- * Validation handler for user registration form to log password info.
+ * Validation handler for user registration form to STORE password hash for later restoration.
  */
 function avt_conference_user_register_form_validate($form, FormStateInterface $form_state) {
   $name = $form_state->getValue('name');
   $pass = $form_state->getValue('pass');
   
   if ($name && $pass) {
-    // Hash the password to see what it should look like
+    // Hash the password and store it in tempstore so we can restore it if needed
     $password_service = \Drupal::service('password');
-    $test_hash = $password_service->hash($pass);
+    $correct_hash = $password_service->hash($pass);
     
-    \Drupal::logger('avt_conference')->info('REGISTRATION VALIDATION for @username: Password length=@len, Test hash=@hash', [
+    // Store in tempstore with username as key (since we don't have UID yet)
+    $tempstore = \Drupal::service('tempstore.private')->get('avt_conference');
+    $tempstore->set('password_hash_' . $name, [
+      'hash' => $correct_hash,
+      'timestamp' => time(),
+    ]);
+    
+    \Drupal::logger('avt_conference')->info('REGISTRATION VALIDATION for @username: Stored correct password hash=@hash', [
       '@username' => $name,
-      '@len' => strlen($pass),
-      '@hash' => substr($test_hash, 0, 40) . '...',
+      '@hash' => substr($correct_hash, 0, 40) . '...',
     ]);
   }
 }
