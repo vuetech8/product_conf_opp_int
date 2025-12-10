@@ -1,0 +1,16 @@
+default_expiry_days: 15
+allow_custom_expiry: true
+grace_period_hours: 24
+max_resend_limit: 3
+resend_cooldown: 0
+invalidate_old_token_on_resend: true
+resend_reasons: |
+  Student email bounced
+  Student didn't receive email
+  Student requested resend
+  Email contained errors
+  Changed offer terms
+  Other
+reminder_enabled: true
+reminder_days_before_expiry: 3
+reminder_max_count: 2

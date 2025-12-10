@@ -432,7 +432,7 @@ class OfferManagementService {
   public function canResendOffer($submission_id) {
     $config = $this->configFactory->get('avt_internship.offer_letter_settings');
     $max_resend = $config->get('max_resend_limit') ?? 3;
-    $cooldown = $config->get('resend_cooldown_minutes') ?? 60;
+    $cooldown = $config->get('resend_cooldown') ?? 0;
 
     // Get resend count
     $tracking = $this->getOfferTracking($submission_id);
@@ -459,8 +459,8 @@ class OfferManagementService {
       ];
     }
 
-    // Check cooldown period
-    if ($tracking->last_resent_at) {
+    // Check cooldown period (only if cooldown > 0)
+    if ($cooldown > 0 && $tracking->last_resent_at) {
       $elapsed_minutes = (time() - $tracking->last_resent_at) / 60;
       if ($elapsed_minutes < $cooldown) {
         $remaining = ceil($cooldown - $elapsed_minutes);

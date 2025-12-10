@@ -2691,9 +2691,9 @@ class DocumentGenerationController extends ControllerBase {
       return ['allowed' => FALSE, 'reason' => 'Offer has already been responded to'];
     }
     
-    $config = $this->configFactory ? $this->configFactory->get('avt_internship.settings') : NULL;
+    $config = $this->configFactory ? $this->configFactory->get('avt_internship.offer_letter_settings') : NULL;
     $max_resend = $config ? $config->get('max_resend_limit') ?? 3 : 3;
-    $cooldown_hours = $config ? $config->get('resend_cooldown_hours') ?? 24 : 24;
+    $cooldown_minutes = $config ? $config->get('resend_cooldown') ?? 0 : 0;
     
     $resend_count = $offer->resend_count ?? 0;
     
@@ -2701,11 +2701,12 @@ class DocumentGenerationController extends ControllerBase {
       return ['allowed' => FALSE, 'reason' => 'Maximum resend limit reached'];
     }
     
-    if ($offer->last_resent_at) {
-      $hours_since_last = (time() - $offer->last_resent_at) / 3600;
-      if ($hours_since_last < $cooldown_hours) {
-        $hours_remaining = ceil($cooldown_hours - $hours_since_last);
-        return ['allowed' => FALSE, 'reason' => "Please wait {$hours_remaining} hours before resending"];
+    // Only check cooldown if it's greater than 0
+    if ($cooldown_minutes > 0 && $offer->last_resent_at) {
+      $minutes_since_last = (time() - $offer->last_resent_at) / 60;
+      if ($minutes_since_last < $cooldown_minutes) {
+        $minutes_remaining = ceil($cooldown_minutes - $minutes_since_last);
+        return ['allowed' => FALSE, 'reason' => "Please wait {$minutes_remaining} minutes before resending"];
       }
     }
     

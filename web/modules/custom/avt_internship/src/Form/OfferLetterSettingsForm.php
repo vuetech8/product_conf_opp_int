@@ -179,9 +179,9 @@ class OfferLetterSettingsForm extends ConfigFormBase {
     $form['resend_settings']['resend_cooldown'] = [
       '#type' => 'number',
       '#title' => $this->t('Resend Cooldown Period (Minutes)'),
-      '#default_value' => $config->get('resend_cooldown') ?? 60,
+      '#default_value' => $config->get('resend_cooldown') ?? 0,
       '#min' => 0,
-      '#description' => $this->t('Minimum time between resends to prevent accidental multiple sends (0 = no cooldown).'),
+      '#description' => $this->t('Minimum time between resends to prevent accidental multiple sends. Set to 0 for no cooldown (recommended for immediate resends).'),
     ];
 
     $form['resend_settings']['resend_reasons'] = [
