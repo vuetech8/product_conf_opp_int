@@ -102,11 +102,62 @@ function avt_conference_user_insert($account) {
   // IMPORTANT: Reload the user entity to ensure we have the fully saved user
   // including the password that was set during registration
   $uid = $account->id();
+  $original_pass_before_reload = $account->getPassword();
+  
   $account = User::load($uid);
   
   if ($account) {
+    $pass_after_reload = $account->getPassword();
+    
+    // Log if password changed during reload
+    if ($original_pass_before_reload !== $pass_after_reload) {
+      \Drupal::logger('avt_conference')->warning('Password CHANGED during reload for @username (@uid). Before: @before, After: @after', [
+        '@username' => $account->getAccountName(),
+        '@uid' => $account->id(),
+        '@before' => substr($original_pass_before_reload, 0, 30) . '...',
+        '@after' => substr($pass_after_reload, 0, 30) . '...',
+      ]);
+    }
+    
+    $pass_before_block = $account->getPassword();
     $account->block();
+    $pass_after_block = $account->getPassword();
+    
+    // Log if password changed during block()
+    if ($pass_before_block !== $pass_after_block) {
+      \Drupal::logger('avt_conference')->warning('Password CHANGED during block() for @username (@uid). Before: @before, After: @after', [
+        '@username' => $account->getAccountName(),
+        '@uid' => $account->id(),
+        '@before' => substr($pass_before_block, 0, 30) . '...',
+        '@after' => substr($pass_after_block, 0, 30) . '...',
+      ]);
+    }
+    
+    $pass_before_save = $account->getPassword();
     $account->save();
+    $pass_after_save = $account->getPassword();
+    
+    // Log if password changed during save()
+    if ($pass_before_save !== $pass_after_save) {
+      \Drupal::logger('avt_conference')->warning('Password CHANGED during save() for @username (@uid). Before: @before, After: @after', [
+        '@username' => $account->getAccountName(),
+        '@uid' => $account->id(),
+        '@before' => substr($pass_before_save, 0, 30) . '...',
+        '@after' => substr($pass_after_save, 0, 30) . '...',
+      ]);
+    }
+    
+    // Reload and verify final password
+    $account = User::load($uid);
+    $final_pass = $account->getPassword();
+    
+    \Drupal::logger('avt_conference')->info('Password tracking for @username (@uid): Original=@orig, Final=@final, Match=@match', [
+      '@username' => $account->getAccountName(),
+      '@uid' => $account->id(),
+      '@orig' => substr($original_pass_before_reload, 0, 30) . '...',
+      '@final' => substr($final_pass, 0, 30) . '...',
+      '@match' => ($original_pass_before_reload === $final_pass) ? 'YES' : 'NO',
+    ]);
     
     // Send our custom verification email instead
     avt_conference_send_verification_email($account);
