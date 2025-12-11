@@ -180,14 +180,16 @@ class WaitlistManagementService {
 
     // Generate offer letter
     try {
-      $document_id = $this->documentGenerationService->generateOfferLetter($submission_id);
+      $offer_result = $this->documentGenerationService->generateOfferLetter($submission_id);
 
-      if (!$document_id) {
+      if (!$offer_result || !$offer_result['success']) {
         $this->logger->error('Failed to generate offer letter for promoted candidate @sid', [
           '@sid' => $submission_id,
         ]);
         return NULL;
       }
+      
+      $document_id = $offer_result['document_id'];
 
       // Generate offer token
       $config = $this->configFactory->get('avt_internship.offer_letter_settings');
@@ -362,9 +364,9 @@ class WaitlistManagementService {
 
       try {
         // Generate offer letter
-        $document_id = $this->documentGenerationService->generateOfferLetter($submission_id);
+        $offer_result = $this->documentGenerationService->generateOfferLetter($submission_id);
 
-        if (!$document_id) {
+        if (!$offer_result || !$offer_result['success']) {
           $results['failed']++;
           $results['details'][] = [
             'submission_id' => $submission_id,
@@ -373,6 +375,8 @@ class WaitlistManagementService {
           ];
           continue;
         }
+        
+        $document_id = $offer_result['document_id'];
 
         // Generate token
         $config = $this->configFactory->get('avt_internship.offer_letter_settings');
@@ -526,10 +530,22 @@ class WaitlistManagementService {
       return FALSE;
     }
 
+    // Get document record to fetch document_number
+    $document_record = $this->database->select('avt_internship_documents', 'd')
+      ->fields('d')
+      ->condition('id', $document_id)
+      ->execute()
+      ->fetchObject();
+    
+    if (!$document_record) {
+      $this->logger->error('Document record @did not found', ['@did' => $document_id]);
+      return FALSE;
+    }
+    
     // Get document file
-    $file = File::load($document_id);
+    $file = File::load($document_record->file_id);
     if (!$file) {
-      $this->logger->error('Document file @did not found', ['@did' => $document_id]);
+      $this->logger->error('Document file for document @did not found', ['@did' => $document_id]);
       return FALSE;
     }
 
@@ -538,17 +554,17 @@ class WaitlistManagementService {
     $accept_url = $base_url . '/internship/offer/accept/' . $token;
     $reject_url = $base_url . '/internship/offer/reject/' . $token;
 
-    // Prepare email parameters
+    // Prepare email parameters - match the structure expected by avt_internship_mail()
     $params = [
-      'submission_id' => $submission_id,
-      'applicant_name' => ($data['first_name'] ?? '') . ' ' . ($data['last_name'] ?? ''),
-      'document_id' => $document_id,
-      'document_uri' => $file->getFileUri(),
-      'accept_url' => $accept_url,
-      'reject_url' => $reject_url,
-      'expiry_date' => date('F d, Y', $expires_at),
-      'token' => $token,
-      'submission_data' => $data,
+      'subject' => 'Internship Offer Letter - IIST',
+      'attachment' => $file,
+      'variables' => [
+        'student_name' => ($data['first_name'] ?? '') . ' ' . ($data['last_name'] ?? ''),
+        'acceptance_url' => $accept_url,
+        'expiry_date' => date('F d, Y', $expires_at),
+        'document_number' => $document_record->document_number ?? 'N/A',
+        'file_url' => $file->createFileUrl(),
+      ],
     ];
 
     // Send email
