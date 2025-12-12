@@ -2124,9 +2124,6 @@ class DeanDashboardController extends ControllerBase {
     $data = $submission->getData();
     $applicant_name = \Drupal\avt_internship\Helper\InternshipHelper::fetchStudentName($data, 'Unknown Applicant');
     
-    // Get faculty review status from custom table
-    $faculty_review_status = $this->getFacultyReviewStatusFromTable($submission_id);
-    
     $build['header'] = [
       '#markup' => '<div class="dashboard-header dean-header">
         <div class="title-block">
@@ -2196,12 +2193,22 @@ class DeanDashboardController extends ControllerBase {
     $is_reviewed = !empty($application_status) && $application_status !== 'pending';
     
     // Check if all faculty reviews are complete (for enabling/disabling Start Review button)
-    $all_faculty_reviews_complete = TRUE; // Default to true for non-summer internships
+    $all_faculty_reviews_complete = FALSE; // Default to false
     
     if ($is_summer) {
       $multi_pref_service = \Drupal::service('avt_internship.multi_preference_review');
       $review_progress = $multi_pref_service->getFacultyReviewProgress($submission_id);
       $all_faculty_reviews_complete = $review_progress['complete'] ?? FALSE;
+    } else {
+      // For non-summer internships, check if faculty review exists in custom table
+      $faculty_review = \Drupal::database()->select('avt_internship_faculty_reviews', 'fr')
+        ->fields('fr', ['id', 'review_status'])
+        ->condition('submission_id', $submission_id)
+        ->execute()
+        ->fetchAssoc();
+      
+      // Faculty review is complete if a review exists and it's not pending
+      $all_faculty_reviews_complete = $faculty_review && !empty($faculty_review['review_status']) && $faculty_review['review_status'] !== 'pending';
     }
     
     // Build consolidated review content
@@ -2295,23 +2302,37 @@ class DeanDashboardController extends ControllerBase {
    * Display current review status for dean view.
    */
   protected function displayCurrentReviewStatus($data, $submission_id = NULL) {
-    $faculty_review_status = (isset($data['faculty_review_status']) && !empty($data['faculty_review_status'])) 
-      ? strtolower(trim($data['faculty_review_status'])) 
-      : 'pending';
-    
-    // Get faculty comments from custom table
+    // ALWAYS get faculty review status from custom table (not webform data)
+    $faculty_review_status = 'pending';
     $faculty_comments = '';
+    $faculty_reviewer = 'Not assigned';
+    $faculty_review_date = '';
+    
     if ($submission_id) {
       $review = \Drupal::database()->select('avt_internship_faculty_reviews', 'fr')
-        ->fields('fr', ['faculty_comments'])
+        ->fields('fr', ['review_status', 'faculty_comments', 'faculty_uid', 'reviewed_at'])
         ->condition('submission_id', $submission_id)
         ->execute()
-        ->fetchField();
-      $faculty_comments = $review ?? '';
+        ->fetchAssoc();
+      
+      if ($review) {
+        $faculty_review_status = strtolower(trim($review['review_status']));
+        $faculty_comments = $review['faculty_comments'] ?? '';
+        
+        // Load faculty user to get name
+        if (!empty($review['faculty_uid'])) {
+          $faculty_user = \Drupal\user\Entity\User::load($review['faculty_uid']);
+          if ($faculty_user) {
+            $faculty_reviewer = $faculty_user->getDisplayName();
+          }
+        }
+        
+        // Format reviewed_at timestamp
+        if (!empty($review['reviewed_at'])) {
+          $faculty_review_date = date('Y-m-d H:i:s', $review['reviewed_at']);
+        }
+      }
     }
-    
-    $faculty_reviewer = $data['faculty_reviewer'] ?? 'Not assigned';
-    $faculty_review_date = $data['faculty_review_date'] ?? '';
     
     $status_html = '<div class="current-status">';
     

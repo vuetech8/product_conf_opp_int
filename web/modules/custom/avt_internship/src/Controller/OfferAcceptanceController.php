@@ -187,13 +187,41 @@ class OfferAcceptanceController extends ControllerBase {
     }
 
     try {
-      $result = $this->offerManagement->rejectOffer($token, $reason);
+      // First validate token to get offer details
+      $validation = $this->offerManagement->validateOfferToken($token);
+      
+      if (!$validation['valid']) {
+        return new JsonResponse([
+          'success' => FALSE,
+          'error' => $validation['error'] ?? 'Invalid token.',
+        ], 400);
+      }
+      
+      $tracking = $validation['tracking'];
+      $is_multi_pref = !empty($tracking->offered_preference);
+      
+      // Use appropriate method based on offer type
+      if ($is_multi_pref) {
+        // Use fallback handler for multi-preference
+        $result = $this->offerManagement->handleOfferRejectionWithFallback($token, $reason);
+      } else {
+        // Use standard rejection for single offers
+        $result = $this->offerManagement->rejectOffer($token, $reason);
+      }
 
       if ($result['success']) {
-        return new JsonResponse([
+        $response_data = [
           'success' => TRUE,
           'redirect_url' => '/internship/offer/thank-you?action=rejected',
-        ]);
+        ];
+        
+        // Add fallback info if available
+        if (!empty($result['fallback'])) {
+          $response_data['fallback'] = TRUE;
+          $response_data['next_preference'] = $result['next_preference'] ?? NULL;
+        }
+        
+        return new JsonResponse($response_data);
       }
 
       return new JsonResponse([

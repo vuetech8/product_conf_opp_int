@@ -1461,14 +1461,14 @@ class OfferManagementService {
     // First, mark current offer as rejected (use existing method)
     $rejection = $this->rejectOffer($token, $reason);
 
-    if (!$rejection) {
+    if (!$rejection || !$rejection['success']) {
       return ['success' => FALSE, 'error' => 'Failed to reject offer'];
     }
 
-    // Get offer details
+    // Get offer details using correct field name
     $offer = $this->database->select('avt_internship_offer_tracking', 'o')
       ->fields('o')
-      ->condition('token', $token)
+      ->condition('offer_token', $token)
       ->execute()
       ->fetchObject();
 
