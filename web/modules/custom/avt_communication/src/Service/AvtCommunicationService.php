@@ -142,6 +142,21 @@ class AvtCommunicationService {
    *   Result array with 'success' boolean, 'message' string, and additional data.
    */
   public function sendSms($phone, $message, array $options = []) {
+    // Check if we're in development mode (skip SMS completely)
+    if (defined('AVT_CONFERENCE_DEVELOPMENT_MODE') && AVT_CONFERENCE_DEVELOPMENT_MODE === TRUE) {
+      $this->loggerFactory->get('avt_communication')->info('🔧 DEVELOPMENT MODE: Skipped SMS to @phone (Message: @message)', [
+        '@phone' => $phone,
+        '@message' => substr($message, 0, 100),
+      ]);
+      
+      return [
+        'success' => TRUE,
+        'message' => 'SMS skipped (development mode)',
+        'method' => 'development_mode_skip',
+        'phone' => $phone
+      ];
+    }
+    
     if (!$this->smsConfig['enabled']) {
       return [
         'success' => FALSE,
@@ -267,6 +282,22 @@ class AvtCommunicationService {
    *   Result array with 'success' boolean, 'message' string, and additional data.
    */
   public function sendEmail($to, $subject, $body, array $options = []) {
+    // Check if we're in development mode (skip emails completely)
+    if (defined('AVT_CONFERENCE_DEVELOPMENT_MODE') && AVT_CONFERENCE_DEVELOPMENT_MODE === TRUE) {
+      $this->loggerFactory->get('avt_communication')->info('🔧 DEVELOPMENT MODE: Skipped email to @to (Subject: @subject)', [
+        '@to' => $to,
+        '@subject' => $subject,
+      ]);
+      
+      return [
+        'success' => TRUE,
+        'message' => 'Email skipped (development mode)',
+        'method' => 'development_mode_skip',
+        'email' => $to,
+        'subject' => $subject
+      ];
+    }
+    
     if (!$this->emailConfig['enabled']) {
       return [
         'success' => FALSE,

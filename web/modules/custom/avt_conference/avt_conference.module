@@ -15,7 +15,7 @@ use Drupal\user\Entity\User;
  * Set to TRUE to skip email sending (useful for local development).
  * Set to FALSE for production to enable email sending.
  */
-define('AVT_CONFERENCE_DEVELOPMENT_MODE', FALSE);
+define('AVT_CONFERENCE_DEVELOPMENT_MODE', TRUE);
 
 /**
  * Helper function to check if we're in development mode.

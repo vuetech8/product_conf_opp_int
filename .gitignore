@@ -89,9 +89,53 @@ debug_*.php
 *_SUMMARY.md
 *_ANALYSIS.md
 *_CHECKLIST.md
+*_GUIDE.md
+*_IMPLEMENTATION*.md
+*_STATUS.md
+*_QUICK_START.md
+*_ENHANCEMENT*.md
+*_WORKFLOW*.md
+*_REFERENCE.md
+*_REDESIGN.md
+*_IMPROVEMENTS.md
+*_SETUP*.md
+*_MANAGEMENT.md
+*_STRUCTURE.md
+*_TRACKING*.md
 WEEK_*.md
 README_*.md
+ABSTRACT_*.md
+ADMIN_*.md
+COMMITTEE_*.md
+CONFERENCE_*.md
+DASHBOARD_*.md
+DEPLOYMENT_*.md
+EMAIL_*.md
+PAYMENT_*.md
+PHASE_*.md
+PRODUCTION_*.md
+REVIEWER_*.md
+ROLES_*.md
+WEBFORM_*.md
+WIDGET_*.md
+CLEANUP_*.md
+CODE_*.md
 
-# Ignore old database backups
+# Ignore old database backups and SQL dumps
 *.sql
+*.sql.gz
 !web/modules/custom/*/install/*.sql
+
+# Ignore macOS files
+.DS_Store
+.AppleDouble
+.LSOverride
+
+# Ignore temporary/test files
+$handler_id,
+0,
+*,
+conference_abstract_submission,
+Conference Abstract Submission Tracking,
+TRUE,
+*.sh

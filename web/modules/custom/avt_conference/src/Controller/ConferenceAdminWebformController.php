@@ -56,7 +56,7 @@ class ConferenceAdminWebformController extends ControllerBase {
     $build['links'] = [
       '#markup' => '<div class="admin-links mt-3">
         <a href="/conference-admin/dashboard" class="btn btn-secondary">← Back to Dashboard</a>
-        <a href="/admin/structure/webform/add" class="btn btn-primary">➕ Create New Webform</a>
+        <a href="/admin/webform/add" class="btn btn-primary">➕ Create New Webform</a>
       </div>',
     ];
     
@@ -132,7 +132,7 @@ class ConferenceAdminWebformController extends ControllerBase {
     $webforms = Webform::loadMultiple();
     
     if (empty($webforms)) {
-      return '<p>No webforms found. <a href="/admin/structure/webform/add" class="btn btn-primary">Create your first webform</a></p>';
+      return '<p>No webforms found. <a href="/admin/webform/add" class="btn btn-primary">Create your first webform</a></p>';
     }
     
     $filtered_webforms = [];
@@ -274,7 +274,7 @@ class ConferenceAdminWebformController extends ControllerBase {
       $output .= '<td><span class="badge bg-info">' . $count . '</span></td>';
       $output .= '<td>
         <a href="/conference-admin/webforms/' . $webform_id . '" class="btn btn-sm btn-info">View Details</a>
-        <a href="/admin/structure/webform/manage/' . $webform_id . '" class="btn btn-sm btn-secondary">Settings</a>
+        <a href="/admin/webform/manage/' . $webform_id . '" class="btn btn-sm btn-secondary">Settings</a>
       </td>';
       $output .= '</tr>';
     }
@@ -356,8 +356,8 @@ class ConferenceAdminWebformController extends ControllerBase {
     $build['links'] = [
       '#markup' => '<div class="admin-links mt-3">
         <a href="/conference-admin/webforms" class="btn btn-secondary">← Back to Webforms</a>
-        <a href="/admin/structure/webform/manage/' . $webform->id() . '" class="btn btn-info">⚙️ Webform Settings</a>
-        <a href="/admin/structure/webform/manage/' . $webform->id() . '/results/submissions" class="btn btn-primary">📊 All Submissions</a>
+        <a href="/admin/webform/manage/' . $webform->id() . '" class="btn btn-info">⚙️ Webform Settings</a>
+        <a href="/admin/webform/manage/' . $webform->id() . '/results/submissions" class="btn btn-primary">📊 All Submissions</a>
       </div>',
     ];
     
@@ -470,7 +470,7 @@ class ConferenceAdminWebformController extends ControllerBase {
     $output .= '</div>';
     
     if ($results) {
-      $output .= '<p class="mt-3"><a href="/admin/structure/webform/manage/' . $webform->id() . '/results/submissions" class="btn btn-secondary">View All Submissions →</a></p>';
+      $output .= '<p class="mt-3"><a href="/admin/webform/manage/' . $webform->id() . '/results/submissions" class="btn btn-secondary">View All Submissions →</a></p>';
     }
     
     return $output;

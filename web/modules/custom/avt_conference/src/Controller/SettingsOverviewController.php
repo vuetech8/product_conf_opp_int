@@ -72,7 +72,7 @@ class SettingsOverviewController extends ControllerBase {
         'title' => '📋 Webform Management',
         'description' => 'Manage all conference webforms including registration, abstracts, travel requests, and custom forms.',
         'icon' => '📋',
-        'url' => '/admin/structure/webform',
+        'url' => '/admin/webform',
         'color' => 'success',
         'features' => [
           'Conference registration forms',

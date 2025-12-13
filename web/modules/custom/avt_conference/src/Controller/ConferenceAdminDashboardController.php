@@ -175,7 +175,7 @@ class ConferenceAdminDashboardController extends ControllerBase {
         <h2>⚡ Quick Actions</h2>
         <div class="action-buttons action-buttons-grid">
           <a href="/conference-admin/conferences" class="action-btn secondary">🎪 Manage Conferences</a>
-          <a href="/admin/structure/webform" class="action-btn info">📋 Manage Webforms</a>
+          <a href="/admin/webform" class="action-btn info">📋 Manage Webforms</a>
           <a href="/conference-admin/speakers" class="action-btn success">🎤 Manage Speakers</a>
           <a href="/conference-admin/committee" class="action-btn primary">👥 Manage Committee</a>
         </div>

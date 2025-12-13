@@ -448,7 +448,7 @@ class ConferenceAdminContentController extends ControllerBase {
               <div class="display-1 mb-3">📋</div>
               <h3>No Forms Linked</h3>
               <p class="text-muted">No webforms are currently linked to this conference.</p>
-              <a href="/admin/structure/webform" class="btn btn-primary">Create Webform</a>
+              <a href="/admin/webform" class="btn btn-primary">Create Webform</a>
             </div>
           </div>
         </div>
@@ -491,7 +491,7 @@ class ConferenceAdminContentController extends ControllerBase {
               <a href="/conference-admin/webforms/' . $webform['id'] . '" class="btn btn-outline-info">
                 <i class="bi bi-graph-up"></i> View Statistics
               </a>
-              <a href="/admin/structure/webform/manage/' . $webform['id'] . '/results/submissions" class="btn btn-outline-secondary">
+              <a href="/admin/webform/manage/' . $webform['id'] . '/results/submissions" class="btn btn-outline-secondary">
                 <i class="bi bi-table"></i> All Submissions
               </a>';
       } else {
@@ -499,10 +499,10 @@ class ConferenceAdminContentController extends ControllerBase {
               <a href="/conference-admin/webforms/' . $webform['id'] . '" class="btn btn-primary">
                 <i class="bi bi-eye"></i> View Submissions
               </a>
-              <a href="/admin/structure/webform/manage/' . $webform['id'] . '" class="btn btn-outline-info">
+              <a href="/admin/webform/manage/' . $webform['id'] . '" class="btn btn-outline-info">
                 <i class="bi bi-gear"></i> Configure Form
               </a>
-              <a href="/admin/structure/webform/manage/' . $webform['id'] . '/results/submissions" class="btn btn-outline-secondary">
+              <a href="/admin/webform/manage/' . $webform['id'] . '/results/submissions" class="btn btn-outline-secondary">
                 <i class="bi bi-download"></i> Export Data
               </a>';
       }

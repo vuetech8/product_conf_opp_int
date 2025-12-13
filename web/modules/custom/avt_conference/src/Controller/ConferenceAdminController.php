@@ -287,7 +287,7 @@ class ConferenceAdminController extends ControllerBase {
                 'attributes' => ['class' => ['btn', 'btn-primary']],
               ])->toString() . '
               <a href="/admin/content?type=conference" class="btn btn-outline-primary">🎯 All Conferences</a>
-              <a href="/admin/structure/webform" class="btn btn-outline-info">📝 Webforms</a>
+              <a href="/admin/webform" class="btn btn-outline-info">📝 Webforms</a>
               ' . Link::createFromRoute('⚙️ Settings', 'avt_conference.settings_overview', [], [
                 'attributes' => ['class' => ['btn', 'btn-warning']],
               ])->toString() . '
@@ -327,11 +327,11 @@ class ConferenceAdminController extends ControllerBase {
           <div class="card-body">
             <p class="text-muted mb-3">Manage participant registrations, abstract submissions, and payment proof uploads.</p>
             <div class="d-flex flex-wrap gap-2">
-              <a href="/admin/structure/webform" class="btn btn-primary">📝 All Forms</a>
-              <a href="/admin/structure/webform/manage/conference_registration/results/submissions" class="btn btn-outline-primary">✅ Conference Registrations</a>
-              <a href="/admin/structure/webform/manage/abstract_submission/results/submissions" class="btn btn-outline-success">📄 Abstract Submissions</a>
-              <a href="/admin/structure/webform/manage/payment_proof/results/submissions" class="btn btn-outline-warning">💳 Payment Proofs</a>
-              <a href="/admin/structure/webform/manage/travel_request/results/submissions" class="btn btn-outline-info">✈️ Travel Requests</a>
+              <a href="/admin/webform" class="btn btn-primary">📝 All Forms</a>
+              <a href="/admin/webform/manage/conference_registration/results/submissions" class="btn btn-outline-primary">✅ Conference Registrations</a>
+              <a href="/admin/webform/manage/abstract_submission/results/submissions" class="btn btn-outline-success">📄 Abstract Submissions</a>
+              <a href="/admin/webform/manage/payment_proof/results/submissions" class="btn btn-outline-warning">💳 Payment Proofs</a>
+              <a href="/admin/webform/manage/travel_request/results/submissions" class="btn btn-outline-info">✈️ Travel Requests</a>
             </div>
           </div>
         </div>
