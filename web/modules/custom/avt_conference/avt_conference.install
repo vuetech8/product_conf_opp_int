@@ -12,7 +12,7 @@ function avt_conference_schema() {
   $schema = [];
 
   // Payment transactions table
-  $schema['conference_payment_transactions'] = [
+  $schema['avt_conference_payment_transactions'] = [
     'description' => 'Stores payment transaction records for conference registrations.',
     'fields' => [
       'id' => [
@@ -124,7 +124,7 @@ function avt_conference_schema() {
   ];
 
   // Conference attendance table
-  $schema['conference_attendance'] = [
+  $schema['avt_conference_attendance'] = [
     'description' => 'Stores conference attendance and check-in records.',
     'fields' => [
       'id' => [
@@ -198,7 +198,7 @@ function avt_conference_schema() {
   ];
 
   // Abstract review table
-  $schema['conference_abstract_reviews'] = [
+  $schema['avt_conference_abstract_reviews'] = [
     'description' => 'Stores abstract review assignments and evaluations.',
     'fields' => [
       'id' => [
@@ -418,9 +418,9 @@ function avt_conference_install() {
   $schema_service = \Drupal::database()->schema();
   
   $tables = [
-    'conference_payment_transactions',
-    'conference_attendance',
-    'conference_abstract_reviews',
+    'avt_conference_payment_transactions',
+    'avt_conference_attendance',
+    'avt_conference_abstract_reviews',
   ];
   
   foreach ($tables as $table) {
@@ -534,13 +534,13 @@ function avt_conference_update_9001() {
   $database_schema = \Drupal::database()->schema();
   
   // Create payment transactions table
-  if (!$database_schema->tableExists('conference_payment_transactions')) {
-    $database_schema->createTable('conference_payment_transactions', $schema['conference_payment_transactions']);
+  if (!$database_schema->tableExists('avt_conference_payment_transactions')) {
+    $database_schema->createTable('avt_conference_payment_transactions', $schema['avt_conference_payment_transactions']);
   }
   
   // Create attendance table
-  if (!$database_schema->tableExists('conference_attendance')) {
-    $database_schema->createTable('conference_attendance', $schema['conference_attendance']);
+  if (!$database_schema->tableExists('avt_conference_attendance')) {
+    $database_schema->createTable('avt_conference_attendance', $schema['avt_conference_attendance']);
   }
   
   return t('Created payment transactions and attendance tables.');
@@ -636,12 +636,12 @@ function avt_conference_update_9003() {
   $schema = avt_conference_schema();
   $database_schema = \Drupal::database()->schema();
   
-  if (!$database_schema->tableExists('conference_abstract_reviews')) {
-    $database_schema->createTable('conference_abstract_reviews', $schema['conference_abstract_reviews']);
-    return t('Created conference_abstract_reviews table for abstract peer review system.');
+  if (!$database_schema->tableExists('avt_conference_abstract_reviews')) {
+    $database_schema->createTable('avt_conference_abstract_reviews', $schema['avt_conference_abstract_reviews']);
+    return t('Created avt_conference_abstract_reviews table for abstract peer review system.');
   }
   
-  return t('Table conference_abstract_reviews already exists.');
+  return t('Table avt_conference_abstract_reviews already exists.');
 }
 
 /**
@@ -1015,40 +1015,40 @@ function avt_conference_update_9007() {
   $schema = \Drupal::database()->schema();
   $messages = [];
   
-  if ($schema->tableExists('conference_abstract_reviews')) {
+  if ($schema->tableExists('avt_conference_abstract_reviews')) {
     // Add new columns
-    if (!$schema->fieldExists('conference_abstract_reviews', 'abstract_version_id')) {
+    if (!$schema->fieldExists('avt_conference_abstract_reviews', 'abstract_version_id')) {
       $spec = [
         'type' => 'int',
         'description' => 'Links to specific version',
       ];
-      $schema->addField('conference_abstract_reviews', 'abstract_version_id', $spec);
-      $messages[] = 'Added abstract_version_id to conference_abstract_reviews.';
+      $schema->addField('avt_conference_abstract_reviews', 'abstract_version_id', $spec);
+      $messages[] = 'Added abstract_version_id to avt_conference_abstract_reviews.';
       
       // Add index on the new field
-      if (!$schema->indexExists('conference_abstract_reviews', 'idx_version')) {
-        $schema->addIndex('conference_abstract_reviews', 'idx_version', ['abstract_version_id']);
+      if (!$schema->indexExists('avt_conference_abstract_reviews', 'idx_version')) {
+        $schema->addIndex('avt_conference_abstract_reviews', 'idx_version', ['abstract_version_id']);
         $messages[] = 'Added index on abstract_version_id.';
       }
     }
     
-    if (!$schema->fieldExists('conference_abstract_reviews', 'is_final_review')) {
-      $schema->addField('conference_abstract_reviews', 'is_final_review', [
+    if (!$schema->fieldExists('avt_conference_abstract_reviews', 'is_final_review')) {
+      $schema->addField('avt_conference_abstract_reviews', 'is_final_review', [
         'type' => 'int',
         'size' => 'tiny',
         'default' => 0,
         'description' => 'Mark as final review for version',
       ]);
-      $messages[] = 'Added is_final_review to conference_abstract_reviews.';
+      $messages[] = 'Added is_final_review to avt_conference_abstract_reviews.';
     }
     
-    if (!$schema->fieldExists('conference_abstract_reviews', 'review_round')) {
-      $schema->addField('conference_abstract_reviews', 'review_round', [
+    if (!$schema->fieldExists('avt_conference_abstract_reviews', 'review_round')) {
+      $schema->addField('avt_conference_abstract_reviews', 'review_round', [
         'type' => 'int',
         'default' => 1,
         'description' => 'Review round number',
       ]);
-      $messages[] = 'Added review_round to conference_abstract_reviews.';
+      $messages[] = 'Added review_round to avt_conference_abstract_reviews.';
     }
   }
   
@@ -1092,4 +1092,41 @@ function avt_conference_update_9008() {
 function avt_conference_update_9009() {
   module_set_weight('avt_conference', -10);
   return 'Set avt_conference module weight to -10 to run before avt_communication.';
+}
+
+/**
+ * Rename conference tables to add avt_ prefix for better organization.
+ */
+function avt_conference_update_9010() {
+  $connection = \Drupal::database();
+  $schema = $connection->schema();
+  $messages = [];
+  
+  // Tables to rename: old_name => new_name
+  $tables_to_rename = [
+    'conference_payment_transactions' => 'avt_conference_payment_transactions',
+    'conference_attendance' => 'avt_conference_attendance',
+    'conference_abstract_reviews' => 'avt_conference_abstract_reviews',
+  ];
+  
+  foreach ($tables_to_rename as $old_name => $new_name) {
+    // Only rename if old table exists and new table doesn't
+    if ($schema->tableExists($old_name) && !$schema->tableExists($new_name)) {
+      try {
+        $connection->query("RENAME TABLE `{$old_name}` TO `{$new_name}`");
+        $messages[] = "Renamed table {$old_name} to {$new_name}.";
+      }
+      catch (\Exception $e) {
+        $messages[] = "Failed to rename {$old_name}: " . $e->getMessage();
+      }
+    }
+    elseif ($schema->tableExists($new_name)) {
+      $messages[] = "Table {$new_name} already exists, skipping.";
+    }
+    else {
+      $messages[] = "Table {$old_name} not found, skipping.";
+    }
+  }
+  
+  return implode(' ', $messages);
 }

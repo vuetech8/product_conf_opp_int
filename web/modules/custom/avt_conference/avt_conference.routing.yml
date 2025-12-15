@@ -329,20 +329,6 @@ avt_conference.conference_admin_webforms:
     _permission: 'access conference admin dashboard'
   methods: [GET]
 
-# Conference Admin - Webform Details with Statistics
-avt_conference.conference_admin_webform_details:
-  path: '/conference-admin/webforms/{webform}'
-  defaults:
-    _controller: '\Drupal\avt_conference\Controller\ConferenceAdminWebformController::webformDetails'
-    _title_callback: '\Drupal\avt_conference\Controller\ConferenceAdminWebformController::getWebformTitle'
-  requirements:
-    _permission: 'access conference admin dashboard'
-  options:
-    parameters:
-      webform:
-        type: entity:webform
-  methods: [GET]
-
 # Conference Admin - Webform Submission View
 avt_conference.conference_admin_submission_view:
   path: '/conference-admin/webforms/{webform}/submission/{webform_submission}'
@@ -469,9 +455,9 @@ avt_conference.guide_section:
     _permission: 'administer content'
   methods: [GET]
 
-# Conference public dashboard
+# Participant Conference Dashboard
 avt_conference.conference_dashboard:
-  path: '/conference/{node}/dashboard'
+  path: '/participant/conference/{node}/dashboard'
   defaults:
     _controller: '\Drupal\avt_conference\Controller\ConferenceRegistrationController::registrationDashboard'
     _title: 'Conference Dashboard'
@@ -483,9 +469,9 @@ avt_conference.conference_dashboard:
         type: entity:node
   methods: [GET]
 
-# Conference registration
+# Participant Conference Registration
 avt_conference.conference_register:
-  path: '/conference/{node}/register'
+  path: '/participant/conference/{node}/register'
   defaults:
     _controller: '\Drupal\avt_conference\Controller\ConferenceRegistrationController::conferenceRegister'
     _title: 'Conference Registration'
@@ -497,9 +483,9 @@ avt_conference.conference_register:
         type: entity:node
   methods: [GET, POST]
 
-# Conference abstract submission
+# Participant Abstract Submission
 avt_conference.conference_abstract:
-  path: '/conference/{node}/abstract'
+  path: '/participant/conference/{node}/abstract'
   defaults:
     _controller: '\Drupal\avt_conference\Controller\ConferenceRegistrationController::conferenceAbstract'
     _title: 'Submit Abstract'
@@ -511,9 +497,23 @@ avt_conference.conference_abstract:
         type: entity:node
   methods: [GET, POST]
 
-# Conference travel arrangements
+# Participant Abstract Resubmission (with admin feedback)
+avt_conference.conference_abstract_resubmit:
+  path: '/participant/conference/{node}/abstract/resubmit'
+  defaults:
+    _controller: '\Drupal\avt_conference\Controller\ConferenceRegistrationController::conferenceAbstractResubmit'
+    _title: 'Edit & Resubmit Abstract'
+  requirements:
+    _custom_access: '\Drupal\avt_conference\Controller\ConferenceRegistrationController::access'
+  options:
+    parameters:
+      node:
+        type: entity:node
+  methods: [GET, POST]
+
+# Participant Travel Arrangements
 avt_conference.conference_travel:
-  path: '/conference/{node}/travel'
+  path: '/participant/conference/{node}/travel'
   defaults:
     _controller: '\Drupal\avt_conference\Controller\ConferenceRegistrationController::conferenceTravel'
     _title: 'Travel Arrangements'
@@ -525,12 +525,12 @@ avt_conference.conference_travel:
         type: entity:node
   methods: [GET, POST]
 
-# Conference accommodations - DEPRECATED
+# Participant Accommodations - DEPRECATED
 # This route is deprecated. Accommodations now use the generic custom form route:
-# /conference/{node}/form/{webform_id}
+# /participant/conference/{node}/form/{webform_id}
 # Keeping this for backward compatibility but it will show "Not Available" message
 avt_conference.conference_accommodations:
-  path: '/conference/{node}/accommodations'
+  path: '/participant/conference/{node}/accommodations'
   defaults:
     _controller: '\Drupal\avt_conference\Controller\ConferenceRegistrationController::conferenceAccommodations'
     _title: 'Accommodation Request'
@@ -542,9 +542,9 @@ avt_conference.conference_accommodations:
         type: entity:node
   methods: [GET, POST]
 
-# Conference payment proof
+# Participant Payment Proof
 avt_conference.conference_payment:
-  path: '/conference/{node}/payment'
+  path: '/participant/conference/{node}/payment'
   defaults:
     _controller: '\Drupal\avt_conference\Controller\ConferenceRegistrationController::conferencePayment'
     _title: 'Payment Proof Upload'
@@ -556,9 +556,9 @@ avt_conference.conference_payment:
         type: entity:node
   methods: [GET, POST]
 
-# Conference custom webform - generic handler for any webform associated with conference
+# Participant Custom Webform - generic handler for any webform associated with conference
 avt_conference.conference_custom_form:
-  path: '/conference/{node}/form/{webform_id}'
+  path: '/participant/conference/{node}/form/{webform_id}'
   defaults:
     _controller: '\Drupal\avt_conference\Controller\ConferenceRegistrationController::conferenceCustomForm'
     _title_callback: '\Drupal\avt_conference\Controller\ConferenceRegistrationController::getCustomFormTitle'
@@ -852,6 +852,16 @@ avt_conference.admin_decision:
   requirements:
     _permission: 'access admin dashboard'
   methods: [GET, POST]
+
+# Export abstract to PDF
+avt_conference.abstract_export_pdf:
+  path: '/conference-admin/abstract/{abstract_id}/export-pdf'
+  defaults:
+    _controller: '\Drupal\avt_conference\Controller\AbstractPdfExportController::exportPdf'
+    _title: 'Export to PDF'
+  requirements:
+    _permission: 'access admin dashboard'
+  methods: [GET]
 
 # View all versions of an abstract
 avt_conference.abstract_versions:

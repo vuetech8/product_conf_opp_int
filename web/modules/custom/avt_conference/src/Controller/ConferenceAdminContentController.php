@@ -335,21 +335,37 @@ class ConferenceAdminContentController extends ControllerBase {
       }
       
       if ($is_linked) {
-        // Count submissions for this webform
-        $submission_query = $submission_storage->getQuery()
-          ->condition('webform_id', $webform_id)
-          ->accessCheck(FALSE);
-        $submission_count = count($submission_query->execute());
-        
-        $stats['webforms']++;
-        $stats['total_submissions'] += $submission_count;
-        
         // Check if this is an abstract form
         $is_abstract = FALSE;
         if (stripos($webform->label(), 'abstract') !== FALSE || stripos($webform_id, 'abstract') !== FALSE) {
           $is_abstract = TRUE;
-          $stats['abstracts'] += $submission_count;
         }
+        
+        // Count submissions based on form type
+        if ($is_abstract) {
+          // For abstract forms, count unique participants (not total submissions)
+          // Filter by conference_id to get only this conference's participants
+          $database = \Drupal::database();
+          $submission_count = $database->select('avt_conference_abstract_submissions', 'a')
+            ->fields('a', ['author_uid'])
+            ->condition('conference_id', $conference_id)
+            ->condition('is_latest_version', 1)
+            ->distinct()
+            ->countQuery()
+            ->execute()
+            ->fetchField();
+          
+          $stats['abstracts'] += $submission_count;
+        } else {
+          // For other webforms, count total submissions
+          $submission_query = $submission_storage->getQuery()
+            ->condition('webform_id', $webform_id)
+            ->accessCheck(FALSE);
+          $submission_count = count($submission_query->execute());
+        }
+        
+        $stats['webforms']++;
+        $stats['total_submissions'] += $submission_count;
         
         $stats['webform_details'][] = [
           'id' => $webform_id,
@@ -488,11 +504,8 @@ class ConferenceAdminContentController extends ControllerBase {
               <a href="/conference-admin/conference/' . $conference_id . '/abstracts" class="btn btn-primary">
                 <i class="bi bi-card-checklist"></i> Manage Abstracts
               </a>
-              <a href="/conference-admin/webforms/' . $webform['id'] . '" class="btn btn-outline-info">
-                <i class="bi bi-graph-up"></i> View Statistics
-              </a>
               <a href="/admin/webform/manage/' . $webform['id'] . '/results/submissions" class="btn btn-outline-secondary">
-                <i class="bi bi-table"></i> All Submissions
+                <i class="bi bi-download"></i> Export Data
               </a>';
       } else {
         $output .= '

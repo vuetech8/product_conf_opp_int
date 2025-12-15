@@ -62,11 +62,13 @@ class AdminAbstractsController extends ControllerBase {
     // Get filter from query string
     $status_filter = $request->query->get('status', 'all');
 
-    // Get all submissions for this conference
-    $submissions = $this->abstractStatus->getSubmissionsByConference(
-      $conference_id,
-      $status_filter === 'all' ? NULL : $status_filter
-    );
+    // Get ALL submissions for this conference (unfiltered for statistics)
+    $all_submissions = $this->abstractStatus->getSubmissionsByConference($conference_id, NULL);
+
+    // Get filtered submissions for display
+    $filtered_submissions = $status_filter === 'all' ? 
+      $all_submissions : 
+      $this->abstractStatus->getSubmissionsByConference($conference_id, $status_filter);
 
     $build = [];
     $build['#attached']['library'][] = 'avt_conference/admin_dashboard';
@@ -98,18 +100,18 @@ class AdminAbstractsController extends ControllerBase {
       '#weight' => -99,
     ];
 
-    // Filter tabs
+    // Filter tabs (always use all submissions for accurate counts)
     $build['filters'] = [
-      '#markup' => $this->renderFilterTabs($conference_id, $status_filter, $submissions),
+      '#markup' => $this->renderFilterTabs($conference_id, $status_filter, $all_submissions),
     ];
 
-    // Statistics cards
+    // Statistics cards (always use all submissions for accurate totals)
     $build['stats'] = [
-      '#markup' => $this->renderStatistics($submissions),
+      '#markup' => $this->renderStatistics($all_submissions),
     ];
 
-    // Abstracts table
-    if (empty($submissions)) {
+    // Abstracts table (use filtered submissions)
+    if (empty($filtered_submissions)) {
       $build['empty'] = [
         '#markup' => '<div class="alert alert-info text-center mt-4">
           <i class="bi bi-info-circle"></i> No abstract submissions found.
@@ -118,7 +120,7 @@ class AdminAbstractsController extends ControllerBase {
     }
     else {
       $build['table'] = [
-        '#markup' => $this->renderAbstractsTable($submissions),
+        '#markup' => $this->renderAbstractsTable($filtered_submissions),
       ];
     }
 
@@ -129,23 +131,43 @@ class AdminAbstractsController extends ControllerBase {
    * Render filter tabs.
    */
   protected function renderFilterTabs($conference_id, $current_filter, $all_submissions) {
-    // Count by status
-    $counts = [
-      'all' => count($all_submissions),
-      'pending' => 0,
-      'under_review' => 0,
-      'reviewed' => 0,
-      'accepted' => 0,
-      'rejected' => 0,
-      'revision_required' => 0,
-      'major_revision_required' => 0,
+    // Track unique authors per status
+    $unique_authors = [
+      'all' => [],
+      'pending' => [],
+      'under_review' => [],
+      'reviewed' => [],
+      'accepted' => [],
+      'rejected' => [],
+      'revision_required' => [],
+      'major_revision_required' => [],
     ];
 
     foreach ($all_submissions as $submission) {
-      if (isset($counts[$submission->status])) {
-        $counts[$submission->status]++;
+      // Add to all unique authors
+      if (!in_array($submission->author_uid, $unique_authors['all'])) {
+        $unique_authors['all'][] = $submission->author_uid;
+      }
+
+      // Add to specific status unique authors
+      if (isset($unique_authors[$submission->status])) {
+        if (!in_array($submission->author_uid, $unique_authors[$submission->status])) {
+          $unique_authors[$submission->status][] = $submission->author_uid;
+        }
       }
     }
+
+    // Convert to counts
+    $counts = [
+      'all' => count($unique_authors['all']),
+      'pending' => count($unique_authors['pending']),
+      'under_review' => count($unique_authors['under_review']),
+      'reviewed' => count($unique_authors['reviewed']),
+      'accepted' => count($unique_authors['accepted']),
+      'rejected' => count($unique_authors['rejected']),
+      'revision_required' => count($unique_authors['revision_required']),
+      'major_revision_required' => count($unique_authors['major_revision_required']),
+    ];
 
     $tabs = '<ul class="nav nav-tabs mb-4">';
 
@@ -178,36 +200,66 @@ class AdminAbstractsController extends ControllerBase {
    * Render statistics cards.
    */
   protected function renderStatistics($submissions) {
-    $stats = [
-      'total' => count($submissions),
-      'pending' => 0,
-      'under_review' => 0,
-      'reviewed' => 0,
-      'accepted' => 0,
-      'rejected' => 0,
-      'revision_required' => 0,
+    // Track unique authors per status
+    $unique_authors = [
+      'total' => [],
+      'pending' => [],
+      'under_review' => [],
+      'reviewed' => [],
+      'accepted' => [],
+      'rejected' => [],
+      'revision_required' => [],
     ];
 
     foreach ($submissions as $submission) {
+      // Add to total unique authors
+      if (!in_array($submission->author_uid, $unique_authors['total'])) {
+        $unique_authors['total'][] = $submission->author_uid;
+      }
+
+      // Add to specific status unique authors
       if ($submission->status === 'pending') {
-        $stats['pending']++;
+        if (!in_array($submission->author_uid, $unique_authors['pending'])) {
+          $unique_authors['pending'][] = $submission->author_uid;
+        }
       }
       elseif ($submission->status === 'under_review') {
-        $stats['under_review']++;
+        if (!in_array($submission->author_uid, $unique_authors['under_review'])) {
+          $unique_authors['under_review'][] = $submission->author_uid;
+        }
       }
       elseif ($submission->status === 'reviewed') {
-        $stats['reviewed']++;
+        if (!in_array($submission->author_uid, $unique_authors['reviewed'])) {
+          $unique_authors['reviewed'][] = $submission->author_uid;
+        }
       }
       elseif ($submission->status === 'accepted') {
-        $stats['accepted']++;
+        if (!in_array($submission->author_uid, $unique_authors['accepted'])) {
+          $unique_authors['accepted'][] = $submission->author_uid;
+        }
       }
       elseif ($submission->status === 'rejected') {
-        $stats['rejected']++;
+        if (!in_array($submission->author_uid, $unique_authors['rejected'])) {
+          $unique_authors['rejected'][] = $submission->author_uid;
+        }
       }
       elseif (in_array($submission->status, ['revision_required', 'major_revision_required'])) {
-        $stats['revision_required']++;
+        if (!in_array($submission->author_uid, $unique_authors['revision_required'])) {
+          $unique_authors['revision_required'][] = $submission->author_uid;
+        }
       }
     }
+
+    // Convert to counts
+    $stats = [
+      'total' => count($unique_authors['total']),
+      'pending' => count($unique_authors['pending']),
+      'under_review' => count($unique_authors['under_review']),
+      'reviewed' => count($unique_authors['reviewed']),
+      'accepted' => count($unique_authors['accepted']),
+      'rejected' => count($unique_authors['rejected']),
+      'revision_required' => count($unique_authors['revision_required']),
+    ];
 
     $html = '<div class="row mb-4">';
 
@@ -274,15 +326,27 @@ class AdminAbstractsController extends ControllerBase {
       // Actions
       $actions = '';
 
-      // Assign/Manage reviewers - ALWAYS show this button
+      // Check if abstract is accepted - make it view-only
+      $is_accepted = ($submission->status === 'accepted' || $submission->admin_decision === 'accept');
+
+      // Assign/Manage/View reviewers button
       $assign_url = Url::fromRoute('avt_conference.assign_reviewer', [
         'submission_id' => $submission->webform_submission_id,
         'conference_id' => $submission->conference_id,
       ])->toString();
-      $assign_button_text = $submission->total_reviewers_assigned > 0 ? '👥 Manage' : '👤 Assign';
-      $actions .= '<a href="' . $assign_url . '" class="btn btn-sm btn-primary me-1" title="Assign/Manage Reviewers">
-        ' . $assign_button_text . '
-      </a>';
+      
+      if ($is_accepted) {
+        // View-only mode for accepted abstracts
+        $actions .= '<a href="' . $assign_url . '" class="btn btn-sm btn-success me-1" title="View Details (Read-Only)">
+          👁️ View
+        </a>';
+      } else {
+        // Normal assign/manage mode
+        $assign_button_text = $submission->total_reviewers_assigned > 0 ? '👥 Manage' : '👤 Assign';
+        $actions .= '<a href="' . $assign_url . '" class="btn btn-sm btn-primary me-1" title="Assign/Manage Reviewers">
+          ' . $assign_button_text . '
+        </a>';
+      }
 
       // View Reviews (if any reviews exist)
       if ($submission->total_reviewers_assigned > 0) {
@@ -294,8 +358,8 @@ class AdminAbstractsController extends ControllerBase {
         </a>';
       }
 
-      // Make decision (if reviewed or has completed reviews)
-      if ($submission->status === 'reviewed' || ($submission->reviews_completed > 0 && $submission->reviews_completed == $submission->total_reviewers_assigned)) {
+      // Make decision (only if NOT accepted and has completed reviews)
+      if (!$is_accepted && ($submission->status === 'reviewed' || ($submission->reviews_completed > 0 && $submission->reviews_completed == $submission->total_reviewers_assigned))) {
         $decision_url = Url::fromRoute('avt_conference.admin_decision', [
           'abstract_id' => $submission->id,
         ])->toString();
@@ -320,9 +384,15 @@ class AdminAbstractsController extends ControllerBase {
         ⏱️
       </a>';
 
+      // Check if resubmitted
+      $resubmitted_badge = '';
+      if ($submission->version_number > 1 || $submission->status === 'resubmitted') {
+        $resubmitted_badge = ' <span class="badge bg-success" title="This abstract has been resubmitted"><i class="bi bi-arrow-clockwise"></i> Resubmitted</span>';
+      }
+      
       $html .= '<tr>';
       $html .= '<td>' . $submission->id . '</td>';
-      $html .= '<td><strong>' . htmlspecialchars(substr($submission->abstract_title, 0, 50)) . '...</strong></td>';
+      $html .= '<td><strong>' . htmlspecialchars(substr($submission->abstract_title, 0, 50)) . '...</strong>' . $resubmitted_badge . '</td>';
       $html .= '<td>' . htmlspecialchars($author_name) . '</td>';
       $html .= '<td><span class="badge bg-info">v' . $submission->version_number . '</span></td>';
       $html .= '<td>' . $this->abstractStatus->getStatusBadge($submission->status) . '</td>';

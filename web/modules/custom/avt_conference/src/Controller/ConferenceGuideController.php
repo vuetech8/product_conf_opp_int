@@ -2813,7 +2813,7 @@ drush cr</code></pre>
               <li><code>avt_conference_abstract_submissions</code> - Main submission records with versioning</li>
               <li><code>avt_conference_abstract_status_history</code> - Complete audit trail of status changes</li>
               <li><code>avt_conference_admin_decisions</code> - Admin decision records with feedback</li>
-              <li><code>conference_abstract_reviews</code> - Optional reviewer evaluations (enhanced)</li>
+              <li><code>avt_conference_abstract_reviews</code> - Optional reviewer evaluations (enhanced)</li>
             </ul>
           </div>
 

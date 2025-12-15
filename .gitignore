@@ -9,6 +9,9 @@
 /web/sites/*/*settings*.php
 /web/sites/*/*services*.yml
 
+# Ignore config sync (different between local and live)
+/config/sync/
+
 # Ignore paths that may contain user-generated content
 /web/sites/*/files
 /web/sites/*/public
@@ -139,3 +142,9 @@ conference_abstract_submission,
 Conference Abstract Submission Tracking,
 TRUE,
 *.sh
+*.sql
+scripts/
+
+# Development and testing files
+*.db
+id

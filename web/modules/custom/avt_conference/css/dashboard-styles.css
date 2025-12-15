@@ -230,6 +230,58 @@ body.path-participant #main-content {
   text-decoration: none;
 }
 
+/* Filter Tabs - Enhanced Readability */
+.nav-tabs {
+  border-bottom: 2px solid #dee2e6;
+  margin-bottom: 25px;
+}
+
+.nav-tabs .nav-item {
+  margin-bottom: -2px;
+}
+
+.nav-tabs .nav-link {
+  color: #495057;
+  font-weight: 600;
+  font-size: 0.95rem;
+  padding: 12px 20px;
+  border: 2px solid transparent;
+  border-radius: 6px 6px 0 0;
+  background: #f8f9fa;
+  transition: all 0.3s ease;
+  position: relative;
+}
+
+.nav-tabs .nav-link:hover {
+  color: #0066cc;
+  background: #e9ecef;
+  border-color: #dee2e6 #dee2e6 transparent;
+}
+
+.nav-tabs .nav-link.active {
+  color: #0066cc;
+  background: white;
+  border-color: #0066cc #0066cc transparent;
+  border-bottom: 2px solid white;
+}
+
+.nav-tabs .nav-link .badge {
+  font-weight: 600;
+  padding: 4px 8px;
+  font-size: 0.85rem;
+  margin-left: 6px;
+}
+
+.nav-tabs .nav-link.active .badge {
+  background: #0066cc !important;
+  color: white;
+}
+
+.nav-tabs .nav-link:not(.active) .badge {
+  background: #6c757d !important;
+  color: white;
+}
+
 /* Statistics Grid */
 .stats-grid {
   display: grid;

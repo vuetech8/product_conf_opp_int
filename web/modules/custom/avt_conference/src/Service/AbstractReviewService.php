@@ -55,11 +55,11 @@ class AbstractReviewService {
    * @param \Drupal\avt_conference\Helper\EmailTemplateHelper $email_template_helper
    *   The email template helper.
    */
-  public function __construct(Connection $database, AccountProxyInterface $current_user, MailManagerInterface $mail_manager, $email_template_helper = NULL) {
+  public function __construct(Connection $database, AccountProxyInterface $current_user, MailManagerInterface $mail_manager, $email_template_helper) {
     $this->database = $database;
     $this->currentUser = $current_user;
     $this->mailManager = $mail_manager;
-    $this->emailTemplateHelper = $email_template_helper ?: \Drupal::service('avt_conference.email_template_helper');
+    $this->emailTemplateHelper = $email_template_helper;
   }
 
   /**
@@ -129,7 +129,7 @@ class AbstractReviewService {
     }
 
     try {
-      $review_id = $this->database->insert('conference_abstract_reviews')
+      $review_id = $this->database->insert('avt_conference_abstract_reviews')
         ->fields($fields)
         ->execute();
 
@@ -185,7 +185,7 @@ class AbstractReviewService {
    */
   public function removeReviewer($review_id) {
     try {
-      $deleted = $this->database->delete('conference_abstract_reviews')
+      $deleted = $this->database->delete('avt_conference_abstract_reviews')
         ->condition('id', $review_id)
         ->execute();
 
@@ -212,7 +212,7 @@ class AbstractReviewService {
    */
   public function updateReviewStatus($review_id, $status) {
     try {
-      $updated = $this->database->update('conference_abstract_reviews')
+      $updated = $this->database->update('avt_conference_abstract_reviews')
         ->fields([
           'status' => $status,
           'updated_at' => time(),
@@ -279,7 +279,7 @@ class AbstractReviewService {
     ];
 
     try {
-      $updated = $this->database->update('conference_abstract_reviews')
+      $updated = $this->database->update('avt_conference_abstract_reviews')
         ->fields($fields)
         ->condition('id', $review_id)
         ->execute();
@@ -318,7 +318,7 @@ class AbstractReviewService {
         'updated_at' => time(),
       ];
 
-      $updated = $this->database->update('conference_abstract_reviews')
+      $updated = $this->database->update('avt_conference_abstract_reviews')
         ->fields($fields)
         ->condition('id', $review_id)
         ->execute();
@@ -351,7 +351,7 @@ class AbstractReviewService {
    */
   public function renewToken($review_id, $new_expiry) {
     try {
-      $updated = $this->database->update('conference_abstract_reviews')
+      $updated = $this->database->update('avt_conference_abstract_reviews')
         ->fields([
           'token_expires_at' => $new_expiry,
           'status' => 'pending',
@@ -417,7 +417,8 @@ class AbstractReviewService {
     $result = $this->emailTemplateHelper->sendTemplatedEmail(
       'review_invitation',
       $review->reviewer_email,
-      $tokens
+      $tokens,
+      $review->reviewer_name
     );
 
     return $result;
@@ -454,25 +455,31 @@ class AbstractReviewService {
     $data = $submission->getData();
     $abstract_title = $data['abstract_title'] ?? $data['title'] ?? 'Abstract #' . $review->submission_id;
 
+    // Calculate days remaining
+    $deadline = $review->review_deadline ?? strtotime('+7 days');
+    $days_remaining = max(0, floor(($deadline - time()) / 86400));
+
     // Prepare tokens for reminder email
     $tokens = [
       '[reviewer_name]' => $review->reviewer_name,
       '[conference_name]' => $conference->getTitle(),
       '[abstract_title]' => $abstract_title,
       '[review_link]' => \Drupal::request()->getSchemeAndHttpHost() . '/conference/review/' . $review->id,
-      '[deadline]' => date('F j, Y', $review->review_deadline ?? strtotime('+7 days')),
+      '[deadline]' => date('F j, Y', $deadline),
+      '[days_remaining]' => $days_remaining . ' ' . ($days_remaining == 1 ? 'day' : 'days'),
     ];
 
     // Send reminder email using template helper
     $result = $this->emailTemplateHelper->sendTemplatedEmail(
       'review_reminder',
       $review->reviewer_email,
-      $tokens
+      $tokens,
+      $review->reviewer_name
     );
 
-    if ($result['result']) {
+    if ($result) {
       // Update reminder count
-      $this->database->update('conference_abstract_reviews')
+      $this->database->update('avt_conference_abstract_reviews')
         ->fields([
           'reminder_sent_count' => $review->reminder_sent_count + 1,
           'last_reminder_at' => time(),
@@ -496,7 +503,7 @@ class AbstractReviewService {
    *   Number of reminders sent.
    */
   public function sendBulkReminders($conference_id) {
-    $query = $this->database->select('conference_abstract_reviews', 'r')
+    $query = $this->database->select('avt_conference_abstract_reviews', 'r')
       ->fields('r', ['id'])
       ->condition('conference_id', $conference_id)
       ->condition('status', 'pending');
@@ -615,7 +622,7 @@ class AbstractReviewService {
    *   Review record or FALSE if not found.
    */
   public function getReviewById($review_id) {
-    $query = $this->database->select('conference_abstract_reviews', 'r')
+    $query = $this->database->select('avt_conference_abstract_reviews', 'r')
       ->fields('r')
       ->condition('id', $review_id);
 

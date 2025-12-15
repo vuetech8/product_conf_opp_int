@@ -40,7 +40,7 @@ class AbstractReviewHelper {
     }
 
     $database = \Drupal::database();
-    $query = $database->select('conference_abstract_reviews', 'r')
+    $query = $database->select('avt_conference_abstract_reviews', 'r')
       ->fields('r')
       ->condition('review_token', $token)
       ->condition('status', ['pending', 'in_progress'], 'IN');
@@ -54,7 +54,7 @@ class AbstractReviewHelper {
     // Check if token has expired
     if ($review->token_expires_at && $review->token_expires_at < time()) {
       // Update status to expired
-      $database->update('conference_abstract_reviews')
+      $database->update('avt_conference_abstract_reviews')
         ->fields(['status' => 'expired'])
         ->condition('id', $review->id)
         ->execute();
@@ -76,7 +76,7 @@ class AbstractReviewHelper {
    */
   public static function getReviewsBySubmission($submission_id) {
     $database = \Drupal::database();
-    $query = $database->select('conference_abstract_reviews', 'r')
+    $query = $database->select('avt_conference_abstract_reviews', 'r')
       ->fields('r')
       ->condition('submission_id', $submission_id)
       ->orderBy('assigned_at', 'DESC');
@@ -97,7 +97,7 @@ class AbstractReviewHelper {
    */
   public static function getReviewsByReviewer($reviewer_identifier, $status = NULL) {
     $database = \Drupal::database();
-    $query = $database->select('conference_abstract_reviews', 'r')
+    $query = $database->select('avt_conference_abstract_reviews', 'r')
       ->fields('r');
     
     // Determine if identifier is UID or email
@@ -207,7 +207,7 @@ class AbstractReviewHelper {
    */
   public static function isReviewerAssigned($submission_id, $reviewer_email) {
     $database = \Drupal::database();
-    $count = $database->select('conference_abstract_reviews', 'r')
+    $count = $database->select('avt_conference_abstract_reviews', 'r')
       ->condition('submission_id', $submission_id)
       ->condition('reviewer_email', $reviewer_email)
       ->countQuery()
@@ -241,7 +241,7 @@ class AbstractReviewHelper {
     ];
     
     // Get review counts by status
-    $query = $database->select('conference_abstract_reviews', 'r')
+    $query = $database->select('avt_conference_abstract_reviews', 'r')
       ->fields('r', ['status'])
       ->condition('conference_id', $conference_id);
     $query->addExpression('COUNT(*)', 'count');
@@ -256,7 +256,7 @@ class AbstractReviewHelper {
     $stats['declined_reviews'] = $results['declined'] ?? 0;
     
     // Get average rating for completed reviews
-    $avg_query = $database->select('conference_abstract_reviews', 'r')
+    $avg_query = $database->select('avt_conference_abstract_reviews', 'r')
       ->condition('conference_id', $conference_id)
       ->condition('status', 'completed')
       ->condition('overall_rating', NULL, 'IS NOT NULL');
@@ -266,14 +266,14 @@ class AbstractReviewHelper {
     $stats['average_rating'] = $avg_result ? round($avg_result, 2) : 0;
     
     // Get unique submissions count
-    $submissions_query = $database->select('conference_abstract_reviews', 'r')
+    $submissions_query = $database->select('avt_conference_abstract_reviews', 'r')
       ->condition('conference_id', $conference_id);
     $submissions_query->addExpression('COUNT(DISTINCT submission_id)', 'unique_submissions');
     
     $stats['total_submissions'] = $submissions_query->execute()->fetchField();
     
     // Get submissions with at least one completed review
-    $reviewed_query = $database->select('conference_abstract_reviews', 'r')
+    $reviewed_query = $database->select('avt_conference_abstract_reviews', 'r')
       ->condition('conference_id', $conference_id)
       ->condition('status', 'completed');
     $reviewed_query->addExpression('COUNT(DISTINCT submission_id)', 'reviewed_submissions');

@@ -235,7 +235,7 @@ class AbstractDecisionService {
     ];
 
     // Get all reviews
-    $reviews = $this->database->select('conference_abstract_reviews', 'r')
+    $reviews = $this->database->select('avt_conference_abstract_reviews', 'r')
       ->fields('r', ['overall_rating', 'recommendation'])
       ->condition('submission_id', $submission_id)
       ->condition('status', 'completed')

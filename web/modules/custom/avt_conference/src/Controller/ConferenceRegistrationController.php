@@ -7,6 +7,9 @@ use Drupal\Core\Controller\ControllerBase;
 use Drupal\Core\Link;
 use Drupal\Core\Session\AccountInterface;
 use Drupal\Core\Url;
+use Drupal\Component\Render\MarkupInterface;
+use Drupal\Component\Render\FormattableMarkup;
+use Drupal\Core\Render\Markup;
 use Drupal\node\NodeInterface;
 use Symfony\Component\HttpFoundation\RedirectResponse;
 
@@ -453,27 +456,106 @@ class ConferenceRegistrationController extends ControllerBase {
     $existing_submissions = $query->execute();
     
     if (!empty($existing_submissions)) {
-      $submission_id = reset($existing_submissions);
-      $submission = $submission_storage->load($submission_id);
+      // Get the LATEST abstract by author and conference (not just first submission)
+      $abstractStatusService = \Drupal::service('avt_conference.abstract_status');
+      $latest_abstract = $abstractStatusService->getLatestByAuthorAndConference($this->currentUser()->id(), $node->id());
       
-      // Show the existing submission
-      $build['message'] = [
-        '#markup' => '<div class="alert alert-success border-success shadow-sm mb-4">
-          <div class="d-flex align-items-center mb-3">
-            <i class="bi bi-check-circle-fill fs-3 text-success me-3"></i>
-            <div>
-              <h4 class="alert-heading mb-1">Abstract Already Submitted</h4>
-              <p class="mb-0 text-dark">You have already submitted an abstract for this conference. Your submitted information is shown below.</p>
-            </div>
-          </div>
-          <a href="/participant/conference/' . $node->id() . '" class="btn btn-info">
-            <i class="bi bi-arrow-left"></i> Return to Conference Dashboard
+      // If we have a tracked abstract, use its webform_submission_id
+      if ($latest_abstract) {
+        $submission = $submission_storage->load($latest_abstract->webform_submission_id);
+      } else {
+        // Fallback to first submission found (for legacy abstracts)
+        $submission_id = reset($existing_submissions);
+        $submission = $submission_storage->load($submission_id);
+      }
+      
+      if (!$submission) {
+        // Submission not found, allow new submission
+        $submission = NULL;
+      }
+    }
+    
+    if (!empty($existing_submissions) && $submission) {
+      // Get abstract tracking info from database
+      $abstract_submission = $latest_abstract ?? $abstractStatusService->getLatestByWebformSubmission($submission->id());
+      
+      // Show the existing submission - Simple header with back button
+      $build['header'] = [
+        '#markup' => '<div class="mb-4">
+          <a href="/participant/conference/' . $node->id() . '" class="btn btn-outline-primary">
+            <i class="bi bi-arrow-left me-2"></i>Back to Conference Dashboard
           </a>
         </div>',
       ];
       
       // Get submission data
       $data = $submission->getData();
+      
+      // Get the LATEST abstract submission record from database (by is_latest_version flag)
+      $database = \Drupal::database();
+      $abstract_record = $database->select('avt_conference_abstract_submissions', 'a')
+        ->fields('a')
+        ->condition('a.conference_id', $node->id())
+        ->condition('a.author_uid', $this->currentUser()->id())
+        ->condition('a.is_latest_version', 1)
+        ->execute()
+        ->fetchObject();
+      
+      // Start two-column layout
+      $build['layout_start'] = [
+        '#markup' => '<div class="row g-4">',
+      ];
+      
+      // LEFT COLUMN: Submission Info + Abstract Details
+      $build['left_col_start'] = [
+        '#markup' => '<div class="col-lg-8">',
+      ];
+      
+      // SUBMISSION INFORMATION CARD (TOP OF LEFT COLUMN)
+      if ($abstract_record) {
+        $author = \Drupal\user\Entity\User::load($abstract_record->author_uid);
+        $author_name = $author ? $author->getDisplayName() : 'Unknown';
+        $author_email = $author ? $author->getEmail() : 'N/A';
+        
+        $info_html = '<div class="card border-0 shadow-sm mb-4">
+          <div class="card-header bg-secondary border-0">
+            <h6 class="mb-0 fw-bold text-white"><i class="bi bi-person-badge me-2"></i>Submission Information</h6>
+          </div>
+          <div class="card-body">
+            <div class="row">
+              <div class="col-md-6 mb-3">
+                <strong class="text-muted d-block mb-1" style="font-size: 13px;">Author:</strong>
+                <div class="text-dark">' . htmlspecialchars($author_name) . '</div>
+              </div>
+              <div class="col-md-6 mb-3">
+                <strong class="text-muted d-block mb-1" style="font-size: 13px;">Email:</strong>
+                <div class="text-dark">' . htmlspecialchars($author_email) . '</div>
+              </div>
+              <div class="col-md-4 mb-3">
+                <strong class="text-muted d-block mb-1" style="font-size: 13px;">Submitted Date:</strong>
+                <div class="text-dark">' . date('M d, Y H:i', $abstract_record->submitted_at) . '</div>
+              </div>
+              <div class="col-md-4 mb-3">
+                <strong class="text-muted d-block mb-1" style="font-size: 13px;">Version:</strong>
+                <div class="text-dark">Version ' . $abstract_record->version_number . '</div>
+              </div>
+              <div class="col-md-4 mb-0">
+                <strong class="text-muted d-block mb-1" style="font-size: 13px;">Submission ID:</strong>
+                <div class="text-dark">#' . $submission->id() . '</div>
+              </div>
+            </div>
+          </div>
+        </div>';
+        
+        $build['info_card_left'] = [
+          '#markup' => $info_html,
+        ];
+      }
+      
+      // SUBMITTED ABSTRACT DETAILS (BELOW SUBMISSION INFO)
+      $build['left_col_start'] = [
+        '#markup' => '<div class="col-lg-8">',
+      ];
       
       // Display the submitted data in a styled card
       $build['submission_card'] = [
@@ -532,8 +614,307 @@ class ConferenceRegistrationController extends ControllerBase {
         </div>',
       ];
       
+      $build['left_col_end'] = [
+        '#markup' => '</div>',
+      ];
+      
+      // RIGHT COLUMN: Only Abstract Lifecycle Progress
+      $build['right_col_start'] = [
+        '#markup' => '<div class="col-lg-4">',
+      ];
+      
+      if ($abstract_record) {
+        $status = $abstract_record->status;
+        
+        // Get review progress
+        $reviews = $database->select('avt_conference_abstract_reviews', 'r')
+          ->fields('r')
+          ->condition('r.submission_id', $submission->id())
+          ->execute()
+          ->fetchAll();
+        
+        $total_reviewers = count($reviews);
+        $completed_reviews = 0;
+        foreach ($reviews as $review) {
+          if ($review->status === 'completed') {
+            $completed_reviews++;
+          }
+        }
+        
+        // Determine current step based on status and review progress
+        $current_step = 1;
+        
+        // If reviewers are assigned, move to step 2 (Under Review)
+        if ($total_reviewers > 0) {
+          $current_step = 2;
+        }
+        
+        // If status indicates final decision, move to step 3
+        if (in_array($status, ['accepted', 'rejected', 'revision_required'])) {
+          $current_step = 3;
+        }
+        
+        // Build Lifecycle Progress Tracker (like internship system)
+        $progress_html = '<div class="card border-0 shadow sticky-top" style="top: 20px;">
+          <div class="card-header bg-secondary border-0">
+            <h6 class="mb-0 fw-bold text-white d-flex align-items-center">
+              <i class="bi bi-graph-up-arrow me-2" style="font-size: 1.2rem;"></i>
+              <span>Lifecycle Progress</span>
+            </h6>
+          </div>
+          <div class="card-body" style="background: #f8f9fa; padding: 25px 20px;">';
+        
+        // Step 1: Submitted
+        $step1_active = $current_step >= 1;
+        $step1_complete = $current_step > 1;
+        $step1_bg = $step1_complete ? 'linear-gradient(135deg, #d4edda 0%, #c3e6cb 100%)' : 'white';
+        $step1_border = $current_step === 1 ? 'border-left: 4px solid #11998e !important;' : '';
+        $progress_html .= '
+              <div class="card border-0 shadow-sm mb-3" style="' . $step1_border . ' background: ' . $step1_bg . ';">
+                <div class="card-body p-3">
+                  <div class="d-flex align-items-center justify-content-between mb-2">
+                    <h6 class="mb-0 fw-bold d-flex align-items-center" style="color: ' . ($step1_active ? '#2c3e50' : '#6c757d') . ';">
+                      <span class="badge rounded-circle me-2" style="width: 30px !important; height: 30px !important; display: inline-flex !important; align-items: center !important; justify-content: center !important; background: ' . ($step1_complete ? '#28a745' : ($step1_active ? '#11998e' : '#6c757d')) . ' !important; padding: 0 !important;">
+                        ' . ($step1_complete ? '<i class="bi bi-check-lg text-white"></i>' : '<span class="text-white" style="font-size: 14px;">1</span>') . '
+                      </span>
+                      Submitted
+                    </h6>
+                    ' . ($step1_complete ? '<i class="bi bi-check-circle-fill text-success" style="font-size: 24px;"></i>' : '') . '
+                  </div>
+                  <p class="mb-0 small" style="color: ' . ($step1_complete ? '#155724' : '#6c757d') . '; margin-left: 38px;">Abstract received and logged in system</p>
+                  ' . ($current_step === 1 ? '<div class="mt-2" style="margin-left: 38px;"><span class="badge rounded-pill" style="background: linear-gradient(135deg, #11998e 0%, #38ef7d 100%); font-size: 11px; padding: 5px 12px;">Current Status</span></div>' : '') . '
+                </div>
+              </div>';
+        
+
+        
+        // Step 2: Under Review
+        $step2_active = $current_step >= 2;
+        $step2_complete = $current_step > 2;
+        $step2_bg = $step2_complete ? 'linear-gradient(135deg, #d4edda 0%, #c3e6cb 100%)' : 'white';
+        $step2_border = $current_step === 2 ? 'border-left: 4px solid #4facfe !important;' : '';
+        $review_text = $total_reviewers > 0 ? "$completed_reviews/$total_reviewers reviews completed" : "Awaiting reviewer assignment";
+        $progress_html .= '
+              <div class="card border-0 shadow-sm mb-3" style="' . $step2_border . ' background: ' . $step2_bg . ';">
+                <div class="card-body p-3">
+                  <div class="d-flex align-items-center justify-content-between mb-2">
+                    <h6 class="mb-0 fw-bold d-flex align-items-center" style="color: ' . ($step2_active ? '#2c3e50' : '#6c757d') . ';">
+                      <span class="badge rounded-circle me-2" style="width: 30px !important; height: 30px !important; display: inline-flex !important; align-items: center !important; justify-content: center !important; background: ' . ($step2_complete ? '#28a745' : ($step2_active ? '#4facfe' : '#6c757d')) . ' !important; padding: 0 !important;">
+                        ' . ($step2_complete ? '<i class="bi bi-check-lg text-white"></i>' : '<span class="text-white" style="font-size: 14px;">2</span>') . '
+                      </span>
+                      Under Review
+                    </h6>
+                    ' . ($step2_complete ? '<i class="bi bi-check-circle-fill text-success" style="font-size: 24px;"></i>' : '') . '
+                  </div>
+                  <p class="mb-0 small" style="color: ' . ($step2_complete ? '#155724' : '#6c757d') . '; margin-left: 38px;">' . $review_text . '</p>
+                  ' . ($current_step === 2 ? '<div class="mt-2" style="margin-left: 38px;"><span class="badge rounded-pill" style="background: linear-gradient(135deg, #4facfe 0%, #00f2fe 100%); font-size: 11px; padding: 5px 12px;"><i class="bi bi-arrow-repeat me-1"></i>In Progress</span></div>' : '') . '
+                </div>
+              </div>';
+        
+
+        
+        // Step 3: Final Decision (previously step 4)
+        $step3_active = $current_step >= 3;
+        $step4_gradient = '#e9ecef';
+        $step4_badge_color = 'secondary';
+        $step4_badge_text = 'Pending';
+        $step4_icon = '';
+        $step4_border = '';
+        
+        if ($status === 'accepted') {
+          $step4_gradient = 'linear-gradient(135deg, #11998e 0%, #38ef7d 100%)';
+          $step4_badge_color = 'success';
+          $step4_badge_text = 'Accepted';
+          $step4_icon = '<i class="bi bi-check-circle-fill text-success" style="font-size: 20px;"></i>';
+          $step4_border = 'border-left: 4px solid #11998e !important;';
+        } elseif ($status === 'rejected') {
+          $step4_gradient = 'linear-gradient(135deg, #eb3349 0%, #f45c43 100%)';
+          $step4_badge_color = 'danger';
+          $step4_badge_text = 'Rejected';
+          $step4_icon = '<i class="bi bi-x-circle-fill text-danger" style="font-size: 20px;"></i>';
+          $step4_border = 'border-left: 4px solid #eb3349 !important;';
+        } elseif ($status === 'revision_required') {
+          $step4_gradient = 'linear-gradient(135deg, #f093fb 0%, #f5576c 100%)';
+          $step4_badge_color = 'warning';
+          $step4_badge_text = 'Revision Required';
+          $step4_icon = '<i class="bi bi-pencil-square text-warning" style="font-size: 20px;"></i>';
+          $step4_border = 'border-left: 4px solid #f093fb !important;';
+        }
+        
+        $step3_bg = ($step3_active && in_array($status, ['accepted', 'rejected', 'revision_required'])) ? 'linear-gradient(135deg, #d4edda 0%, #c3e6cb 100%)' : 'white';
+        $step3_badge_bg = $step3_active ? ($status === 'accepted' ? '#28a745' : ($status === 'rejected' ? '#dc3545' : ($status === 'revision_required' ? '#ffc107' : '#6c757d'))) : '#6c757d';
+        
+        $progress_html .= '
+              <div class="card border-0 shadow-sm" style="' . ($current_step === 3 ? $step4_border . ' ' : '') . 'background: ' . $step3_bg . ';">
+                <div class="card-body p-3">
+                  <div class="d-flex align-items-center justify-content-between mb-2">
+                    <h6 class="mb-0 fw-bold d-flex align-items-center" style="color: ' . ($step3_active ? '#2c3e50' : '#6c757d') . ';">
+                      <span class="badge rounded-circle me-2" style="width: 30px !important; height: 30px !important; display: inline-flex !important; align-items: center !important; justify-content: center !important; background: ' . $step3_badge_bg . ' !important; padding: 0 !important;">
+                        ' . (($step3_active && in_array($status, ['accepted', 'rejected', 'revision_required'])) ? '<i class="bi bi-check-lg text-white"></i>' : '<span class="text-white" style="font-size: 14px;">3</span>') . '
+                      </span>
+                      Final Decision
+                    </h6>
+                    ' . $step4_icon . '
+                  </div>
+                  <p class="mb-0 small" style="color: ' . (($step3_active && in_array($status, ['accepted', 'rejected', 'revision_required'])) ? '#155724' : '#6c757d') . '; margin-left: 38px;">Admin review complete</p>
+                  ' . ($current_step === 3 ? '<div class="mt-2" style="margin-left: 38px;"><span class="badge rounded-pill bg-' . $step4_badge_color . '" style="font-size: 11px; padding: 5px 12px;">' . $step4_badge_text . '</span></div>' : '') . '
+                </div>
+              </div>';
+        
+        $progress_html .= '
+          </div>
+        </div>';
+        
+        $build['progress_tracker'] = [
+          '#markup' => Markup::create($progress_html),
+        ];
+        
+        // Get admin decision if exists
+        $decision = $database->select('avt_conference_admin_decisions', 'd')
+          ->fields('d')
+          ->condition('d.submission_id', $abstract_record->id)
+          ->orderBy('d.decided_at', 'DESC')
+          ->range(0, 1)
+          ->execute()
+          ->fetchObject();
+        
+        if ($decision) {
+          $decision_badges = [
+            'accept' => ['class' => 'success', 'icon' => 'check-circle-fill', 'label' => 'Accepted', 'bg' => '#d4edda'],
+            'reject' => ['class' => 'danger', 'icon' => 'x-circle-fill', 'label' => 'Rejected', 'bg' => '#f8d7da'],
+            'request_revision' => ['class' => 'warning', 'icon' => 'pencil-square', 'label' => 'Revision Requested', 'bg' => '#fff3cd'],
+          ];
+          
+          $decision_badge = $decision_badges[$decision->decision] ?? ['class' => 'secondary', 'icon' => 'question', 'label' => $decision->decision, 'bg' => '#e2e3e5'];
+          
+          $decision_html = '<div class="card border-0 shadow-sm mb-3" style="border-left: 4px solid var(--bs-' . $decision_badge['class'] . ') !important;">
+            <div class="card-header bg-white border-bottom">
+              <h6 class="mb-0 fw-bold text-' . $decision_badge['class'] . '">
+                <i class="bi bi-' . $decision_badge['icon'] . ' me-2"></i>' . $decision_badge['label'] . '
+              </h6>
+            </div>
+            <div class="card-body">';
+          
+          $decision_html .= '
+              <div class="mb-3">
+                <strong class="text-muted d-block mb-1" style="font-size: 13px;"><i class="bi bi-calendar3 me-1"></i>Decision Date:</strong>
+                <div class="text-dark">' . date('F j, Y', $decision->decided_at) . '</div>
+              </div>';
+          
+          if ($decision->decision_comments) {
+            $decision_html .= '
+              <div class="mb-3">
+                <strong class="text-muted d-block mb-2" style="font-size: 13px;"><i class="bi bi-chat-left-text me-1"></i>Admin Comments:</strong>
+                <div class="p-3 rounded" style="background-color: ' . $decision_badge['bg'] . '; border: 1px solid var(--bs-' . $decision_badge['class'] . ');">
+                  <small class="text-dark">' . nl2br(htmlspecialchars($decision->decision_comments)) . '</small>
+                </div>
+              </div>';
+          }
+          
+          if ($decision->revision_instructions && $status === 'revision_required') {
+            $decision_html .= '
+              <div class="mb-3">
+                <strong class="text-muted d-block mb-2" style="font-size: 13px;"><i class="bi bi-pencil-square me-1"></i>Revision Instructions:</strong>
+                <div class="p-3 rounded bg-warning bg-opacity-10 border border-warning">
+                  <small class="text-dark">' . nl2br(htmlspecialchars($decision->revision_instructions)) . '</small>
+                </div>
+              </div>
+              <div class="d-grid">
+                <a href="/conference/' . $node->id() . '/abstract/edit" class="btn btn-warning btn-lg">
+                  <i class="bi bi-pencil-square me-2"></i>Edit & Resubmit Abstract
+                </a>
+              </div>';
+          }
+          
+          $decision_html .= '
+            </div>
+          </div>';
+          
+          $build['decision_card'] = [
+            '#markup' => $decision_html,
+          ];
+        }
+        
+        // Help Info Card
+        $help_html = '<div class="card border-0 shadow-sm mb-3" style="background: linear-gradient(135deg, #f5f7fa 0%, #c3cfe2 100%);">
+          <div class="card-body p-3">
+            <h6 class="mb-2 fw-bold"><i class="bi bi-info-circle me-2"></i>What happens next?</h6>
+            <ul class="mb-0 small" style="padding-left: 1.2rem; color: #2c3e50;">';
+        
+        if ($status === 'pending') {
+          $help_html .= '
+              <li>Your abstract is waiting for reviewer assignment</li>
+              <li>Admin will assign expert reviewers soon</li>
+              <li>You will be notified when review starts</li>';
+        } elseif ($status === 'under_review') {
+          $help_html .= '
+              <li>Expert reviewers are currently evaluating your abstract</li>
+              <li>Review progress: ' . $completed_reviews . ' of ' . $total_reviewers . ' completed</li>
+              <li>You will be notified when all reviews are done</li>';
+        } elseif ($status === 'reviewed') {
+          $help_html .= '
+              <li>All reviews have been completed</li>
+              <li>Admin is making the final decision</li>
+              <li>You will receive notification soon</li>';
+        } elseif ($status === 'accepted') {
+          $help_html .= '
+              <li>Congratulations! Your abstract has been accepted</li>
+              <li>Check your email for next steps</li>
+              <li>Further instructions will be provided</li>';
+        } elseif ($status === 'rejected') {
+          $help_html .= '
+              <li>Your abstract was not accepted this time</li>
+              <li>Review the feedback for improvement</li>
+              <li>You may submit to future conferences</li>';
+        } elseif ($status === 'revision_required') {
+          $help_html .= '
+              <li>Please review the revision instructions carefully</li>
+              <li>Click "Edit & Resubmit" to update your abstract</li>
+              <li>Your revised abstract will be re-reviewed</li>';
+        }
+        
+        $help_html .= '
+            </ul>
+          </div>
+        </div>';
+        
+        $build['help_card'] = [
+          '#markup' => $help_html,
+        ];
+      }
+      
+      $build['right_col_end'] = [
+        '#markup' => '</div>',
+      ];
+      
+      $build['layout_end'] = [
+        '#markup' => '</div>',
+      ];
+      
       $build['#attached']['library'][] = 'avt_conference/frontend';
       return $build;
+    }
+    
+    // Check if this is an edit/resubmit scenario
+    $is_editing = FALSE;
+    $existing_submission = NULL;
+    $original_submission_id = NULL;
+    
+    // Check if user has an existing abstract submission for this conference
+    $abstractStatusService = \Drupal::service('avt_conference.abstract_status');
+    $current_user = $this->currentUser();
+    
+    if (!$current_user->isAnonymous()) {
+      // Find the user's latest abstract submission for this conference
+      $existing_abstract = $abstractStatusService->getLatestByAuthorAndConference(
+        $current_user->id(),
+        $node->id()
+      );
+      
+      if ($existing_abstract && $abstractStatusService->canAuthorEdit($existing_abstract->id, $current_user->id())) {
+        // User has a revision-required abstract - redirect to resubmit page
+        return $this->redirect('avt_conference.conference_abstract_resubmit', ['node' => $node->id()]);
+      }
     }
     
     // Check webform access for current user
@@ -551,19 +932,317 @@ class ConferenceRegistrationController extends ControllerBase {
       return $build;
     }
     
-    // Build the submission form using webform's render array
+    // Build header for new submission
     $build['header'] = [
-      '#markup' => '<div class="abstract-header">
-        <h1>Submit Abstract for ' . $node->getTitle() . '</h1>
-        <p>Please complete the abstract submission form below.</p>
+      '#markup' => '<div class="abstract-header mb-4">
+        <div class="card border-0 shadow-sm">
+          <div class="card-header text-white py-3" style="background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);">
+            <h1 class="mb-0 h3 fw-bold d-flex align-items-center">
+              <i class="bi bi-file-earmark-text me-3"></i>
+              Submit Abstract for ' . $node->getTitle() . '
+            </h1>
+          </div>
+          <div class="card-body">
+            <p class="mb-0">Please complete the abstract submission form below.</p>
+          </div>
+        </div>
       </div>',
     ];
     
-    // Use webform's getSubmissionForm with array of values
-    $build['webform'] = $webform->getSubmissionForm([
+    // Prepare webform values for new submission
+    $webform_values = [
       'entity_type' => 'node',
       'entity_id' => $node->id(),
+    ];
+    
+    // Build webform
+    $build['webform'] = $webform->getSubmissionForm($webform_values);
+    
+    $build['#attached']['library'][] = 'avt_conference/frontend';
+    
+    return $build;
+  }
+
+  /**
+   * Conference abstract resubmission page (with admin feedback).
+   */
+  public function conferenceAbstractResubmit(NodeInterface $node) {
+    $build = [];
+    
+    // Check if user is logged in
+    if ($this->currentUser()->isAnonymous()) {
+      return $this->redirect('user.login', [], ['query' => ['destination' => \Drupal::request()->getRequestUri()]]);
+    }
+    
+    // Check if conference has abstract form
+    if (!$node->hasField('field_abstract_submission_form') || $node->get('field_abstract_submission_form')->isEmpty()) {
+      $build['no_form'] = [
+        '#markup' => '<div class="alert alert-warning">
+          <h3>Abstract Submission Not Available</h3>
+          <p>This conference does not have abstract submission enabled.</p>
+          <a href="/participant/conference/' . $node->id() . '">← Return to Conference Dashboard</a>
+        </div>',
+      ];
+      $build['#attached']['library'][] = 'avt_conference/frontend';
+      return $build;
+    }
+    
+    $webform = $node->get('field_abstract_submission_form')->entity;
+    if (!$webform) {
+      return $build;
+    }
+    
+    // Get abstract status service
+    $abstractStatusService = \Drupal::service('avt_conference.abstract_status');
+    $current_user = $this->currentUser();
+    
+    // Find the user's latest abstract submission for this conference
+    // Bypass cache to get fresh data (important after resubmission)
+    $existing_abstract = $abstractStatusService->getLatestByAuthorAndConference(
+      $current_user->id(),
+      $node->id()
+    );
+    
+    // Refresh the object from database to ensure we have latest status
+    if ($existing_abstract) {
+      $existing_abstract = $abstractStatusService->getSubmission($existing_abstract->id);
+    }
+    
+    // Check if user can actually edit (revision required)
+    if (!$existing_abstract || !$abstractStatusService->canAuthorEdit($existing_abstract->id, $current_user->id())) {
+      // Determine appropriate message based on status
+      $message = 'You do not have permission to edit this abstract.';
+      $title = 'Cannot Edit';
+      
+      if ($existing_abstract) {
+        $status = $existing_abstract->status;
+        if ($status === 'resubmitted') {
+          $title = 'Already Resubmitted';
+          $message = 'Your revised abstract has been submitted and is awaiting review. You cannot edit it at this time.';
+        }
+        elseif ($status === 'pending') {
+          $title = 'Already Submitted';
+          $message = 'Your abstract has been submitted and is awaiting review. You cannot edit it at this time.';
+        }
+        elseif ($status === 'under_review') {
+          $title = 'Under Review';
+          $message = 'Your abstract is currently being reviewed. You cannot edit it at this time.';
+        }
+        elseif ($status === 'accepted') {
+          $title = 'Already Accepted';
+          $message = 'Your abstract has been accepted. No further edits are needed.';
+        }
+        elseif ($status === 'rejected') {
+          $title = 'Submission Closed';
+          $message = 'This abstract has been closed. Please contact the conference administrator if you have questions.';
+        }
+        else {
+          $message = 'No revision is currently required for this abstract.';
+        }
+      }
+      
+      $build['no_permission'] = [
+        '#markup' => '<div class="alert alert-info">
+          <h3>' . $title . '</h3>
+          <p>' . $message . '</p>
+          <a href="/participant/conference/' . $node->id() . '" class="btn btn-primary mt-2">
+            <i class="bi bi-arrow-left me-2"></i>Return to Conference Dashboard
+          </a>
+        </div>',
+      ];
+      $build['#attached']['library'][] = 'avt_conference/frontend';
+      return $build;
+    }
+    
+    // Load existing webform submission to prepopulate
+    $original_submission_id = $existing_abstract->webform_submission_id;
+    
+    try {
+      $webform_submission_storage = \Drupal::entityTypeManager()->getStorage('webform_submission');
+      $existing_submission = $webform_submission_storage->load($original_submission_id);
+    }
+    catch (\Exception $e) {
+      \Drupal::logger('avt_conference')->error('Failed to load webform submission @id for editing: @error', [
+        '@id' => $original_submission_id,
+        '@error' => $e->getMessage(),
+      ]);
+      $build['error'] = [
+        '#markup' => '<div class="alert alert-danger">
+          <h3>Error</h3>
+          <p>Unable to load your previous submission. Please contact the administrator.</p>
+          <a href="/participant/conference/' . $node->id() . '" class="btn btn-primary mt-2">
+            <i class="bi bi-arrow-left me-2"></i>Return to Conference Dashboard
+          </a>
+        </div>',
+      ];
+      $build['#attached']['library'][] = 'avt_conference/frontend';
+      return $build;
+    }
+    
+    if (!$existing_submission) {
+      $build['error'] = [
+        '#markup' => '<div class="alert alert-danger">
+          <h3>Error</h3>
+          <p>Unable to load your previous submission. Please contact the administrator.</p>
+          <a href="/participant/conference/' . $node->id() . '" class="btn btn-primary mt-2">
+            <i class="bi bi-arrow-left me-2"></i>Return to Conference Dashboard
+          </a>
+        </div>',
+      ];
+      $build['#attached']['library'][] = 'avt_conference/frontend';
+      return $build;
+    }
+    
+    // Build header for resubmission
+    $build['header'] = [
+      '#markup' => '<div class="abstract-header mb-4">
+        <div class="card border-0 shadow-sm">
+          <div class="card-header text-white py-3" style="background: linear-gradient(135deg, #f093fb 0%, #f5576c 100%);">
+            <h1 class="mb-0 h3 fw-bold d-flex align-items-center">
+              <i class="bi bi-pencil-square me-3"></i>
+              Edit & Resubmit Abstract
+            </h1>
+          </div>
+          <div class="card-body">
+            <p class="mb-0">Make the required changes to your abstract based on the feedback received. A new version will be created when you submit.</p>
+            <div class="alert alert-info mt-3 mb-0">
+              <i class="bi bi-info-circle-fill me-2"></i>
+              This will create <strong>Version ' . ($existing_abstract->version_number + 1) . '</strong> of your abstract. The previous version will be preserved for reference.
+            </div>
+          </div>
+        </div>
+      </div>',
+    ];
+    
+    // Two-column layout with feedback sidebar
+    $build['layout_start'] = [
+      '#markup' => '<div class="row g-4">',
+    ];
+    
+    $build['left_column_start'] = [
+      '#markup' => '<div class="col-lg-8">',
+    ];
+    
+    // Get existing submission data and prepare default values
+    $submission_data = $existing_submission->getData();
+    
+    // Add tracking field to identify this as a resubmission
+    $submission_data['original_submission_id'] = $original_submission_id;
+    
+    // Build webform with prepopulated values
+    $form = $webform->getSubmissionForm([
+      'entity_type' => 'node',
+      'entity_id' => $node->id(),
+      'data' => $submission_data,
     ]);
+    
+    // Add hidden field to carry original_submission_id through the form submission
+    $form['elements']['original_submission_id'] = [
+      '#type' => 'hidden',
+      '#value' => $original_submission_id,
+      '#weight' => -100,
+    ];
+    
+    $build['webform'] = $form;
+    
+    $build['left_column_end'] = [
+      '#markup' => '</div>',
+    ];
+    
+    // Get decision info for feedback
+    $decision = $abstractStatusService->getDecisionByAbstract($existing_abstract->id);
+    
+    $build['right_column_start'] = [
+      '#markup' => '<div class="col-lg-4">',
+    ];
+    
+    // Admin Feedback Sidebar
+    $feedback_html = '<div class="card border-0 shadow sticky-top" style="top: 20px;">
+      <div class="card-header text-white py-3" style="background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);">
+        <h5 class="mb-0 fw-bold d-flex align-items-center">
+          <i class="bi bi-megaphone me-2"></i>
+          Conference Admin Feedback
+        </h5>
+      </div>
+      <div class="card-body" style="background-color: #f8f9fa;">';
+    
+    if ($decision) {
+      // Decision status badge
+      $decision_label = ucfirst(str_replace('_', ' ', $decision->decision));
+      $badge_color = match($decision->decision) {
+        'minor_revision' => 'warning',
+        'major_revision' => 'warning',
+        'accept' => 'success',
+        'reject' => 'danger',
+        default => 'secondary',
+      };
+      
+      $feedback_html .= '<div class="mb-3">
+        <small class="text-muted d-block mb-2">Decision Status</small>
+        <span class="badge bg-' . $badge_color . ' fs-6 px-3 py-2">' . htmlspecialchars($decision_label) . '</span>
+      </div>';
+      
+      // Admin Comments
+      if (!empty($decision->decision_comments)) {
+        $feedback_html .= '<div class="mb-3">
+          <h6 class="fw-bold mb-2 d-flex align-items-center" style="color: #0d6efd;">
+            <i class="bi bi-chat-left-text me-2"></i>
+            Admin Comments
+          </h6>
+          <div class="p-3 rounded border" style="background-color: #ffffff; line-height: 1.6;">
+            ' . nl2br(htmlspecialchars($decision->decision_comments)) . '
+          </div>
+        </div>';
+      }
+      
+      // Revision Instructions (highlighted)
+      if (!empty($decision->revision_instructions)) {
+        $feedback_html .= '<div class="mb-3">
+          <h6 class="fw-bold mb-2 d-flex align-items-center" style="color: #ff6b6b;">
+            <i class="bi bi-exclamation-triangle-fill me-2"></i>
+            Required Changes
+          </h6>
+          <div class="p-3 rounded border border-warning" style="background-color: #fff3cd; line-height: 1.6;">
+            ' . nl2br(htmlspecialchars($decision->revision_instructions)) . '
+          </div>
+        </div>';
+      }
+      
+      // Review Summary if available
+      if (isset($decision->average_rating) && $decision->average_rating > 0) {
+        $feedback_html .= '<div class="mb-3">
+          <h6 class="fw-bold mb-2 d-flex align-items-center" style="color: #0d6efd;">
+            <i class="bi bi-star-fill text-warning me-2"></i>
+            Review Summary
+          </h6>
+          <div class="p-3 rounded" style="background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);">
+            <div class="text-white text-center">
+              <div class="h2 mb-0">' . number_format($decision->average_rating, 1) . '/5.0</div>
+              <small>Average Rating</small>
+            </div>
+          </div>
+        </div>';
+      }
+    } else {
+      $feedback_html .= '<div class="alert alert-info mb-0">
+        <i class="bi bi-info-circle me-2"></i>
+        Please review and update your abstract based on the feedback received.
+      </div>';
+    }
+    
+    $feedback_html .= '</div></div>';
+    
+    $build['feedback_sidebar'] = [
+      '#markup' => $feedback_html,
+    ];
+    
+    $build['right_column_end'] = [
+      '#markup' => '</div>',
+    ];
+    
+    $build['layout_end'] = [
+      '#markup' => '</div>',
+    ];
     
     $build['#attached']['library'][] = 'avt_conference/frontend';
     

@@ -112,7 +112,7 @@ class PaymentService {
         $fields['transaction_id'] = $data['transaction_id'];
       }
 
-      $id = $this->database->insert('conference_payment_transactions')
+      $id = $this->database->insert('avt_conference_payment_transactions')
         ->fields($fields)
         ->execute();
 
@@ -146,7 +146,7 @@ class PaymentService {
     try {
       $data['changed'] = \Drupal::time()->getRequestTime();
 
-      $this->database->update('conference_payment_transactions')
+      $this->database->update('avt_conference_payment_transactions')
         ->fields($data)
         ->condition('id', $id)
         ->execute();
@@ -176,7 +176,7 @@ class PaymentService {
    *   The transaction object or FALSE if not found.
    */
   public function getTransaction($id) {
-    return $this->database->select('conference_payment_transactions', 'pt')
+    return $this->database->select('avt_conference_payment_transactions', 'pt')
       ->fields('pt')
       ->condition('id', $id)
       ->execute()
@@ -193,7 +193,7 @@ class PaymentService {
    *   The transaction object or FALSE if not found.
    */
   public function getTransactionByRegistration($registration_id) {
-    return $this->database->select('conference_payment_transactions', 'pt')
+    return $this->database->select('avt_conference_payment_transactions', 'pt')
       ->fields('pt')
       ->condition('registration_id', $registration_id)
       ->orderBy('created', 'DESC')
@@ -214,7 +214,7 @@ class PaymentService {
    *   Array of transaction objects.
    */
   public function getUserTransactions($user_id, $status = NULL) {
-    $query = $this->database->select('conference_payment_transactions', 'pt')
+    $query = $this->database->select('avt_conference_payment_transactions', 'pt')
       ->fields('pt')
       ->condition('user_id', $user_id)
       ->orderBy('created', 'DESC');
@@ -238,7 +238,7 @@ class PaymentService {
    *   Array of transaction objects.
    */
   public function getConferenceTransactions($conference_id, $status = NULL) {
-    $query = $this->database->select('conference_payment_transactions', 'pt')
+    $query = $this->database->select('avt_conference_payment_transactions', 'pt')
       ->fields('pt')
       ->condition('conference_id', $conference_id)
       ->orderBy('created', 'DESC');
@@ -343,7 +343,7 @@ class PaymentService {
    *   Statistics array.
    */
   public function getPaymentStatistics($conference_id) {
-    $query = $this->database->select('conference_payment_transactions', 'pt')
+    $query = $this->database->select('avt_conference_payment_transactions', 'pt')
       ->condition('conference_id', $conference_id);
 
     $query->addExpression('COUNT(*)', 'total_transactions');

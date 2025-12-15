@@ -90,14 +90,14 @@ echo "\nStarting tests at: " . date('Y-m-d H:i:s') . "\n";
 // ============================================================================
 // TEST 1: Database Table Existence
 // ============================================================================
-run_test('Database Table: conference_abstract_reviews exists', function() {
+run_test('Database Table: avt_conference_abstract_reviews exists', function() {
   $database = \Drupal::database();
   
-  $table_exists = $database->schema()->tableExists('conference_abstract_reviews');
+  $table_exists = $database->schema()->tableExists('avt_conference_abstract_reviews');
   
   if ($table_exists) {
     // Get column count
-    $columns = $database->query("DESCRIBE conference_abstract_reviews")->fetchAll();
+    $columns = $database->query("DESCRIBE avt_conference_abstract_reviews")->fetchAll();
     $column_count = count($columns);
     
     return [
@@ -416,14 +416,14 @@ run_test('Database Operations: Insert, Update, Query operations', function() {
       'created_at' => time(),
     ];
     
-    $insert_id = $database->insert('conference_abstract_reviews')
+    $insert_id = $database->insert('avt_conference_abstract_reviews')
       ->fields($test_data)
       ->execute();
     
     $details[] = "✓ Insert successful (ID: {$insert_id})";
     
     // Test query
-    $query_result = $database->select('conference_abstract_reviews', 'r')
+    $query_result = $database->select('avt_conference_abstract_reviews', 'r')
       ->fields('r')
       ->condition('id', $insert_id)
       ->execute()
@@ -437,7 +437,7 @@ run_test('Database Operations: Insert, Update, Query operations', function() {
     }
     
     // Test update
-    $updated = $database->update('conference_abstract_reviews')
+    $updated = $database->update('avt_conference_abstract_reviews')
       ->fields(['status' => 'completed'])
       ->condition('id', $insert_id)
       ->execute();
@@ -445,7 +445,7 @@ run_test('Database Operations: Insert, Update, Query operations', function() {
     $details[] = "✓ Update successful ({$updated} row)";
     
     // Clean up test data
-    $deleted = $database->delete('conference_abstract_reviews')
+    $deleted = $database->delete('avt_conference_abstract_reviews')
       ->condition('id', $insert_id)
       ->execute();
     

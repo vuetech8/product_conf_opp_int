@@ -5,6 +5,7 @@ namespace Drupal\avt_conference\Form;
 use Drupal\Core\Form\FormBase;
 use Drupal\Core\Form\FormStateInterface;
 use Drupal\Core\Url;
+use Drupal\Core\Render\Markup;
 use Symfony\Component\DependencyInjection\ContainerInterface;
 use Drupal\avt_conference\Service\AbstractStatusService;
 use Drupal\avt_conference\Helper\AbstractReviewHelper;
@@ -70,6 +71,10 @@ class AdminDecisionForm extends FormBase {
       return $form;
     }
 
+    // Check if already accepted - make read-only
+    $is_accepted = ($submission->status === 'accepted' || $submission->admin_decision === 'accept');
+    $form_state->set('is_accepted', $is_accepted);
+
     // Load webform submission for full data
     $webform_submission = $this->entityTypeManager
       ->getStorage('webform_submission')
@@ -84,144 +89,235 @@ class AdminDecisionForm extends FormBase {
 
     // Header
     $form['header'] = [
-      '#markup' => '<div class="dashboard-header conference-admin-header">
-        <div class="title-block">
-          <h1>⚖️ Make Decision</h1>
-          <p>' . htmlspecialchars($submission->abstract_title) . '</p>
+      '#markup' => Markup::create('<div class="dashboard-header conference-admin-header mb-4" style="background: linear-gradient(135deg, #667eea 0%, #764ba2 100%); border-radius: 12px; padding: 2rem; box-shadow: 0 4px 6px rgba(0,0,0,0.1);">
+        <div class="d-flex justify-content-between align-items-center">
+          <div class="title-block">
+            <h1 class="text-white mb-2 d-flex align-items-center">
+              <i class="bi bi-gavel me-3"></i>
+              Make Final Decision
+            </h1>
+            <p class="text-white mb-0 fs-5" style="opacity: 0.95;">
+              <i class="bi bi-file-earmark-text me-2"></i>
+              ' . htmlspecialchars($submission->abstract_title) . '
+            </p>
+          </div>
+          <div class="dashboard-role-badge" style="background: rgba(255,255,255,0.2); backdrop-filter: blur(10px); padding: 1rem 1.5rem; border-radius: 50px; border: 2px solid rgba(255,255,255,0.3);">
+            <span class="role-icon" style="font-size: 1.5rem;">🎯</span>
+            <span class="role-text text-white ms-2 fw-bold fs-5">Conference Admin</span>
+          </div>
         </div>
-        <div class="dashboard-role-badge">
-          <span class="role-icon">🎯</span>
-          <span class="role-text">Conference Admin</span>
-        </div>
-      </div>',
+      </div>'),
       '#weight' => -100,
     ];
 
-    // Back button
+    // Back button and PDF export
     $back_url = Url::fromRoute('avt_conference.admin_abstracts', ['node' => $submission->conference_id])->toString();
+    $pdf_url = Url::fromRoute('avt_conference.abstract_export_pdf', ['abstract_id' => $abstract_id])->toString();
     $form['back_button'] = [
-      '#markup' => '<div class="dashboard-section mb-3">
+      '#markup' => '<div class="dashboard-section mb-3 d-flex justify-content-between align-items-center">
         <a href="' . $back_url . '" class="btn btn-outline-secondary">
           <i class="bi bi-arrow-left"></i> ← Back to Abstract List
+        </a>
+        <a href="' . $pdf_url . '" class="btn btn-danger" target="_blank" style="background: linear-gradient(135deg, #dc3545 0%, #c82333 100%); border: none; box-shadow: 0 4px 6px rgba(220, 53, 69, 0.3);">
+          <i class="bi bi-file-pdf"></i> 📄 Export to PDF
         </a>
       </div>',
       '#weight' => -99,
     ];
 
-    // Display abstract details
-    $form['abstract_details'] = [
-      '#type' => 'container',
-      '#attributes' => ['class' => ['dashboard-section', 'mb-4']],
-    ];
+    // Show read-only notice if already accepted
+    if ($is_accepted) {
+      $form['accepted_notice'] = [
+        '#markup' => Markup::create('<div class="alert alert-success mb-4" role="alert">
+          <div class="d-flex align-items-center">
+            <i class="bi bi-check-circle-fill fs-3 me-3"></i>
+            <div>
+              <h5 class="mb-1">✅ Abstract Already Accepted</h5>
+              <p class="mb-0">This abstract has been accepted. Decision has been finalized and no further changes are allowed. You are viewing in <strong>Read-Only Mode</strong>.</p>
+            </div>
+          </div>
+        </div>'),
+        '#weight' => -98,
+      ];
+    }
 
-    $form['abstract_details']['info'] = [
-      '#markup' => '
-        <div class="card">
-          <div class="card-body">
-            <h5 class="card-title">📄 Abstract Details</h5>
-            <div class="row">
-              <div class="col-md-6">
-                <p><strong>Version:</strong> <span class="badge bg-info">v' . $submission->version_number . '</span></p>
-                <p><strong>Current Status:</strong> ' . $this->abstractStatus->getStatusBadge($submission->status) . '</p>
-                <p><strong>Submitted:</strong> ' . date('F j, Y g:i A', $submission->submitted_at) . '</p>
-              </div>
-              <div class="col-md-6">
-                <p><strong>Reviews:</strong> <span class="badge bg-primary">' . $submission->reviews_completed . ' completed</span></p>
-                ' . (!empty($submission->average_rating) ? '<p><strong>Average Rating:</strong> <span class="badge bg-success">' . number_format($submission->average_rating, 2) . '/5 ⭐</span></p>' : '') . '
-                <p><strong>Abstract ID:</strong> <span class="badge bg-secondary">#' . $abstract_id . '</span></p>
-              </div>
+    // Display abstract details - compact version at top
+    $form['abstract_details'] = [
+      '#markup' => '<div class="card mb-4 border-0 shadow-sm">
+        <div class="card-body p-3" style="background: linear-gradient(135deg, #f8f9fa 0%, #e9ecef 100%);">
+          <div class="row align-items-center g-3">
+            <div class="col-md-3 text-center">
+              <small class="text-muted d-block mb-1 fw-semibold">Version</small>
+              <span class="badge bg-info fs-6 px-3 py-2">v' . $submission->version_number . '</span>
+            </div>
+            <div class="col-md-3 text-center">
+              <small class="text-muted d-block mb-1 fw-semibold">Current Status</small>
+              ' . $this->abstractStatus->getStatusBadge($submission->status) . '
+            </div>
+            <div class="col-md-3 text-center">
+              <small class="text-muted d-block mb-1 fw-semibold">Reviews</small>
+              <span class="badge bg-primary fs-6 px-3 py-2">' . count($reviews) . ' completed</span>
+            </div>
+            <div class="col-md-3 text-center">
+              <small class="text-muted d-block mb-1 fw-semibold">Abstract ID</small>
+              <span class="badge bg-secondary fs-6 px-3 py-2">#' . $abstract_id . '</span>
             </div>
           </div>
         </div>
-      ',
+      </div>',
+      '#weight' => -90,
     ];
 
-    // Display all reviews
-    $form['reviews'] = [
+    // Two-column layout wrapper
+    $form['main_content'] = [
       '#type' => 'container',
-      '#attributes' => ['class' => ['dashboard-section', 'mb-4']],
+      '#attributes' => ['class' => ['row', 'g-4']],
+      '#weight' => 0,
     ];
 
-    $form['reviews']['header'] = [
-      '#markup' => '<h5 class="mb-3">📝 Review Reports (' . count($reviews) . ' reviews)</h5>',
+    // LEFT COLUMN - Reviews Accordion
+    $form['main_content']['left_column'] = [
+      '#type' => 'container',
+      '#attributes' => ['class' => ['col-lg-6']],
+    ];
+
+    $form['main_content']['left_column']['reviews_header'] = [
+      '#markup' => Markup::create('<div class="mb-3 p-3 rounded" style="background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);">
+        <h5 class="mb-0 text-white fw-bold d-flex align-items-center">
+          <i class="bi bi-file-text me-2"></i>
+          Review Reports
+          <span class="badge bg-white text-dark ms-2 fs-6">' . count($reviews) . ' reviews</span>
+        </h5>
+      </div>'),
     ];
 
     if (empty($reviews)) {
-      $form['reviews']['empty'] = [
-        '#markup' => '<div class="alert alert-warning"><i class="bi bi-exclamation-triangle"></i> No reviews submitted yet.</div>',
+      $form['main_content']['left_column']['empty'] = [
+        '#markup' => Markup::create('<div class="alert alert-warning">
+          <i class="bi bi-exclamation-triangle me-2"></i>
+          No reviews submitted yet. You can still make a decision.
+        </div>'),
       ];
     }
     else {
-      $review_markup = '<div class="row">';
+      // Build accordion for reviews
+      $accordion_html = '<div class="accordion accordion-flush border rounded" id="reviewsAccordion" style="box-shadow: 0 0.125rem 0.25rem rgba(0,0,0,0.075);">';
+      
       foreach ($reviews as $index => $review) {
-        $reviewer = $this->entityTypeManager->getStorage('user')->load($review->reviewer_uid);
-        $reviewer_name = $reviewer ? $reviewer->getDisplayName() : 'Unknown';
-
+        $reviewer_name = $review->reviewer_name ?? 'Unknown';
+        $collapsed = $index > 0 ? 'collapsed' : '';
+        $show = $index === 0 ? 'show' : '';
+        
         $recommendation_badge = match(strtolower($review->recommendation ?? '')) {
-          'accept' => '<span class="badge bg-success">Accept</span>',
-          'reject' => '<span class="badge bg-danger">Reject</span>',
-          'minor_revision' => '<span class="badge bg-warning text-dark">Minor Revision</span>',
-          'major_revision' => '<span class="badge bg-warning text-dark">Major Revision</span>',
-          default => '<span class="badge bg-secondary">' . htmlspecialchars($review->recommendation ?? 'N/A') . '</span>',
+          'accept' => '<span class="badge bg-success fs-6 px-2 py-1">✅ Accept</span>',
+          'reject' => '<span class="badge bg-danger fs-6 px-2 py-1">❌ Reject</span>',
+          'minor_revision' => '<span class="badge bg-warning text-dark fs-6 px-2 py-1">📝 Minor Revision</span>',
+          'major_revision' => '<span class="badge bg-warning text-dark fs-6 px-2 py-1">📋 Major Revision</span>',
+          default => '<span class="badge bg-secondary fs-6 px-2 py-1">N/A</span>',
         };
 
-        $review_markup .= '
-          <div class="col-md-6 mb-3">
-            <div class="card">
-              <div class="card-header">
-                <strong>Reviewer ' . ($index + 1) . ':</strong> ' . htmlspecialchars($reviewer_name) . '
-              </div>
-              <div class="card-body">
-                <p><strong>Recommendation:</strong> ' . $recommendation_badge . '</p>
-                <p><strong>Overall Rating:</strong> ' . ($review->overall_rating ?? 'N/A') . '/5</p>
-                <p><strong>Originality:</strong> ' . ($review->originality_rating ?? 'N/A') . '/5</p>
-                <p><strong>Technical Quality:</strong> ' . ($review->technical_quality_rating ?? 'N/A') . '/5</p>
-                <p><strong>Relevance:</strong> ' . ($review->relevance_rating ?? 'N/A') . '/5</p>
-                <p><strong>Presentation:</strong> ' . ($review->presentation_rating ?? 'N/A') . '/5</p>
-                <hr>
-                <p><strong>Strengths:</strong></p>
-                <p>' . nl2br(htmlspecialchars($review->strengths ?? 'N/A')) . '</p>
-                <p><strong>Weaknesses:</strong></p>
-                <p>' . nl2br(htmlspecialchars($review->weaknesses ?? 'N/A')) . '</p>
-                <p><strong>Comments:</strong></p>
-                <p>' . nl2br(htmlspecialchars($review->comments ?? 'N/A')) . '</p>
-                ' . (!empty($review->confidential_comments) ? '<p><strong>Confidential (Admin Only):</strong></p><p class="text-muted">' . nl2br(htmlspecialchars($review->confidential_comments)) . '</p>' : '') . '
-                <p class="text-muted small">Submitted: ' . ($review->submitted_at ? date('F j, Y', $review->submitted_at) : 'N/A') . '</p>
+        $accordion_html .= '
+          <div class="accordion-item border-0 border-bottom">
+            <h2 class="accordion-header" id="heading' . $index . '">
+              <button class="accordion-button ' . $collapsed . ' fw-semibold" type="button" data-bs-toggle="collapse" data-bs-target="#collapse' . $index . '" aria-expanded="' . ($index === 0 ? 'true' : 'false') . '" aria-controls="collapse' . $index . '" style="background-color: ' . ($index === 0 ? '#e7f3ff' : '#f8f9fa') . ';">
+                <div class="w-100 d-flex justify-content-between align-items-center pe-3">
+                  <span><i class="bi bi-person-badge me-2" style="color: #0d6efd;"></i><strong>Reviewer ' . ($index + 1) . ':</strong> ' . htmlspecialchars($reviewer_name) . '</span>
+                  ' . $recommendation_badge . '
+                </div>
+              </button>
+            </h2>
+            <div id="collapse' . $index . '" class="accordion-collapse collapse ' . $show . '" aria-labelledby="heading' . $index . '" data-bs-parent="#reviewsAccordion">
+              <div class="accordion-body" style="background-color: #ffffff;">
+                <div class="mb-4">
+                  <h6 class="fw-bold mb-3 d-flex align-items-center" style="color: #0d6efd;">
+                    <i class="bi bi-star-fill text-warning me-2"></i>
+                    Ratings Overview
+                  </h6>
+                  <div class="row g-3">
+                    <div class="col-6 col-md-3">
+                      <div class="p-3 text-center rounded" style="background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);">
+                        <small class="d-block text-white mb-1 fw-semibold">Overall</small>
+                        <span class="badge bg-white text-dark fs-5 px-3 py-2">' . ($review->overall_rating ?? 'N/A') . '/5</span>
+                      </div>
+                    </div>
+                    <div class="col-6 col-md-3">
+                      <div class="p-3 text-center rounded" style="background: linear-gradient(135deg, #f093fb 0%, #f5576c 100%);">
+                        <small class="d-block text-white mb-1 fw-semibold">Originality</small>
+                        <span class="badge bg-white text-dark fs-5 px-3 py-2">' . ($review->originality_rating ?? 'N/A') . '/5</span>
+                      </div>
+                    </div>
+                    <div class="col-6 col-md-3">
+                      <div class="p-3 text-center rounded" style="background: linear-gradient(135deg, #4facfe 0%, #00f2fe 100%);">
+                        <small class="d-block text-white mb-1 fw-semibold">Quality</small>
+                        <span class="badge bg-white text-dark fs-5 px-3 py-2">' . ($review->quality_rating ?? 'N/A') . '/5</span>
+                      </div>
+                    </div>
+                    <div class="col-6 col-md-3">
+                      <div class="p-3 text-center rounded" style="background: linear-gradient(135deg, #43e97b 0%, #38f9d7 100%);">
+                        <small class="d-block text-white mb-1 fw-semibold">Relevance</small>
+                        <span class="badge bg-white text-dark fs-5 px-3 py-2">' . ($review->relevance_rating ?? 'N/A') . '/5</span>
+                      </div>
+                    </div>
+                  </div>
+                </div>
+                
+                <div class="mb-3">
+                  <h6 class="fw-bold mb-2 d-flex align-items-center" style="color: #0d6efd;">
+                    <i class="bi bi-chat-left-text me-2"></i>
+                    Reviewer Comments
+                  </h6>
+                  <div class="p-3 rounded border" style="background-color: #f8f9fa;">
+                    <div style="color: #212529; line-height: 1.6;">
+                      ' . nl2br(htmlspecialchars($review->reviewer_comments ?? 'No comments provided')) . '
+                    </div>
+                  </div>
+                </div>
+                
+                <div class="text-muted small mt-3 p-2 rounded" style="background-color: #f8f9fa;">
+                  <i class="bi bi-clock me-1"></i>
+                  <strong>Submitted:</strong> ' . ($review->reviewed_at ? date('F j, Y g:i A', $review->reviewed_at) : 'N/A') . '
+                </div>
               </div>
             </div>
           </div>
         ';
       }
-      $review_markup .= '</div>';
+      
+      $accordion_html .= '</div>';
 
-      $form['reviews']['list'] = [
-        '#markup' => $review_markup,
+      $form['main_content']['left_column']['reviews'] = [
+        '#markup' => Markup::create($accordion_html),
       ];
     }
 
-    // Decision section with two-column layout
-    $form['decision_wrapper'] = [
+    // RIGHT COLUMN - Decision Form
+    $form['main_content']['right_column'] = [
       '#type' => 'container',
-      '#attributes' => ['class' => ['row', 'dashboard-section']],
+      '#attributes' => ['class' => ['col-lg-6']],
     ];
 
-    // Left column - Decision details
-    $form['decision_wrapper']['left_column'] = [
+    $form['main_content']['right_column']['decision_card'] = [
       '#type' => 'container',
-      '#attributes' => ['class' => ['col-md-8']],
+      '#attributes' => ['class' => ['card', 'border-0', 'shadow', 'sticky-top'], 'style' => 'top: 20px;'],
     ];
 
-    $form['decision_wrapper']['left_column']['decision_section'] = [
-      '#type' => 'details',
-      '#title' => $this->t('⚖️ Decision Details'),
-      '#open' => TRUE,
-      '#attributes' => ['class' => ['card', 'mb-3']],
+    $form['main_content']['right_column']['decision_card']['header'] = [
+      '#markup' => Markup::create('<div class="card-header text-white py-3" style="background: linear-gradient(135deg, #11998e 0%, #38ef7d 100%);">
+        <h5 class="mb-0 fw-bold d-flex align-items-center">
+          <i class="bi bi-check-circle me-2"></i>
+          Make Final Decision
+        </h5>
+      </div>'),
     ];
 
-    $form['decision_wrapper']['left_column']['decision_section']['decision'] = [
+    $form['main_content']['right_column']['decision_card']['body_open'] = [
+      '#markup' => Markup::create('<div class="card-body p-4" style="background-color: #f8f9fa;">'),
+    ];
+
+    $form['main_content']['right_column']['decision_card']['decision'] = [
       '#type' => 'select',
       '#title' => $this->t('🎯 Final Decision'),
-      '#required' => TRUE,
+      '#required' => !$is_accepted,
       '#options' => [
         '' => $this->t('- Select Decision -'),
         'accept' => $this->t('✅ Accept'),
@@ -230,23 +326,29 @@ class AdminDecisionForm extends FormBase {
         'major_revision' => $this->t('📋 Major Revision Required'),
       ],
       '#description' => $this->t('Select the final decision for this abstract submission.'),
-      '#attributes' => ['class' => ['form-select', 'form-select-lg']],
+      '#attributes' => ['class' => ['form-select', 'form-select-lg', 'mb-3'], 'style' => 'border: 2px solid #dee2e6; border-radius: 8px;'],
+      '#default_value' => $submission->admin_decision ?? '',
+      '#disabled' => $is_accepted,
     ];
 
-    $form['decision_wrapper']['left_column']['decision_section']['decision_comments'] = [
+    $form['main_content']['right_column']['decision_card']['decision_comments'] = [
       '#type' => 'textarea',
       '#title' => $this->t('💬 Comments to Author'),
       '#description' => $this->t('These comments will be sent to the author. Provide constructive feedback.'),
       '#rows' => 6,
-      '#attributes' => ['class' => ['form-control'], 'placeholder' => 'Enter your feedback to the author...'],
+      '#attributes' => ['class' => ['form-control', 'mb-3'], 'placeholder' => 'Enter your feedback to the author...', 'style' => 'border: 2px solid #dee2e6; border-radius: 8px; background-color: #ffffff;'],
+      '#default_value' => $submission->admin_comments ?? '',
+      '#disabled' => $is_accepted,
     ];
 
-    $form['decision_wrapper']['left_column']['decision_section']['revision_instructions'] = [
+    $form['main_content']['right_column']['decision_card']['revision_instructions'] = [
       '#type' => 'textarea',
       '#title' => $this->t('📌 Revision Instructions'),
       '#description' => $this->t('Specific changes needed (shown only if revision required).'),
-      '#rows' => 6,
-      '#attributes' => ['class' => ['form-control'], 'placeholder' => 'List specific changes required...'],
+      '#rows' => 5,
+      '#attributes' => ['class' => ['form-control'], 'placeholder' => 'List specific changes required...', 'style' => 'border: 2px solid #dee2e6; border-radius: 8px; background-color: #ffffff;'],
+      '#default_value' => $submission->revision_instructions ?? '',
+      '#disabled' => $is_accepted,
       '#states' => [
         'visible' => [
           [':input[name="decision"]' => ['value' => 'minor_revision']],
@@ -255,71 +357,73 @@ class AdminDecisionForm extends FormBase {
       ],
     ];
 
-    // Right column - Settings
-    $form['decision_wrapper']['right_column'] = [
-      '#type' => 'container',
-      '#attributes' => ['class' => ['col-md-4']],
-    ];
-
-    $form['decision_wrapper']['right_column']['sticky_wrapper'] = [
-      '#type' => 'container',
-      '#attributes' => ['class' => ['sticky-top'], 'style' => 'top: 20px;'],
-    ];
-
-    $form['decision_wrapper']['right_column']['sticky_wrapper']['settings'] = [
-      '#type' => 'details',
-      '#title' => $this->t('⚙️ Decision Settings'),
-      '#open' => TRUE,
-      '#attributes' => ['class' => ['card', 'border-primary']],
-    ];
-
-    $form['decision_wrapper']['right_column']['sticky_wrapper']['settings']['revision_deadline'] = [
-      '#type' => 'date',
-      '#title' => $this->t('📅 Revision Deadline'),
-      '#description' => $this->t('Deadline for submitting revised version.'),
-      '#states' => [
-        'visible' => [
-          [':input[name="decision"]' => ['value' => 'minor_revision']],
-          [':input[name="decision"]' => ['value' => 'major_revision']],
-        ],
-      ],
-    ];
-
-    $form['decision_wrapper']['right_column']['sticky_wrapper']['settings']['notify_author'] = [
+    $form['main_content']['right_column']['decision_card']['notify_author'] = [
       '#type' => 'checkbox',
       '#title' => $this->t('📧 Send email notification to author'),
-      '#default_value' => 1,
+      '#default_value' => $is_accepted ? 0 : 1,
+      '#attributes' => ['class' => ['form-check-input', 'mt-3'], 'style' => 'cursor: pointer;'],
+      '#disabled' => $is_accepted,
     ];
 
-    $form['decision_wrapper']['right_column']['sticky_wrapper']['settings']['help'] = [
-      '#markup' => '<div class="alert alert-info mt-3">
-        <h6>ℹ️ Decision Guidelines</h6>
-        <ul class="mb-0 small">
-          <li><strong>Accept:</strong> Ready for publication</li>
-          <li><strong>Reject:</strong> Does not meet criteria</li>
-          <li><strong>Minor Revision:</strong> Small changes needed</li>
-          <li><strong>Major Revision:</strong> Significant changes required</li>
-        </ul>
-      </div>',
+    $form['main_content']['right_column']['decision_card']['body_close'] = [
+      '#markup' => Markup::create('</div>'),
     ];
 
-    $form['actions'] = [
+    // Submit actions - proper Drupal form elements inside decision card footer
+    $form['main_content']['right_column']['decision_card']['footer_open'] = [
+      '#markup' => Markup::create('<div class="card-footer p-4" style="background: linear-gradient(135deg, #f5f7fa 0%, #c3cfe2 100%);">'),
+      '#weight' => 10,
+    ];
+
+    $form['main_content']['right_column']['decision_card']['actions'] = [
       '#type' => 'actions',
-      '#attributes' => ['class' => ['form-actions', 'mt-4', 'mb-4', 'text-center']],
+      '#attributes' => ['class' => ['d-flex', 'justify-content-center', 'gap-3', 'mb-3']],
+      '#weight' => 20,
     ];
 
-    $form['actions']['submit'] = [
-      '#type' => 'submit',
-      '#value' => $this->t('✅ Submit Decision'),
-      '#button_type' => 'primary',
-      '#attributes' => ['class' => ['btn', 'btn-primary', 'btn-lg', 'px-5']],
+    if (!$is_accepted) {
+      // Show submit/cancel for non-accepted abstracts
+      $form['main_content']['right_column']['decision_card']['actions']['submit'] = [
+        '#type' => 'submit',
+        '#value' => $this->t('✅ Submit Decision'),
+        '#button_type' => 'primary',
+        '#attributes' => ['class' => ['btn', 'btn-success', 'btn-md', 'px-4'], 'style' => 'background: linear-gradient(135deg, #11998e 0%, #38ef7d 100%); border: none; box-shadow: 0 4px 6px rgba(17, 153, 142, 0.3); transition: all 0.3s ease;'],
+      ];
+
+      $form['main_content']['right_column']['decision_card']['actions']['cancel'] = [
+        '#type' => 'link',
+        '#title' => $this->t('❌ Cancel'),
+        '#url' => Url::fromRoute('avt_conference.admin_abstracts', ['node' => $submission->conference_id]),
+        '#attributes' => ['class' => ['btn', 'btn-outline-secondary', 'btn-md', 'px-4']],
+      ];
+    } else {
+      // Show only back button for accepted abstracts
+      $form['main_content']['right_column']['decision_card']['actions']['back'] = [
+        '#type' => 'link',
+        '#title' => $this->t('← Back to Abstracts'),
+        '#url' => Url::fromRoute('avt_conference.admin_abstracts', ['node' => $submission->conference_id]),
+        '#attributes' => ['class' => ['btn', 'btn-primary', 'btn-md', 'px-4']],
+      ];
+    }
+
+    $form['main_content']['right_column']['decision_card']['guidelines'] = [
+      '#markup' => Markup::create('
+        <div class="alert alert-info mb-0 small" style="border-left: 4px solid #0d6efd; background-color: rgba(13, 110, 253, 0.1);">
+          <strong><i class="bi bi-info-circle me-1"></i>Decision Guidelines:</strong>
+          <ul class="mb-0 mt-2" style="padding-left: 1.2rem; line-height: 1.8;">
+            <li><strong>Accept:</strong> Ready for publication</li>
+            <li><strong>Reject:</strong> Does not meet criteria</li>
+            <li><strong>Minor Revision:</strong> Small changes needed</li>
+            <li><strong>Major Revision:</strong> Significant changes required</li>
+          </ul>
+        </div>
+      '),
+      '#weight' => 30,
     ];
 
-    $form['actions']['cancel'] = [
-      '#type' => 'link',
-      '#title' => $this->t('← Cancel'),
-      '#url' => Url::fromRoute('avt_conference.admin_abstracts', ['node' => $submission->conference_id]),
-      '#attributes' => ['class' => ['btn', 'btn-secondary', 'btn-lg', 'ms-2', 'px-5']],
+    $form['main_content']['right_column']['decision_card']['footer_close'] = [
+      '#markup' => Markup::create('</div>'),
+      '#weight' => 40,
     ];
 
     // Add libraries
@@ -348,6 +452,12 @@ class AdminDecisionForm extends FormBase {
    * {@inheritdoc}
    */
   public function submitForm(array &$form, FormStateInterface $form_state) {
+    // Prevent submission if already accepted
+    if ($form_state->get('is_accepted')) {
+      $this->messenger()->addWarning($this->t('Cannot modify decision for an already accepted abstract.'));
+      return;
+    }
+    
     $abstract_id = $form_state->get('abstract_id');
     $submission = $form_state->get('submission');
 

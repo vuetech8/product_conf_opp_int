@@ -195,6 +195,7 @@ class ParticipantDashboardController extends ControllerBase {
         
         // Status badge - show all statuses
         $status_badges_map = [
+          'active' => '<span class="badge bg-success">Active</span>',
           'registration_open' => '<span class="badge bg-success">Open</span>',
           'upcoming' => '<span class="badge bg-info">Upcoming</span>',
           'ongoing' => '<span class="badge bg-primary">Ongoing</span>',
@@ -369,6 +370,7 @@ class ParticipantDashboardController extends ControllerBase {
     
     // Get status badge HTML
     $status_badges = [
+      'active' => '<span class="badge bg-success"><i class="bi bi-check-circle"></i> Active</span>',
       'registration_open' => '<span class="badge bg-success"><i class="bi bi-check-circle"></i> Registration Open</span>',
       'upcoming' => '<span class="badge bg-info"><i class="bi bi-calendar-event"></i> Upcoming</span>',
       'ongoing' => '<span class="badge bg-primary"><i class="bi bi-clock-history"></i> Ongoing</span>',
@@ -435,7 +437,7 @@ class ParticipantDashboardController extends ControllerBase {
       <div class="col-lg-4">
         <div class="card shadow-sm h-100">
           <div class="card-header bg-primary text-white">
-            <h4 class="mb-0"><i class="bi bi-info-circle"></i> Conference Details</h4>
+            <h4 class="mb-0 text-white"><i class="bi bi-info-circle"></i> Conference Details</h4>
           </div>
           <div class="card-body">
             <h3 class="h5 fw-bold mb-3">' . htmlspecialchars($title) . '</h3>
@@ -466,7 +468,7 @@ class ParticipantDashboardController extends ControllerBase {
     // Register button (if not registered and status allows)
     if (!$has_registered && !in_array($status, ['cancelled', 'completed', 'postponed'])) {
       $output .= '<div class="d-grid gap-2 mt-4">
-        <a href="/conference/' . $node->id() . '/register" class="btn btn-primary btn-lg">
+        <a href="/participant/conference/' . $node->id() . '/register" class="btn btn-primary btn-lg">
           <i class="bi bi-ticket-perforated"></i> Register Now
         </a>
       </div>';
@@ -612,6 +614,9 @@ class ParticipantDashboardController extends ControllerBase {
     // Abstract form (from legacy field)
     if ($conference->hasField('field_abstract_submission_form') && !$conference->get('field_abstract_submission_form')->isEmpty()) {
       $webform = $conference->get('field_abstract_submission_form')->entity;
+      \Drupal::logger('avt_conference')->notice('Abstract form check: webform = @webform', [
+        '@webform' => $webform ? $webform->id() : 'NULL',
+      ]);
       if ($webform) {
         $forms[] = [
           'type' => 'abstract',
@@ -722,27 +727,29 @@ class ParticipantDashboardController extends ControllerBase {
       if ($is_abstract && $completed) {
         try {
           $abstractStatusService = \Drupal::service('avt_conference.abstract_status');
-          $submission_id = $this->getLatestSubmissionId($webform->id(), $uid, $nid);
           
-          if ($submission_id) {
-            $abstract_submission = $abstractStatusService->getLatestByWebformSubmission($submission_id);
+          // Look up abstract by author and conference (not by webform submission)
+          $abstract_submission = $abstractStatusService->getLatestByAuthorAndConference($uid, $nid);
+          
+          if ($abstract_submission) {
+            // Abstract is tracked - show workflow status
+            $abstract_status_info = $abstract_submission;
+            $can_edit_abstract = $abstractStatusService->canAuthorEdit($abstract_submission->id, $uid);
             
-            if ($abstract_submission) {
-              // Abstract is tracked - show workflow status
-              $abstract_status_info = $abstract_submission;
-              $can_edit_abstract = $abstractStatusService->canAuthorEdit($abstract_submission->id, $uid);
-              
-              // Override status with workflow state
-              $status_display = $this->getAbstractStatusDisplay($abstract_submission->status);
-              $status_icon = $status_display['icon'];
-              $status_text = $status_display['text'];
-              $status_class = $status_display['class'];
-            } else {
-              // Abstract submitted but not tracked yet (legacy submission)
-              $status_icon = '📋';
-              $status_text = 'Submitted (Processing)';
-              $status_class = 'submitted';
-            }
+            // Override status with workflow state
+            $status_display = $this->getAbstractStatusDisplay($abstract_submission->status);
+            $status_icon = $status_display['icon'];
+            $status_text = $status_display['text'];
+            $status_class = $status_display['class'];
+            
+            // Get the submission ID for version history link
+            $submission_id = $abstract_submission->webform_submission_id;
+          } else {
+            // Abstract submitted but not tracked yet (legacy submission)
+            $status_icon = '📋';
+            $status_text = 'Submitted (Processing)';
+            $status_class = 'submitted';
+            $submission_id = $this->getLatestSubmissionId($webform->id(), $uid, $nid);
           }
         } catch (\Exception $e) {
           // Service not available - show generic submitted status
@@ -755,10 +762,10 @@ class ParticipantDashboardController extends ControllerBase {
       // Define route map for forms with dedicated fields on conference node
       // Note: accommodations removed - now uses generic custom form route
       $route_map = [
-        'registration' => '/conference/' . $nid . '/register',
-        'abstract' => '/conference/' . $nid . '/abstract',
-        'travel' => '/conference/' . $nid . '/travel',
-        'payment' => '/conference/' . $nid . '/payment',
+        'registration' => '/participant/conference/' . $nid . '/register',
+        'abstract' => '/participant/conference/' . $nid . '/abstract',
+        'travel' => '/participant/conference/' . $nid . '/travel',
+        'payment' => '/participant/conference/' . $nid . '/payment',
       ];
       
       $action_button = '';
@@ -787,7 +794,7 @@ class ParticipantDashboardController extends ControllerBase {
           $view_url = $route_map[$form_type];
         } else {
           // For custom forms, use the generic conference form route which will show the submitted data
-          $view_url = '/conference/' . $nid . '/form/' . $webform->id();
+          $view_url = '/participant/conference/' . $nid . '/form/' . $webform->id();
         }
         
         $action_button = '<a href="' . $view_url . '" class="btn btn-outline-secondary w-100">
@@ -818,7 +825,7 @@ class ParticipantDashboardController extends ControllerBase {
           $form_url = $route_map[$form_type];
         } else {
           // For custom forms that don't match any type, use the generic conference form route
-          $form_url = '/conference/' . $nid . '/form/' . $webform->id();
+          $form_url = '/participant/conference/' . $nid . '/form/' . $webform->id();
         }
         
         // Check if user has registered (for non-registration forms)
@@ -829,7 +836,7 @@ class ParticipantDashboardController extends ControllerBase {
           $action_button = '<div class="alert alert-warning p-2 mb-2 small">
             <i class="bi bi-exclamation-circle"></i> Registration required first
           </div>
-          <a href="/conference/' . $nid . '/register" class="btn btn-outline-primary w-100">
+          <a href="/participant/conference/' . $nid . '/register" class="btn btn-outline-primary w-100">
             <i class="bi bi-pencil-square"></i> Register First
           </a>';
         } else {
@@ -925,21 +932,11 @@ class ParticipantDashboardController extends ControllerBase {
       
       $output .= '<p class="card-text text-muted small">' . htmlspecialchars($webform->getDescription() ?: 'Complete this form for conference participation') . '</p>';
       
-      // Admin comments (if any)
-      if ($abstract_status_info && !empty($abstract_status_info->admin_comments)) {
-        $output .= '<div class="alert alert-info p-2 small mb-2">
-              <strong>📝 Admin Feedback:</strong><br>
-              ' . nl2br(htmlspecialchars(substr($abstract_status_info->admin_comments, 0, 200))) . '
-              ' . (strlen($abstract_status_info->admin_comments) > 200 ? '...' : '') . '
-            </div>';
-      }
-      
-      // Revision instructions (if revision required)
-      if ($abstract_status_info && $can_edit_abstract && !empty($abstract_status_info->revision_instructions)) {
+      // Simple revision notice (if revision required)
+      if ($abstract_status_info && $can_edit_abstract) {
         $output .= '<div class="alert alert-warning p-2 small mb-2">
-              <strong>⚠️ Action Required:</strong><br>
-              ' . nl2br(htmlspecialchars(substr($abstract_status_info->revision_instructions, 0, 200))) . '
-              ' . (strlen($abstract_status_info->revision_instructions) > 200 ? '...' : '') . '
+              <i class="bi bi-exclamation-triangle-fill me-1"></i>
+              <strong>Action Required:</strong> Please review the feedback and resubmit your abstract.
             </div>';
       }
       
@@ -948,7 +945,7 @@ class ParticipantDashboardController extends ControllerBase {
       
       // Action buttons
       if ($can_edit_abstract) {
-        $output .= '<a href="/conference/' . $nid . '/abstract" class="btn btn-warning w-100 mb-2">
+        $output .= '<a href="/participant/conference/' . $nid . '/abstract/resubmit" class="btn btn-warning w-100 mb-2">
               <i class="bi bi-pencil"></i> Edit & Resubmit
             </a>';
       }
@@ -1010,6 +1007,7 @@ class ParticipantDashboardController extends ControllerBase {
     
     // Status badge - include all possible statuses
     $status_badges = [
+      'active' => '<span class="badge bg-success">Active</span>',
       'upcoming' => '<span class="badge bg-info">Upcoming</span>',
       'registration_open' => '<span class="badge bg-success">Registration Open</span>',
       'registration_closed' => '<span class="badge bg-warning text-dark">Registration Closed</span>',
@@ -1091,12 +1089,12 @@ class ParticipantDashboardController extends ControllerBase {
         </button>';
       } elseif ($has_reg_form && ($status === 'registration_open' || $status === 'upcoming')) {
         // Active registration - show register button
-        $output .= '<a href="/conference/' . $nid . '/register" class="btn btn-success">
+        $output .= '<a href="/participant/conference/' . $nid . '/register" class="btn btn-success">
           <i class="bi bi-ticket-perforated"></i> Register Now
         </a>';
       } elseif ($has_reg_form && $status === 'ongoing') {
         // Conference ongoing - check if late registration allowed
-        $output .= '<a href="/conference/' . $nid . '/register" class="btn btn-warning">
+        $output .= '<a href="/participant/conference/' . $nid . '/register" class="btn btn-warning">
           <i class="bi bi-ticket-perforated"></i> Late Registration
         </a>';
       }

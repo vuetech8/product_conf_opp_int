@@ -8,6 +8,7 @@ use Drupal\Core\Entity\EntityTypeManagerInterface;
 use Drupal\Core\Messenger\MessengerInterface;
 use Drupal\Core\Mail\MailManagerInterface;
 use Drupal\Core\StringTranslation\StringTranslationTrait;
+use Drupal\avt_conference\Helper\EmailTemplateHelper;
 
 /**
  * Service for managing abstract submission status and versions.
@@ -52,14 +53,22 @@ class AbstractStatusService {
   protected $mailManager;
 
   /**
+   * The email template helper.
+   *
+   * @var \Drupal\avt_conference\Helper\EmailTemplateHelper
+   */
+  protected $emailTemplateHelper;
+
+  /**
    * Constructs an AbstractStatusService object.
    */
-  public function __construct(Connection $database, AccountProxyInterface $current_user, EntityTypeManagerInterface $entity_type_manager, MessengerInterface $messenger, MailManagerInterface $mail_manager) {
+  public function __construct(Connection $database, AccountProxyInterface $current_user, EntityTypeManagerInterface $entity_type_manager, MessengerInterface $messenger, MailManagerInterface $mail_manager, EmailTemplateHelper $email_template_helper) {
     $this->database = $database;
     $this->currentUser = $current_user;
     $this->entityTypeManager = $entity_type_manager;
     $this->messenger = $messenger;
     $this->mailManager = $mail_manager;
+    $this->emailTemplateHelper = $email_template_helper;
   }
 
   /**
@@ -224,7 +233,7 @@ class AbstractStatusService {
    *   The abstract submission ID.
    */
   public function updateReviewProgress($abstract_id) {
-    $reviews = $this->database->select('conference_abstract_reviews', 'r')
+    $reviews = $this->database->select('avt_conference_abstract_reviews', 'r')
       ->fields('r')
       ->condition('abstract_version_id', $abstract_id)
       ->execute()
@@ -285,7 +294,7 @@ class AbstractStatusService {
     }
 
     // Get review statistics
-    $reviews = $this->database->select('conference_abstract_reviews', 'r')
+    $reviews = $this->database->select('avt_conference_abstract_reviews', 'r')
       ->fields('r')
       ->condition('abstract_version_id', $abstract_id)
       ->condition('status', 'completed')
@@ -406,29 +415,45 @@ class AbstractStatusService {
       return;
     }
 
-    $params = [
-      'author_name' => $author->getDisplayName(),
-      'conference_title' => $conference->getTitle(),
-      'abstract_title' => $submission->abstract_title,
-      'decision' => $decision->decision,
-      'decision_comments' => $decision->decision_comments,
-      'revision_instructions' => $decision->revision_instructions,
-      'version_number' => $submission->version_number,
+    // Determine template type based on decision
+    $template_map = [
+      'accept' => 'decision_accept',
+      'reject' => 'decision_reject',
+      'minor_revision' => 'decision_revision',
+      'major_revision' => 'decision_revision',
     ];
 
-    $this->mailManager->mail(
-      'avt_conference',
-      'abstract_decision',
+    $template_type = $template_map[$decision->decision] ?? 'decision_reject';
+
+    // Prepare tokens for email template
+    $tokens = [
+      'author_name' => $author->getDisplayName(),
+      'conference_name' => $conference->getTitle(),
+      'abstract_title' => $submission->abstract_title,
+      'decision' => ucfirst(str_replace('_', ' ', $decision->decision)),
+      'decision_comments' => $decision->decision_comments ?? '',
+      'revision_instructions' => $decision->revision_instructions ?? '',
+      'version_number' => $submission->version_number,
+      'abstract_id' => $abstract_id,
+      'total_reviews' => $decision->total_reviews ?? 0,
+      'average_rating' => $decision->average_rating ? number_format($decision->average_rating, 1) : 'N/A',
+    ];
+
+    // Send email using template system
+    $result = $this->emailTemplateHelper->sendTemplatedEmail(
+      $template_type,
       $author->getEmail(),
-      $author->getPreferredLangcode(),
-      $params
+      $tokens,
+      $author->getDisplayName()
     );
 
-    // Update notification sent timestamp
-    $this->database->update('avt_conference_admin_decisions')
-      ->fields(['notification_sent_at' => time()])
-      ->condition('id', $decision_id)
-      ->execute();
+    if ($result) {
+      // Update notification sent timestamp
+      $this->database->update('avt_conference_admin_decisions')
+        ->fields(['notification_sent_at' => time()])
+        ->condition('id', $decision_id)
+        ->execute();
+    }
   }
 
   /**
@@ -614,6 +639,29 @@ class AbstractStatusService {
     }
 
     return $query->execute()->fetchAll();
+  }
+
+  /**
+   * Get latest submission by author and conference.
+   *
+   * @param int $author_uid
+   *   The author user ID.
+   * @param int $conference_id
+   *   The conference node ID.
+   *
+   * @return object|null
+   *   The latest submission record or NULL if not found.
+   */
+  public function getLatestByAuthorAndConference($author_uid, $conference_id) {
+    return $this->database->select('avt_conference_abstract_submissions', 'a')
+      ->fields('a')
+      ->condition('author_uid', $author_uid)
+      ->condition('conference_id', $conference_id)
+      ->condition('is_latest_version', 1)
+      ->orderBy('version_number', 'DESC')
+      ->range(0, 1)
+      ->execute()
+      ->fetchObject();
   }
 
   /**
