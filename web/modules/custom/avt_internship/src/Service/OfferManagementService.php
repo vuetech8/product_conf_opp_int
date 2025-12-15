@@ -678,28 +678,57 @@ class OfferManagementService {
       ->condition('id', $tracking->id)
       ->execute();
 
-    // Update internship_lifecycle_status to 'offer_rejected'
+    // Update internship_lifecycle_status
     $submission = WebformSubmission::load($tracking->submission_id);
     if ($submission) {
       $submission_data = $submission->getData();
       if (\Drupal\avt_internship\Helper\InternshipHelper::isDeanApproved($tracking->submission_id)) {
-        $submission_data['internship_lifecycle_status'] = 'offer_rejected';
+        // For multi-preference: Check if there are more preferences to try
+        $is_multi_pref = !empty($tracking->offered_preference);
+        $has_more_prefs = false;
+        
+        if ($is_multi_pref) {
+          // Check if there are any remaining preferences
+          $current_pref = $tracking->offered_preference;
+          for ($next = $current_pref + 1; $next <= 3; $next++) {
+            $pref_key = $next == 1 ? 'first_preference' : ($next == 2 ? 'second_preference' : 'third_preference');
+            if (!empty($submission_data[$pref_key])) {
+              $has_more_prefs = true;
+              break;
+            }
+          }
+        }
+        
+        // Only set to 'offer_rejected' if this is the final rejection (no more preferences)
+        // For multi-preference, if more prefs exist, keep it as 'offer_sent' for next round
+        if (!$is_multi_pref || !$has_more_prefs) {
+          $submission_data['internship_lifecycle_status'] = 'offer_rejected';
+        }
+        // If has more preferences, don't change lifecycle - it will be set to 'offer_sent' when next one is sent
+        
         $submission->setData($submission_data);
         $submission->save();
 
         // Log activity
         if ($this->activityLog) {
+          $log_context = [
+            'student_name' => $submission_data['student_name'] ?? '',
+            'rejected_at' => date('Y-m-d H:i:s'),
+            'rejection_reason' => $reason,
+            'ip_address' => $ip_address,
+          ];
+          
+          if ($is_multi_pref) {
+            $log_context['preference_number'] = $tracking->offered_preference;
+            $log_context['has_more_preferences'] = $has_more_prefs;
+          }
+          
           $this->activityLog->logActivity(
             $tracking->submission_id,
             'offer_rejected',
             'offer_rejected',
             'offer_sent',
-            [
-              'student_name' => $submission_data['student_name'] ?? '',
-              'rejected_at' => date('Y-m-d H:i:s'),
-              'rejection_reason' => $reason,
-              'ip_address' => $ip_address,
-            ]
+            $log_context
           );
         }
       }

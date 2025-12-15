@@ -1393,15 +1393,46 @@ class DocumentGenerationController extends ControllerBase {
     // Get lifecycle status from webform submission data (this is the actual saved status)
     $lifecycle_status = $raw_data['internship_lifecycle_status'] ?? 'offer_sent';
     
-    // If not set in data, determine from offer state
-    if (empty($lifecycle_status) || $lifecycle_status == 'not_applicable') {
-      $lifecycle_status = 'offer_sent';
-      foreach ([1, 2, 3] as $pref_num) {
-        if (isset($state['offers'][$pref_num]) && $state['offers'][$pref_num]['status'] == 'accepted') {
+    // For multi-preference: Determine lifecycle based on CURRENT ACTIVE preference, not historical status
+    // This ensures the top lifecycle progress reflects the current workflow state
+    $current_pref = $state['current_preference'] ?? null;
+    if ($current_pref && isset($state['offers'][$current_pref])) {
+      $current_offer = $state['offers'][$current_pref];
+      
+      // Map current preference status to lifecycle status
+      switch ($current_offer['status']) {
+        case 'generated':
+        case 'pending':
+          $lifecycle_status = 'offer_sent';
+          break;
+        case 'accepted':
           $lifecycle_status = 'offer_accepted';
           break;
-        }
+        case 'rejected':
+          // Check if there's a next preference available
+          $has_next = false;
+          for ($next = $current_pref + 1; $next <= 3; $next++) {
+            if (!empty($state['preferences'][$next]['topic_id'])) {
+              $has_next = true;
+              break;
+            }
+          }
+          // Only show as rejected if no more preferences
+          $lifecycle_status = $has_next ? 'offer_sent' : 'offer_rejected';
+          break;
       }
+    }
+    // Check if any preference has been accepted (overrides everything)
+    foreach ([1, 2, 3] as $pref_num) {
+      if (isset($state['offers'][$pref_num]) && $state['offers'][$pref_num]['status'] == 'accepted') {
+        $lifecycle_status = 'offer_accepted';
+        break;
+      }
+    }
+    
+    // If not set in data and no offers yet, determine from offer state
+    if (empty($lifecycle_status) || $lifecycle_status == 'not_applicable') {
+      $lifecycle_status = 'offer_sent';
     }
     
     // Find which preference has been accepted (if any)
