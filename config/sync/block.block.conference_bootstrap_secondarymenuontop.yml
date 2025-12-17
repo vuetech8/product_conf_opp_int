@@ -1,0 +1,25 @@
+uuid: b452f4eb-6bde-4c19-86fd-73c5cf06031a
+langcode: en-gb
+status: true
+dependencies:
+  config:
+    - system.menu.secondary-menu-on-top
+  module:
+    - system
+  theme:
+    - conference_bootstrap
+id: conference_bootstrap_secondarymenuontop
+theme: conference_bootstrap
+region: secondary_menu
+weight: 0
+provider: null
+plugin: 'system_menu_block:secondary-menu-on-top'
+settings:
+  id: 'system_menu_block:secondary-menu-on-top'
+  label: 'Secondary Menu (on top)'
+  label_display: '0'
+  provider: system
+  level: 1
+  depth: 0
+  expand_all_items: false
+visibility: {  }

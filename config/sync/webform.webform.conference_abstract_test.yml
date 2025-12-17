@@ -17,7 +17,7 @@ third_party_settings:
         link_text: ''
         link_attributes: {  }
   avt_conference:
-    conference_id: 451
+    conference_id: '493'
 weight: 0
 open: null
 close: null
@@ -25,8 +25,8 @@ uid: null
 template: false
 archive: false
 id: conference_abstract_test
-title: 'Abstract Submission Form'
-description: '<p>Submit your research abstract</p>'
+title: 'Abstract Submission Form01'
+description: ''
 categories: {  }
 elements: |-
   title:
@@ -105,7 +105,15 @@ settings:
   submission_exclude_empty_checkbox: false
   submission_views: {  }
   submission_views_replace: {  }
-  submission_user_columns: {  }
+  submission_user_columns:
+    - serial
+    - created
+    - remote_addr
+    - sid
+    - element__title
+    - element__abstract_text
+    - element__keywords
+    - element__pdf
   submission_user_duplicate: false
   submission_access_denied: default
   submission_access_denied_title: ''
@@ -151,17 +159,17 @@ settings:
   draft_loaded_message: ''
   draft_pending_single_message: ''
   draft_pending_multiple_message: ''
-  confirmation_type: page
+  confirmation_type: inline
   confirmation_url: ''
-  confirmation_title: ''
-  confirmation_message: ''
+  confirmation_title: 'Thank You'
+  confirmation_message: '<div style="background:linear-gradient(135deg, #d4edda 0%, #c3e6cb 100%);border-radius:12px;border:2px solid #28a745;box-shadow:0 4px 6px rgba(0,0,0,0.1);margin:20px 0;padding:40px 30px;text-align:center;"><div style="font-size:48px;margin-bottom:15px;">✅</div><h2 style="color:#155724;font-size:28px;margin:0 0 15px 0;">Your Abstract Has Been Submitted!</h2><p style="color:#155724;font-size:18px;line-height:1.6;margin:10px 0 25px 0;">Thank you for submitting your abstract to<br><strong style="font-size:20px;">[webform:conference_title]</strong></p><p style="color:#0d5b21;font-size:15px;margin:20px 0;">We will review your submission and notify you about the status soon.</p><div style="margin-top:30px;"><a style="background:#28a745;border-radius:8px;box-shadow:0 2px 4px rgba(0,0,0,0.2);color:white;display:inline-block;font-size:16px;padding:14px 32px;text-decoration:none;" href="[webform:conference_url]"><strong>Return to Conference Dashboard →</strong></a></div></div>'
   confirmation_attributes: {  }
-  confirmation_back: true
+  confirmation_back: false
   confirmation_back_label: ''
   confirmation_back_attributes: {  }
   confirmation_exclude_query: false
   confirmation_exclude_token: false
-  confirmation_update: false
+  confirmation_update: true
   limit_total: null
   limit_total_interval: null
   limit_total_message: ''
@@ -179,7 +187,7 @@ settings:
   results_disabled: false
   results_disabled_ignore: false
   results_customize: false
-  token_view: false
+  token_view: true
   token_update: false
   token_delete: false
   serial_disabled: false
@@ -207,7 +215,8 @@ access:
     users: {  }
     permissions: {  }
   view_own:
-    roles: {  }
+    roles:
+      - authenticated
     users: {  }
     permissions: {  }
   update_own:
@@ -230,5 +239,42 @@ access:
     roles: {  }
     users: {  }
     permissions: {  }
-handlers: {  }
+handlers:
+  email:
+    id: email
+    handler_id: email
+    label: Email
+    notes: ''
+    status: true
+    conditions: {  }
+    weight: 0
+    settings:
+      states:
+        - completed
+      to_mail: '[current-user:mail]'
+      to_options: {  }
+      bcc_mail: ''
+      bcc_options: {  }
+      cc_mail: ''
+      cc_options: {  }
+      from_mail: _default
+      from_options: {  }
+      from_name: _default
+      reply_to: noreply@iist.ac.in
+      return_path: ''
+      sender_mail: ''
+      sender_name: ''
+      subject: _default
+      body: '<div style="background:#f5f7fb;font-family:&apos;Segoe UI&apos;, Tahoma, Geneva, Verdana, sans-serif;margin:0 auto;max-width:600px;"><div style="padding:20px;"><div style="background:white;border-radius:12px;box-shadow:0 4px 6px rgba(0,0,0,0.1);overflow:hidden;"><!-- Header --><div style="background:linear-gradient(135deg, #667eea 0%, #764ba2 100%);padding:40px 30px;text-align:center;"><div style="align-items:center;background:white;border-radius:50%;display:flex;height:80px;justify-content:center;margin:0 auto 20px;width:80px;"><span style="color:#667eea;font-size:36px;">✓</span></div><h1 style="color:white;font-size:28px;margin:0;"><strong>Application Received</strong></h1><p style="color:rgba(255,255,255,0.9);font-size:16px;margin:10px 0 0;">Abstarct Submission</p></div><!-- Content --><div style="padding:40px 30px;"><p style="color:#4a5568;font-size:16px;line-height:1.6;margin:0 0 20px;">Dear <strong style="color:#2d3748;">[webform_submission:values:name]</strong>,</p><p style="color:#4a5568;font-size:16px;line-height:1.6;margin:0 0 20px;">Thank you for your interest in the Abstract Submission. We have successfully received your application.</p><!-- Application Details Card --><div style="background:#f7fafc;border-radius:8px;border:1px solid #e2e8f0;margin:25px 0;padding:25px;"><h3 style="color:#2d3748;font-size:18px;margin:0 0 20px;"><strong>📋 Application Summary</strong></h3><div style="display:grid;gap:12px;grid-template-columns:1fr;"><div style="display:flex;"><div style="color:#718096;font-weight:500;min-width:120px;">Applicant Name:</div><div style="color:#2d3748;">[webform_submission:values:name]</div></div><div style="display:flex;"><div style="color:#718096;font-weight:500;min-width:120px;">Application ID:</div><div style="color:#2d3748;font-family:monospace;">#[webform_submission:serial]</div></div><div style="display:flex;"><div style="color:#718096;font-weight:500;min-width:120px;">Submitted On:</div><div style="color:#2d3748;">[webform_submission:completed]</div></div></div></div><p style="color:#4a5568;font-size:16px;line-height:1.6;margin:25px 0 20px;">Our team will carefully review your application and contact you within <strong>2-3 weeks</strong>. You may be contacted for further information or an interview.</p><div style="background:#ebf8ff;border-radius:8px;border:1px solid #bee3f8;margin:25px 0;padding:16px;"><p style="color:#2b6cb0;font-size:14px;margin:0;text-align:center;">💡 <strong>Tip:</strong> Keep this email for your reference. You''ll need your Application ID for any inquiries.</p></div></div><!-- Footer --><div style="background:#f7fafc;border-top:1px solid #e2e8f0;padding:25px 30px;text-align:center;"><p style="color:#718096;font-size:14px;margin:0 0 10px;">Best regards,</p><p style="color:#2d3748;font-size:16px;margin:0;"><strong>IIST Conference Team</strong></p><p style="color:#a0aec0;font-size:12px;margin:20px 0 0;">This is an automated confirmation. Please do not reply to this email.<br>Indian Institute of Space Science and Technology</p></div></div></div></div>'
+      excluded_elements: {  }
+      ignore_access: false
+      exclude_empty: true
+      exclude_empty_checkbox: false
+      exclude_attachments: false
+      html: true
+      attachments: false
+      twig: false
+      theme_name: ''
+      parameters: {  }
+      debug: false
 variants: {  }

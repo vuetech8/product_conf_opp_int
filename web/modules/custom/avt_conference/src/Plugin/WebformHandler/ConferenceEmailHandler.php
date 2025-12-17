@@ -293,7 +293,7 @@ class ConferenceEmailHandler extends WebformHandlerBase {
    * Build submission management URL.
    */
   protected function buildSubmissionUrl($webform_id) {
-    return \Drupal::request()->getSchemeAndHttpHost() . '/admin/structure/webform/manage/' . $webform_id . '/results/submissions';
+    return \Drupal::request()->getSchemeAndHttpHost() . '/admin/webform/manage/' . $webform_id . '/results/submissions';
   }
 
 }

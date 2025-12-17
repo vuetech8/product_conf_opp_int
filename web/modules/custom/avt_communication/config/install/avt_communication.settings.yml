@@ -1,0 +1,18 @@
+sms:
+  enabled: true
+  api_url: 'https://bulksms.bsnl.in:5010/api/Send_SMS'
+  bearer_token: 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJ1bmlxdWVfbmFtZSI6IjExMDA0IDEiLCJuYmYiOjE3MzgwNTg5MjcsImV4cCI6MTc2OTU5NDkyNywiaWF0IjoxNzM4MDU4OTI3LCJpc3MiOiJodHRwczovL2J1bGtzbXMuYnNubC5pbjo1MDEwIiwiYXVkIjoiMTEwMDQgMSJ9.TbvergNC0iFtnCkJZ4JzcGpfxUu9mg0PsfnPEgMm5bI'
+  header: IISTSV
+  entity_id: '1401420290000068974'
+  default_template_id: '1407173691510025873'
+  message_type: SI
+  timeout: 30
+email:
+  enabled: true
+  api_url: 'http://172.20.10.112/mailapi/email_api.php'
+  timeout: 30
+  default_from: noreply@iist.ac.in
+  default_from_name: 'IIST Communications'
+  default_bcc_id: ''
+  default_bcc_name: ''
+  fallback_to_drupal: true

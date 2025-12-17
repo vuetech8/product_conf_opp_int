@@ -4,9 +4,20 @@ status: open
 dependencies:
   module:
     - avt_conference
+    - webform_entity_print
 third_party_settings:
+  webform_entity_print:
+    template:
+      header: ''
+      footer: ''
+      css: ''
+    export_types:
+      pdf:
+        enabled: true
+        link_text: ''
+        link_attributes: {  }
   avt_conference:
-    conference_id: 451
+    conference_id: '493'
 _core:
   default_config_hash: _OUzMoWhQEH6unfc20Y_658qix_LW-Fu1C9R8YeRIgo
 weight: 0
@@ -16,7 +27,7 @@ uid: 1
 template: false
 archive: false
 id: registration
-title: Registration
+title: Registration01
 description: ''
 categories: {  }
 elements: |-

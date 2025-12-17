@@ -60,7 +60,11 @@ class ConferenceGuideController extends ControllerBase {
         <li><a href="#quick-start">🚀 Quick Start Guide</a></li>
         <li><a href="#overview">1. System Overview</a></li>
         <li><a href="#architecture">2. System Architecture</a></li>
-        <li><a href="#user-roles">3. User Roles & Permissions</a></li>
+        <li><a href="#user-roles">3. User Roles & Permissions</a>
+          <ul>
+            <li><a href="#user-roles">⭐ Conference Admin - Full Webform Management</a></li>
+          </ul>
+        </li>
         <li><a href="#single-webform">4. Single Webform Approach (RECOMMENDED)</a></li>
         <li><a href="#webform-structure">5. Webform Structure & Sections</a></li>
         <li><a href="#webform-management">6. Webform Management & Conference Assignment</a>
@@ -85,18 +89,37 @@ class ConferenceGuideController extends ControllerBase {
         <li><a href="#dashboards">11. Dashboard Usage by Role</a></li>
         <li><a href="#user-auth-banner">12. User Authentication Banner Configuration</a></li>
         <li><a href="#participant-workflow">13. Participant Workflow & Dashboard</a></li>
-        <li><a href="#form-redirect-system">14. Automatic Form Redirect System</a>
+        <li><a href="#conference-forms-urls">14. Conference Forms URL Structure</a>
           <ul>
-            <li><a href="#redirect-overview">14.1 System Overview</a></li>
-            <li><a href="#redirect-methods">14.2 Two Conference Assignment Methods</a></li>
-            <li><a href="#redirect-event-subscriber">14.3 Event Subscriber Implementation</a></li>
-            <li><a href="#redirect-developer-guide">14.4 Developer Guide</a></li>
+            <li><a href="#forms-overview">14.1 Overview & Benefits</a></li>
+            <li><a href="#forms-available">14.2 Available Forms</a></li>
+            <li><a href="#forms-access-control">14.3 Access Control Flow</a></li>
+            <li><a href="#forms-registration-workflow">14.4 Registration-First Workflow</a></li>
+            <li><a href="#forms-testing">14.5 Testing Checklist</a></li>
           </ul>
         </li>
-        <li><a href="#conference-listing">15. Conference Listing & Landing Pages</a></li>
-        <li><a href="#production-deployment">16. Production Deployment</a></li>
-        <li><a href="#troubleshooting">17. Troubleshooting</a></li>
-        <li><a href="#faq">18. Frequently Asked Questions</a></li>
+        <li><a href="#form-redirect-system">15. Automatic Form Redirect System</a>
+          <ul>
+            <li><a href="#redirect-overview">15.1 System Overview</a></li>
+            <li><a href="#redirect-methods">15.2 Two Conference Assignment Methods</a></li>
+            <li><a href="#redirect-event-subscriber">15.3 Event Subscriber Implementation</a></li>
+            <li><a href="#redirect-developer-guide">15.4 Developer Guide</a></li>
+          </ul>
+        </li>
+        <li><a href="#conference-listing">16. Conference Listing & Landing Pages</a></li>
+        <li><a href="#production-deployment">17. Production Deployment</a></li>
+        <li><a href="#abstract-workflow">18. Abstract Submission Workflow System</a>
+          <ul>
+            <li><a href="#abstract-overview">18.1 System Overview</a></li>
+            <li><a href="#abstract-participant">18.2 Participant Experience</a></li>
+            <li><a href="#abstract-admin">18.3 Admin Dashboard</a></li>
+            <li><a href="#abstract-decisions">18.4 Making Decisions</a></li>
+            <li><a href="#abstract-revisions">18.5 Revision Workflow</a></li>
+            <li><a href="#abstract-status">18.6 Status Meanings</a></li>
+          </ul>
+        </li>
+        <li><a href="#troubleshooting">19. Troubleshooting</a></li>
+        <li><a href="#faq">20. Frequently Asked Questions</a></li>
       </ul>
     </div>';
   }
@@ -149,7 +172,7 @@ class ConferenceGuideController extends ControllerBase {
         <ol>
           <li><strong>Access Admin Dashboard:</strong> Navigate to <a href="/admin/conference">/admin/conference</a></li>
           <li><strong>Create First Conference:</strong> Go to Content → Add content → Conference</li>
-          <li><strong>Review Webforms:</strong> Check webforms at <a href="/admin/structure/webform">/admin/structure/webform</a></li>
+          <li><strong>Review Webforms:</strong> Check webforms at <a href="/admin/webform">/admin/webform</a></li>
           <li><strong>Configure Email Handlers:</strong> Add email notifications to each webform</li>
           <li><strong>Test Workflows:</strong> Submit test forms and review approval process</li>
         </ol>
@@ -195,6 +218,11 @@ class ConferenceGuideController extends ControllerBase {
               <td>/admin/conference</td>
             </tr>
             <tr>
+              <td><strong>Conference Admin</strong> ⭐</td>
+              <td><strong>Manage assigned conferences, Full webform management</strong></td>
+              <td>/conference-admin/dashboard</td>
+            </tr>
+            <tr>
               <td>Organizer</td>
               <td>Conference organization, approvals</td>
               <td>/organizer/conference-dashboard</td>
@@ -216,6 +244,272 @@ class ConferenceGuideController extends ControllerBase {
             </tr>
           </tbody>
         </table>
+        
+        <div class="info-box mt-4">
+          <h3>⭐ Conference Admin Role - Full Webform Management</h3>
+          <p><strong>NEW:</strong> Conference admins now have full access to Drupal\'s native webform management system!</p>
+          
+          <h4>What Conference Admins Can Do:</h4>
+          <ul>
+            <li>✅ Access <code>/admin/webform</code> - Full Drupal webform interface</li>
+            <li>✅ Create, edit, delete webforms for their assigned conferences</li>
+            <li>✅ Build forms with drag-and-drop interface</li>
+            <li>✅ Configure advanced settings (scheduling, limits, conditional logic)</li>
+            <li>✅ Set up email handlers and notifications</li>
+            <li>✅ View and manage all submissions</li>
+            <li>✅ Export data (Excel, CSV, JSON)</li>
+            <li>✅ Access all webform features (file uploads, multi-page, etc.)</li>
+            <li>✅ Manage speakers and committee members</li>
+            <li>❌ Cannot access other conference admins\' webforms</li>
+          </ul>
+          
+          <h4>Required Permissions (Auto-Granted on Deployment):</h4>
+          <p><strong>⚠️ CRITICAL:</strong> Role must have <code>is_admin: false</code> - Setting to <code>true</code> grants ALL site permissions!</p>
+          
+          <div class="permissions-grid">
+            <div class="permission-group">
+              <h5>🔐 Admin Interface Access (4 permissions)</h5>
+              <ul>
+                <li><code>access administration pages</code></li>
+                <li><code>access toolbar</code></li>
+                <li><code>view the administration theme</code> ⭐ <em>Required for Gin admin theme</em></li>
+                <li><code>access user dashboard</code></li>
+              </ul>
+            </div>
+            
+            <div class="permission-group">
+              <h5>📋 Core Webform Administration (13 permissions)</h5>
+              <ul>
+                <li><code>administer webform</code> ⭐ <em>Master permission for full webform UI</em></li>
+                <li><code>administer webform element access</code></li>
+                <li><code>administer webform submission</code></li>
+                <li><code>access any webform configuration</code></li>
+                <li><code>access webform overview</code></li>
+                <li><code>access webform submission user</code></li>
+                <li><code>access webform submissions</code></li>
+                <li><code>access webform help</code></li>
+                <li><code>create webform</code></li>
+                <li><code>edit own webform</code></li>
+                <li><code>edit any webform</code></li>
+                <li><code>delete own webform</code></li>
+                <li><code>delete any webform</code></li>
+              </ul>
+            </div>
+            
+            <div class="permission-group">
+              <h5>📊 Webform Submission Management (8 permissions)</h5>
+              <ul>
+                <li><code>view any webform submission</code></li>
+                <li><code>view own webform submission</code></li>
+                <li><code>edit any webform submission</code></li>
+                <li><code>edit own webform submission</code></li>
+                <li><code>delete any webform submission</code></li>
+                <li><code>delete own webform submission</code></li>
+                <li><code>manage webform submissions</code> <em>(Custom permission)</em></li>
+                <li><code>entity print access type webform_submission</code></li>
+              </ul>
+            </div>
+            
+            <div class="permission-group">
+              <h5>🏛️ Conference-Specific Permissions (4 permissions)</h5>
+              <ul>
+                <li><code>access conference admin dashboard</code> <em>(Custom)</em></li>
+                <li><code>manage assigned conference webforms</code> <em>(Custom)</em></li>
+                <li><code>view assigned conference submissions</code> <em>(Custom)</em></li>
+                <li><code>edit assigned conference submissions</code> <em>(Custom)</em></li>
+                <li><code>delete assigned conference submissions</code> <em>(Custom)</em></li>
+              </ul>
+            </div>
+            
+            <div class="permission-group">
+              <h5>📝 Conference Content Types (9 permissions)</h5>
+              <ul>
+                <li><code>create conference content</code></li>
+                <li><code>edit own conference content</code></li>
+                <li><code>delete own conference content</code></li>
+                <li><code>create conference_speaker content</code></li>
+                <li><code>edit own conference_speaker content</code></li>
+                <li><code>delete own conference_speaker content</code></li>
+                <li><code>create conference_committee content</code></li>
+                <li><code>edit own conference_committee content</code></li>
+                <li><code>delete own conference_committee content</code></li>
+              </ul>
+            </div>
+            
+            <div class="permission-group">
+              <h5>👥 Content & User Access (6 permissions)</h5>
+              <ul>
+                <li><code>access content</code></li>
+                <li><code>access content overview</code></li>
+                <li><code>access conference content</code> <em>(Custom)</em></li>
+                <li><code>access user profiles</code></li>
+                <li><code>view own conference registrations</code> <em>(Custom)</em></li>
+              </ul>
+            </div>
+          </div>
+          
+          <div class="alert alert-warning mt-3">
+            <h5>⚠️ Total Permissions: 44</h5>
+            <p><strong>What Conference Admins CANNOT Do:</strong></p>
+            <ul>
+              <li>❌ No access to site administration (blocks, menus, taxonomy, etc.)</li>
+              <li>❌ No user management (cannot create/edit/delete users)</li>
+              <li>❌ No permissions management (cannot modify roles)</li>
+              <li>❌ No module/theme management</li>
+              <li>❌ No comment/media/file system administration</li>
+              <li>❌ Limited to webform and conference content only</li>
+            </ul>
+          </div>
+          
+          <div class="alert alert-info mt-3">
+            <h5>🔧 Technical Implementation Details</h5>
+            <ul>
+              <li><strong>Update Hook:</strong> <code>avt_conference_update_9002()</code> in <code>avt_conference.install</code></li>
+              <li><strong>Role ID:</strong> <code>conference_admin</code></li>
+              <li><strong>is_admin Flag:</strong> <code>false</code> (must NOT be <code>true</code>)</li>
+              <li><strong>Config File:</strong> <code>config/sync/user.role.conference_admin.yml</code></li>
+              <li><strong>Route Subscriber:</strong> <code>src/Routing/RouteSubscriber.php</code> (forces admin theme on webform routes)</li>
+              <li><strong>Service:</strong> Registered in <code>avt_conference.services.yml</code></li>
+            </ul>
+          </div>
+          
+          <h4>How Access Control Works:</h4>
+          <ol>
+            <li>Site admin assigns conference admins to conferences via <code>field_assigned_conference_admins</code> field</li>
+            <li>Conference admin logs in and navigates to <code>/admin/webform</code></li>
+            <li>System checks which conferences the user is assigned to</li>
+            <li>Admin can only manage webforms assigned to their conferences</li>
+            <li>Multi-admin support: Each admin sees only their conferences</li>
+          </ol>
+          
+          <h4>Setting Up Conference Admins:</h4>
+          <pre><code># Step 1: Create user with conference_admin role
+# Go to /admin/people/create
+
+# Step 2: Assign to conference
+# Edit conference node → "Assigned Conference Admins" field → Select user
+
+# Step 3: User can now access /admin/webform
+          </code></pre>
+          
+          <h4>Deployment to Production:</h4>
+          <pre><code># Automatic deployment - runs update hook
+drush updb -y    # Runs avt_conference_update_9002() - grants all 44 permissions
+drush cr         # Clear all caches
+
+# Verify permissions were set correctly
+drush config:get user.role.conference_admin permissions
+drush config:get user.role.conference_admin is_admin  # Must be: false
+
+# Manual permission reset (if needed)
+drush php:eval "\\$role = \\Drupal\\user\\Entity\\Role::load(\'conference_admin\'); \\$role->set(\'is_admin\', false); \\$role->save();"
+drush cr
+          </code></pre>
+          
+          <h4>🐛 Troubleshooting Common Issues:</h4>
+          
+          <div class="troubleshooting-box">
+            <h5>Issue 1: Permission page shows ALL checkboxes checked</h5>
+            <p><strong>Cause:</strong> <code>is_admin: true</code> grants all site permissions automatically</p>
+            <p><strong>Solution:</strong></p>
+            <pre><code># Check current value
+drush config:get user.role.conference_admin is_admin
+
+# If it shows "true", fix it:
+drush php:eval "\\$config = \\Drupal::configFactory()->getEditable(\'user.role.conference_admin\'); \\$config->set(\'is_admin\', false); \\$config->save();"
+drush cr
+
+# Verify fix
+drush config:get user.role.conference_admin is_admin  # Should show: false</code></pre>
+          </div>
+          
+          <div class="troubleshooting-box">
+            <h5>Issue 2: Admin theme (Gin) not loading on /admin/webform</h5>
+            <p><strong>Cause:</strong> Missing <code>view the administration theme</code> permission or route not marked as admin route</p>
+            <p><strong>Solution:</strong></p>
+            <pre><code># Check if permission exists
+drush config:get user.role.conference_admin permissions | grep "view the administration theme"
+
+# If missing, grant it:
+drush php:eval "\\$role = \\Drupal\\user\\Entity\\Role::load(\'conference_admin\'); \\$role->grantPermission(\'view the administration theme\'); \\$role->save();"
+drush cr
+
+# Verify RouteSubscriber is registered
+drush debug:event-subscriber | grep avt_conference
+
+# Check if service exists
+grep -A 5 "avt_conference.route_subscriber" web/modules/custom/avt_conference/avt_conference.services.yml</code></pre>
+          </div>
+          
+          <div class="troubleshooting-box">
+            <h5>Issue 3: Conference admin sees "Access Denied" on /admin/webform</h5>
+            <p><strong>Cause:</strong> Missing <code>administer webform</code> or <code>access administration pages</code> permissions</p>
+            <p><strong>Solution:</strong></p>
+            <pre><code># Run the update hook to grant all permissions
+drush updb -y
+drush cr
+
+# Or manually verify critical permissions exist
+drush role:perm:list conference_admin | grep -E "(administer webform|access administration)"</code></pre>
+          </div>
+          
+          <div class="troubleshooting-box">
+            <h5>Issue 4: Webform tabs (Templates, Add-ons, etc.) not visible</h5>
+            <p><strong>Cause:</strong> Incomplete webform permissions or custom access hooks interfering</p>
+            <p><strong>Solution:</strong></p>
+            <pre><code># Ensure custom access hooks are commented out
+grep -n "hook_webform_access" web/modules/custom/avt_conference/avt_conference.module
+
+# Should show commented lines (// or /* */)
+# If not commented, disable them and clear cache
+drush cr</code></pre>
+          </div>
+          
+          <div class="troubleshooting-box">
+            <h5>Issue 5: After config import, permissions revert to old values</h5>
+            <p><strong>Cause:</strong> Config sync file has outdated permissions or <code>is_admin: true</code></p>
+            <p><strong>Solution:</strong></p>
+            <pre><code># Export current (correct) config to sync directory
+drush config:export -y
+
+# Verify sync file is correct
+cat config/sync/user.role.conference_admin.yml | grep "is_admin:"  # Should be false
+cat config/sync/user.role.conference_admin.yml | grep -c "permissions:" -A 50 | grep "  - " | wc -l  # Should be 44
+
+# Commit the corrected config
+git add config/sync/user.role.conference_admin.yml
+git commit -m "Fix: Set conference_admin is_admin to false, 44 permissions only"</code></pre>
+          </div>
+          
+          <h4>✅ Verification Checklist:</h4>
+          <ol>
+            <li>✅ <code>is_admin</code> is <code>false</code> (check: <code>drush config:get user.role.conference_admin is_admin</code>)</li>
+            <li>✅ Exactly 44 permissions granted (check: <code>drush config:get user.role.conference_admin permissions | grep -c "  - "</code>)</li>
+            <li>✅ Gin admin theme loads on <code>/admin/webform</code> (check visually)</li>
+            <li>✅ All webform tabs visible: Forms, Templates, Submissions, Options, Configuration, Add-ons, Help</li>
+            <li>✅ Permission page shows ONLY webform and conference content permissions checked</li>
+            <li>✅ No block/comment/media/user/module admin permissions</li>
+            <li>✅ RouteSubscriber service registered (check: <code>drush debug:event-subscriber | grep avt_conference</code>)</li>
+            <li>✅ Config sync file is up to date (check: <code>git status config/sync/user.role.conference_admin.yml</code>)</li>
+          </ol>
+          
+          <p><strong>Documentation References:</strong></p>
+          <ul>
+            <li>📖 <code>DEPLOYMENT_GUIDE.md</code> - Production deployment steps</li>
+            <li>📋 <code>ROLE_PERMISSION_CHECKLIST.md</code> - Complete permission checklist</li>
+            <li>🚀 <code>QUICK_START_WEBFORM_MANAGEMENT.md</code> - User quick reference</li>
+            <li>📚 <code>CONFERENCE_ADMIN_WEBFORM_MANAGEMENT.md</code> - Detailed guide</li>
+            <li>🔧 <code>FACULTY_ACCESS_SYSTEM_ARCHITECTURE.md</code> - Similar implementation in internship system</li>
+          </ul>
+          
+          <p><strong>Key Files:</strong></p>
+          <ul>
+            <li><code>web/modules/custom/avt_conference/avt_conference.install</code> - Update hook 9002</li>
+            <li><code>web/modules/custom/avt_conference/src/Routing/RouteSubscriber.php</code> - Admin route marking</li>
+            <li><code>web/modules/custom/avt_conference/avt_conference.services.yml</code> - Service registration</li>
+            <li><code>config/sync/user.role.conference_admin.yml</code> - Role configuration</li>
+          </ul>
+        </div>
       </section>
       
       <section id="single-webform" class="guide-section">
@@ -288,11 +582,11 @@ class ConferenceGuideController extends ControllerBase {
           
           <div class="method-box">
             <h4>✅ Method 1: Direct Webform Assignment (RECOMMENDED)</h4>
-            <p><strong>Location:</strong> Webform Settings Page (<code>/admin/structure/webform/manage/[webform-id]/settings</code>)</p>
+            <p><strong>Location:</strong> Webform Settings Page (<code>/admin/webform/manage/[webform-id]/settings</code>)</p>
             
             <h5>How to Use:</h5>
             <ol>
-              <li>Navigate to <a href="/admin/structure/webform">/admin/structure/webform</a></li>
+              <li>Navigate to <a href="/admin/webform">/admin/webform</a></li>
               <li>Click <strong>Settings</strong> for any webform</li>
               <li>Find the <strong>"Conference Assignment"</strong> section at the top of the settings page</li>
               <li>Select which conference this webform belongs to from the dropdown</li>
@@ -439,7 +733,7 @@ class ConferenceGuideController extends ControllerBase {
           
           <h5>New Way (Simple with Method 1):</h5>
           <ol>
-            <li>Go to <a href="/admin/structure/webform/add">/admin/structure/webform/add</a></li>
+            <li>Go to <a href="/admin/webform/add">/admin/webform/add</a></li>
             <li>Create "Accommodation Request" webform</li>
             <li>Add your form fields (hotel preferences, dates, special requests, etc.)</li>
             <li>Click <strong>Save</strong></li>
@@ -1265,15 +1559,324 @@ Benefits:
         </ol>
       </section>
       
+      <section id="conference-forms-urls" class="guide-section">
+        <h2>🔗 14. Conference Forms URL Structure</h2>
+        
+        <div class="alert alert-success">
+          <h4>✨ Clean & Semantic URLs</h4>
+          <p>All conference forms use clean, RESTful URLs following the pattern: <code>/conference/{conference_id}/{form_type}</code></p>
+          <p><strong>Example:</strong> <code>/conference/493/abstract</code> instead of <code>/webform/abstract_submission/add?conference=493</code></p>
+        </div>
+        
+        <h3 id="forms-overview">14.1 Overview & Benefits</h3>
+        
+        <h4>URL Pattern</h4>
+        <pre class="code-example">/conference/{conference_id}/{form_type}
+
+Examples:
+• /conference/493/register       → Conference Registration
+• /conference/493/abstract       → Abstract Submission
+• /conference/493/travel         → Travel Arrangements
+• /conference/493/accommodations → Accommodation Request
+• /conference/493/payment        → Payment Proof Upload</pre>
+        
+        <h4>Benefits</h4>
+        <ul>
+          <li><strong>Clean & Semantic:</strong> Easy to remember and understand</li>
+          <li><strong>RESTful Design:</strong> Resource-based structure with clear hierarchy</li>
+          <li><strong>User-Friendly:</strong> Self-documenting, easy to share and bookmark</li>
+          <li><strong>SEO-Friendly:</strong> Descriptive URLs without query parameters</li>
+          <li><strong>Consistent:</strong> All forms follow the same pattern</li>
+        </ul>
+        
+        <h3 id="forms-available">14.2 Available Conference Forms</h3>
+        
+        <table class="guide-table">
+          <thead>
+            <tr>
+              <th>Form Type</th>
+              <th>URL Pattern</th>
+              <th>Field Reference</th>
+              <th>Registration Required</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td><strong>Registration</strong></td>
+              <td><code>/conference/{id}/register</code></td>
+              <td><code>field_registration_form</code></td>
+              <td>❌ No (entry point)</td>
+            </tr>
+            <tr>
+              <td><strong>Abstract</strong></td>
+              <td><code>/conference/{id}/abstract</code></td>
+              <td><code>field_abstract_submission_form</code></td>
+              <td>✅ Yes</td>
+            </tr>
+            <tr>
+              <td><strong>Travel</strong></td>
+              <td><code>/conference/{id}/travel</code></td>
+              <td><code>field_travel_form</code></td>
+              <td>✅ Yes</td>
+            </tr>
+            <tr>
+              <td><strong>Accommodations</strong></td>
+              <td><code>/conference/{id}/accommodations</code></td>
+              <td><code>field_accommodations_form</code></td>
+              <td>✅ Yes</td>
+            </tr>
+            <tr>
+              <td><strong>Payment</strong></td>
+              <td><code>/conference/{id}/payment</code></td>
+              <td><code>field_payment_form</code></td>
+              <td>✅ Yes</td>
+            </tr>
+          </tbody>
+        </table>
+        
+        <h3 id="forms-access-control">14.3 Access Control Flow</h3>
+        
+        <p>Each form URL goes through multiple security checks:</p>
+        
+        <pre class="code-example">User accesses /conference/493/abstract
+    ↓
+[1] Route Access Check (ConferenceRegistrationController::access)
+    ✓ Is node a conference?
+    ✓ Is conference published?
+    ✓ Does user have \'access content\' permission?
+    ↓
+[2] Controller Method (conferenceAbstract)
+    ✓ Is user logged in?
+    ✓ Does conference have abstract form field?
+    ✓ Does webform exist?
+    ↓
+[3] Webform Access Check
+    ✓ Does webform allow participant role to create submissions?
+    ✓ Does user have webform submission permissions?
+    ↓
+[4] Registration Check (except for registration form)
+    ✓ Has user completed conference registration?
+    ↓
+[5] Render Form
+    ✓ Use $webform->getSubmissionForm() with source entity
+    ✓ Attach conference_id and entity_type for redirect</pre>
+        
+        <h4>Required Permissions for Participant Role</h4>
+        <ul>
+          <li><code>access content</code> - View published content</li>
+          <li><code>access conference content</code> - Access conference pages</li>
+          <li><code>access participant dashboard</code> - Access participant dashboard</li>
+          <li><code>view own webform submission</code> - View own submissions</li>
+          <li><code>edit own webform submission</code> - Edit own submissions</li>
+          <li><code>delete own webform submission</code> - Delete own submissions</li>
+        </ul>
+        
+        <h3 id="forms-registration-workflow">14.4 Registration-First Workflow</h3>
+        
+        <div class="info-box">
+          <h4>Important: Registration Required</h4>
+          <p>All forms except <code>/conference/{id}/register</code> require the user to complete conference registration first.</p>
+        </div>
+        
+        <h4>Workflow Diagram</h4>
+        <pre class="code-example">User clicks "Submit Abstract" button
+    ↓
+System checks: Has user registered for this conference?
+    ↓
+    ├─ NO  → Show "Registration Required" message
+    │        Provide link to /conference/{id}/register
+    │        User completes registration
+    │        Redirected back to abstract form
+    │
+    └─ YES → Show abstract submission form
+             User completes and submits
+             Redirected to /participant/conference/{id}</pre>
+        
+        <h4>Error Messages</h4>
+        
+        <div class="example-box">
+          <h5>Registration Required</h5>
+          <pre>┌──────────────────────────────────────┐
+│ ⚠️ Registration Required             │
+│                                      │
+│ You must complete the conference     │
+│ registration before accessing this   │
+│ form.                                │
+│                                      │
+│ [Complete Registration First]        │
+│ ← Back to Conference Dashboard       │
+└──────────────────────────────────────┘</pre>
+        </div>
+        
+        <div class="example-box">
+          <h5>Access Denied</h5>
+          <pre>┌──────────────────────────────────────┐
+│ 🚫 Access Denied                     │
+│                                      │
+│ You do not have permission to submit │
+│ this form. Please ensure you have    │
+│ registered for the conference first. │
+│                                      │
+│ ← Return to Conference Dashboard     │
+└──────────────────────────────────────┘</pre>
+        </div>
+        
+        <div class="example-box">
+          <h5>Form Not Available</h5>
+          <pre>┌──────────────────────────────────────┐
+│ ⚠️ Abstract Submission Not Available │
+│                                      │
+│ Abstract submission is not currently │
+│ available for this conference.       │
+│                                      │
+│ ← Back to Conference Dashboard       │
+└──────────────────────────────────────┘</pre>
+        </div>
+        
+        <h3 id="forms-testing">14.5 Testing Checklist</h3>
+        
+        <h4>For Each Form URL:</h4>
+        
+        <table class="guide-table">
+          <thead>
+            <tr>
+              <th>Test Scenario</th>
+              <th>Expected Behavior</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td><strong>Logged Out User</strong></td>
+              <td>Redirects to login page with destination parameter</td>
+            </tr>
+            <tr>
+              <td><strong>No Participant Role</strong></td>
+              <td>Shows access denied message</td>
+            </tr>
+            <tr>
+              <td><strong>No Registration</strong></td>
+              <td>Shows "Registration Required" (except /register)</td>
+            </tr>
+            <tr>
+              <td><strong>Registered Participant</strong></td>
+              <td>Form displays correctly, can submit</td>
+            </tr>
+            <tr>
+              <td><strong>After Submission</strong></td>
+              <td>Redirects to /participant/conference/{id}</td>
+            </tr>
+            <tr>
+              <td><strong>Abstract Resubmission</strong></td>
+              <td>Shows "Already Submitted" message</td>
+            </tr>
+          </tbody>
+        </table>
+        
+        <h4>Manual Testing Steps</h4>
+        
+        <ol>
+          <li><strong>Create test participant:</strong>
+            <pre><code>drush user:create testparticipant --mail=test@example.com --password=test123
+drush user:role:add participant testparticipant</code></pre>
+          </li>
+          <li><strong>Test logged-out access:</strong> Visit <code>/conference/493/abstract</code> → Should redirect to login</li>
+          <li><strong>Login and test registration required:</strong> Should show registration message</li>
+          <li><strong>Complete registration:</strong> Visit <code>/conference/493/register</code> and submit</li>
+          <li><strong>Test form access:</strong> Now <code>/conference/493/abstract</code> should show form</li>
+          <li><strong>Submit form:</strong> Should redirect to <code>/participant/conference/493</code></li>
+          <li><strong>Verify dashboard:</strong> Form should show "✅ Completed" status</li>
+        </ol>
+        
+        <h4>Troubleshooting</h4>
+        
+        <div class="troubleshooting-box">
+          <h5>Issue: "Access Denied" for registered participant</h5>
+          <p><strong>Causes:</strong></p>
+          <ul>
+            <li>Participant role missing permissions</li>
+            <li>Webform access settings too restrictive</li>
+            <li>Cache needs clearing</li>
+          </ul>
+          <p><strong>Solutions:</strong></p>
+          <pre><code># Check role permissions
+drush config:get user.role.participant permissions
+
+# Check webform access
+drush config:get webform.webform.conference_abstract_test access
+
+# Clear cache
+drush cr</code></pre>
+        </div>
+        
+        <div class="troubleshooting-box">
+          <h5>Issue: Registration check fails even though registered</h5>
+          <p><strong>Cause:</strong> Registration webform ID doesn\'t contain "registration"</p>
+          <p><strong>Solution:</strong> Ensure registration webform ID includes "registration" in the name, or update the check in <code>userHasRegistered()</code> method</p>
+        </div>
+        
+        <h4>Adding New Form Types</h4>
+        
+        <p>To add a new conference form type (e.g., "feedback"):</p>
+        
+        <ol>
+          <li><strong>Add field to Conference content type:</strong>
+            <pre><code>Field name: field_feedback_form
+Field type: Entity reference → Webform</code></pre>
+          </li>
+          <li><strong>Add route in avt_conference.routing.yml:</strong>
+            <pre><code>avt_conference.conference_feedback:
+  path: \'/conference/{node}/feedback\'
+  defaults:
+    _controller: \'\\Drupal\\avt_conference\\Controller\\ConferenceRegistrationController::conferenceFeedback\'
+    _title: \'Conference Feedback\'
+  requirements:
+    _custom_access: \'\\Drupal\\avt_conference\\Controller\\ConferenceRegistrationController::access\'
+  options:
+    parameters:
+      node:
+        type: entity:node
+  methods: [GET, POST]</code></pre>
+          </li>
+          <li><strong>Add controller method:</strong>
+            <pre><code>public function conferenceFeedback(NodeInterface $node) {
+  return $this->renderConferenceForm(
+    $node,
+    \'field_feedback_form\',
+    \'Conference Feedback\',
+    \'feedback\',
+    \'Please share your conference experience.\'
+  );
+}</code></pre>
+          </li>
+          <li><strong>Clear cache:</strong>
+            <pre><code>drush cr</code></pre>
+          </li>
+        </ol>
+        
+        <p>✅ Done! Your new form is now available at <code>/conference/{id}/feedback</code></p>
+        
+        <div class="best-practice-box">
+          <h4>💡 Best Practices</h4>
+          <ul>
+            <li>Use descriptive, singular form types: <code>/abstract</code>, <code>/travel</code>, <code>/payment</code></li>
+            <li>Keep URLs lowercase and use hyphens for multi-word types: <code>/payment-proof</code></li>
+            <li>Configure webform access to allow "participant" role for create</li>
+            <li>Set appropriate field reference name: <code>field_{form_type}_form</code></li>
+            <li>Test with actual participant accounts before production</li>
+            <li>Document new form types in this guide</li>
+          </ul>
+        </div>
+      </section>
+      
       <section id="conference-listing" class="guide-section">
-        <h2>🔄 14. Automatic Form Redirect System</h2>
+        <h2>🔄 15. Automatic Form Redirect System</h2>
         
         <div class="alert alert-info">
           <h4>📘 For Administrators & Developers</h4>
           <p>This section explains how the automatic post-submission redirect system works, allowing users to be redirected back to the conference dashboard after form submission.</p>
         </div>
         
-        <h3 id="redirect-overview">14.1 System Overview</h3>
+        <h3 id="redirect-overview">15.1 System Overview</h3>
         
         <h4>The Problem</h4>
         <p>By default, Drupal webforms show a generic confirmation page at <code>/form/{webform_id}/confirmation</code> after submission. This takes users out of the conference participant flow.</p>
@@ -1291,7 +1894,7 @@ Benefits:
 7. Registration card updates to show ✅ Completed
 8. Stats bar updates: "1/3 Forms Completed"</pre>
         
-        <h3 id="redirect-methods">14.2 Two Conference Assignment Methods</h3>
+        <h3 id="redirect-methods">15.2 Two Conference Assignment Methods</h3>
         
         <div class="info-box">
           <h4>How System Identifies Conference Forms</h4>
@@ -1356,7 +1959,7 @@ Add element:
           </ul>
         </div>
         
-        <h3 id="redirect-event-subscriber">14.3 Event Subscriber Implementation</h3>
+        <h3 id="redirect-event-subscriber">15.3 Event Subscriber Implementation</h3>
         
         <h4>File Location</h4>
         <p><code>web/modules/custom/avt_conference/src/EventSubscriber/WebformSubmissionCheckSubscriber.php</code></p>
@@ -1425,7 +2028,7 @@ if ($conference_id) {
 }</pre>
         </div>
         
-        <h3 id="redirect-developer-guide">14.4 Developer Guide</h3>
+        <h3 id="redirect-developer-guide">15.4 Developer Guide</h3>
         
         <h4>For Developers: Adding New Form Types</h4>
         
@@ -2184,6 +2787,352 @@ drush cr</code></pre>
               <li>Ensure user is logged in</li>
             </ul>
           </p>
+        </div>
+        
+        <!-- Abstract Submission Workflow System -->
+        <div id="abstract-workflow" class="guide-section">
+          <h2>18. Abstract Submission Workflow System</h2>
+          
+          <div id="abstract-overview" class="subsection">
+            <h3>18.1 System Overview</h3>
+            <p>The abstract workflow system provides complete lifecycle management for conference abstracts from submission through acceptance/rejection with version control and revision capabilities.</p>
+            
+            <h4>Key Features:</h4>
+            <ul>
+              <li>✅ Automatic tracking of all abstract submissions</li>
+              <li>📊 Multi-stage status workflow (Pending → Under Review → Reviewed → Decision)</li>
+              <li>📝 Version control with complete change history</li>
+              <li>✏️ Revision workflow when modifications are needed</li>
+              <li>📧 Automatic email notifications to participants</li>
+              <li>👥 Optional reviewer assignment and rating system</li>
+              <li>📈 Admin dashboard with statistics and filters</li>
+            </ul>
+            
+            <h4>Database Tables:</h4>
+            <ul>
+              <li><code>avt_conference_abstract_submissions</code> - Main submission records with versioning</li>
+              <li><code>avt_conference_abstract_status_history</code> - Complete audit trail of status changes</li>
+              <li><code>avt_conference_admin_decisions</code> - Admin decision records with feedback</li>
+              <li><code>avt_conference_abstract_reviews</code> - Optional reviewer evaluations (enhanced)</li>
+            </ul>
+          </div>
+
+          <div id="abstract-participant" class="subsection">
+            <h3>18.2 Participant Experience</h3>
+            
+            <h4>Step 1: Submit Abstract</h4>
+            <pre class="code-block">
+URL: /conference/{conference_id}/abstract
+
+1. Fill out abstract form (title, text, keywords, etc.)
+2. Submit form
+3. Handler automatically creates tracking record
+4. Status set to: "pending" (📋 Submitted - Pending Review)</pre>
+
+            <h4>Step 2: View Status on Dashboard</h4>
+            <pre class="code-block">
+URL: /participant/conference/{conference_id}
+
+Status Display Examples:
+┌─────────────────────────────────────────────┐
+│ 📝 Abstract Submission                      │
+│                                              │
+│ 📋 Submitted - Pending Review                │
+│ Version 1 • Submitted Dec 7, 2025            │
+│                                              │
+│ Your abstract has been submitted and is     │
+│ waiting for review assignment.              │
+└─────────────────────────────────────────────┘</pre>
+
+            <h4>Status Badge Colors:</h4>
+            <ul>
+              <li>🔵 <strong>Blue (Info)</strong> - Pending / Submitted</li>
+              <li>🔷 <strong>Primary Blue</strong> - Under Review</li>
+              <li>⚫ <strong>Gray</strong> - Reviewed (awaiting decision)</li>
+              <li>🟢 <strong>Green</strong> - Accepted</li>
+              <li>🔴 <strong>Red</strong> - Rejected</li>
+              <li>🟡 <strong>Yellow</strong> - Revision Required</li>
+            </ul>
+
+            <h4>Step 3: If Revision Required</h4>
+            <pre class="code-block">
+Dashboard shows:
+┌─────────────────────────────────────────────┐
+│ ✏️ Revision Required                        │
+│                                              │
+│ ⚠️ Action Required:                         │
+│ Please expand the methodology section       │
+│ with at least 500 words and include refs.  │
+│                                              │
+│ [Edit & Resubmit Button]                    │
+│ [View History Link]                         │
+└─────────────────────────────────────────────┘</pre>
+
+            <p>Click "Edit & Resubmit" → Modify abstract → Submit → New version created automatically</p>
+          </div>
+
+          <div id="abstract-admin" class="subsection">
+            <h3>18.3 Admin Dashboard</h3>
+            
+            <h4>Access Admin Dashboard</h4>
+            <pre class="code-block">
+URL: /conference-admin/conference/{conference_id}/abstracts
+Permission: "access admin dashboard"</pre>
+
+            <h4>Dashboard Features:</h4>
+            <div class="info-box">
+              <h5>📊 Statistics Cards</h5>
+              <pre>
+┌─────────┬──────────┬──────────┬──────────┐
+│ Total   │ Pending  │ Accepted │ Rejected │
+│   15    │    8     │    5     │    2     │
+└─────────┴──────────┴──────────┴──────────┘</pre>
+            </div>
+
+            <div class="info-box">
+              <h5>🔍 Filter Tabs</h5>
+              <ul>
+                <li>All Submissions</li>
+                <li>Pending</li>
+                <li>Under Review</li>
+                <li>Reviewed</li>
+                <li>Accepted</li>
+                <li>Rejected</li>
+                <li>Revision Required</li>
+              </ul>
+            </div>
+
+            <div class="info-box">
+              <h5>📋 Submissions Table</h5>
+              <pre>
+ID | Title           | Author      | Status        | Actions
+1  | AI in Medicine  | John Doe    | Pending       | [View] [Decide]
+2  | Machine Learn   | Jane Smith  | Under Review  | [View] [Decide]
+3  | Data Science    | Bob Jones   | Accepted      | [View]</pre>
+            </div>
+          </div>
+
+          <div id="abstract-decisions" class="subsection">
+            <h3>18.4 Making Decisions</h3>
+            
+            <h4>Decision Form</h4>
+            <pre class="code-block">
+URL: /admin/conference/abstract/{abstract_id}/decision
+Access: Click "Decide" button from admin dashboard</pre>
+
+            <div class="warning-box">
+              <h5>Decision Form Fields:</h5>
+              <ol>
+                <li><strong>Decision (Required)</strong>
+                  <ul>
+                    <li>⚪ Accept</li>
+                    <li>⚪ Reject</li>
+                    <li>⚪ Revision Required</li>
+                  </ul>
+                </li>
+                <li><strong>Admin Comments</strong> (visible to participant)
+                  <ul>
+                    <li>General feedback about the abstract</li>
+                    <li>Reasons for decision</li>
+                    <li>Shown in participant dashboard</li>
+                  </ul>
+                </li>
+                <li><strong>Revision Instructions</strong> (only if revision required)
+                  <ul>
+                    <li>Specific changes needed</li>
+                    <li>What to add/modify/remove</li>
+                    <li>Shown prominently with warning badge</li>
+                  </ul>
+                </li>
+              </ol>
+            </div>
+
+            <h4>What Happens After Decision:</h4>
+            <pre class="code-block">
+1. Decision record saved to: avt_conference_admin_decisions
+2. Status updated in: avt_conference_abstract_submissions
+3. Status change logged in: avt_conference_abstract_status_history
+4. Email sent to participant with decision details
+5. Dashboard updated with new status and badges</pre>
+
+            <h4>Status Transitions:</h4>
+            <pre class="code-block">
+pending → reviewed → accepted
+                   → rejected
+                   → revision_required → pending (after resubmit)</pre>
+          </div>
+
+          <div id="abstract-revisions" class="subsection">
+            <h3>18.5 Revision Workflow</h3>
+            
+            <h4>Complete Revision Cycle:</h4>
+            <ol>
+              <li><strong>Admin Requests Revision</strong>
+                <pre class="code-block">
+Decision: "Revision Required"
+Admin Comments: "Good start but needs expansion"
+Revision Instructions: "Add 2 more references and expand methodology by 300 words"
+
+Result:
+- Status: revision_required
+- Email sent to participant
+- "Edit & Resubmit" button appears on dashboard</pre>
+              </li>
+
+              <li><strong>Participant Edits Abstract</strong>
+                <pre class="code-block">
+1. Click "Edit & Resubmit" button
+2. Redirected to: /conference/{conference_id}/abstract
+3. Form pre-filled with current content
+4. Make changes
+5. Submit form</pre>
+              </li>
+
+              <li><strong>New Version Created Automatically</strong>
+                <pre class="code-block">
+System automatically:
+1. Marks old version: is_latest_version = 0
+2. Creates new version:
+   - version_number = 2
+   - parent_version_id = 1 (links to previous)
+   - is_latest_version = 1
+   - status = "pending"
+3. Logs version creation
+4. Admin can review again</pre>
+              </li>
+
+              <li><strong>View Version History</strong>
+                <pre class="code-block">
+URL: /conference/abstract/{submission_id}/versions
+
+Timeline Display:
+┌─────────────────────────────────────────┐
+│ Version 2 (Latest) - Status: Pending    │
+│ ├─ Submitted: Dec 7, 2025 9:30 PM      │
+│ └─ Changes: Added 2 references          │
+│                                          │
+│ Version 1 - Status: Revision Required   │
+│ ├─ Submitted: Dec 7, 2025 8:37 PM      │
+│ ├─ Decision: Revision Required          │
+│ └─ Admin: "Need more methodology"       │
+└─────────────────────────────────────────┘</pre>
+              </li>
+
+              <li><strong>Compare Versions</strong>
+                <pre class="code-block">
+URL: /conference/abstract/{submission_id}/compare?v1=1&v2=2
+
+Side-by-side comparison showing:
+- Highlighted changes
+- Added/removed content
+- Version metadata</pre>
+              </li>
+            </ol>
+          </div>
+
+          <div id="abstract-status" class="subsection">
+            <h3>18.6 Status Meanings & Actions</h3>
+            
+            <table class="guide-table">
+              <thead>
+                <tr>
+                  <th>Status</th>
+                  <th>Icon</th>
+                  <th>Meaning</th>
+                  <th>Participant Can</th>
+                  <th>Admin Can</th>
+                </tr>
+              </thead>
+              <tbody>
+                <tr>
+                  <td><strong>pending</strong></td>
+                  <td>📋</td>
+                  <td>Just submitted, waiting for review assignment</td>
+                  <td>View status, View history</td>
+                  <td>Assign reviewers, Make decision</td>
+                </tr>
+                <tr>
+                  <td><strong>under_review</strong></td>
+                  <td>👀</td>
+                  <td>Assigned to reviewers, evaluation in progress</td>
+                  <td>View status</td>
+                  <td>View reviews, Make decision</td>
+                </tr>
+                <tr>
+                  <td><strong>reviewed</strong></td>
+                  <td>✓</td>
+                  <td>All reviews completed, awaiting admin decision</td>
+                  <td>View status</td>
+                  <td>View all reviews, Make final decision</td>
+                </tr>
+                <tr>
+                  <td><strong>accepted</strong></td>
+                  <td>✅</td>
+                  <td>Abstract accepted for conference</td>
+                  <td>View acceptance, View history</td>
+                  <td>View only</td>
+                </tr>
+                <tr>
+                  <td><strong>rejected</strong></td>
+                  <td>❌</td>
+                  <td>Abstract not accepted</td>
+                  <td>View decision, View feedback</td>
+                  <td>View only</td>
+                </tr>
+                <tr>
+                  <td><strong>revision_required</strong></td>
+                  <td>✏️</td>
+                  <td>Changes needed, can resubmit</td>
+                  <td>Edit & Resubmit, View instructions</td>
+                  <td>View, Monitor resubmission</td>
+                </tr>
+              </tbody>
+            </table>
+
+            <h4>Testing the Workflow:</h4>
+            <pre class="code-block">
+# 1. Submit a test abstract as participant
+Visit: /conference/493/abstract
+Fill form and submit
+
+# 2. Check admin dashboard
+Visit: /conference-admin/conference/493/abstracts
+Verify submission appears in "Pending" tab
+
+# 3. Make a decision
+Click "Decide" button
+Select "Revision Required"
+Add feedback and instructions
+Submit decision
+
+# 4. Check participant dashboard
+Visit: /participant/conference/493
+Verify "Revision Required" status shows
+Verify "Edit & Resubmit" button appears
+
+# 5. Test revision
+Click "Edit & Resubmit"
+Modify abstract
+Submit
+Verify new version created
+
+# 6. View history
+Visit: /conference/abstract/{sid}/versions
+Verify both versions show
+Verify status timeline displays</pre>
+
+            <div class="success-box">
+              <h5>✅ Best Practices:</h5>
+              <ul>
+                <li>Always provide clear, actionable feedback in admin comments</li>
+                <li>Be specific in revision instructions (what to add/change)</li>
+                <li>Check version history before making decisions on resubmissions</li>
+                <li>Use the review system for multi-reviewer evaluation</li>
+                <li>Monitor the dashboard statistics to track progress</li>
+                <li>Send decisions promptly to maintain good participant experience</li>
+              </ul>
+            </div>
+          </div>
         </div>
         
         <h2>Getting More Help</h2>

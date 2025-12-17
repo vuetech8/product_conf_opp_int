@@ -1,0 +1,268 @@
+# Email templates configuration for AVT Conference module
+
+# Review Invitation Email
+review_invitation_subject: 'Review Invitation - [conference_name]'
+review_invitation_body: '<div style="font-family: Arial, sans-serif; max-width: 600px; margin: 0 auto;">
+  <div style="background: linear-gradient(135deg, #667eea 0%, #764ba2 100%); color: white; padding: 20px; text-align: center;">
+    <h2>Review Invitation</h2>
+  </div>
+  
+  <div style="padding: 20px;">
+    <p>Dear <strong>[reviewer_name]</strong>,</p>
+    
+    <p>You have been invited to review an abstract for <strong>[conference_name]</strong>.</p>
+    
+    <div style="background: #f8f9fa; padding: 15px; margin: 20px 0; border-left: 4px solid #667eea;">
+      <p><strong>Abstract Title:</strong> [abstract_title]</p>
+      <p><strong>Review Deadline:</strong> [deadline]</p>
+    </div>
+    
+    [personal_message]
+    
+    <div style="text-align: center; margin: 30px 0;">
+      <a href="[review_link]" style="background: #667eea; color: white; padding: 12px 30px; text-decoration: none; border-radius: 5px; display: inline-block;">
+        Start Review
+      </a>
+    </div>
+    
+    <p>Thank you for your valuable contribution to the review process.</p>
+  </div>
+</div>'
+
+# Review Reminder Email
+review_reminder_subject: 'Review Reminder - [conference_name]'
+review_reminder_body: '<div style="font-family: Arial, sans-serif; max-width: 600px; margin: 0 auto;">
+  <div style="background: #ffc107; color: #000; padding: 20px; text-align: center;">
+    <h2>⏰ Review Reminder</h2>
+  </div>
+  
+  <div style="padding: 20px;">
+    <p>Dear <strong>[reviewer_name]</strong>,</p>
+    
+    <p>This is a reminder about your pending review for <strong>[conference_name]</strong>.</p>
+    
+    <p><strong>Abstract:</strong> [abstract_title]</p>
+    <p><strong>Days Remaining:</strong> [days_remaining]</p>
+    
+    <div style="text-align: center; margin: 30px 0;">
+      <a href="[review_link]" style="background: #ffc107; color: #000; padding: 12px 30px; text-decoration: none; border-radius: 5px; display: inline-block;">
+        Complete Review
+      </a>
+    </div>
+  </div>
+</div>'
+
+# Review Completed Email
+review_completed_subject: 'Review Submitted - Thank You'
+review_completed_body: '<div style="font-family: Arial, sans-serif; max-width: 600px; margin: 0 auto;">
+  <div style="background: #28a745; color: white; padding: 20px; text-align: center;">
+    <h2>✓ Review Submitted</h2>
+  </div>
+  
+  <div style="padding: 20px;">
+    <p>Dear <strong>[reviewer_name]</strong>,</p>
+    
+    <p>Thank you for submitting your review for <strong>[conference_name]</strong>.</p>
+    
+    <p><strong>Abstract:</strong> [abstract_title]</p>
+    <p><strong>Your Recommendation:</strong> [recommendation]</p>
+    
+    <p>Your contribution to the review process is greatly appreciated.</p>
+  </div>
+</div>'
+
+# Review Declined Email (to admin)
+review_declined_subject: 'Review Declined - [reviewer_name]'
+review_declined_body: '<p>Reviewer <strong>[reviewer_name]</strong> ([reviewer_email]) has declined to review the abstract for <strong>[conference_name]</strong>.</p>
+<p><strong>Abstract:</strong> [abstract_title]</p>
+<p><strong>Reason:</strong> [decline_reason]</p>
+<p>Please assign another reviewer.</p>'
+
+# Decision: Abstract Accepted
+decision_accept_subject: 'Abstract Accepted - [conference_name]'
+decision_accept_body: '<div style="font-family: Arial, sans-serif; max-width: 600px; margin: 0 auto;">
+  <div style="background: #28a745; color: white; padding: 20px; text-align: center;">
+    <h2>🎉 Abstract Accepted!</h2>
+  </div>
+  
+  <div style="padding: 20px;">
+    <p>Dear <strong>[author_name]</strong>,</p>
+    
+    <p>Congratulations! We are pleased to inform you that your abstract has been <strong>accepted</strong> for presentation at <strong>[conference_name]</strong>.</p>
+    
+    <div style="background: #d4edda; padding: 15px; margin: 20px 0; border-left: 4px solid #28a745;">
+      <p><strong>Abstract Title:</strong> [abstract_title]</p>
+      <p><strong>Presentation Type:</strong> [presentation_type]</p>
+    </div>
+    
+    <p><strong>Comments from Review Committee:</strong></p>
+    <p>[decision_comments]</p>
+    
+    <p>Please proceed with your registration and payment if not already completed.</p>
+  </div>
+</div>'
+
+# Decision: Abstract Rejected
+decision_reject_subject: 'Abstract Review Decision - [conference_name]'
+decision_reject_body: '<div style="font-family: Arial, sans-serif; max-width: 600px; margin: 0 auto;">
+  <div style="background: #6c757d; color: white; padding: 20px; text-align: center;">
+    <h2>Abstract Review Decision</h2>
+  </div>
+  
+  <div style="padding: 20px;">
+    <p>Dear <strong>[author_name]</strong>,</p>
+    
+    <p>Thank you for submitting your abstract to <strong>[conference_name]</strong>.</p>
+    
+    <p>After careful review, we regret to inform you that your abstract "<strong>[abstract_title]</strong>" was not selected for presentation at this time.</p>
+    
+    <p><strong>Feedback:</strong></p>
+    <p>[decision_comments]</p>
+    
+    <p>We encourage you to consider submitting to future conferences.</p>
+  </div>
+</div>'
+
+# Decision: Revision Required
+decision_revision_subject: 'Abstract Revision Required - [conference_name]'
+decision_revision_body: '<div style="font-family: Arial, sans-serif; max-width: 600px; margin: 0 auto;">
+  <div style="background: #ff6b6b; color: white; padding: 20px; text-align: center;">
+    <h2>📝 Revision Required</h2>
+  </div>
+  
+  <div style="padding: 20px;">
+    <p>Dear <strong>[author_name]</strong>,</p>
+    
+    <p>Your abstract "<strong>[abstract_title]</strong>" for <strong>[conference_name]</strong> requires revision before final acceptance.</p>
+    
+    <p><strong>Revision Instructions:</strong></p>
+    <p>[revision_instructions]</p>
+    
+    <p><strong>Revision Deadline:</strong> [revision_deadline]</p>
+    
+    <p>Please resubmit your revised abstract by the deadline.</p>
+  </div>
+</div>'
+
+# Payment Confirmation
+payment_confirmation_subject: 'Payment Submitted - [conference_name]'
+payment_confirmation_body: '<div style="font-family: Arial, sans-serif; max-width: 600px; margin: 0 auto;">
+  <div style="background: #17a2b8; color: white; padding: 20px; text-align: center;">
+    <h2>💳 Payment Received</h2>
+  </div>
+  
+  <div style="padding: 20px;">
+    <p>Dear <strong>[user_name]</strong>,</p>
+    
+    <p>We have received your payment for <strong>[conference_name]</strong>.</p>
+    
+    <p><strong>Transaction ID:</strong> [transaction_id]</p>
+    <p><strong>Amount:</strong> [amount]</p>
+    <p><strong>Date:</strong> [payment_date]</p>
+    
+    <p>Your payment is being verified and you will receive confirmation shortly.</p>
+  </div>
+</div>'
+
+# Payment Verified
+payment_verified_subject: 'Payment Verified - [conference_name]'
+payment_verified_body: '<div style="font-family: Arial, sans-serif; max-width: 600px; margin: 0 auto;">
+  <div style="background: #28a745; color: white; padding: 20px; text-align: center;">
+    <h2>✓ Payment Verified!</h2>
+  </div>
+  
+  <div style="padding: 20px;">
+    <p>Dear <strong>[user_name]</strong>,</p>
+    
+    <p>Great news! Your payment for <strong>[conference_name]</strong> has been verified and approved.</p>
+    
+    <p><strong>Transaction ID:</strong> [transaction_id]</p>
+    <p><strong>Amount:</strong> [amount]</p>
+    <p><strong>Verified Date:</strong> [verified_date]</p>
+    
+    <p>Your registration is now complete. We look forward to seeing you at the conference!</p>
+  </div>
+</div>'
+
+# Payment Rejected
+payment_rejected_subject: 'Payment Verification Issue - [conference_name]'
+payment_rejected_body: '<div style="font-family: Arial, sans-serif; max-width: 600px; margin: 0 auto;">
+  <div style="background: #dc3545; color: white; padding: 20px; text-align: center;">
+    <h2>⚠️ Payment Verification Issue</h2>
+  </div>
+  
+  <div style="padding: 20px;">
+    <p>Dear <strong>[user_name]</strong>,</p>
+    
+    <p>There is an issue with your payment proof for <strong>[conference_name]</strong>.</p>
+    
+    <p><strong>Reason:</strong> [reject_reason]</p>
+    
+    <p>Please re-upload your payment proof at: <a href="[payment_url]">[payment_url]</a></p>
+  </div>
+</div>'
+
+# Registration Confirmation
+registration_confirmation_subject: 'Registration Confirmed - [conference_name]'
+registration_confirmation_body: '<div style="font-family: Arial, sans-serif; max-width: 600px; margin: 0 auto;">
+  <div style="background: #007bff; color: white; padding: 20px; text-align: center;">
+    <h2>✅ Registration Confirmed</h2>
+  </div>
+  
+  <div style="padding: 20px;">
+    <p>Dear <strong>[user_name]</strong>,</p>
+    
+    <p>Your registration for <strong>[conference_name]</strong> has been confirmed.</p>
+    
+    <p><strong>Registration ID:</strong> [registration_id]</p>
+    <p><strong>Registration Date:</strong> [registration_date]</p>
+    
+    <p><strong>Next Steps:</strong></p>
+    <p>[next_steps]</p>
+    
+    <p>Thank you for registering!</p>
+  </div>
+</div>'
+
+# Email Verification (User Registration)
+email_verification_subject: 'Verify Your Email Address - [site_name]'
+email_verification_body: '<div style="font-family: Arial, sans-serif; max-width: 600px; margin: 0 auto; padding: 20px; border: 1px solid #ddd; border-radius: 8px;">
+  <div style="background: linear-gradient(135deg, #667eea 0%, #764ba2 100%); color: white; padding: 20px; text-align: center; border-radius: 5px;">
+    <h2 style="margin: 0;">✉️ Verify Your Email Address</h2>
+  </div>
+  
+  <div style="padding: 30px 20px;">
+    <p style="font-size: 16px;">Dear <strong>[user_name]</strong>,</p>
+    
+    <p>Welcome to <strong>[site_name]</strong>!</p>
+    
+    <p>Your account has been created successfully. To activate your account and start using our services, please verify your email address by clicking the button below:</p>
+    
+    <div style="text-align: center; margin: 30px 0;">
+      <a href="[verification_url]" style="display: inline-block; padding: 15px 40px; background: #28a745; color: white; text-decoration: none; border-radius: 5px; font-weight: bold; font-size: 16px;">Verify Email Address</a>
+    </div>
+    
+    <div style="background: #f8f9fa; padding: 15px; border-left: 4px solid #ffc107; margin: 20px 0;">
+      <p style="margin: 0; font-size: 14px;">⏰ <strong>Important:</strong> This verification link will expire in <strong>[expiry_hours] hours</strong>.</p>
+    </div>
+    
+    <p style="font-size: 14px; color: #666;">If the button does not work, copy and paste this link into your browser:</p>
+    <p style="word-break: break-all; font-size: 12px; color: #007bff;">[verification_url]</p>
+    
+    <hr style="border: none; border-top: 1px solid #ddd; margin: 30px 0;">
+    
+    <p style="font-size: 13px; color: #666;">If you did not create this account, please ignore this email or contact us if you have concerns.</p>
+    
+    <p style="margin-top: 30px;">Best regards,<br><strong>[site_name] Team</strong></p>
+  </div>
+  
+  <div style="background: #f8f9fa; padding: 15px; text-align: center; border-radius: 5px; margin-top: 20px;">
+    <p style="margin: 0; font-size: 12px; color: #999;">This is an automated email. Please do not reply to this message.</p>
+  </div>
+</div>'
+
+# Global Email Settings
+from_name: 'Conference Portal'
+from_email: ''
+reply_to_email: ''
+admin_email: ''

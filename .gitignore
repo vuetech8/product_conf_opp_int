@@ -9,6 +9,9 @@
 /web/sites/*/*settings*.php
 /web/sites/*/*services*.yml
 
+# Ignore config sync (different between local and live)
+/config/sync/
+
 # Ignore paths that may contain user-generated content
 /web/sites/*/files
 /web/sites/*/public
@@ -67,3 +70,81 @@
 /.gitattributes
 iist9.sql
 SOCIAL_ICONS_REFERENCE.md
+
+# Ignore node modules
+node_modules/
+*/node_modules/
+
+# Ignore test and debug files
+test_*.php
+debug_*.php
+*.tmp
+*.bak
+*.log
+
+# Ignore test data population scripts
+/scripts/populate_*.php
+
+# Ignore documentation development files (keep only docs/)
+*_PLAN.md
+*_COMPLETE.md
+*_FIX.md
+*_SUMMARY.md
+*_ANALYSIS.md
+*_CHECKLIST.md
+*_GUIDE.md
+*_IMPLEMENTATION*.md
+*_STATUS.md
+*_QUICK_START.md
+*_ENHANCEMENT*.md
+*_WORKFLOW*.md
+*_REFERENCE.md
+*_REDESIGN.md
+*_IMPROVEMENTS.md
+*_SETUP*.md
+*_MANAGEMENT.md
+*_STRUCTURE.md
+*_TRACKING*.md
+WEEK_*.md
+README_*.md
+ABSTRACT_*.md
+ADMIN_*.md
+COMMITTEE_*.md
+CONFERENCE_*.md
+DASHBOARD_*.md
+DEPLOYMENT_*.md
+EMAIL_*.md
+PAYMENT_*.md
+PHASE_*.md
+PRODUCTION_*.md
+REVIEWER_*.md
+ROLES_*.md
+WEBFORM_*.md
+WIDGET_*.md
+CLEANUP_*.md
+CODE_*.md
+
+# Ignore old database backups and SQL dumps
+*.sql
+*.sql.gz
+!web/modules/custom/*/install/*.sql
+
+# Ignore macOS files
+.DS_Store
+.AppleDouble
+.LSOverride
+
+# Ignore temporary/test files
+$handler_id,
+0,
+*,
+conference_abstract_submission,
+Conference Abstract Submission Tracking,
+TRUE,
+*.sh
+*.sql
+scripts/
+
+# Development and testing files
+*.db
+id

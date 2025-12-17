@@ -95,7 +95,7 @@
         {% set pagebody = "" %}
         {% if container_included %}
           {% set container = "container-fluid" %}
-          {% set pagebody = "page-body" %}
+          {% set pagebody = "page-body aaa" %}
         {% endif %}
         {#
         {% if page.breadcrumb %}
@@ -105,7 +105,8 @@
         {% endif %}
         #}
         
-        <main class="{{ pagebody }}">
+        {#<main class="page-body container-fluid">#}
+        <main class="admin-area">
         {#
           <section class="section {{ container }}">
             <a id="main-content" tabindex="-1"></a>

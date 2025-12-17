@@ -25,3 +25,33 @@ view own conference registrations:
 access conference content:
   title: 'Access conference content'
   description: 'View published conference listings and details'
+
+# Conference Admin Webform Permissions
+manage assigned conference webforms:
+  title: 'Manage assigned conference webforms'
+  description: 'Create, edit, and manage webforms for assigned conferences'
+  restrict access: TRUE
+
+view assigned conference submissions:
+  title: 'View assigned conference submissions'
+  description: 'View webform submissions for assigned conferences'
+  restrict access: TRUE
+
+edit assigned conference submissions:
+  title: 'Edit assigned conference submissions'
+  description: 'Edit webform submissions for assigned conferences'
+  restrict access: TRUE
+
+delete assigned conference submissions:
+  title: 'Delete assigned conference submissions'
+  description: 'Delete webform submissions for assigned conferences'
+  restrict access: TRUE
+
+access webform submissions:
+  title: 'Access webform submissions'
+  description: 'Allows access to view webform submissions for conferences'
+
+manage webform submissions:
+  title: 'Manage webform submissions'
+  description: 'Allows full management of conference webform submissions'
+

@@ -3,23 +3,153 @@ langcode: en-gb
 status: true
 dependencies:
   config:
+    - block_content.type.banner
+    - block_content.type.basic
+    - filter.format.basic_html
+    - filter.format.full_html
+    - filter.format.restricted_html
+    - media.type.document
+    - media.type.image
+    - node.type.article
     - node.type.conference
+    - node.type.conference_committee
+    - node.type.conference_speaker
+    - workflows.workflow.editorial
   module:
     - avt_conference
+    - block_content
+    - ckeditor_templates
+    - comment
+    - contact
+    - content_moderation
+    - contextual
+    - entity_print
+    - field_ui
+    - filter
+    - media
     - node
+    - paragraphs
+    - quick_node_clone
     - system
+    - taxonomy
     - toolbar
+    - webform
+    - webform_node
+    - webform_templates
 id: conference_admin
 label: 'Conference Admin'
 weight: 4
 is_admin: false
 permissions:
+  - 'access admin dashboard'
+  - 'access administration pages'
+  - 'access any webform configuration'
   - 'access conference admin dashboard'
   - 'access conference content'
   - 'access content'
+  - 'access content overview'
+  - 'access contextual links'
+  - 'access own webform configuration'
   - 'access toolbar'
+  - 'access user contact forms'
   - 'access user dashboard'
+  - 'access user profiles'
+  - 'access webform help'
+  - 'access webform overview'
+  - 'access webform submission user'
+  - 'access webform submissions'
+  - 'administer block_content display'
+  - 'administer block_content fields'
+  - 'administer ckeditor templates'
+  - 'administer comment form display'
+  - 'administer contact_message display'
+  - 'administer contact_message fields'
+  - 'administer filters'
+  - 'administer node display'
+  - 'administer node fields'
+  - 'administer node form display'
+  - 'administer nodes'
+  - 'administer paragraph fields'
+  - 'administer paragraphs types'
+  - 'administer taxonomy_term fields'
+  - 'administer user display'
+  - 'administer user fields'
+  - 'administer user form display'
+  - 'administer users'
+  - 'administer webform'
+  - 'administer webform element access'
+  - 'administer webform submission'
+  - 'administer webform templates'
+  - 'clone conference_speaker content'
+  - 'clone own conference_committee content'
+  - 'clone own conference_speaker content'
+  - 'create banner block content'
+  - 'create basic block content'
   - 'create conference content'
+  - 'create conference_committee content'
+  - 'create conference_speaker content'
+  - 'create document media'
+  - 'create image media'
+  - 'create media'
+  - 'create webform'
+  - 'delete any document media'
+  - 'delete any image media'
+  - 'delete any media'
+  - 'delete any webform'
+  - 'delete any webform submission'
+  - 'delete assigned conference submissions'
+  - 'delete media'
   - 'delete own conference content'
+  - 'delete own conference_committee content'
+  - 'delete own conference_speaker content'
+  - 'delete own document media'
+  - 'delete own image media'
+  - 'delete own webform'
+  - 'delete own webform submission'
+  - 'delete webform submissions own node'
+  - 'edit any article content'
+  - 'edit any banner block content'
+  - 'edit any basic block content'
+  - 'edit any document media'
+  - 'edit any image media'
+  - 'edit any webform'
+  - 'edit any webform submission'
+  - 'edit assigned conference submissions'
   - 'edit own conference content'
+  - 'edit own conference_committee content'
+  - 'edit own conference_speaker content'
+  - 'edit own document media'
+  - 'edit own image media'
+  - 'edit own webform'
+  - 'edit own webform submission'
+  - 'edit webform assets'
+  - 'edit webform source'
+  - 'edit webform submissions own node'
+  - 'edit webform twig'
+  - 'edit webform variants'
+  - 'entity print access bundle basic'
+  - 'entity print access type webform_submission'
+  - 'insert ckeditor templates'
+  - 'manage assigned conference webforms'
+  - 'manage webform submissions'
+  - 'update any media'
+  - 'update media'
+  - 'use editorial transition archive'
+  - 'use editorial transition archived_draft'
+  - 'use editorial transition archived_published'
+  - 'use editorial transition create_new_draft'
+  - 'use editorial transition publish'
+  - 'use text format basic_html'
+  - 'use text format full_html'
+  - 'use text format restricted_html'
+  - 'view any basic block content history'
+  - 'view any webform submission'
+  - 'view assigned conference submissions'
+  - 'view latest version'
+  - 'view media'
   - 'view own conference registrations'
+  - 'view own webform submission'
+  - 'view the administration theme'
+  - 'view user email addresses'
+  - 'view webform submissions any node'
+  - 'view webform submissions own node'

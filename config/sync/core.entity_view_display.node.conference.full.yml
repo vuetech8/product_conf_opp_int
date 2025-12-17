@@ -24,6 +24,7 @@ dependencies:
     - views.view.conference_committee_landing_page
     - views.view.landing_speaker_page
   module:
+    - avt_conference
     - bootstrap_layout_builder
     - datetime_range
     - layout_builder
@@ -143,16 +144,16 @@ third_party_settings:
             blb_region_col_1: null
             blb_region_col_2: null
           breakpoints:
-            desktop: blb_col_6_6
+            desktop: blb_col_9_3
             tablet: blb_col_6_6
             mobile: blb_col_12
           layout_regions_classes:
             blb_region_col_1:
-              - col-lg-6
+              - col-lg-9
               - col-md-6
               - col-12
             blb_region_col_2:
-              - col-lg-6
+              - col-lg-3
               - col-md-6
               - col-12
           remove_gutters: '0'
@@ -194,27 +195,16 @@ third_party_settings:
                 third_party_settings: {  }
             weight: 0
             additional: {  }
-          1240e705-1cae-47ff-bb53-49b24a7d20a9:
-            uuid: 1240e705-1cae-47ff-bb53-49b24a7d20a9
+          e20e2e59-f168-4071-bb7f-57acdeb56be0:
+            uuid: e20e2e59-f168-4071-bb7f-57acdeb56be0
             region: blb_region_col_2
             configuration:
-              id: 'field_block:node:conference:field_thumbnail'
-              label: 'Thumbnail image'
+              id: conference_registration_widget
+              label: 'Conference Registration Widget'
               label_display: '0'
-              provider: layout_builder
-              context_mapping:
-                entity: layout_builder.entity
-                view_mode: view_mode
-              formatter:
-                type: media_thumbnail
-                label: hidden
-                settings:
-                  image_link: ''
-                  image_style: ''
-                  image_loading:
-                    attribute: lazy
-                third_party_settings: {  }
-            weight: 0
+              provider: avt_conference
+              context_mapping: {  }
+            weight: 1
             additional: {  }
         third_party_settings:
           layout_builder_lock:

@@ -133,7 +133,7 @@ class ConferenceAdminDashboardController extends ControllerBase {
           <div class="conference-item">
             <div class="conference-header">
               <div class="conference-title-block">
-                <h4><a href="/conference-admin/conference/' . $conf['id'] . '/edit">' . htmlspecialchars($conf['title']) . '</a></h4>
+                <h4><a href="/conference-admin/conference/' . $conf['id'] . '">' . htmlspecialchars($conf['title']) . '</a></h4>
                 ' . $date_venue_info . '
               </div>
               ' . $status_badge . '
@@ -175,9 +175,15 @@ class ConferenceAdminDashboardController extends ControllerBase {
         <h2>⚡ Quick Actions</h2>
         <div class="action-buttons action-buttons-grid">
           <a href="/conference-admin/conferences" class="action-btn secondary">🎪 Manage Conferences</a>
-          <a href="/conference-admin/webforms" class="action-btn info">📋 Manage Webforms</a>
+          <a href="/admin/webform" class="action-btn info">📋 Manage Webforms</a>
           <a href="/conference-admin/speakers" class="action-btn success">🎤 Manage Speakers</a>
           <a href="/conference-admin/committee" class="action-btn primary">👥 Manage Committee</a>
+        </div>
+        <div class="mt-3">
+          <p class="text-muted">
+            <strong>📝 Note:</strong> Use the "Manage Webforms" link above to access the full Drupal webform management interface. 
+            You can create, edit, view results, configure settings, and manage all aspects of webforms assigned to your conferences.
+          </p>
         </div>
       </div>',
     ];

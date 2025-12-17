@@ -8,6 +8,32 @@
 use Drupal\Core\Form\FormStateInterface;
 use Drupal\Core\Routing\RouteMatchInterface;
 use Drupal\node\Entity\Node;
+use Drupal\user\Entity\User;
+
+/**
+ * Global constant for development mode.
+ * Set to TRUE to skip email sending (useful for local development).
+ * Set to FALSE for production to enable email sending.
+ */
+define('AVT_CONFERENCE_DEVELOPMENT_MODE', TRUE);
+
+/**
+ * Helper function to check if we're in development mode.
+ * 
+ * @return bool
+ *   TRUE if in development mode (skip emails), FALSE for production.
+ */
+function avt_conference_is_development_mode() {
+  // ONLY check the constant - do not auto-detect based on hostname
+  // This allows production sites to run on Lando/localhost infrastructure
+  // while still sending real emails when constant is set to FALSE
+  if (defined('AVT_CONFERENCE_DEVELOPMENT_MODE')) {
+    return AVT_CONFERENCE_DEVELOPMENT_MODE;
+  }
+  
+  // Default to FALSE (production mode) if constant is not defined
+  return FALSE;
+}
 
 /**
  * Implements hook_help().
@@ -25,6 +51,140 @@ function avt_conference_help($route_name, RouteMatchInterface $route_match) {
         . '<li>' . t('Enable conference registration and payment processing') . '</li>'
         . '</ul>'
         . '<p>' . t('Each conference has its own landing page with all relevant information including speakers, committee, important dates, and registration options.') . '</p>';
+  }
+}
+
+/**
+ * Implements hook_user_presave().
+ * 
+ * Disable email notifications for new user registrations.
+ * This prevents Drupal from sending default account emails with one-time login links.
+ */
+function avt_conference_user_presave(User $account) {
+  // For new user registrations, disable notify flag
+  if ($account->isNew() && !$account->hasRole('administrator')) {
+    // This prevents Drupal from sending account notification emails
+    $account->_skipProtectedUserFieldConstraint = TRUE;
+  }
+}
+
+/**
+ * Implements hook_user_insert().
+ * 
+ * Automatically assigns participant role and handles email verification for new users.
+ */
+function avt_conference_user_insert($account) {
+  // Skip for admin or existing roles
+  if ($account->hasRole('administrator')) {
+    return;
+  }
+  
+  $uid = $account->id();
+  $account = User::load($uid);
+  
+  if ($account) {
+    // Block user until email verification
+    $account->block();
+    $account->save();
+    
+    // Restore correct password from tempstore
+    $tempstore = \Drupal::service('tempstore.private')->get('avt_conference');
+    $stored_password_data = $tempstore->get('raw_password_' . $account->getAccountName());
+    
+    if ($stored_password_data && isset($stored_password_data['password'])) {
+      $raw_password = $stored_password_data['password'];
+      
+      // Set the password properly using Drupal's method
+      $account = User::load($uid);
+      $account->setPassword($raw_password);
+      $account->save();
+      
+      // Clean up tempstore
+      $tempstore->delete('raw_password_' . $account->getAccountName());
+    }
+    
+    // Assign participant role if user has no roles
+    $account = User::load($uid);
+    $existing_roles = $account->getRoles(TRUE); // Get roles excluding 'authenticated'
+    
+    if (empty($existing_roles)) {
+      // Check if participant role exists
+      $role_storage = \Drupal::entityTypeManager()->getStorage('user_role');
+      $participant_role = $role_storage->load('participant');
+      
+      if ($participant_role) {
+        $account->addRole('participant');
+        $account->save();
+        
+        \Drupal::logger('avt_conference')->info('Automatically assigned participant role to user @username (@uid)', [
+          '@username' => $account->getAccountName(),
+          '@uid' => $account->id(),
+        ]);
+      }
+    }
+    
+    // Send our custom verification email instead
+    avt_conference_send_verification_email($account);
+    
+    \Drupal::logger('avt_conference')->info('User @username (@uid) created and blocked until email verification', [
+      '@username' => $account->getAccountName(),
+      '@uid' => $account->id(),
+    ]);
+  }
+}
+
+/**
+ * Implements hook_mail_alter().
+ * 
+ * Prevent Drupal from sending default account notification emails
+ * which contain one-time login links that invalidate the user's password.
+ */
+function avt_conference_mail_alter(&$message) {
+  // Block Drupal's default user account emails during registration AND activation
+  // We send our own custom verification email instead
+  if (isset($message['id']) && in_array($message['id'], [
+    'user_register_no_approval_required',
+    'user_register_admin_created',
+    'user_register_pending_approval',
+    'user_register_pending_approval_admin',
+    'user_status_activated',  // Block activation emails
+    'user_status_blocked',     // Block blocking emails
+  ])) {
+    // Cancel the email by setting send to FALSE
+    $message['send'] = FALSE;
+    
+    \Drupal::logger('avt_conference')->info('Blocked default Drupal account email: @id', [
+      '@id' => $message['id'],
+    ]);
+  }
+  
+  // Also block by subject line pattern (catch-all for account details emails)
+  if (isset($message['subject']) && strpos($message['subject'], 'Account details for') !== FALSE) {
+    $message['send'] = FALSE;
+    
+    \Drupal::logger('avt_conference')->info('Blocked account details email by subject: @subject', [
+      '@subject' => $message['subject'],
+    ]);
+  }
+}
+
+/**
+ * Implements hook_user_login().
+ * 
+ * Activate blocked user accounts on first login (after email verification).
+ */
+function avt_conference_user_login($account) {
+  // If user is blocked, activate them (they verified email via link)
+  if ($account->isBlocked()) {
+    $account->activate();
+    $account->save();
+    
+    \Drupal::messenger()->addMessage(\Drupal::translation()->translate('✅ Welcome! Your account has been activated.'));
+    
+    \Drupal::logger('avt_conference')->info('User @username (@uid) activated after email verification', [
+      '@username' => $account->getAccountName(),
+      '@uid' => $account->id(),
+    ]);
   }
 }
 
@@ -80,6 +240,12 @@ function avt_conference_theme() {
         'banner_url' => NULL,
       ],
       'template' => 'user-auth-banner',
+    ],
+    'registration_thank_you' => [
+      'variables' => [
+        'email' => NULL,
+      ],
+      'template' => 'registration-thank-you',
     ],
     'conference_registration_widget' => [
       'variables' => [
@@ -140,6 +306,42 @@ function avt_conference_preprocess_node(&$variables) {
  * Implements hook_form_alter().
  */
 function avt_conference_form_alter(&$form, FormStateInterface $form_state, $form_id) {
+  // User registration form customizations
+  if ($form_id === 'user_register_form') {
+    // Ensure password field is available
+    if (!isset($form['account']['pass'])) {
+      $form['account']['pass'] = [
+        '#type' => 'password_confirm',
+        '#title' => t('Password'),
+        '#description' => t('Provide a password for your account. It must be at least 8 characters long.'),
+        '#required' => TRUE,
+        '#weight' => -1,
+      ];
+    }
+    
+    // Hide roles field from regular users
+    if (isset($form['account']['roles'])) {
+      $current_user = \Drupal::currentUser();
+      if (!$current_user->hasPermission('administer users')) {
+        $form['account']['roles']['#access'] = FALSE;
+      }
+    }
+    
+    // CRITICAL: Disable Drupal's default account notification emails
+    // These emails contain one-time login links that invalidate the user's password
+    // We send our own verification email instead
+    if (isset($form['account']['notify'])) {
+      $form['account']['notify']['#default_value'] = FALSE;
+      $form['account']['notify']['#access'] = FALSE;
+    }
+    
+    // Add validation handler to log password info BEFORE user creation
+    $form['#validate'][] = 'avt_conference_user_register_form_validate';
+    
+    // Add custom submit handler to redirect to thank you page
+    $form['actions']['submit']['#submit'][] = 'avt_conference_user_register_form_submit';
+  }
+  
   // Filter conference reference field for speakers and committee based on assigned admins
   if (in_array($form_id, [
     'node_conference_speaker_form',
@@ -278,6 +480,39 @@ function avt_conference_node_form_validate($form, FormStateInterface $form_state
       }
     }
   }
+}
+
+/**
+ * Custom submit handler for user registration form.
+ */
+/**
+ * Validation handler for user registration form to store password for proper hashing.
+ */
+function avt_conference_user_register_form_validate($form, FormStateInterface $form_state) {
+  $name = $form_state->getValue('name');
+  $pass = $form_state->getValue('pass');
+  
+  if ($name && $pass) {
+    // Store password in tempstore to ensure it's properly set after user creation
+    $tempstore = \Drupal::service('tempstore.private')->get('avt_conference');
+    $tempstore->set('raw_password_' . $name, [
+      'password' => $pass,
+      'timestamp' => time(),
+    ]);
+  }
+}
+
+function avt_conference_user_register_form_submit($form, FormStateInterface $form_state) {
+  // Get the email address from form values
+  $email = $form_state->getValue('mail');
+  
+  // Store email in session to display on thank you page
+  $request = \Drupal::request();
+  $session = $request->getSession();
+  $session->set('registration_email', $email);
+  
+  // Redirect to thank you page
+  $form_state->setRedirect('avt_conference.registration_thank_you', [], ['query' => ['email' => $email]]);
 }
 
 /**
@@ -584,27 +819,6 @@ function avt_conference_validate_unique_webforms($form, FormStateInterface $form
 }
 
 /**
- * Implements hook_user_insert().
- * 
- * Automatically assigns the "Participant" role to newly registered users.
- */
-function avt_conference_user_insert($account) {
-  // Only assign role to non-admin users (UID > 1)
-  if ($account->id() > 1) {
-    // Check if the user doesn't already have the participant role
-    if (!$account->hasRole('participant')) {
-      $account->addRole('participant');
-      $account->save();
-      
-      \Drupal::logger('avt_conference')->notice('Participant role assigned to user @username (UID: @uid)', [
-        '@username' => $account->getAccountName(),
-        '@uid' => $account->id(),
-      ]);
-    }
-  }
-}
-
-/**
  * Email notifications are now handled by avt_send_email() function
  * from avt_communication module. See PaymentEmailService for implementation.
  *
@@ -615,3 +829,601 @@ function avt_conference_user_insert($account) {
  * - $email_service = \Drupal::service('avt_conference.payment_email');
  * - $email_service->sendPaymentConfirmation($transaction);
  */
+
+/**
+ * Implements hook_token_info().
+ */
+function avt_conference_token_info() {
+  $info = [];
+
+  // Add webform conference tokens.
+  $info['tokens']['webform']['conference_id'] = [
+    'name' => t('Conference ID'),
+    'description' => t('The conference ID assigned to this webform.'),
+  ];
+
+  $info['tokens']['webform']['conference_title'] = [
+    'name' => t('Conference Title'),
+    'description' => t('The conference title assigned to this webform.'),
+  ];
+
+  $info['tokens']['webform']['conference_url'] = [
+    'name' => t('Conference Dashboard URL'),
+    'description' => t('The conference dashboard URL.'),
+  ];
+
+  return $info;
+}
+
+/**
+ * Implements hook_tokens().
+ */
+function avt_conference_tokens($type, $tokens, array $data, array $options, $bubbleable_metadata) {
+  $replacements = [];
+
+  if ($type == 'webform' && !empty($data['webform'])) {
+    /** @var \Drupal\webform\Entity\Webform $webform */
+    $webform = $data['webform'];
+
+    foreach ($tokens as $name => $original) {
+      switch ($name) {
+        case 'conference_id':
+          $conference_id = $webform->getThirdPartySetting('avt_conference', 'conference_id');
+          if ($conference_id) {
+            $replacements[$original] = $conference_id;
+          }
+          break;
+
+        case 'conference_title':
+          $conference_id = $webform->getThirdPartySetting('avt_conference', 'conference_id');
+          if ($conference_id) {
+            $node = \Drupal::entityTypeManager()->getStorage('node')->load($conference_id);
+            if ($node) {
+              $replacements[$original] = $node->getTitle();
+            }
+          }
+          break;
+
+        case 'conference_url':
+          $conference_id = $webform->getThirdPartySetting('avt_conference', 'conference_id');
+          if ($conference_id) {
+            $replacements[$original] = '/participant/conference/' . $conference_id;
+          }
+          break;
+      }
+    }
+  }
+
+  return $replacements;
+}
+
+/**
+ * Implements hook_webform_access().
+ * 
+ * Note: Disabled to allow standard Drupal permissions to work for conference_admin role.
+ * Conference admins with 'administer webform' permission get full access like site admins.
+ */
+/*
+function avt_conference_webform_access(\Drupal\webform\WebformInterface $webform, $operation, \Drupal\Core\Session\AccountInterface $account) {
+  // If user has administer webform permission, don't interfere with default access
+  if ($account->hasPermission('administer webform')) {
+    return \Drupal\Core\Access\AccessResult::neutral();
+  }
+  
+  // Use our custom access control handler for other users
+  return \Drupal\avt_conference\Access\ConferenceWebformAccessControlHandler::checkWebformAccess($account, $webform, $operation);
+}
+*/
+
+/**
+ * Implements hook_webform_submission_access().
+ * 
+ * Note: Disabled to allow standard Drupal permissions to work for conference_admin role.
+ * Conference admins with 'administer webform' permission get full access like site admins.
+ */
+/*
+function avt_conference_webform_submission_access(\Drupal\webform\WebformSubmissionInterface $webform_submission, $operation, \Drupal\Core\Session\AccountInterface $account) {
+  // If user has administer webform permission, don't interfere with default access
+  if ($account->hasPermission('administer webform')) {
+    return \Drupal\Core\Access\AccessResult::neutral();
+  }
+  
+  $webform = $webform_submission->getWebform();
+  
+  // Map submission operations to webform operations
+  $operation_map = [
+    'view' => 'submission_view',
+    'update' => 'submission_update',
+    'delete' => 'submission_delete',
+  ];
+  
+  $mapped_operation = isset($operation_map[$operation]) ? $operation_map[$operation] : $operation;
+  
+  // Use our custom access control handler
+  return \Drupal\avt_conference\Access\ConferenceWebformAccessControlHandler::checkWebformAccess($account, $webform, $mapped_operation);
+}
+*/
+
+/**
+ * Implements hook_menu_local_tasks_alter().
+ */
+function avt_conference_menu_local_tasks_alter(&$data, $route_name) {
+  $current_user = \Drupal::currentUser();
+  
+  // For conference admins accessing webform pages, ensure they have proper tabs
+  if ($current_user->hasRole('conference_admin')) {
+    // Check if we're on a webform page
+    if (strpos($route_name, 'entity.webform.') === 0) {
+      // Conference admins should see webform management tabs
+      // The default Drupal webform UI will handle this automatically
+      // with the permissions we've granted
+    }
+  }
+}
+
+/**
+ * Implements hook_mail().
+ * 
+ * Defines email templates for the abstract review system.
+ */
+function avt_conference_mail($key, &$message, $params) {
+  $site_name = \Drupal::config('system.site')->get('name');
+  $site_mail = \Drupal::config('system.site')->get('mail');
+  
+  switch ($key) {
+    case 'abstract_review_invitation':
+      $review = $params['review'];
+      $abstract_title = $params['abstract_title'];
+      $conference_name = $params['conference_name'];
+      $personal_message = $params['personal_message'] ?? '';
+      
+      $message['subject'] = t('Invitation to Review Abstract: @title', [
+        '@title' => $abstract_title,
+      ]);
+      
+      // Build review URL
+      if ($review->reviewer_type === 'link_based') {
+        $review_url = \Drupal\Core\Url::fromRoute('avt_conference.review_form_token', 
+          ['token' => $review->review_token], 
+          ['absolute' => TRUE]
+        )->toString();
+        
+        $expiry_date = date('F j, Y', $review->token_expires_at);
+        
+        $message['body'][] = t('Dear @name,', ['@name' => $review->reviewer_name]);
+        $message['body'][] = '';
+        $message['body'][] = t('You have been invited to review an abstract submission for @conference.', [
+          '@conference' => $conference_name,
+        ]);
+        $message['body'][] = '';
+        $message['body'][] = t('Abstract Title: @title', ['@title' => $abstract_title]);
+        
+        if ($personal_message) {
+          $message['body'][] = '';
+          $message['body'][] = t('Personal Message from Organizer:');
+          $message['body'][] = $personal_message;
+        }
+        
+        $message['body'][] = '';
+        $message['body'][] = t('To access the review form, please click the link below:');
+        $message['body'][] = $review_url;
+        $message['body'][] = '';
+        $message['body'][] = t('This review link will expire on @date. No login is required - the link provides secure access to the review form.', [
+          '@date' => $expiry_date,
+        ]);
+        
+        if ($review->review_deadline) {
+          $deadline_date = date('F j, Y', $review->review_deadline);
+          $message['body'][] = '';
+          $message['body'][] = t('Review Deadline: @date', ['@date' => $deadline_date]);
+        }
+      }
+      else {
+        // User-based review
+        $review_url = \Drupal\Core\Url::fromRoute('avt_conference.review_form', 
+          ['review_id' => $review->id], 
+          ['absolute' => TRUE]
+        )->toString();
+        
+        $message['body'][] = t('Dear @name,', ['@name' => $review->reviewer_name]);
+        $message['body'][] = '';
+        $message['body'][] = t('You have been assigned to review an abstract submission for @conference.', [
+          '@conference' => $conference_name,
+        ]);
+        $message['body'][] = '';
+        $message['body'][] = t('Abstract Title: @title', ['@title' => $abstract_title]);
+        
+        if ($personal_message) {
+          $message['body'][] = '';
+          $message['body'][] = t('Personal Message from Organizer:');
+          $message['body'][] = $personal_message;
+        }
+        
+        $message['body'][] = '';
+        $message['body'][] = t('To submit your review, please log in and visit:');
+        $message['body'][] = $review_url;
+        
+        if ($review->review_deadline) {
+          $deadline_date = date('F j, Y', $review->review_deadline);
+          $message['body'][] = '';
+          $message['body'][] = t('Review Deadline: @date', ['@date' => $deadline_date]);
+        }
+      }
+      
+      $message['body'][] = '';
+      $message['body'][] = t('Review Criteria:');
+      $message['body'][] = '- ' . t('Quality of Research');
+      $message['body'][] = '- ' . t('Originality & Innovation');
+      $message['body'][] = '- ' . t('Relevance to Conference');
+      $message['body'][] = '- ' . t('Clarity & Presentation');
+      $message['body'][] = '';
+      $message['body'][] = t('Please provide constructive feedback and a recommendation (Accept, Minor Revision, Major Revision, or Reject).');
+      $message['body'][] = '';
+      $message['body'][] = t('Thank you for your contribution to @conference!', [
+        '@conference' => $conference_name,
+      ]);
+      $message['body'][] = '';
+      $message['body'][] = t('Best regards,');
+      $message['body'][] = $conference_name . ' Organizing Committee';
+      break;
+      
+    case 'abstract_review_reminder':
+      $review = $params['review'];
+      $abstract_title = $params['abstract_title'];
+      $conference_name = $params['conference_name'];
+      
+      $message['subject'] = t('Reminder: Abstract Review Pending - @title', [
+        '@title' => $abstract_title,
+      ]);
+      
+      if ($review->reviewer_type === 'link_based') {
+        $review_url = \Drupal\Core\Url::fromRoute('avt_conference.review_form_token', 
+          ['token' => $review->review_token], 
+          ['absolute' => TRUE]
+        )->toString();
+      }
+      else {
+        $review_url = \Drupal\Core\Url::fromRoute('avt_conference.review_form', 
+          ['review_id' => $review->id], 
+          ['absolute' => TRUE]
+        )->toString();
+      }
+      
+      $message['body'][] = t('Dear @name,', ['@name' => $review->reviewer_name]);
+      $message['body'][] = '';
+      $message['body'][] = t('This is a friendly reminder that your review for the following abstract is still pending:');
+      $message['body'][] = '';
+      $message['body'][] = t('Abstract Title: @title', ['@title' => $abstract_title]);
+      $message['body'][] = t('Conference: @conference', ['@conference' => $conference_name]);
+      
+      if ($review->review_deadline) {
+        $deadline_date = date('F j, Y', $review->review_deadline);
+        $days_remaining = floor(($review->review_deadline - time()) / 86400);
+        
+        if ($days_remaining > 0) {
+          $message['body'][] = '';
+          $message['body'][] = t('Deadline: @date (@days days remaining)', [
+            '@date' => $deadline_date,
+            '@days' => $days_remaining,
+          ]);
+        }
+        else {
+          $message['body'][] = '';
+          $message['body'][] = t('⚠ Deadline: @date (OVERDUE)', ['@date' => $deadline_date]);
+        }
+      }
+      
+      $message['body'][] = '';
+      $message['body'][] = t('Review Link:');
+      $message['body'][] = $review_url;
+      $message['body'][] = '';
+      $message['body'][] = t('If you are unable to complete this review, please decline it through the system so another reviewer can be assigned.');
+      $message['body'][] = '';
+      $message['body'][] = t('Thank you for your time and expertise!');
+      $message['body'][] = '';
+      $message['body'][] = t('Best regards,');
+      $message['body'][] = $conference_name . ' Organizing Committee';
+      break;
+      
+    case 'abstract_review_completed':
+      $review = $params['review'];
+      $abstract_title = $params['abstract_title'];
+      $conference_name = $params['conference_name'];
+      
+      $message['subject'] = t('Review Submitted Successfully - @title', [
+        '@title' => $abstract_title,
+      ]);
+      
+      $message['body'][] = t('Dear @name,', ['@name' => $review->reviewer_name]);
+      $message['body'][] = '';
+      $message['body'][] = t('Thank you for submitting your review for:');
+      $message['body'][] = '';
+      $message['body'][] = t('Abstract Title: @title', ['@title' => $abstract_title]);
+      $message['body'][] = t('Conference: @conference', ['@conference' => $conference_name]);
+      $message['body'][] = '';
+      $message['body'][] = t('Your feedback has been recorded and will be used in the evaluation process.');
+      $message['body'][] = '';
+      $message['body'][] = t('We greatly appreciate your contribution to the quality and success of @conference!', [
+        '@conference' => $conference_name,
+      ]);
+      $message['body'][] = '';
+      $message['body'][] = t('Best regards,');
+      $message['body'][] = $conference_name . ' Organizing Committee';
+      break;
+      
+    case 'abstract_review_declined':
+      $review = $params['review'];
+      $abstract_title = $params['abstract_title'];
+      $conference_name = $params['conference_name'];
+      $admin_email = $params['admin_email'] ?? $site_mail;
+      
+      $message['subject'] = t('Review Declined - @title', [
+        '@title' => $abstract_title,
+      ]);
+      
+      $message['body'][] = t('Notification: Reviewer Declined Assignment');
+      $message['body'][] = '';
+      $message['body'][] = t('Reviewer: @name (@email)', [
+        '@name' => $review->reviewer_name,
+        '@email' => $review->reviewer_email,
+      ]);
+      $message['body'][] = t('Abstract: @title', ['@title' => $abstract_title]);
+      $message['body'][] = t('Conference: @conference', ['@conference' => $conference_name]);
+      
+      if ($review->confidential_comments) {
+        $message['body'][] = '';
+        $message['body'][] = t('Reason provided:');
+        $message['body'][] = $review->confidential_comments;
+      }
+      
+      $message['body'][] = '';
+      $message['body'][] = t('Please assign another reviewer for this submission.');
+      $message['body'][] = '';
+      $message['body'][] = t('View submission:');
+      $view_url = \Drupal\Core\Url::fromRoute('avt_conference.view_reviews', 
+        ['submission_id' => $review->submission_id], 
+        ['absolute' => TRUE]
+      )->toString();
+      $message['body'][] = $view_url;
+      break;
+      
+    case 'abstract_decision':
+      $author_name = $params['author_name'];
+      $conference_title = $params['conference_title'];
+      $abstract_title = $params['abstract_title'];
+      $decision = $params['decision'];
+      $decision_comments = $params['decision_comments'];
+      $revision_instructions = $params['revision_instructions'] ?? '';
+      $version_number = $params['version_number'];
+      
+      // Decision-specific subject and content
+      $decision_labels = [
+        'accept' => 'Accepted',
+        'reject' => 'Not Accepted',
+        'minor_revision' => 'Revision Required',
+        'major_revision' => 'Major Revision Required',
+      ];
+      
+      $decision_label = $decision_labels[$decision] ?? 'Decision Made';
+      
+      $message['subject'] = t('Abstract @decision - @title', [
+        '@decision' => $decision_label,
+        '@title' => $abstract_title,
+      ]);
+      
+      $message['body'][] = t('Dear @name,', ['@name' => $author_name]);
+      $message['body'][] = '';
+      $message['body'][] = t('We have completed the review of your abstract submission for @conference.', [
+        '@conference' => $conference_title,
+      ]);
+      $message['body'][] = '';
+      $message['body'][] = t('Abstract Title: @title', ['@title' => $abstract_title]);
+      $message['body'][] = t('Submission Version: @version', ['@version' => $version_number]);
+      $message['body'][] = '';
+      $message['body'][] = '═══════════════════════════════════════';
+      $message['body'][] = t('DECISION: @decision', ['@decision' => strtoupper($decision_label)]);
+      $message['body'][] = '═══════════════════════════════════════';
+      $message['body'][] = '';
+      
+      // Decision-specific messages
+      if ($decision === 'accept') {
+        $message['body'][] = t('Congratulations! Your abstract has been accepted for presentation at @conference.', [
+          '@conference' => $conference_title,
+        ]);
+        $message['body'][] = '';
+        $message['body'][] = t('We will send you further instructions regarding your presentation shortly.');
+      }
+      elseif ($decision === 'reject') {
+        $message['body'][] = t('We regret to inform you that your abstract was not selected for @conference.', [
+          '@conference' => $conference_title,
+        ]);
+        $message['body'][] = '';
+        $message['body'][] = t('We received many high-quality submissions, and the selection process was highly competitive.');
+        $message['body'][] = t('We encourage you to consider future submissions to our conference.');
+      }
+      elseif ($decision === 'minor_revision' || $decision === 'major_revision') {
+        $message['body'][] = t('Your abstract shows promise, but requires revisions before it can be accepted.');
+        $message['body'][] = '';
+        $message['body'][] = t('Please review the feedback below and submit a revised version through your conference dashboard.');
+      }
+      
+      // Add feedback
+      if ($decision_comments) {
+        $message['body'][] = '';
+        $message['body'][] = t('REVIEWER FEEDBACK:');
+        $message['body'][] = '───────────────────────────────────────';
+        $message['body'][] = $decision_comments;
+        $message['body'][] = '───────────────────────────────────────';
+      }
+      
+      // Add revision instructions
+      if ($revision_instructions) {
+        $message['body'][] = '';
+        $message['body'][] = t('REQUIRED CHANGES:');
+        $message['body'][] = '───────────────────────────────────────';
+        $message['body'][] = $revision_instructions;
+        $message['body'][] = '───────────────────────────────────────';
+        $message['body'][] = '';
+        $message['body'][] = t('To submit your revised abstract:');
+        $message['body'][] = t('1. Log in to your conference dashboard');
+        $message['body'][] = t('2. Click "Edit & Resubmit" on your abstract');
+        $message['body'][] = t('3. Make the required changes');
+        $message['body'][] = t('4. Submit the revised version');
+        $message['body'][] = '';
+        $message['body'][] = t('Your revised submission will be reviewed again.');
+      }
+      
+      $message['body'][] = '';
+      $message['body'][] = t('If you have any questions, please contact the conference organizing committee.');
+      $message['body'][] = '';
+      $message['body'][] = t('Best regards,');
+      $message['body'][] = $conference_title . ' Organizing Committee';
+      break;
+  }
+  
+  $message['headers']['Content-Type'] = 'text/plain; charset=UTF-8';
+  $message['headers']['From'] = $site_name . ' <' . $site_mail . '>';
+  $message['headers']['Reply-To'] = $site_mail;
+}
+
+/**
+ * Send verification email to new user.
+ */
+function avt_conference_send_verification_email($account) {
+  $email_helper = \Drupal::service('avt_conference.email_template_helper');
+  $config = \Drupal::config('system.site');
+  $site_name = $config->get('name');
+  $user_name = $account->getDisplayName();
+  $email = $account->getEmail();
+  
+  // Create secure verification token with timestamp
+  $timestamp = time();
+  $token = hash('sha256', $account->id() . $account->getEmail() . $account->getCreatedTime() . $timestamp . \Drupal::service('private_key')->get());
+  
+  // Store token with 24-hour expiry in tempstore
+  $tempstore = \Drupal::service('tempstore.private')->get('avt_conference');
+  $tempstore->set('verify_' . $account->id(), [
+    'token' => $token,
+    'expires' => $timestamp + 86400, // 24 hours
+  ], 86400);
+  
+  $verification_url = \Drupal\Core\Url::fromRoute('avt_conference.verify_email', [
+    'uid' => $account->id(),
+    'token' => $token
+  ], ['absolute' => TRUE])->toString();
+  
+  // Prepare tokens
+  $tokens = [
+    'user_name' => $user_name,
+    'site_name' => $site_name,
+    'verification_url' => $verification_url,
+    'expiry_hours' => '24',
+  ];
+  
+  // Check development mode - skip email in local development
+  if (avt_conference_is_development_mode()) {
+    \Drupal::logger('avt_conference')->info('🔧 DEVELOPMENT MODE: Skipped verification email to @email (would have sent to: @username)', [
+      '@email' => $email,
+      '@username' => $user_name,
+    ]);
+    return TRUE; // Return success so process continues
+  }
+  
+  // Check if template exists, otherwise use inline HTML
+  $config_templates = \Drupal::config('avt_conference.email_templates');
+  $has_template = !empty($config_templates->get('email_verification_subject'));
+  
+  if ($has_template) {
+    // Use template system
+    $result = $email_helper->sendTemplatedEmail(
+      'email_verification',
+      $email,
+      $tokens,
+      $user_name
+    );
+  }
+  else {
+    // Fallback: Send directly with inline HTML
+    if (function_exists('avt_send_email')) {
+      $subject = 'Verify Your Email Address - ' . $site_name;
+      
+      $body = '
+        <div style="font-family: Arial, sans-serif; max-width: 600px; margin: 0 auto; padding: 20px; border: 1px solid #ddd; border-radius: 8px;">
+          <div style="background: linear-gradient(135deg, #667eea 0%, #764ba2 100%); color: white; padding: 20px; text-align: center; border-radius: 5px;">
+            <h2 style="margin: 0;">✉️ Verify Your Email Address</h2>
+          </div>
+          
+          <div style="padding: 30px 20px;">
+            <p style="font-size: 16px;">Dear <strong>' . htmlspecialchars($user_name) . '</strong>,</p>
+            
+            <p>Welcome to <strong>' . htmlspecialchars($site_name) . '</strong>!</p>
+            
+            <p>Your account has been created successfully. To activate your account and start using our services, please verify your email address by clicking the button below:</p>
+            
+            <div style="text-align: center; margin: 30px 0;">
+              <a href="' . $verification_url . '" style="display: inline-block; padding: 15px 40px; background: #28a745; color: white; text-decoration: none; border-radius: 5px; font-weight: bold; font-size: 16px;">Verify Email Address</a>
+            </div>
+            
+            <div style="background: #f8f9fa; padding: 15px; border-left: 4px solid #ffc107; margin: 20px 0;">
+              <p style="margin: 0; font-size: 14px;">⏰ <strong>Important:</strong> This verification link will expire in <strong>24 hours</strong>.</p>
+            </div>
+            
+            <p style="font-size: 14px; color: #666;">If the button doesn\'t work, copy and paste this link into your browser:</p>
+            <p style="word-break: break-all; font-size: 12px; color: #007bff;">' . $verification_url . '</p>
+            
+            <hr style="border: none; border-top: 1px solid #ddd; margin: 30px 0;">
+            
+            <p style="font-size: 13px; color: #666;">If you did not create this account, please ignore this email or contact us if you have concerns.</p>
+            
+            <p style="margin-top: 30px;">Best regards,<br><strong>' . htmlspecialchars($site_name) . ' Team</strong></p>
+          </div>
+          
+          <div style="background: #f8f9fa; padding: 15px; text-align: center; border-radius: 5px; margin-top: 20px;">
+            <p style="margin: 0; font-size: 12px; color: #999;">This is an automated email. Please do not reply to this message.</p>
+          </div>
+        </div>
+      ';
+      
+      $result = avt_send_email($email, $subject, $body, [
+        'name' => $user_name,
+        'format_html' => FALSE,
+      ]);
+    }
+    else {
+      $result = FALSE;
+      \Drupal::logger('avt_conference')->error('avt_send_email() function not found. Make sure avt_communication module is enabled.');
+    }
+  }
+  
+  // Check if result is an array (from avt_send_email) or boolean
+  $success = FALSE;
+  if (is_array($result)) {
+    $success = $result['success'] ?? FALSE;
+    if (!$success) {
+      // Log detailed error from email service
+      \Drupal::logger('avt_conference')->error('Failed to send verification email to @email. Error: @error, Method: @method', [
+        '@email' => $email,
+        '@error' => $result['message'] ?? 'Unknown error',
+        '@method' => $result['method'] ?? 'unknown',
+      ]);
+    }
+  }
+  elseif ($result === TRUE) {
+    $success = TRUE;
+  }
+  
+  if ($success) {
+    \Drupal::logger('avt_conference')->info('Verification email sent to @email for user @username', [
+      '@email' => $email,
+      '@username' => $account->getAccountName(),
+    ]);
+  }
+  else {
+    // Generic fallback error if we don't have details
+    if (!is_array($result)) {
+      \Drupal::logger('avt_conference')->error('Failed to send verification email to @email (result was not success)', [
+        '@email' => $email,
+      ]);
+    }
+  }
+}

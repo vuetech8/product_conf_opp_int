@@ -134,7 +134,7 @@ class PaymentReportsController extends ControllerBase {
     ];
 
     // Build query
-    $query = \Drupal::database()->select('conference_payment_transactions', 'pt')
+    $query = \Drupal::database()->select('avt_conference_payment_transactions', 'pt')
       ->fields('pt')
       ->orderBy('created', 'DESC');
 
@@ -389,7 +389,7 @@ class PaymentReportsController extends ControllerBase {
     $conference_id = \Drupal::request()->query->get('conference');
 
     // Build query
-    $query = \Drupal::database()->select('conference_payment_transactions', 'pt')
+    $query = \Drupal::database()->select('avt_conference_payment_transactions', 'pt')
       ->fields('pt')
       ->orderBy('created', 'DESC');
 

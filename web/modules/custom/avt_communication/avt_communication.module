@@ -245,6 +245,12 @@ function avt_communication_mail_alter(&$message) {
     return;
   }
   
+  // CRITICAL: Respect $message['send'] = FALSE from other modules
+  // This allows other modules to block emails (e.g., avt_conference blocking account emails)
+  if (isset($message['send']) && $message['send'] === FALSE) {
+    return;
+  }
+  
   // Check if AVT Communication email is available
   if (!avt_email_available()) {
     \Drupal::logger('avt_communication')->warning('AVT Communication email not available, using default mail system for message to @to', [
