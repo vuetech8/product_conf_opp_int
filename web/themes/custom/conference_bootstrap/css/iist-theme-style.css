@@ -2503,6 +2503,7 @@ textarea {
 .committee-section .view-content .committe-card {
   overflow: hidden;
   border-radius: 10px;
+  height: 100%;
 }
 @media (min-width: 768px) {
   .committee-section .view-content .committe-card .image-wrapper {
