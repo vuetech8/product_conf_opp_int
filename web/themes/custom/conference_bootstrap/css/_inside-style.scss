@@ -169,6 +169,7 @@
         .speaker-card {
             overflow: hidden;
             border-radius: 10px;
+            height: 100%;
             .image-wrapper {
                 @include mymedia(768px) {
                     height: 240px;

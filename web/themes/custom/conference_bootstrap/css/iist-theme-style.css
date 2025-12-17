@@ -2428,6 +2428,7 @@ textarea {
 .speaker-section .view-content .speaker-card {
   overflow: hidden;
   border-radius: 10px;
+  height: 100%;
 }
 @media (min-width: 768px) {
   .speaker-section .view-content .speaker-card .image-wrapper {
