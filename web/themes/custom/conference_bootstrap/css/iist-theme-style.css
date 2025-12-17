@@ -2399,7 +2399,7 @@ textarea {
 .speaker-section .view-content {
   display: grid;
   grid-template-columns: repeat(1, 1fr);
-  grid-gap: 20px;
+  grid-gap: 0px;
   margin-bottom: 30px;
 }
 @media (min-width: 600px) {
