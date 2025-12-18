@@ -109,16 +109,29 @@ class FacultySyncService {
       'updated' => 0,
       'skipped' => 0,
       'errors' => [],
+      'failed_records' => [],
+      'success_records' => [],
     ];
 
     foreach ($chunk as $record) {
+      $record_id = $record['id'] ?? 'unknown';
+      $record_name = trim(($record['sname'] ?? '') . ' ' . ($record['name'] ?? ''));
+      $record_email = $this->extractFirstEmail($record['email'] ?? '');
+      
       try {
         $result['processed']++;
 
         // Validate record
-        if (!$this->validateFacultyRecord($record)) {
+        $validation_error = $this->getValidationError($record);
+        if ($validation_error) {
           $result['skipped']++;
-          $result['errors'][] = 'Invalid record: ' . ($record['id'] ?? 'unknown');
+          $result['failed_records'][] = [
+            'id' => $record_id,
+            'name' => $record_name,
+            'email' => $record_email,
+            'reason' => $validation_error,
+          ];
+          $result['errors'][] = "ID: {$record_id} - {$validation_error}";
           continue;
         }
 
@@ -126,17 +139,45 @@ class FacultySyncService {
 
         if ($operation_result === 'created') {
           $result['created']++;
+          $result['success_records'][] = [
+            'id' => $record_id,
+            'name' => $record_name,
+            'email' => $record_email,
+            'action' => 'Created',
+          ];
         }
         elseif ($operation_result === 'updated') {
           $result['updated']++;
+          $result['success_records'][] = [
+            'id' => $record_id,
+            'name' => $record_name,
+            'email' => $record_email,
+            'action' => 'Updated',
+          ];
         }
         else {
           $result['skipped']++;
+          $result['failed_records'][] = [
+            'id' => $record_id,
+            'name' => $record_name,
+            'email' => $record_email,
+            'reason' => 'Unknown processing result',
+          ];
         }
       }
       catch (\Exception $e) {
-        $result['errors'][] = 'Error processing record ' . ($record['id'] ?? 'unknown') . ': ' . $e->getMessage();
-        $this->loggerFactory->get('avt_faculty_sync_api')->error('Record processing error: @error', ['@error' => $e->getMessage()]);
+        $error_message = $e->getMessage();
+        $result['failed_records'][] = [
+          'id' => $record_id,
+          'name' => $record_name,
+          'email' => $record_email,
+          'reason' => $error_message,
+        ];
+        $result['errors'][] = "ID: {$record_id} ({$record_name}) - Error: {$error_message}";
+        $this->loggerFactory->get('avt_faculty_sync_api')->error(
+          'Failed to process record @id (@name): @error',
+          ['@id' => $record_id, '@name' => $record_name, '@error' => $error_message]
+        );
       }
     }
 
@@ -155,6 +196,29 @@ class FacultySyncService {
   protected function validateFacultyRecord($record) {
     $email = $this->extractFirstEmail($record['email'] ?? '');
     return !empty($email) && !empty($record['name']) && !empty($record['id']);
+  }
+
+  /**
+   * Get detailed validation error message.
+   *
+   * @param array $record
+   *   The faculty record.
+   *
+   * @return string|null
+   *   Error message or NULL if valid.
+   */
+  protected function getValidationError($record) {
+    if (empty($record['id'])) {
+      return 'Missing staff ID';
+    }
+    if (empty($record['name'])) {
+      return 'Missing name';
+    }
+    $email = $this->extractFirstEmail($record['email'] ?? '');
+    if (empty($email)) {
+      return 'Missing or invalid email address';
+    }
+    return NULL;
   }
 
   /**

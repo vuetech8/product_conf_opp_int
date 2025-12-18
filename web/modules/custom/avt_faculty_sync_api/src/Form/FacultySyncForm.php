@@ -273,6 +273,8 @@ class FacultySyncForm extends FormBase {
         'updated' => 0,
         'skipped' => 0,
         'errors' => [],
+        'failed_records' => [],
+        'success_records' => [],
       ]);
 
       // Redirect to progress page
@@ -307,6 +309,8 @@ class FacultySyncForm extends FormBase {
       $results['updated'] += $chunk_result['updated'];
       $results['skipped'] += $chunk_result['skipped'];
       $results['errors'] = array_merge($results['errors'], $chunk_result['errors']);
+      $results['failed_records'] = array_merge($results['failed_records'] ?? [], $chunk_result['failed_records']);
+      $results['success_records'] = array_merge($results['success_records'] ?? [], $chunk_result['success_records']);
       
       $session->set('faculty_sync_results', $results);
       $session->set('faculty_sync_offset', $offset + $batch_size);
@@ -341,6 +345,9 @@ class FacultySyncForm extends FormBase {
     }
     else {
       // Sync complete
+      $failed_records = $results['failed_records'] ?? [];
+      $success_records = $results['success_records'] ?? [];
+      
       $session->remove('faculty_sync_data');
       $session->remove('faculty_sync_batch_size');
       $session->remove('faculty_sync_test_mode');
@@ -359,8 +366,45 @@ class FacultySyncForm extends FormBase {
         $this->messenger()->addWarning($this->t('Some errors occurred during sync: @errors', ['@errors' => implode(', ', array_slice($results['errors'], 0, 5))]));
       }
 
+      // Build detailed report
+      $report_html = '<div class="alert alert-success"><h3>✅ Sync Complete!</h3></div>';
+      
+      // Success records table
+      if (!empty($success_records)) {
+        $report_html .= '<div style="margin: 20px 0;"><h4 style="color: green;">✓ Successfully Processed (' . count($success_records) . ')</h4>';
+        $report_html .= '<table class="table table-striped" style="width: 100%; border-collapse: collapse;">';
+        $report_html .= '<thead><tr style="background-color: #d4edda;"><th style="padding: 8px; border: 1px solid #ddd;">ID</th><th style="padding: 8px; border: 1px solid #ddd;">Name</th><th style="padding: 8px; border: 1px solid #ddd;">Email</th><th style="padding: 8px; border: 1px solid #ddd;">Action</th></tr></thead><tbody>';
+        foreach ($success_records as $record) {
+          $report_html .= '<tr>';
+          $report_html .= '<td style="padding: 8px; border: 1px solid #ddd;">' . htmlspecialchars($record['id']) . '</td>';
+          $report_html .= '<td style="padding: 8px; border: 1px solid #ddd;">' . htmlspecialchars($record['name']) . '</td>';
+          $report_html .= '<td style="padding: 8px; border: 1px solid #ddd;">' . htmlspecialchars($record['email']) . '</td>';
+          $report_html .= '<td style="padding: 8px; border: 1px solid #ddd;"><span style="color: green;">✓ ' . htmlspecialchars($record['action']) . '</span></td>';
+          $report_html .= '</tr>';
+        }
+        $report_html .= '</tbody></table></div>';
+      }
+      
+      // Failed records table
+      if (!empty($failed_records)) {
+        $report_html .= '<div style="margin: 20px 0;"><h4 style="color: red;">✗ Failed Records (' . count($failed_records) . ')</h4>';
+        $report_html .= '<table class="table table-striped" style="width: 100%; border-collapse: collapse;">';
+        $report_html .= '<thead><tr style="background-color: #f8d7da;"><th style="padding: 8px; border: 1px solid #ddd;">ID</th><th style="padding: 8px; border: 1px solid #ddd;">Name</th><th style="padding: 8px; border: 1px solid #ddd;">Email</th><th style="padding: 8px; border: 1px solid #ddd;">Failure Reason</th></tr></thead><tbody>';
+        foreach ($failed_records as $record) {
+          $report_html .= '<tr>';
+          $report_html .= '<td style="padding: 8px; border: 1px solid #ddd;">' . htmlspecialchars($record['id']) . '</td>';
+          $report_html .= '<td style="padding: 8px; border: 1px solid #ddd;">' . htmlspecialchars($record['name']) . '</td>';
+          $report_html .= '<td style="padding: 8px; border: 1px solid #ddd;">' . htmlspecialchars($record['email']) . '</td>';
+          $report_html .= '<td style="padding: 8px; border: 1px solid #ddd; color: red;">✗ ' . htmlspecialchars($record['reason']) . '</td>';
+          $report_html .= '</tr>';
+        }
+        $report_html .= '</tbody></table></div>';
+      }
+      
+      $report_html .= '<div style="margin-top: 20px;"><a href="/admin/config/avt-internship/faculty-sync" class="btn btn-primary">Start New Sync</a></div>';
+      
       $form['complete'] = [
-        '#markup' => '<div class="alert alert-success"><h3>✅ Sync Complete!</h3><a href="/admin/config/avt-internship/faculty-sync" class="btn btn-primary">Start New Sync</a></div>',
+        '#markup' => $report_html,
       ];
     }
 
