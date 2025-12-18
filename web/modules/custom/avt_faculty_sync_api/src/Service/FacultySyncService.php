@@ -307,6 +307,10 @@ class FacultySyncService {
       $user->enforceIsNew();
       $is_new = TRUE;
     }
+    else {
+      // For existing users, ensure ONLY faculty role is set
+      $user->set('roles', ['faculty']);
+    }
 
     // Update user fields
     if ($user->hasField('field_full_name')) {
