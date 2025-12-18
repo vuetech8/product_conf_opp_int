@@ -1,0 +1,4 @@
+services:
+  avt_faculty_sync_api.service:
+    class: Drupal\avt_faculty_sync_api\Service\FacultySyncService
+    arguments: ['@entity_type.manager', '@http_client', '@logger.factory']

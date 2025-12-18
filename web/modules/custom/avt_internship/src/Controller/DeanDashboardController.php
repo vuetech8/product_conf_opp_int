@@ -116,6 +116,7 @@ class DeanDashboardController extends ControllerBase {
           <a href="/dean/certificates-overview" class="action-btn secondary">🎓 Certificates</a>
           <a href="/dean/topic-management" class="action-btn info">🎯 Topic Management</a>
           <a href="/dean/settings-overview" class="action-btn warning">⚙️ Settings</a>
+          <a href="/admin/config/avt-internship/faculty-sync" class="action-btn primary">👥 Faculty Sync</a>
         </div>
       </div>',
     ];

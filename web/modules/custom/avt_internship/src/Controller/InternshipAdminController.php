@@ -69,6 +69,9 @@ class InternshipAdminController extends ControllerBase {
         'communication' => [
           '#markup' => '<a href="/admin/config/system/avt-communication/dashboard" class="btn btn-outline-danger">📡 Communication System</a>',
         ],
+        'faculty_sync' => [
+          '#markup' => '<a href="/admin/config/avt-internship/faculty-sync" class="btn btn-outline-primary">👥 Faculty Sync API</a>',
+        ],
       ],
     ];
 
