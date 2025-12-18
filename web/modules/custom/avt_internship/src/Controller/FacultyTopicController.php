@@ -208,7 +208,7 @@ class FacultyTopicController extends ControllerBase {
     $header = [
       $this->t('Topic Code'),
       $this->t('Title'),
-      $this->t('Academic Year'),
+      $this->t('Internship Year'),
       $this->t('Submitted'),
       $this->t('Status'),
       $this->t('Actions'),
@@ -388,7 +388,7 @@ class FacultyTopicController extends ControllerBase {
                   content += '<div class=\"card-body\">';
                   content += '<h4 class=\"text-primary mb-3\">' + data.title + '</h4>';
                   content += '<div class=\"row mb-2\"><div class=\"col-md-4 text-muted\">Department:</div><div class=\"col-md-8\"><strong>' + data.department + '</strong></div></div>';
-                  content += '<div class=\"row mb-2\"><div class=\"col-md-4 text-muted\">Academic Year:</div><div class=\"col-md-8\"><strong>' + data.academic_year + '</strong></div></div>';
+                  content += '<div class=\"row mb-2\"><div class=\"col-md-4 text-muted\">Internship Year:</div><div class=\"col-md-8\"><strong>' + data.academic_year + '</strong></div></div>';
                   content += '<div class=\"row mb-2\"><div class=\"col-md-4 text-muted\">Duration:</div><div class=\"col-md-8\"><strong>' + data.duration + '</strong></div></div>';
                   content += '<div class=\"row mb-2\"><div class=\"col-md-4 text-muted\">Positions:</div><div class=\"col-md-8\"><strong>' + data.positions + '</strong></div></div>';
                   content += '<div class=\"row mb-2\"><div class=\"col-md-4 text-muted\">Submitted:</div><div class=\"col-md-8\"><strong>' + data.created + '</strong></div></div>';

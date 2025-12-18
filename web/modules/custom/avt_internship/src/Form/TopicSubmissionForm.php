@@ -339,7 +339,7 @@ class TopicSubmissionForm extends FormBase {
         ->fetchField();
       
       if ($existing) {
-        $form_state->setErrorByName('topic_code', $this->t('This topic code already exists for academic year @year. Please use a different code.', [
+        $form_state->setErrorByName('topic_code', $this->t('This topic code already exists for Internship year @year. Please use a different code.', [
           '@year' => $academic_year,
         ]));
       }

@@ -123,8 +123,8 @@ class SubmissionPeriodForm extends FormBase {
     // Academic Year
     $form['academic_year'] = [
       '#type' => 'textfield',
-      '#title' => $this->t('Academic Year'),
-      '#description' => $this->t('Format: YYYY-YY (e.g., "2025-26")'),
+      '#title' => $this->t('Internship Year'),
+      '#description' => $this->t('Format: YYYY-YY (e.g., "2025-26") (For filter the topics to display in front page)'),
       '#required' => TRUE,
       '#default_value' => $period['academic_year'] ?? '',
       '#maxlength' => 20,
@@ -142,7 +142,7 @@ class SubmissionPeriodForm extends FormBase {
     // Submission Start Date/Time
     $form['submission_start'] = [
       '#type' => 'datetime',
-      '#title' => $this->t('Submission Period Start'),
+      '#title' => $this->t('Topic Period Start'),
       '#description' => $this->t('When faculty can begin submitting topics'),
       '#required' => TRUE,
       '#default_value' => $period ? new \Drupal\Core\Datetime\DrupalDateTime($period['submission_start']) : NULL,
@@ -153,7 +153,7 @@ class SubmissionPeriodForm extends FormBase {
     // Submission End Date/Time
     $form['submission_end'] = [
       '#type' => 'datetime',
-      '#title' => $this->t('Submission Period End'),
+      '#title' => $this->t('Topic Period End'),
       '#description' => $this->t('When submissions automatically close'),
       '#required' => TRUE,
       '#default_value' => $period ? new \Drupal\Core\Datetime\DrupalDateTime($period['submission_end']) : NULL,
@@ -169,7 +169,7 @@ class SubmissionPeriodForm extends FormBase {
     $form['description'] = [
       '#type' => 'textarea',
       '#title' => $this->t('Description (Optional)'),
-      '#description' => $this->t('Additional notes or instructions for this submission period'),
+      '#description' => $this->t('Additional notes or instructions for this topic submission period for faculty'),
       '#default_value' => $period['description'] ?? '',
       '#rows' => 4,
       '#attributes' => ['class' => ['form-control']],
@@ -192,23 +192,24 @@ class SubmissionPeriodForm extends FormBase {
     // Actions
     $form['actions'] = [
       '#type' => 'actions',
-      '#prefix' => '<div class="d-flex gap-2 justify-content-end mt-4">',
+      '#prefix' => '<div class="d-flex gap-2 justify-content-end mt-4" style="display: flex; gap: 10px;">',
       '#suffix' => '</div>',
       '#weight' => 110,
+      '#attributes' => ['style' => 'display: inline-flex; gap: 10px;'],
     ];
 
     $form['actions']['submit'] = [
       '#type' => 'submit',
       '#value' => $period ? $this->t('💾 Update Period') : $this->t('✅ Create Period'),
       '#button_type' => 'primary',
-      '#attributes' => ['class' => ['btn', 'btn-primary', 'btn-lg']],
+      '#attributes' => ['class' => ['btn', 'btn-primary', 'btn-lg'], 'style' => 'white-space: nowrap;'],
     ];
 
     $form['actions']['cancel'] = [
       '#type' => 'link',
       '#title' => $this->t('Cancel'),
       '#url' => \Drupal\Core\Url::fromRoute('avt_internship.topic_management_hub'),
-      '#attributes' => ['class' => ['btn', 'btn-secondary', 'btn-lg']],
+      '#attributes' => ['class' => ['btn', 'btn-secondary', 'btn-lg'], 'style' => 'white-space: nowrap; display: inline-block;'],
     ];
 
     return $form;
@@ -221,7 +222,7 @@ class SubmissionPeriodForm extends FormBase {
     // Validate academic year format
     $academic_year = $form_state->getValue('academic_year');
     if (!preg_match('/^\d{4}-\d{2}$/', $academic_year)) {
-      $form_state->setErrorByName('academic_year', $this->t('Academic year must be in format YYYY-YY (e.g., 2025-26)'));
+      $form_state->setErrorByName('academic_year', $this->t('Internship year must be in format YYYY-YY (e.g., 2025-26)'));
     }
 
     // Validate date range

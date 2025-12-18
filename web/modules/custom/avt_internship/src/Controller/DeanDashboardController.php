@@ -445,19 +445,18 @@ class DeanDashboardController extends ControllerBase {
         
       </div>',
     ];
+
+    $build['actions'] = [
+      '#markup' => '<div class="topic-actions-bar">
+        <a href="/dean/internship-dashboard" class="btn-back">← Back to Dashboard</a>
+      </div>',
+    ];
     
     $build['webforms_list'] = [
       '#type' => 'container',
       '#attributes' => ['class' => ['dashboard-section', 'dean-webforms-list']],
       'title' => ['#markup' => '<h2>🗂️ Application Forms</h2>'],
       'content' => ['#markup' => $this->getDeanAccessibleWebforms()],
-    ];
-    
-    $build['links'] = [
-      '#markup' => '
-      <div class="dean-links">
-        <a href="/dean/internship-dashboard" class="btn btn-secondary">← Back to Dashboard</a>
-      </div>',
     ];
 
     return $build;
@@ -602,14 +601,16 @@ class DeanDashboardController extends ControllerBase {
         </div>
       </div>',
     ];
+
+    $build['actions'] = [
+      '#markup' => '<div class="topic-actions-bar">
+        <a href="/dean/internship-dashboard" class="btn-back">← Back to Dashboard</a>
+      </div>',
+    ];
     
     // Periods table
     $build['periods_table'] = [
       '#markup' => $this->renderPeriodsTable(),
-    ];
-    
-    $build['back_link'] = [
-      '#markup' => '<div class="mt-4"><a href="/dean/internship-dashboard" class="btn btn-secondary"><i class="fas fa-arrow-left"></i> Back to Dashboard</a></div>',
     ];
 
     return $build;
@@ -647,11 +648,11 @@ class DeanDashboardController extends ControllerBase {
           <thead style="position: sticky; top: 0; z-index: 10; background-color: #3f9f9f;">
             <tr>
               <th style="background-color: #3f9f9f; color: #fff; padding: 12px 8px; font-weight: 600;">Period</th>
-              <th style="background-color: #3f9f9f; color: #fff; padding: 12px 8px; font-weight: 600;">Academic Year</th>
+              <th style="background-color: #3f9f9f; color: #fff; padding: 12px 8px; font-weight: 600;">Internship Year</th>
               <th style="background-color: #3f9f9f; color: #fff; padding: 12px 8px; font-weight: 600;">Start Date</th>
               <th style="background-color: #3f9f9f; color: #fff; padding: 12px 8px; font-weight: 600;">End Date</th>
               <th style="background-color: #3f9f9f; color: #fff; padding: 12px 8px; font-weight: 600;">Topics</th>
-              <th class="text-center" style="background-color: #3f9f9f; color: #fff; padding: 12px 8px; font-weight: 600;">Actions</th>
+              <th style="background-color: #3f9f9f; color: #fff; padding: 12px 8px; font-weight: 600;">Actions</th>
             </tr>
           </thead>
           <tbody>';
@@ -714,7 +715,7 @@ class DeanDashboardController extends ControllerBase {
       <td>' . date('M j, Y', strtotime($period['submission_start'])) . '</td>
       <td>' . date('M j, Y', strtotime($period['submission_end'])) . '</td>
       <td>' . $topic_badge . '</td>
-      <td class="text-center">
+      <td>
         <div class="btn-group btn-group-sm" role="group">
           <a href="/dean/periods/' . $period['period_id'] . '/topics" class="btn btn-primary" title="Manage Topics"><i class="fas fa-tasks"></i> Manage</a>
           <a href="/dean/periods/' . $period['period_id'] . '/edit" class="btn btn-secondary" title="Edit Period"><i class="fas fa-edit"></i> Edit</a>
@@ -1017,7 +1018,7 @@ class DeanDashboardController extends ControllerBase {
           <span>' . htmlspecialchars($internship_title) . '</span>
         </div>
         <div class="col-md-4">
-          <strong class="d-block text-muted mb-1">Academic Year:</strong>
+          <strong class="d-block text-muted mb-1">Internship Year:</strong>
           <span>' . htmlspecialchars($current_year) . '</span>
         </div>
         <div class="col-md-4 text-md-end">
@@ -1164,9 +1165,11 @@ class DeanDashboardController extends ControllerBase {
       </div>',
     ];
     
-    $build['navigation'] = [
-      '#markup' => '<div class="action-buttons" style="margin: 20px 0;">
-        <a href="/dean/internship-dashboard" class="btn btn-outline-secondary">← Back to Dashboard</a>
+    $build['actions'] = [
+      '#markup' => '<div class="topic-actions-bar">
+        <a href="/dean/internship-dashboard" class="btn-back">← Back to Dashboard</a>
+        <a href="/dean/webforms" class="btn btn-secondary">← Back to Internship Applications</a>
+        <a href="/admin/webform/manage/' . $webform_id . '/results/submissions" class="btn btn-info">🔧 Advanced Management</a>
       </div>',
     ];
     
@@ -1190,14 +1193,6 @@ class DeanDashboardController extends ControllerBase {
       '#attributes' => ['class' => ['dashboard-section', 'dean-admin-actions']],
       'title' => ['#markup' => '<h2>⚙️ Administrative Actions</h2>'],
       'content' => ['#markup' => $this->getDeanAdminActions($webform_id)],
-    ];
-    
-    $build['links'] = [
-      '#markup' => '
-      <div class="dean-links">
-        <a href="/dean/webforms" class="btn btn-secondary">← Back to Internship Applications</a>
-        <a href="/admin/webform/manage/' . $webform_id . '/results/submissions" class="btn btn-info">🔧 Advanced Management</a>
-      </div>',
     ];
 
     return $build;
@@ -2246,6 +2241,13 @@ class DeanDashboardController extends ControllerBase {
       }
     }
     
+    $build['actions'] = [
+      '#markup' => '<div class="topic-actions-bar">
+        <a href="/dean/webform/' . $webform_id . '/applications" class="btn-back">← Back to Applications</a>
+        <a href="/dean/review/' . $submission_id . '/form" class="btn btn-warning">📝 Review Application</a>
+      </div>',
+    ];
+
     $build['dean_review'] = [
       '#type' => 'container',
       '#attributes' => ['class' => ['dashboard-section', 'dean-review-section']],
@@ -2253,14 +2255,6 @@ class DeanDashboardController extends ControllerBase {
       'content' => [
         '#markup' => $review_content,
       ],
-    ];
-    
-    $build['links'] = [
-      '#markup' => '
-      <div class="faculty-links">
-        <a href="/dean/webform/' . $webform_id . '/applications" class="btn btn-secondary">← Back to Applications</a>
-        <a href="/dean/review/' . $submission_id . '/form" class="btn btn-warning">📝 Review Application</a>
-      </div>',
     ];
 
     return $build;
@@ -2498,6 +2492,13 @@ class DeanDashboardController extends ControllerBase {
         
       </div>',
     ];
+
+    $build['actions'] = [
+      '#markup' => '<div class="topic-actions-bar">
+        <a href="/dean/internship-dashboard" class="btn-back">← Back to Dashboard</a>
+        <a href="/dean/webforms" class="btn btn-primary">📋 Manage Webforms</a>
+      </div>',
+    ];
     
     $build['system_summary'] = [
       '#type' => 'container',
@@ -2511,14 +2512,6 @@ class DeanDashboardController extends ControllerBase {
       '#attributes' => ['class' => ['dashboard-section', 'dean-webforms-overview']],
       'title' => ['#markup' => '<h2>📋 Webforms Overview</h2>'],
       'content' => ['#markup' => $this->getWebformsOverview()],
-    ];
-    
-    $build['links'] = [
-      '#markup' => '
-      <div class="dean-links">
-        <a href="/dean/internship-dashboard" class="btn btn-secondary">← Back to Dashboard</a>
-        <a href="/dean/webforms" class="btn btn-primary">📋 Manage Webforms</a>
-      </div>',
     ];
 
     return $build;
@@ -3151,6 +3144,12 @@ class DeanDashboardController extends ControllerBase {
         <p style="margin: 0; font-size: 16px; opacity: 0.95;">Configure all aspects of the internship management system</p>
       </div>',
     ];
+
+    $build['actions'] = [
+      '#markup' => '<div class="topic-actions-bar">
+        <a href="/dean/internship-dashboard" class="btn-back">← Back to Dashboard</a>
+      </div>',
+    ];
     
     $build['settings_cards'] = [
       '#markup' => '
@@ -3288,10 +3287,6 @@ class DeanDashboardController extends ControllerBase {
             <a href="/dean/webform-config" class="settings-card-action" style="background: #fd7e14; color: #fff;">Advanced Config →</a>
           </div>
           
-        </div>
-        
-        <div class="back-button-container">
-          <a href="/dean/internship-dashboard" class="back-button">← Back to Dashboard</a>
         </div>
       </div>',
     ];
@@ -3880,9 +3875,9 @@ class DeanDashboardController extends ControllerBase {
       </div>',
     ];
     
-    $build['navigation'] = [
-      '#markup' => '<div class="dean-navigation">
-        <a href="/dean/webform/' . $webform_id . '/applications" class="btn btn-secondary">← Back to Applications</a>
+    $build['actions'] = [
+      '#markup' => '<div class="topic-actions-bar">
+        <a href="/dean/webform/' . $webform_id . '/applications" class="btn-back">← Back to Applications</a>
         <a href="/dean/webform/' . $webform_id . '/offer_letters" class="btn btn-info">📄 Offer Letters</a>
       </div>',
     ];

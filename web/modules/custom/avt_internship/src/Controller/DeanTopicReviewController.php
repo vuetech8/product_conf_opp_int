@@ -207,7 +207,7 @@ class DeanTopicReviewController extends ControllerBase {
           </div>
           <div class="row mb-3">
             <div class="col-md-6">
-              <strong>Academic Year:</strong> ' . htmlspecialchars($submission->academic_year) . '
+              <strong>Internship Year:</strong> ' . htmlspecialchars($submission->academic_year) . '
             </div>
             <div class="col-md-6">
               <strong>Submitted:</strong> ' . date('F j, Y g:i A', $submission->created_at) . '

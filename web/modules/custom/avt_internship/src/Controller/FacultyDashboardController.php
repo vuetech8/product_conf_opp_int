@@ -949,7 +949,7 @@ class FacultyDashboardController extends ControllerBase {
         $internship_info .= '<strong>Program:</strong> ' . htmlspecialchars($status['title']);
       }
       if ($status['academic_year']) {
-        $internship_info .= ' | <strong>Academic Year:</strong> ' . htmlspecialchars($status['academic_year']);
+        $internship_info .= ' | <strong>Internship Year:</strong> ' . htmlspecialchars($status['academic_year']);
       }
       $internship_info .= '</small>
       </div>';
@@ -1069,7 +1069,7 @@ class FacultyDashboardController extends ControllerBase {
           <tr>
             <th>Topic Code</th>
             <th>Title</th>
-            <th>Academic Year</th>
+            <th>Internship Year</th>
             <th>Submitted</th>
             <th>Status</th>
             <th>Actions</th>
@@ -1128,7 +1128,7 @@ class FacultyDashboardController extends ControllerBase {
           <tr>
             <th>Topic Code</th>
             <th>Title</th>
-            <th>Academic Year</th>
+            <th>Internship Year</th>
             <th>Submitted</th>
             <th>Status</th>
             <th>Comments</th>

@@ -82,7 +82,7 @@ class TopicRejectForm extends FormBase {
         '#items' => [
           $this->t('<strong>Topic Code:</strong> @code', ['@code' => $data['topic_code'] ?? '']),
           $this->t('<strong>Title:</strong> @title', ['@title' => $data['title'] ?? '']),
-          $this->t('<strong>Academic Year:</strong> @year', ['@year' => str_replace('_', '-', $data['academic_year'] ?? '')]),
+          $this->t('<strong>Internship Year:</strong> @year', ['@year' => str_replace('_', '-', $data['academic_year'] ?? '')]),
         ],
       ];
     }

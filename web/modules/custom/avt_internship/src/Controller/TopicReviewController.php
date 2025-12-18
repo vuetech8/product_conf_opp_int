@@ -157,7 +157,7 @@ class TopicReviewController extends ControllerBase {
       $this->t('Topic Title'),
       $this->t('Faculty'),
       $this->t('Department'),
-      $this->t('Academic Year'),
+      $this->t('Internship Year'),
       $this->t('Submitted'),
       $this->t('Status'),
       $this->t('Actions'),

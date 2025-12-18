@@ -157,21 +157,21 @@ class InternshipGuideController extends ControllerBase
                 <li>Max Length: 50 characters</li>
                 <li>Required: Yes</li>
                 <li>Placeholder: AE01, CS15, ME07</li>
-                <li>Validation: Unique within academic year</li>
+                <li>Validation: Unique within internship year</li>
               </ul>
               <strong>Use case:</strong> Unique topic identifiers like AE01, CS15
             </div>
           </div>
           
           <div class="template-card topic-template" data-field-type="academic-year">
-            <h4>📅 Academic Year Field</h4>
+            <h4>📅 Internship Year Field</h4>
             <div class="template-config">
               <strong>Configuration:</strong>
               <ul>
                 <li>Type: List (text)</li>
-                <li>Values: 2024-25|Academic Year 2024-25</li>
+                <li>Values: 2024-25|Internship Year 2024-25</li>
                 <li>Widget: Select list</li>
-                <li>Default: Current academic year</li>
+                <li>Default: Current internship year</li>
               </ul>
               <strong>Use case:</strong> Annual topic management and filtering
             </div>
@@ -893,7 +893,7 @@ drush en avt_internship -y
         <ul>
           <li><strong>Machine Name:</strong> internship_topic</li>
           <li><strong>Purpose:</strong> Structured research projects for student topic selection</li>
-          <li><strong>Features:</strong> Department filtering, academic year management, status tracking</li>
+          <li><strong>Features:</strong> Department filtering, internship year management, status tracking</li>
           <li><strong>Integration:</strong> Feeds topic options into webform dropdown fields</li>
         </ul>
         
@@ -913,8 +913,8 @@ drush en avt_internship -y
               <span class="field-config">- Target: Faculty role users, Required, Autocomplete widget</span>
             </div>
             <div class="field-item">
-              <strong>Academic Year:</strong> <span class="field-type">List (text)</span>
-              <span class="field-config">- Values: 2024-25|Academic Year 2024-25, Required, Select list</span>
+              <strong>Internship Year:</strong> <span class="field-type">List (text)</span>
+              <span class="field-config">- Values: 2024-25|Internship Year 2024-25, Required, Select list</span>
             </div>
             <div class="field-item">
               <strong>Project Description:</strong> <span class="field-type">Text (formatted, long)</span>
@@ -940,7 +940,7 @@ drush en avt_internship -y
             </div>
             <div class="feature-card">
               <h5>📅 Annual Lifecycle</h5>
-              <p>Academic year-based topic management with automatic archival and status updates.</p>
+              <p>Internship year-based topic management with automatic archival and status updates.</p>
             </div>
             <div class="feature-card">
               <h5>🎯 Preference System</h5>
@@ -948,7 +948,7 @@ drush en avt_internship -y
             </div>
             <div class="feature-card">
               <h5>⚡ Smart Filtering</h5>
-              <p>Automatic filtering by availability, eligibility, deadlines, and academic year.</p>
+              <p>Automatic filtering by availability, eligibility, deadlines, and internship year.</p>
             </div>
           </div>
         </div>
@@ -1039,7 +1039,7 @@ drush en avt_internship -y
               <h4>Date Range</h4>
               <ul>
                 <li><strong>Components:</strong> Start and end dates</li>
-                <li><strong>Examples:</strong> Academic terms, events</li>
+                <li><strong>Examples:</strong> Internship terms, events</li>
                 <li><strong>Validation:</strong> End date after start date</li>
                 <li><strong>Display:</strong> Various format options</li>
               </ul>
@@ -1277,7 +1277,7 @@ drush en field -y
                 <li><strong>Title</strong> (title) - Link to content</li>
                 <li><strong>Department</strong> (field_department) - Display as link</li>
                 <li><strong>Faculty Supervisor</strong> (field_faculty_supervisor) - Display name</li>
-                <li><strong>Academic Year</strong> (field_academic_year) - Target academic year</li>
+                <li><strong>Internship Year</strong> (field_academic_year) - Target Internship year</li>
               </ol>
             </div>
             
@@ -1740,7 +1740,7 @@ Item Class: dept-tab
               <h4>🏷️ Contextual Filtering</h4>
               <p><strong>Smart Filtering:</strong> Topics filter automatically based on:</p>
               <ul>
-                <li>Academic year (current year by default)</li>
+                <li>Internship year (current year by default)</li>
                 <li>Published status (only published topics shown)</li>
                 <li>Department selection (via contextual filter)</li>
                 <li>Available positions (hide fully allocated topics)</li>
@@ -1831,7 +1831,7 @@ Item Class: dept-tab
           
           <h4>📅 Annual Maintenance Tasks</h4>
           <ul>
-            <li><strong>Academic Year Transition:</strong> Update default contextual filter value for new academic year</li>
+            <li><strong>Internship Year Transition:</strong> Update default contextual filter value for new Internship year</li>
             <li><strong>Cache Management:</strong> Clear Views cache at the start of each application cycle</li>
             <li><strong>Performance Review:</strong> Monitor View query performance and optimize if needed</li>
             <li><strong>Access Permissions:</strong> Review and update access permissions annually</li>
@@ -1906,8 +1906,8 @@ Item Class: dept-tab
               <div class="scenario">
                 <strong>Scenario 1: Show Only Current Year Topics</strong>
                 <ul>
-                  <li>Add <strong>Filter criteria</strong> for Academic Year field</li>
-                  <li>Set to current academic year (e.g., 2025-26)</li>
+                  <li>Add <strong>Filter criteria</strong> for Internship Year field</li>
+                  <li>Set to current Internship year (e.g., 2025-26)</li>
                   <li>All webforms will now show only current year topics</li>
                 </ul>
               </div>
@@ -1983,7 +1983,7 @@ Item Class: dept-tab
               <h4>Key Features:</h4>
               <ul>
                 <li>✅ Topic selection (1st, 2nd, 3rd preference)</li>
-                <li>✅ Academic year filtering (2025-26, 2026-27)</li>
+                <li>✅ Internship year filtering (2025-26, 2026-27)</li>
                 <li>✅ Department-wise topic browsing</li>
                 <li>✅ Structured 6-8 week program details</li>
                 <li>✅ <strong>NEW:</strong> Faculty priority ranking (1-10 scale)</li>
@@ -2195,7 +2195,7 @@ internship_type:
                   <h5>☀️ Summer Internship Form Only</h5>
                   <div class="fields-list">
                     <div class="field-item">
-                      <strong>Academic Year:</strong>
+                      <strong>Internship Year:</strong>
                       <code>Type: Select, Options: 2025-26|2026-27|2027-28, Required: Yes</code>
                     </div>
                     <div class="field-item">
@@ -3144,7 +3144,7 @@ details_of_two_faculty:
               <strong>Step 1 - Planning Phase (March-April):</strong>
               <ul>
                 <li>Clone previous year\'s forms</li>
-                <li>Update academic year references</li>
+                <li>Update Internship Year references</li>
                 <li>Update topic entity reference targets</li>
                 <li>Test form functionality</li>
               </ul>
@@ -3174,7 +3174,7 @@ details_of_two_faculty:
           <h4>📈 Student Data Management Benefits:</h4>
           <div class="benefits-grid">
             <div class="benefit-item">
-              <strong>Easy Filtering:</strong> Filter students by academic year for targeted communication
+              <strong>Easy Filtering:</strong> Filter students by Internship Year for targeted communication
             </div>
             <div class="benefit-item">
               <strong>Historical Analysis:</strong> Compare application trends across years
@@ -3214,7 +3214,7 @@ details_of_two_faculty:
                       <li>Topic Code: AE01, CS15, PH12 (Department + Number)</li>
                       <li>Topic Title: Research project name</li>
                       <li>Department: Auto-filled from faculty profile</li>
-                      <li>Academic Year: <strong>2026-27</strong> (Next year)</li>
+                      <li>Internship Year: <strong>2026-27</strong> (Next year)</li>
                       <li>Project Description: Detailed research description</li>
                       <li>Eligibility Criteria: Student requirements</li>
                     </ul>
@@ -3359,7 +3359,7 @@ Filtering: Managed in View settings
               <h5>🛠️ Administrative Controls</h5>
               <ul>
                 <li><strong>Bulk Publishing:</strong> Publish multiple topics at once</li>
-                <li><strong>Academic Year Rollover:</strong> Automated transition between years</li>
+                <li><strong>Internship Year Rollover:</strong> Automated transition between years</li>
                 <li><strong>Topic Validation:</strong> Review and approve new topics</li>
                 <li><strong>Department Oversight:</strong> Monitor topics per department</li>
                 <li><strong>Application Monitoring:</strong> Track applications per topic</li>
@@ -3425,7 +3425,7 @@ Filtering: Managed in View settings
 Selection Criteria:
 - Content Type: internship_topic
 - Published: Yes  
-- Academic Year: [current_application_year]
+- Internship Year: [current_application_year]
 
 Sort Order:
 - Department (ascending)
@@ -4060,7 +4060,7 @@ PROMOTION COMPLETE ✅
                   <strong>Faculty Action:</strong> Create research topics for next summer
                   <ul>
                     <li>Navigate: Content → Add Content → Internship Topic</li>
-                    <li>Set Academic Year: 2026-27 (next year)</li>
+                    <li>Set Internship Year: 2026-27 (next year)</li>
                     <li>Define project details, eligibility, positions</li>
                     <li>Save as "Draft" status initially</li>
                   </ul>
@@ -5187,7 +5187,7 @@ IIST Internship Team
             <h3>🎯 System Purpose</h3>
             <p>The Topic Management System provides a structured, approval-based workflow where:</p>
             <ul>
-              <li>Dean SA configures academic year and submission periods</li>
+              <li>Dean SA configures Internship Year and submission periods</li>
               <li>Faculty submit topics via webform during active periods</li>
               <li>Dean SA reviews and approves/rejects submissions</li>
               <li>Approved topics become published nodes for student selection</li>
@@ -5203,9 +5203,9 @@ IIST Internship Team
           <h4>⚙️ Configuration Options:</h4>
           <div class="settings-grid">
             <div class="setting-card">
-              <h5>📅 Current Academic Year</h5>
+              <h5>📅 Current Internship Year</h5>
               <p><strong>Options:</strong> 2024-25, 2025-26, 2026-27, 2027-28</p>
-              <p>Sets the academic year for which faculty can submit topics. This value auto-fills in the submission form.</p>
+              <p>Sets the Internship Year for which faculty can submit topics. This value auto-fills in the submission form.</p>
             </div>
             
             <div class="setting-card">
@@ -5255,7 +5255,7 @@ IIST Internship Team
             <li><strong>Required Fields:</strong>
               <ul>
                 <li>Topic Title (textfield)</li>
-                <li>Academic Year (auto-filled, readonly)</li>
+                <li>Internship Year (auto-filled, readonly)</li>
                 <li>Department (taxonomy autocomplete)</li>
                 <li>Faculty Supervisor (auto-filled with current user, readonly)</li>
                 <li>Topic Code (auto-generated, readonly)</li>
@@ -5320,7 +5320,7 @@ IIST Internship Team
                 <td style="padding: 0.75rem;">Topic title as submitted</td>
               </tr>
               <tr>
-                <td style="padding: 0.75rem;">Academic Year</td>
+                <td style="padding: 0.75rem;">Internship Year</td>
                 <td style="padding: 0.75rem;">Year for which topic was submitted</td>
               </tr>
               <tr>
@@ -5371,7 +5371,7 @@ IIST Internship Team
                 <li>Topic Title</li>
                 <li>Faculty Name</li>
                 <li>Department</li>
-                <li>Academic Year</li>
+                <li>Internship Year</li>
                 <li>Submitted Date</li>
                 <li>Status</li>
                 <li>Actions (Approve / Reject / View)</li>
@@ -5410,7 +5410,7 @@ IIST Internship Team
               <ul>
                 <li>Topic Code</li>
                 <li>Topic Title</li>
-                <li>Academic Year</li>
+                <li>Internship Year</li>
                 <li>Warning: "This action cannot be undone"</li>
               </ul>
             </li>
@@ -5735,7 +5735,7 @@ ORDER BY approved_date DESC;
           <h4>✅ Configuration Testing:</h4>
           <ul>
             <li>☐ Access <code>/dean/topic-settings</code></li>
-            <li>☐ Set academic year, period dates, status</li>
+            <li>☐ Set Internship Year, period dates, status</li>
             <li>☐ Save successfully</li>
             <li>☐ Verify current status display updates</li>
           </ul>
@@ -5811,7 +5811,7 @@ ORDER BY approved_date DESC;
               <tr>
                 <td style="padding: 0.75rem;"><code>/dean/topic-settings</code></td>
                 <td style="padding: 0.75rem;">Dean SA</td>
-                <td style="padding: 0.75rem;">Configure submission period and academic year</td>
+                <td style="padding: 0.75rem;">Configure submission period and Internship Year</td>
               </tr>
               <tr>
                 <td style="padding: 0.75rem;"><code>/dean/topic-review</code></td>
@@ -6445,7 +6445,7 @@ ORDER BY approved_date DESC;
    - Of type: Internship Topic
 3. Create a Page or Block display
 4. Add fields: Topic Code, Title, Faculty, Department, Status
-5. Add filters: Published status, Academic year
+5. Add filters: Published status, Internship Year
 6. Save the View
 7. Return to Dean Topics Settings and select your new view
                     </pre>
@@ -6536,7 +6536,7 @@ ORDER BY approved_date DESC;
                     <li><strong>Search Text:</strong> Find topics by keywords in title or description</li>
                     <li><strong>Department Filter:</strong> Filter by specific departments</li>
                     <li><strong>Status Filter:</strong> Show only published, unpublished, or all topics</li>
-                    <li><strong>Year Filter:</strong> Filter by academic year</li>
+                    <li><strong>Year Filter:</strong> Filter by Internship Year</li>
                   </ul>
                   
                   <div class="filter-note">
@@ -6765,7 +6765,7 @@ ORDER BY approved_date DESC;
             <div class="practice-card">
               <h5>🔧 Maintenance</h5>
               <ul>
-                <li><strong>Annual Review:</strong> Review dashboard configuration at start of each academic year</li>
+                <li><strong>Annual Review:</strong> Review dashboard configuration at start of each Internship Year</li>
                 <li><strong>View Updates:</strong> Keep underlying Views updated with new fields as needed</li>
                 <li><strong>Cache Management:</strong> Clear caches after major topic updates</li>
                 <li><strong>Backup Configuration:</strong> Export configuration before making major changes</li>
@@ -6792,11 +6792,11 @@ ORDER BY approved_date DESC;
             <div class="use-case">
               <h5>Use Case 2: Current Year Topics Only</h5>
               <div class="use-case-solution">
-                <p><strong>Scenario:</strong> Dean wants to see only topics for current academic year</p>
+                <p><strong>Scenario:</strong> Dean wants to see only topics for current Internship Year</p>
                 <p><strong>Solution:</strong></p>
                 <ol>
                   <li>Edit existing View used in dashboard</li>
-                  <li>Add filter: Academic Year = 2025-26</li>
+                  <li>Add filter: Internship Year = 2025-26</li>
                   <li>Save View (no need to change dashboard settings)</li>
                   <li>Changes automatically reflect in dashboard</li>
                 </ol>
@@ -6875,15 +6875,15 @@ Structure → Views → Add View
                 <p><strong>Display:</strong> Table with aggregation</p>
                 <p><strong>Fields:</strong></p>
                 <ul>
-                  <li>Academic Year (from webform data)</li>
+                  <li>Internship Year (from webform data)</li>
                   <li>Internship Type (webform field)</li>
                   <li>Department (webform field)</li>
                   <li>Application Status (webform field)</li>
                   <li>Submission Count (Aggregated)</li>
                   <li>Completion Rate (Calculated)</li>
                 </ul>
-                <p><strong>Filters:</strong> Submission date range, Status, Department, Academic Year</p>
-                <p><strong>Group by:</strong> Academic Year, then Internship Type</p>
+                <p><strong>Filters:</strong> Submission date range, Status, Department, Internship Year</p>
+                <p><strong>Group by:</strong> Internship Year, then Internship Type</p>
               </div>
             </div>
             
@@ -6903,7 +6903,7 @@ Structure → Views → Add View
                   <li>Students Supervised (Count)</li>
                   <li>Supervision Load (%)</li>
                 </ul>
-                <p><strong>Filters:</strong> Academic Year, Department, Faculty Status</p>
+                <p><strong>Filters:</strong> Internship Year, Department, Faculty Status</p>
                 <p><strong>Group by:</strong> Faculty Name</p>
                 <p><strong>Sort:</strong> Applications Assigned (Descending)</p>
               </div>
@@ -6925,7 +6925,7 @@ Structure → Views → Add View
                   <li>Program Status</li>
                 </ul>
                 <p><strong>Relationship:</strong> Webform submissions → Topic reference</p>
-                <p><strong>Filters:</strong> Academic Year, Department, Status</p>
+                <p><strong>Filters:</strong> Internship Year, Department, Status</p>
               </div>
             </div>
             
@@ -6962,7 +6962,7 @@ Structure → Views → Add View
                   <li>Faculty Participation (Count)</li>
                 </ul>
                 <p><strong>Calculations:</strong> Success rates, capacity utilization</p>
-                <p><strong>Filters:</strong> Academic Year, Department</p>
+                <p><strong>Filters:</strong> Internship Year, Department</p>
               </div>
             </div>
           </div>
@@ -7162,10 +7162,10 @@ Structure → Views → Add View
             
             <h4>🎯 Topic Management Quick Actions:</h4>
             <ul>
-              <li><strong>Create Topic Content Type:</strong> With department filtering and academic year management</li>
+              <li><strong>Create Topic Content Type:</strong> With department filtering and Internship Year management</li>
               <li><strong>Setup Department Taxonomy:</strong> For topic organization and filtering</li>
               <li><strong>Configure Topic Views:</strong> Department-wise listings and webform integration</li>
-              <li><strong>Annual Topic Migration:</strong> Archive old topics and prepare for new academic year</li>
+              <li><strong>Annual Topic Migration:</strong> Archive old topics and prepare for new Internship Year</li>
               <li><strong>Topic Publication Management:</strong> Rules for automated publishing</li>
             </ul>
             
@@ -7644,7 +7644,7 @@ drush field:list
         
         <p>Guidelines for migrating data, upgrading the system, and maintaining compatibility across different versions.</p>
 
-        <h3>15.1 Academic Year Migration</h3>
+        <h3>15.1 Internship Year Migration</h3>
         
         <div class="annual-migration">
           <h4>📅 End-of-Year Procedures</h4>
@@ -7665,9 +7665,9 @@ drush field:list
             <div class="step">
               <div class="step-number">2</div>
               <div class="step-content">
-                <h5>Prepare for New Academic Year</h5>
+                <h5>Prepare for New Internship Year</h5>
                 <ul>
-                  <li>Update academic year options in all webforms</li>
+                  <li>Update Internship Year options in all webforms</li>
                   <li>Reset application counters and serial numbers</li>
                   <li>Clean up temporary files and cached data</li>
                   <li>Update email templates with new year information</li>
@@ -8370,7 +8370,7 @@ drush cr
                   <li>Topic Code (text) - Unique identifier</li>
                   <li>Department (taxonomy reference) - Academic department</li>
                   <li>Faculty Supervisor (user reference) - Responsible faculty</li>
-                  <li>Academic Year (select list) - Target year</li>
+                  <li>Internship Year (select list) - Target year</li>
                   <li>Published Status (boolean) - Published/Unpublished</li>
                 </ul>
                 <p><em>Used for: Faculty creates research topics that students can apply for</em></p>

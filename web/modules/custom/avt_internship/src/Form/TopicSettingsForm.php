@@ -63,7 +63,7 @@ class TopicSettingsForm extends ConfigFormBase {
       '#markup' => '<div class="dashboard-header dean-header" style="margin-bottom: 30px;">
         <div class="title-block">
           <h1>⚙️ Topic Submission Period Settings</h1>
-          <p>Configure the academic year and submission period for faculty topic submissions</p>
+          <p>Configure the Internship year and submission period for faculty topic submissions</p>
         </div>
         <div class="dashboard-role-badge">
           <span class="role-icon">👨‍💼</span>
@@ -153,7 +153,7 @@ class TopicSettingsForm extends ConfigFormBase {
         <h3 style="margin-top: 0; margin-bottom: 20px; color: #0066cc;">📘 Configuration Instructions</h3>
         <ul style="margin-bottom: 0; line-height: 2.2; padding-left: 25px;">
           <li style="margin-bottom: 12px;">Set the <strong>Internship Title</strong> to help faculty identify the submission period (e.g., "Summer 2025 Internship")</li>
-          <li style="margin-bottom: 12px;">Set the <strong>Academic Year</strong> for which topics will be submitted</li>
+          <li style="margin-bottom: 12px;">Set the <strong>Internship Year</strong> for which topics will be submitted</li>
           <li style="margin-bottom: 12px;">Define <strong>Start Date/Time</strong> when faculty can begin submitting topics</li>
           <li style="margin-bottom: 12px;">Define <strong>End Date/Time</strong> when submissions will automatically close</li>
         </ul>
@@ -181,8 +181,8 @@ class TopicSettingsForm extends ConfigFormBase {
 
     $form['configuration']['current_academic_year'] = [
       '#type' => 'textfield',
-      '#title' => $this->t('📚 Academic Year'),
-      '#description' => $this->t('The academic year for which faculty can submit internship topics (e.g., 2024-25, 2025-26).'),
+      '#title' => $this->t('📚 Internship Year'),
+      '#description' => $this->t('The Internship year for which faculty can submit internship topics (e.g., 2024-25, 2025-26).'),
       '#default_value' => $config->get('current_academic_year') ?? '2024-25',
       '#required' => TRUE,
       '#maxlength' => 20,
@@ -325,13 +325,13 @@ class TopicSettingsForm extends ConfigFormBase {
         // Clear field definition cache
         \Drupal::service('entity_field.manager')->clearCachedFieldDefinitions();
 
-        $this->messenger()->addStatus($this->t('Academic year @year has been added to the system.', [
+        $this->messenger()->addStatus($this->t('Internship year @year has been added to the system.', [
           '@year' => $academic_year,
         ]));
       }
     }
     catch (\Exception $e) {
-      $this->messenger()->addError($this->t('Error adding academic year: @message', [
+      $this->messenger()->addError($this->t('Error adding Internship year: @message', [
         '@message' => $e->getMessage(),
       ]));
     }

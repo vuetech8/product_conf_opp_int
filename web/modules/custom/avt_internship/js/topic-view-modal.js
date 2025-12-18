@@ -135,7 +135,7 @@
         html += '<strong><i class="fas fa-code"></i> Topic Code:</strong>';
         html += '<p class="ms-4">' + topic.topic_code + '</p></div>';
         html += '<div class="col-md-6">';
-        html += '<strong><i class="fas fa-calendar"></i> Academic Year:</strong>';
+        html += '<strong><i class="fas fa-calendar"></i> Internship Year:</strong>';
         html += '<p class="ms-4">' + topic.academic_year + '</p></div></div>';
 
         // Topic Title (always present)
