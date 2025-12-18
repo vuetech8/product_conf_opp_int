@@ -308,8 +308,9 @@ class FacultySyncService {
       $is_new = TRUE;
     }
     else {
-      // For existing users, ensure ONLY faculty role is set
+      // For existing users, ensure ONLY faculty role is set and activate account
       $user->set('roles', ['faculty']);
+      $user->set('status', 1); // Activate the account
     }
 
     // Update user fields
