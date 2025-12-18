@@ -177,6 +177,22 @@ class SubmissionPeriodForm extends FormBase {
       '#suffix' => '</div>',
     ];
     
+    // Email notification section
+    $form['email_notification_section'] = [
+      '#markup' => '<div class="alert alert-light border" style="margin-top: 30px; margin-bottom: 20px;">
+        <h5 class="mb-3"><i class="fas fa-envelope"></i> Faculty Email Notification</h5>
+      ',
+    ];
+    
+    $form['send_email_notification'] = [
+      '#type' => 'checkbox',
+      '#title' => $this->t('📧 Send email notification to all faculty members'),
+      '#default_value' => $period ? FALSE : TRUE,
+      '#description' => $this->t('When checked, an email will be sent to all users with the "faculty" role informing them about this topic submission period.'),
+      '#prefix' => '<div class="mb-3">',
+      '#suffix' => '</div></div>',
+    ];
+    
     // Info box
     $form['info_box'] = [
       '#markup' => '<div class="alert alert-info">
@@ -269,6 +285,8 @@ class SubmissionPeriodForm extends FormBase {
       'updated_at' => time(),
     ];
 
+    $is_new = !$this->periodId;
+    
     if ($this->periodId) {
       // Update existing period
       $this->database->update('avt_internship_submission_periods')
@@ -290,8 +308,207 @@ class SubmissionPeriodForm extends FormBase {
       $this->messenger()->addStatus($this->t('✅ New submission period created successfully!'));
     }
 
+    // Send email notification to faculty if checkbox is checked
+    if ($form_state->getValue('send_email_notification')) {
+      $sent_count = $this->sendFacultyNotifications(
+        $form_state->getValue('internship_title'),
+        $form_state->getValue('academic_year'),
+        $form_state->getValue('submission_start')->format('j F Y, g:i A'),
+        $form_state->getValue('submission_end')->format('j F Y, g:i A'),
+        $form_state->getValue('description'),
+        $is_new
+      );
+      
+      if ($sent_count > 0) {
+        $this->messenger()->addStatus($this->t('📧 Email notifications sent to @count faculty members.', ['@count' => $sent_count]));
+      }
+      else {
+        $this->messenger()->addWarning($this->t('No faculty members found to send notifications.'));
+      }
+    }
+
     // Redirect to periods list
     $form_state->setRedirect('avt_internship.topic_management_hub');
+  }
+  
+  /**
+   * Send email notifications to all faculty members.
+   */
+  protected function sendFacultyNotifications($title, $year, $start_date, $end_date, $description, $is_new) {
+    $config = \Drupal::config('avt_internship.email_templates');
+    $mail_manager = \Drupal::service('plugin.manager.mail');
+    
+    // Get all users with faculty role
+    $query = \Drupal::entityQuery('user')
+      ->condition('status', 1)
+      ->condition('roles', 'faculty')
+      ->accessCheck(FALSE);
+    $uids = $query->execute();
+    
+    if (empty($uids)) {
+      return 0;
+    }
+    
+    $users = \Drupal\user\Entity\User::loadMultiple($uids);
+    $sent_count = 0;
+    
+    // Get email template from configuration
+    $subject_template = $is_new 
+      ? ($config->get('topic_period_new_subject') ?? 'New Topic Submission Period Open: [period_title]')
+      : ($config->get('topic_period_update_subject') ?? 'Topic Submission Period Updated: [period_title]');
+    
+    $body_template = $is_new
+      ? ($config->get('topic_period_new_body') ?? $this->getDefaultNewPeriodEmailBody())
+      : ($config->get('topic_period_update_body') ?? $this->getDefaultUpdatePeriodEmailBody());
+    
+    $site_config = \Drupal::config('system.site');
+    $site_name = $site_config->get('name') ?? 'IIST';
+    $site_url = \Drupal::request()->getSchemeAndHttpHost();
+    
+    foreach ($users as $user) {
+      $faculty_name = $user->getDisplayName();
+      $faculty_email = $user->getEmail();
+      
+      if (empty($faculty_email)) {
+        continue;
+      }
+      
+      // Replace tokens in subject
+      $subject = str_replace(
+        ['[period_title]', '[academic_year]', '[site_name]'],
+        [$title, $year, $site_name],
+        $subject_template
+      );
+      
+      // Replace tokens in body
+      $body = str_replace(
+        [
+          '[faculty_name]',
+          '[period_title]',
+          '[academic_year]',
+          '[start_date]',
+          '[end_date]',
+          '[description]',
+          '[submission_url]',
+          '[site_name]',
+          '[site_url]',
+        ],
+        [
+          $faculty_name,
+          $title,
+          $year,
+          $start_date,
+          $end_date,
+          $description ?: 'No additional description provided.',
+          $site_url . '/faculty/topic-submission',
+          $site_name,
+          $site_url,
+        ],
+        $body_template
+      );
+      
+      // Send email
+      $params = [
+        'subject' => $subject,
+        'body' => $body,
+        'from' => $config->get('from_email') ?? \Drupal::config('system.site')->get('mail'),
+        'from_name' => $config->get('from_name') ?? 'IIST Internship Portal',
+      ];
+      
+      $result = $mail_manager->mail(
+        'avt_internship',
+        'topic_period_notification',
+        $faculty_email,
+        $user->getPreferredLangcode(),
+        $params,
+        NULL,
+        TRUE
+      );
+      
+      if ($result['result']) {
+        $sent_count++;
+      }
+    }
+    
+    return $sent_count;
+  }
+  
+  /**
+   * Get default email body for new period notification.
+   */
+  protected function getDefaultNewPeriodEmailBody() {
+    return '<div style="font-family: Arial, sans-serif; max-width: 600px; margin: 0 auto;">
+  <div style="background: #17a2b8; color: white; padding: 20px; text-align: center;">
+    <h2>📝 New Topic Submission Period</h2>
+  </div>
+  
+  <div style="padding: 30px; background: #f8f9fa;">
+    <p>Dear <strong>[faculty_name]</strong>,</p>
+    
+    <p>A new topic submission period has been opened for the <strong>[period_title]</strong> program.</p>
+    
+    <div style="background: white; padding: 20px; border-radius: 8px; margin: 20px 0;">
+      <h3 style="color: #17a2b8; margin-top: 0;">Period Details</h3>
+      <p><strong>Program:</strong> [period_title]</p>
+      <p><strong>Academic Year:</strong> [academic_year]</p>
+      <p><strong>Submission Opens:</strong> [start_date]</p>
+      <p><strong>Submission Closes:</strong> [end_date]</p>
+      <p><strong>Additional Information:</strong><br>[description]</p>
+    </div>
+    
+    <p>You can now submit research topics for student internships during this period.</p>
+    
+    <div style="text-align: center; margin: 30px 0;">
+      <a href="[submission_url]" style="background: #17a2b8; color: white; padding: 12px 30px; text-decoration: none; border-radius: 5px; display: inline-block; font-weight: bold;">Submit Topics Now</a>
+    </div>
+    
+    <p style="font-size: 14px; color: #666;">
+      <strong>Important:</strong> Please submit your topics before the deadline. Topics submitted after the end date will not be accepted.
+    </p>
+  </div>
+  
+  <div style="background: #e9ecef; padding: 15px; text-align: center; font-size: 12px; color: #666;">
+    <p style="margin: 0;">This is an automated notification from [site_name]</p>
+    <p style="margin: 5px 0 0 0;"><a href="[site_url]" style="color: #17a2b8;">[site_url]</a></p>
+  </div>
+</div>';
+  }
+  
+  /**
+   * Get default email body for period update notification.
+   */
+  protected function getDefaultUpdatePeriodEmailBody() {
+    return '<div style="font-family: Arial, sans-serif; max-width: 600px; margin: 0 auto;">
+  <div style="background: #fd9226; color: white; padding: 20px; text-align: center;">
+    <h2>🔔 Topic Submission Period Updated</h2>
+  </div>
+  
+  <div style="padding: 30px; background: #f8f9fa;">
+    <p>Dear <strong>[faculty_name]</strong>,</p>
+    
+    <p>The topic submission period for <strong>[period_title]</strong> has been updated.</p>
+    
+    <div style="background: white; padding: 20px; border-radius: 8px; margin: 20px 0;">
+      <h3 style="color: #fd9226; margin-top: 0;">Updated Period Details</h3>
+      <p><strong>Program:</strong> [period_title]</p>
+      <p><strong>Academic Year:</strong> [academic_year]</p>
+      <p><strong>Submission Opens:</strong> [start_date]</p>
+      <p><strong>Submission Closes:</strong> [end_date]</p>
+      <p><strong>Additional Information:</strong><br>[description]</p>
+    </div>
+    
+    <p>Please review the updated details and submit your topics accordingly.</p>
+    
+    <div style="text-align: center; margin: 30px 0;">
+      <a href="[submission_url]" style="background: #fd9226; color: white; padding: 12px 30px; text-decoration: none; border-radius: 5px; display: inline-block; font-weight: bold;">View Submission Period</a>
+    </div>
+  </div>
+  
+  <div style="background: #e9ecef; padding: 15px; text-align: center; font-size: 12px; color: #666;">
+    <p style="margin: 0;">This is an automated notification from [site_name]</p>
+    <p style="margin: 5px 0 0 0;"><a href="[site_url]" style="color: #fd9226;">[site_url]</a></p>
+  </div>
+</div>';
   }
 
 }

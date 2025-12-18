@@ -2024,6 +2024,18 @@ function avt_internship_mail($key, &$message, $params) {
       
       $message['headers']['Content-Type'] = 'text/html; charset=UTF-8';
       break;
+      
+    case 'topic_period_notification':
+      $message['from'] = \Drupal::config('system.site')->get('mail');
+      $message['subject'] = $params['subject'];
+      $message['body'][] = $params['body'];
+      $message['headers']['Content-Type'] = 'text/html; charset=UTF-8; format=flowed';
+      
+      // Use configured from name/email if available
+      if (!empty($params['from_name'])) {
+        $message['headers']['From'] = $params['from_name'] . ' <' . $params['from'] . '>';
+      }
+      break;
   }
 }
 

@@ -248,6 +248,60 @@ class EmailTemplateSettingsForm extends ConfigFormBase {
     ];
 
     // ==========================================================================
+    // TOPIC SUBMISSION PERIOD NOTIFICATIONS
+    // ==========================================================================
+    $form['accordion_wrapper']['topic_period_notification'] = [
+      '#type' => 'details',
+      '#title' => $this->t('📅 Topic Submission Period Notifications'),
+      '#open' => FALSE,
+      '#tree' => FALSE,
+      '#attributes' => [
+        'class' => ['accordion-item', 'mb-2'],
+      ],
+    ];
+
+    $form['accordion_wrapper']['topic_period_notification']['info'] = [
+      '#markup' => '<div class="alert alert-info mb-3">
+        <strong><i class="fas fa-info-circle"></i> About Topic Period Notifications</strong>
+        <p class="mb-0 mt-2">These emails are sent to all faculty members when a new topic submission period is created or updated. Faculty will be notified about the opening dates and can submit their research topics for student internships.</p>
+      </div>',
+    ];
+
+    $form['accordion_wrapper']['topic_period_notification']['topic_period_new_subject'] = [
+      '#type' => 'textfield',
+      '#title' => $this->t('New Period Email Subject'),
+      '#default_value' => $config->get('topic_period_new_subject') ?? 'New Topic Submission Period Open: [period_title]',
+      '#required' => TRUE,
+      '#description' => $this->t('Subject line when a new topic submission period is created. Tokens: [period_title], [academic_year], [site_name]'),
+    ];
+
+    $form['accordion_wrapper']['topic_period_notification']['topic_period_new_body'] = [
+      '#type' => 'text_format',
+      '#title' => $this->t('New Period Email Body'),
+      '#default_value' => $config->get('topic_period_new_body') ?? $this->getDefaultNewPeriodEmailBody(),
+      '#format' => 'full_html',
+      '#required' => TRUE,
+      '#description' => $this->t('Email sent when new period is created. Tokens: [faculty_name], [period_title], [academic_year], [start_date], [end_date], [description], [submission_url], [site_name], [site_url]'),
+    ];
+
+    $form['accordion_wrapper']['topic_period_notification']['topic_period_update_subject'] = [
+      '#type' => 'textfield',
+      '#title' => $this->t('Period Update Email Subject'),
+      '#default_value' => $config->get('topic_period_update_subject') ?? 'Topic Submission Period Updated: [period_title]',
+      '#required' => TRUE,
+      '#description' => $this->t('Subject line when a period is updated. Tokens: [period_title], [academic_year], [site_name]'),
+    ];
+
+    $form['accordion_wrapper']['topic_period_notification']['topic_period_update_body'] = [
+      '#type' => 'text_format',
+      '#title' => $this->t('Period Update Email Body'),
+      '#default_value' => $config->get('topic_period_update_body') ?? $this->getDefaultUpdatePeriodEmailBody(),
+      '#format' => 'full_html',
+      '#required' => TRUE,
+      '#description' => $this->t('Email sent when period is updated. Tokens: [faculty_name], [period_title], [academic_year], [start_date], [end_date], [description], [submission_url], [site_name], [site_url]'),
+    ];
+
+    // ==========================================================================
     // ACCEPTANCE CONFIRMATION EMAILS
     // ==========================================================================
     $form['accordion_wrapper']['acceptance_confirmation'] = [
@@ -616,6 +670,84 @@ class EmailTemplateSettingsForm extends ConfigFormBase {
 <p>Best wishes for your academic and professional endeavors.</p>
 
 <p>Sincerely,<br>[site_name]</p>';
+  }
+
+  /**
+   * Get default email body for new topic submission period.
+   */
+  private function getDefaultNewPeriodEmailBody() {
+    return '<div style="font-family: Arial, sans-serif; max-width: 600px; margin: 0 auto;">
+  <div style="background: #17a2b8; color: white; padding: 20px; text-align: center;">
+    <h2>📝 New Topic Submission Period</h2>
+  </div>
+  
+  <div style="padding: 30px; background: #f8f9fa;">
+    <p>Dear <strong>[faculty_name]</strong>,</p>
+    
+    <p>A new topic submission period has been opened for the <strong>[period_title]</strong> program.</p>
+    
+    <div style="background: white; padding: 20px; border-radius: 8px; margin: 20px 0;">
+      <h3 style="color: #17a2b8; margin-top: 0;">Period Details</h3>
+      <p><strong>Program:</strong> [period_title]</p>
+      <p><strong>Academic Year:</strong> [academic_year]</p>
+      <p><strong>Submission Opens:</strong> [start_date]</p>
+      <p><strong>Submission Closes:</strong> [end_date]</p>
+      <p><strong>Additional Information:</strong><br>[description]</p>
+    </div>
+    
+    <p>You can now submit research topics for student internships during this period.</p>
+    
+    <div style="text-align: center; margin: 30px 0;">
+      <a href="[submission_url]" style="background: #17a2b8; color: white; padding: 12px 30px; text-decoration: none; border-radius: 5px; display: inline-block; font-weight: bold;">Submit Topics Now</a>
+    </div>
+    
+    <p style="font-size: 14px; color: #666;">
+      <strong>Important:</strong> Please submit your topics before the deadline. Topics submitted after the end date will not be accepted.
+    </p>
+  </div>
+  
+  <div style="background: #e9ecef; padding: 15px; text-align: center; font-size: 12px; color: #666;">
+    <p style="margin: 0;">This is an automated notification from [site_name]</p>
+    <p style="margin: 5px 0 0 0;"><a href="[site_url]" style="color: #17a2b8;">[site_url]</a></p>
+  </div>
+</div>';
+  }
+
+  /**
+   * Get default email body for topic submission period update.
+   */
+  private function getDefaultUpdatePeriodEmailBody() {
+    return '<div style="font-family: Arial, sans-serif; max-width: 600px; margin: 0 auto;">
+  <div style="background: #fd9226; color: white; padding: 20px; text-align: center;">
+    <h2>🔔 Topic Submission Period Updated</h2>
+  </div>
+  
+  <div style="padding: 30px; background: #f8f9fa;">
+    <p>Dear <strong>[faculty_name]</strong>,</p>
+    
+    <p>The topic submission period for <strong>[period_title]</strong> has been updated.</p>
+    
+    <div style="background: white; padding: 20px; border-radius: 8px; margin: 20px 0;">
+      <h3 style="color: #fd9226; margin-top: 0;">Updated Period Details</h3>
+      <p><strong>Program:</strong> [period_title]</p>
+      <p><strong>Academic Year:</strong> [academic_year]</p>
+      <p><strong>Submission Opens:</strong> [start_date]</p>
+      <p><strong>Submission Closes:</strong> [end_date]</p>
+      <p><strong>Additional Information:</strong><br>[description]</p>
+    </div>
+    
+    <p>Please review the updated details and submit your topics accordingly.</p>
+    
+    <div style="text-align: center; margin: 30px 0;">
+      <a href="[submission_url]" style="background: #fd9226; color: white; padding: 12px 30px; text-decoration: none; border-radius: 5px; display: inline-block; font-weight: bold;">View Submission Period</a>
+    </div>
+  </div>
+  
+  <div style="background: #e9ecef; padding: 15px; text-align: center; font-size: 12px; color: #666;">
+    <p style="margin: 0;">This is an automated notification from [site_name]</p>
+    <p style="margin: 5px 0 0 0;"><a href="[site_url]" style="color: #fd9226;">[site_url]</a></p>
+  </div>
+</div>';
   }
 
 }

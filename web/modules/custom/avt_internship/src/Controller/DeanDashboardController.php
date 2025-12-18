@@ -116,7 +116,6 @@ class DeanDashboardController extends ControllerBase {
           <a href="/dean/certificates-overview" class="action-btn secondary">🎓 Certificates</a>
           <a href="/dean/topic-management" class="action-btn info">🎯 Topic Management</a>
           <a href="/dean/settings-overview" class="action-btn warning">⚙️ Settings</a>
-          <a href="/admin/config/avt-internship/faculty-sync" class="action-btn primary">👥 Faculty Sync</a>
         </div>
       </div>',
     ];
@@ -1168,9 +1167,7 @@ class DeanDashboardController extends ControllerBase {
     
     $build['actions'] = [
       '#markup' => '<div class="topic-actions-bar">
-        <a href="/dean/internship-dashboard" class="btn-back">← Back to Dashboard</a>
         <a href="/dean/webforms" class="btn btn-secondary">← Back to Internship Applications</a>
-        <a href="/admin/webform/manage/' . $webform_id . '/results/submissions" class="btn btn-info">🔧 Advanced Management</a>
       </div>',
     ];
     

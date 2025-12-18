@@ -44,6 +44,13 @@ class TopicSubmissionForm extends FormBase {
   protected $entityTypeManager;
 
   /**
+   * The topic code generator service.
+   *
+   * @var \Drupal\avt_internship\Service\TopicCodeGenerator
+   */
+  protected $topicCodeGenerator;
+
+  /**
    * Constructs a TopicSubmissionForm object.
    */
   public function __construct(
@@ -56,6 +63,7 @@ class TopicSubmissionForm extends FormBase {
     $this->configFactory = $config_factory;
     $this->currentUser = $current_user;
     $this->entityTypeManager = $entity_type_manager;
+    $this->topicCodeGenerator = \Drupal::service('avt_internship.topic_code_generator');
   }
 
   /**
@@ -154,27 +162,40 @@ class TopicSubmissionForm extends FormBase {
       '#attributes' => ['class' => ['form-control'], 'placeholder' => 'e.g., Machine Learning for Satellite Image Analysis'],
     ];
 
-    // Topic Code - Right column
-    $form['basic_info']['wrapper']['card']['body']['title_code_row']['topic_code_col'] = [
-      '#type' => 'container',
-      '#attributes' => ['class' => ['col-md-6']],
-    ];
-
-    $form['basic_info']['wrapper']['card']['body']['title_code_row']['topic_code_col']['topic_code'] = [
-      '#type' => 'textfield',
-      '#title' => $this->t('Topic Code'),
-      '#required' => TRUE,
-      '#maxlength' => 50,
-      '#description' => $this->t('Unique code for this topic'),
-      '#attributes' => ['class' => ['form-control'], 'placeholder' => 'e.g., CS-2425-001'],
-    ];
-
-    // Load user's department and store as hidden field
+    // Load user's department and generate topic code
     $user = $this->entityTypeManager->getStorage('user')->load($this->currentUser->id());
     $user_dept_tid = NULL;
     if ($user->hasField('field_department') && !$user->get('field_department')->isEmpty()) {
       $user_dept_tid = $user->get('field_department')->target_id;
     }
+
+    // Auto-generate topic code
+    $generated_code = $this->topicCodeGenerator->generateTopicCode($this->currentUser->id(), $period_id);
+
+    // Topic Code - Right column (Read-only, auto-generated)
+    $form['basic_info']['wrapper']['card']['body']['title_code_row']['topic_code_col'] = [
+      '#type' => 'container',
+      '#attributes' => ['class' => ['col-md-6']],
+    ];
+
+    $form['basic_info']['wrapper']['card']['body']['title_code_row']['topic_code_col']['topic_code_display'] = [
+      '#markup' => '<div class="form-group">
+        <label><strong>Topic Code</strong> <span class="text-danger">*</span></label>
+        <div class="alert alert-info d-flex align-items-center mb-0" style="padding: 0.75rem;">
+          <div class="me-3" style="font-size: 1.5em;">🔖</div>
+          <div>
+            <div><strong>Auto-Generated Code:</strong> <code style="font-size: 1.1em; background: #fff; padding: 2px 8px; border-radius: 3px;">' . htmlspecialchars($generated_code) . '</code></div>
+            <small class="text-muted">This unique code is automatically generated based on your department</small>
+          </div>
+        </div>
+      </div>',
+    ];
+
+    // Hidden field to store the generated code
+    $form['basic_info']['wrapper']['card']['body']['title_code_row']['topic_code_col']['topic_code'] = [
+      '#type' => 'hidden',
+      '#value' => $generated_code,
+    ];
 
     // If no department set, show info message
     if (empty($user_dept_tid)) {
@@ -325,24 +346,24 @@ class TopicSubmissionForm extends FormBase {
       }
     }
     
-    // Validate topic code uniqueness within the current period only
+    // Validate and potentially auto-increment topic code if it exists
     $topic_code = $form_state->getValue('topic_code');
     $period_id = $form_state->getValue('period_id');
     $academic_year = $form_state->getValue('academic_year');
     
-    if ($period_id) {
-      $existing = $this->database->select('avt_internship_topic_submissions', 't')
-        ->fields('t', ['id'])
-        ->condition('topic_code', $topic_code)
-        ->condition('period_id', $period_id)
-        ->execute()
-        ->fetchField();
+    if ($period_id && $this->topicCodeGenerator->topicCodeExists($topic_code, $period_id)) {
+      // Code exists, regenerate with next available number
+      $faculty_uid = $this->currentUser->id();
+      $new_code = $this->topicCodeGenerator->generateTopicCode($faculty_uid, $period_id);
       
-      if ($existing) {
-        $form_state->setErrorByName('topic_code', $this->t('This topic code already exists for Internship year @year. Please use a different code.', [
-          '@year' => $academic_year,
-        ]));
-      }
+      // Update the form state with new code
+      $form_state->setValue('topic_code', $new_code);
+      
+      // Inform the user
+      $this->messenger()->addWarning($this->t('Topic code @old was already in use. Auto-generated new code: @new', [
+        '@old' => $topic_code,
+        '@new' => $new_code,
+      ]));
     }
   }
 
