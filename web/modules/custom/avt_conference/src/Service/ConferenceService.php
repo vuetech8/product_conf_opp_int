@@ -322,8 +322,6 @@ class ConferenceService {
     uasort($forms, function($a, $b) {
       return $a['priority'] - $b['priority'];
     });
-      }
-    }
     
     return $forms;
   }
