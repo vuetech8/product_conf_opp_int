@@ -198,7 +198,7 @@ class DatabaseManagementController extends ControllerBase {
           $value = $record[$field];
           
           // Format specific fields
-          if (in_array($field, ['created_at', 'updated_at', 'submitted_at', 'token_expires_at', 'created', 'updated'])) {
+          if (in_array($field, ['created_at', 'updated_at', 'submitted_at', 'token_expires_at', 'created', 'updated', 'generated_at', 'sent_at'])) {
             $value = $value ? date('Y-m-d H:i:s', $value) : '-';
           }
           elseif (strlen($value) > 100) {
@@ -284,12 +284,12 @@ class DatabaseManagementController extends ControllerBase {
       'avt_internship_documents' => [
         'label' => 'Documents',
         'description' => 'Generated documents (offer letters, certificates)',
-        'sort_field' => 'created_at',
+        'sort_field' => 'generated_at',
       ],
       'avt_internship_offer_tracking' => [
         'label' => 'Offer Tracking',
         'description' => 'Track offer workflow for progressive offers (ALL internship types)',
-        'sort_field' => 'created_at',
+        'sort_field' => 'sent_at',
       ],
       'avt_internship_faculty_reviews' => [
         'label' => 'Faculty Reviews',
