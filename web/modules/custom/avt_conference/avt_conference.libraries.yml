@@ -113,3 +113,11 @@ assign-reviewer-form:
     - core/jquery
     - core/once
     - bootstrap_sass/global-styling
+
+database-management:
+  version: 1.x
+  css:
+    theme:
+      css/database-management.css: {}
+  dependencies:
+    - core/drupal

@@ -62,7 +62,6 @@ class ConferenceService {
             'title' => $node->getTitle(),
             'url' => $node->toUrl()->toString(),
             'status' => $node->get('field_conference_status')->value ?: 'active',
-            'registration_fee' => $node->get('field_registration_fee')->value ?: '0.00',
             'venue' => $node->get('field_venue')->value ?: 'TBA',
             'dates' => $this->formatConferenceDates($node),
             'registration_open' => $this->isRegistrationOpen($node),
@@ -192,8 +191,23 @@ class ConferenceService {
    *   TRUE if registration is open.
    */
   private function isRegistrationOpen($conference_node) {
-    // Check if conference has registration form
-    if ($conference_node->get('field_registration_form')->isEmpty()) {
+    $conference_id = $conference_node->id();
+    
+    // Check if conference has registration form assigned (SINGLE SOURCE)
+    $webform_storage = \Drupal::entityTypeManager()->getStorage('webform');
+    $all_webforms = $webform_storage->loadMultiple();
+    $has_registration_form = FALSE;
+    
+    foreach ($all_webforms as $webform) {
+      $assigned_conference = $webform->getThirdPartySetting('avt_conference', 'conference_id');
+      $form_type = $webform->getThirdPartySetting('avt_conference', 'form_type');
+      if ($assigned_conference == $conference_id && $form_type === 'registration') {
+        $has_registration_form = TRUE;
+        break;
+      }
+    }
+    
+    if (!$has_registration_form) {
       return FALSE;
     }
     
@@ -253,7 +267,6 @@ class ConferenceService {
       'title' => $conference_node->getTitle(),
       'url' => $conference_node->toUrl()->toString(),
       'status' => $conference_node->get('field_conference_status')->value ?: 'active',
-      'registration_fee' => $conference_node->get('field_registration_fee')->value ?: '0.00',
       'venue' => $conference_node->get('field_venue')->value ?: 'TBA',
       'dates' => $this->formatConferenceDates($conference_node),
       'description' => '',
@@ -279,55 +292,36 @@ class ConferenceService {
    */
   public function getConferenceForms($conference_node) {
     $forms = [];
+    $conference_id = $conference_node->id();
     
-    // Registration form
-    if (!$conference_node->get('field_registration_form')->isEmpty()) {
-      $webform = $conference_node->get('field_registration_form')->entity;
-      if ($webform) {
-        $forms['registration'] = [
+    // Load all webforms assigned to this conference (SINGLE SOURCE)
+    $webform_storage = \Drupal::entityTypeManager()->getStorage('webform');
+    $all_webforms = $webform_storage->loadMultiple();
+    
+    foreach ($all_webforms as $webform_id => $webform) {
+      $assigned_conference = $webform->getThirdPartySetting('avt_conference', 'conference_id');
+      if ($assigned_conference == $conference_id) {
+        $form_type = $webform->getThirdPartySetting('avt_conference', 'form_type', 'other');
+        $priority = $webform->getThirdPartySetting('avt_conference', 'display_priority', 50);
+        
+        $forms[$form_type] = [
           'id' => $webform->id(),
           'title' => $webform->label(),
           'description' => $webform->getDescription(),
-          'type' => 'registration',
+          'type' => $form_type,
+          'priority' => $priority,
           'url' => Url::fromRoute('entity.webform.canonical', ['webform' => $webform->id()], [
-            'query' => ['source_entity_type' => 'node', 'source_entity_id' => $conference_node->id()]
+            'query' => ['source_entity_type' => 'node', 'source_entity_id' => $conference_id]
           ])->toString(),
-          'required' => TRUE,
+          'required' => ($form_type === 'registration'),
         ];
       }
     }
     
-    // Abstract submission form
-    if (!$conference_node->get('field_abstract_submission_form')->isEmpty()) {
-      $webform = $conference_node->get('field_abstract_submission_form')->entity;
-      if ($webform) {
-        $forms['abstract'] = [
-          'id' => $webform->id(),
-          'title' => $webform->label(),
-          'description' => $webform->getDescription(),
-          'type' => 'abstract',
-          'url' => Url::fromRoute('entity.webform.canonical', ['webform' => $webform->id()], [
-            'query' => ['source_entity_type' => 'node', 'source_entity_id' => $conference_node->id()]
-          ])->toString(),
-          'required' => FALSE,
-        ];
-      }
-    }
-    
-    // Travel form
-    if (!$conference_node->get('field_travel_form')->isEmpty()) {
-      $webform = $conference_node->get('field_travel_form')->entity;
-      if ($webform) {
-        $forms['travel'] = [
-          'id' => $webform->id(),
-          'title' => $webform->label(),
-          'description' => $webform->getDescription(),
-          'type' => 'travel',
-          'url' => Url::fromRoute('entity.webform.canonical', ['webform' => $webform->id()], [
-            'query' => ['source_entity_type' => 'node', 'source_entity_id' => $conference_node->id()]
-          ])->toString(),
-          'required' => FALSE,
-        ];
+    // Sort by priority
+    uasort($forms, function($a, $b) {
+      return $a['priority'] - $b['priority'];
+    });
       }
     }
     

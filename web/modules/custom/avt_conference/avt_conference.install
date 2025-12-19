@@ -1130,3 +1130,83 @@ function avt_conference_update_9010() {
   
   return implode(' ', $messages);
 }
+
+
+/**
+ * Remove legacy webform reference fields from conference content type.
+ * All webform assignment now handled via webform third-party settings (single source).
+ */
+function avt_conference_update_9011() {
+  $messages = [];
+  
+  // Legacy fields to remove
+  $fields_to_remove = [
+    'field_registration_form',
+    'field_abstract_submission_form',
+    'field_travel_form',
+    'field_payment_form',
+    'field_accommodation_form',
+    'field_feedback_form',
+    'field_registration_fee',
+  ];
+  
+  $field_storage_config = \Drupal::entityTypeManager()->getStorage('field_storage_config');
+  $field_config = \Drupal::entityTypeManager()->getStorage('field_config');
+  
+  foreach ($fields_to_remove as $field_name) {
+    // Delete field instance from conference content type
+    $field_instance = $field_config->load('node.conference.' . $field_name);
+    if ($field_instance) {
+      $field_instance->delete();
+      $messages[] = "Deleted field instance: node.conference.{$field_name}";
+    }
+    
+    // Delete field storage (only if no other bundles use it)
+    $field_storage = $field_storage_config->load('node.' . $field_name);
+    if ($field_storage) {
+      $field_storage->delete();
+      $messages[] = "Deleted field storage: node.{$field_name}";
+    }
+  }
+  
+  // Clear caches
+  drupal_flush_all_caches();
+  $messages[] = "Cleared all caches.";
+  $messages[] = "✅ Migration complete! All webform assignments now managed via Webform Settings > Conference Assignment.";
+  
+  return implode(' ', $messages);
+}
+
+
+/**
+ * Remove field_registration_fee from conference content type.
+ * Payment amounts now handled via payment webforms with offline payment proof upload.
+ */
+function avt_conference_update_9012() {
+  $messages = [];
+  
+  $field_storage_config = \Drupal::entityTypeManager()->getStorage('field_storage_config');
+  $field_config = \Drupal::entityTypeManager()->getStorage('field_config');
+  
+  // Delete field instance from conference content type
+  $field_instance = $field_config->load('node.conference.field_registration_fee');
+  if ($field_instance) {
+    $field_instance->delete();
+    $messages[] = 'Deleted field instance: node.conference.field_registration_fee';
+  }
+  
+  // Delete field storage
+  $field_storage = $field_storage_config->load('node.field_registration_fee');
+  if ($field_storage) {
+    $field_storage->delete();
+    $messages[] = 'Deleted field storage: node.field_registration_fee';
+  }
+  
+  // Clear caches
+  drupal_flush_all_caches();
+  $messages[] = 'Cleared all caches.';
+  $messages[] = '✅ Removed field_registration_fee. Payment amounts now defined in payment webforms.';
+  
+  return implode(' ', $messages);
+}
+

@@ -127,14 +127,22 @@ class ConferenceRegistrationWidgetBlock extends BlockBase implements ContainerFa
     if ($is_authenticated) {
       $has_registered = $this->checkUserRegistration($user_id, $conference_id);
       
-      // Get registration form URL if available
-      if (!$conference_node->get('field_registration_form')->isEmpty()) {
-        $webform_id = $conference_node->get('field_registration_form')->target_id;
-        $registration_url = Url::fromRoute('entity.webform.canonical', [
-          'webform' => $webform_id,
-        ], [
-          'query' => ['source_entity_type' => 'node', 'source_entity_id' => $conference_id],
-        ])->toString();
+      // Get registration form URL from single source (webform third-party settings)
+      $webform_storage = \Drupal::entityTypeManager()->getStorage('webform');
+      $all_webforms = $webform_storage->loadMultiple();
+      
+      foreach ($all_webforms as $webform_id => $webform) {
+        $assigned_conference = $webform->getThirdPartySetting('avt_conference', 'conference_id');
+        $form_type = $webform->getThirdPartySetting('avt_conference', 'form_type');
+        
+        if ($assigned_conference == $conference_id && $form_type === 'registration') {
+          $registration_url = Url::fromRoute('entity.webform.canonical', [
+            'webform' => $webform_id,
+          ], [
+            'query' => ['source_entity_type' => 'node', 'source_entity_id' => $conference_id],
+          ])->toString();
+          break;
+        }
       }
     }
     

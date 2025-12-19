@@ -76,9 +76,8 @@ class PaymentController extends ControllerBase {
       return new RedirectResponse(Url::fromRoute('avt_conference.user_dashboard')->toString());
     }
 
-    // Get conference registration fee.
-    $registration_fee = $conference->hasField('field_registration_fee') ? 
-      $conference->get('field_registration_fee')->value : 0;
+    // Payment amount now comes from payment webform submission
+    // No longer using field_registration_fee - amount defined in webform
 
     // Get available payment gateways.
     $gateway_storage = $this->entityTypeManager()->getStorage('payment_gateway_config');
@@ -88,7 +87,6 @@ class PaymentController extends ControllerBase {
       '#theme' => 'payment_page',
       '#conference' => $conference,
       '#submission' => $submission,
-      '#registration_fee' => $registration_fee,
       '#gateways' => $gateways,
       '#existing_transaction' => $existing_transaction,
     ];
@@ -135,9 +133,16 @@ class PaymentController extends ControllerBase {
       ])->toString());
     }
 
-    // Get registration fee.
-    $registration_fee = $conference->hasField('field_registration_fee') ? 
-      $conference->get('field_registration_fee')->value : 0;
+    // Get payment amount from webform submission data
+    $amount = 0;
+    $webform_submission = \Drupal::entityTypeManager()
+      ->getStorage('webform_submission')
+      ->load($submission_id);
+    
+    if ($webform_submission) {
+      $data = $webform_submission->getData();
+      $amount = $data['payment_amount'] ?? $data['amount'] ?? $data['registration_fee'] ?? 0;
+    }
 
     // Get currency from gateway config.
     $gateway = $this->entityTypeManager()
@@ -157,7 +162,7 @@ class PaymentController extends ControllerBase {
       'registration_id' => $submission_id,
       'user_id' => $current_user->id(),
       'conference_id' => $conference->id(),
-      'amount' => $registration_fee,
+      'amount' => $amount,
       'currency' => $gateway->getCurrency(),
       'payment_method' => $payment_method === 'offline' ? 'offline' : $gateway->getGatewayType(),
       'status' => 'pending',

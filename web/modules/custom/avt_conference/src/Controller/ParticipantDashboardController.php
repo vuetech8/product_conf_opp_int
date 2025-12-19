@@ -512,63 +512,19 @@ class ParticipantDashboardController extends ControllerBase {
     $total = 0;
     $completed = 0;
     $nid = $conference->id();
-    $webform_ids_counted = [];
     
-    // Check registration form (from legacy field)
-    if ($conference->hasField('field_registration_form') && !$conference->get('field_registration_form')->isEmpty()) {
-      $webform = $conference->get('field_registration_form')->entity;
-      if ($webform) {
-        $total++;
-        if ($this->hasUserSubmittedForm($webform->id(), $uid, $conference->id())) {
-          $completed++;
-        }
-        $webform_ids_counted[] = $webform->id();
-      }
-    }
-    
-    // Check abstract form (from legacy field)
-    if ($conference->hasField('field_abstract_submission_form') && !$conference->get('field_abstract_submission_form')->isEmpty()) {
-      $webform = $conference->get('field_abstract_submission_form')->entity;
-      if ($webform) {
-        $total++;
-        if ($this->hasUserSubmittedForm($webform->id(), $uid, $conference->id())) {
-          $completed++;
-        }
-        $webform_ids_counted[] = $webform->id();
-      }
-    }
-    
-    // Check travel form (from legacy field)
-    if ($conference->hasField('field_travel_form') && !$conference->get('field_travel_form')->isEmpty()) {
-      $webform = $conference->get('field_travel_form')->entity;
-      if ($webform) {
-        $total++;
-        if ($this->hasUserSubmittedForm($webform->id(), $uid, $conference->id())) {
-          $completed++;
-        }
-        $webform_ids_counted[] = $webform->id();
-      }
-    }
-    
-    // Check additional forms assigned via third_party_settings
+    // Check forms assigned via third_party_settings (SINGLE SOURCE)
     $webform_storage = \Drupal::entityTypeManager()->getStorage('webform');
     $all_webforms = $webform_storage->loadMultiple();
     
     foreach ($all_webforms as $webform_id => $webform) {
-      // Skip if already counted
-      if (in_array($webform_id, $webform_ids_counted)) {
-        continue;
-      }
-      
-      // Check if this webform is assigned to this conference
-      $webform_conference = $webform->getThirdPartySetting('avt_conference', 'conference_id');
-      
-      if ($webform_conference == $nid) {
+      // Check if assigned to this conference
+      $assigned_conference = $webform->getThirdPartySetting('avt_conference', 'conference_id');
+      if ($assigned_conference == $nid) {
         $total++;
-        if ($this->hasUserSubmittedForm($webform_id, $uid, $nid)) {
+        if ($this->hasUserSubmittedForm($webform_id, $uid, $conference->id())) {
           $completed++;
         }
-        $webform_ids_counted[] = $webform_id;
       }
     }
     

@@ -329,6 +329,20 @@ avt_conference.conference_admin_webforms:
     _permission: 'access conference admin dashboard'
   methods: [GET]
 
+# Conference Admin - View Webform Submissions
+avt_conference.conference_admin_webform_view:
+  path: '/conference-admin/webforms/{webform}'
+  defaults:
+    _controller: '\Drupal\avt_conference\Controller\ConferenceAdminWebformController::viewWebformSubmissions'
+    _title_callback: '\Drupal\avt_conference\Controller\ConferenceAdminWebformController::getWebformTitle'
+  requirements:
+    _permission: 'access conference admin dashboard'
+  options:
+    parameters:
+      webform:
+        type: entity:webform
+  methods: [GET]
+
 # Conference Admin - Webform Submission View
 avt_conference.conference_admin_submission_view:
   path: '/conference-admin/webforms/{webform}/submission/{webform_submission}'
@@ -910,4 +924,41 @@ avt_conference.resend_verification:
     _title: 'Resend Verification Email'
   requirements:
     _access: 'TRUE'
+  methods: [GET, POST]
+
+# Database Management Routes
+avt_conference.database.list:
+  path: '/admin/conference/database'
+  defaults:
+    _controller: '\Drupal\avt_conference\Controller\DatabaseManagementController::listTables'
+    _title: 'Database Management'
+  requirements:
+    _permission: 'administer site configuration'
+  methods: [GET]
+
+avt_conference.database.view_table:
+  path: '/admin/conference/database/{table}'
+  defaults:
+    _controller: '\Drupal\avt_conference\Controller\DatabaseManagementController::viewTable'
+    _title: 'View Table Data'
+  requirements:
+    _permission: 'administer site configuration'
+  methods: [GET]
+
+avt_conference.database.truncate_table:
+  path: '/admin/conference/database/{table}/truncate'
+  defaults:
+    _form: '\Drupal\avt_conference\Form\TruncateTableForm'
+    _title: 'Empty Table'
+  requirements:
+    _permission: 'administer site configuration'
+  methods: [GET, POST]
+
+avt_conference.database.delete_record:
+  path: '/admin/conference/database/{table}/{id}/delete'
+  defaults:
+    _form: '\Drupal\avt_conference\Form\DeleteRecordForm'
+    _title: 'Delete Record'
+  requirements:
+    _permission: 'administer site configuration'
   methods: [GET, POST]

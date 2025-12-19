@@ -382,6 +382,10 @@ class ConferenceAdminController extends ControllerBase {
           </div>
           <div class="card-body">
             ' . $this->getSystemInfo() . '
+            <hr>
+            <div class="d-flex flex-wrap gap-2 mt-3">
+              <a href="/admin/conference/database" class="btn btn-warning">🗄️ Database Management</a>
+            </div>
           </div>
         </div>
       </div>',

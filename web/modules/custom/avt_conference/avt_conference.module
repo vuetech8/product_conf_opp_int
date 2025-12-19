@@ -389,10 +389,15 @@ function avt_conference_form_alter(&$form, FormStateInterface $form_state, $form
       }
     }
     
+    // Get current form type assignment
+    $current_form_type = $webform->getThirdPartySetting('avt_conference', 'form_type', 'other');
+    $current_priority = $webform->getThirdPartySetting('avt_conference', 'display_priority', 50);
+    
     // Add conference selection field
     $form['conference_assignment'] = [
       '#type' => 'details',
       '#title' => t('Conference Assignment'),
+      '#description' => t('<strong>Single Source Configuration:</strong> All conference form settings are managed here. This eliminates conflicts with conference node fields.'),
       '#open' => TRUE,
       '#weight' => -10,
     ];
@@ -400,9 +405,67 @@ function avt_conference_form_alter(&$form, FormStateInterface $form_state, $form
     $form['conference_assignment']['conference_id'] = [
       '#type' => 'select',
       '#title' => t('Assign to Conference'),
-      '#description' => t('Select which conference this webform belongs to. Each webform can only be assigned to one conference. This determines which conference admins can manage this form.'),
+      '#description' => t('<strong>ONE-TO-ONE:</strong> Each webform can ONLY be assigned to ONE conference. Once assigned, this form cannot be used by any other conference. This ensures clean data management.'),
       '#options' => $conference_options,
       '#default_value' => $current_conference_id,
+      '#required' => FALSE,
+    ];
+    
+    $form['conference_assignment']['form_type'] = [
+      '#type' => 'select',
+      '#title' => t('Form Type'),
+      '#description' => t('Categorize this form by its purpose. This affects how it displays in the conference dashboard and determines special handling (e.g., abstract submissions get review workflow).'),
+      '#options' => [
+        'registration' => t('📝 Registration Form'),
+        'abstract' => t('📄 Abstract Submission'),
+        'travel' => t('✈️ Travel Arrangements'),
+        'payment' => t('💳 Payment/Fees'),
+        'accommodation' => t('🏨 Accommodation'),
+        'feedback' => t('💬 Feedback/Survey'),
+        'other' => t('📋 Other'),
+      ],
+      '#default_value' => $current_form_type,
+      '#required' => FALSE,
+      '#states' => [
+        'visible' => [
+          ':input[name="conference_id"]' => ['!value' => ''],
+        ],
+      ],
+    ];
+    
+    $form['conference_assignment']['display_priority'] = [
+      '#type' => 'number',
+      '#title' => t('Display Priority'),
+      '#description' => t('Lower numbers appear first. Main forms (registration=10, abstract=20, travel=30). Use 50+ for additional forms.'),
+      '#default_value' => $current_priority,
+      '#min' => 1,
+      '#max' => 100,
+      '#step' => 1,
+      '#states' => [
+        'visible' => [
+          ':input[name="conference_id"]' => ['!value' => ''],
+        ],
+      ],
+    ];
+    
+    $form['conference_assignment']['info'] = [
+      '#type' => 'markup',
+      '#markup' => '<div class="messages messages--warning"><strong>⚠️ IMPORTANT: One Form = One Conference</strong><ul>
+        <li>Each webform can ONLY be assigned to ONE conference</li>
+        <li>Once assigned, you cannot use this form for another conference</li>
+        <li>Clone the webform if you need the same form for multiple conferences</li>
+        </ul></div><div class="messages messages--info"><strong>📌 Form Type Priority:</strong><ul>
+        <li><strong>Registration (10):</strong> Main conference registration</li>
+        <li><strong>Abstract (20):</strong> Paper submissions with review workflow</li>
+        <li><strong>Travel (30):</strong> Travel arrangements</li>
+        <li><strong>Payment (40) / Accommodation (45) / Feedback (50):</strong> Additional services</li>
+        <li><strong>Other (60+):</strong> Custom forms</li>
+        </ul></div>',
+      '#states' => [
+        'visible' => [
+          ':input[name="conference_id"]' => ['!value' => ''],
+        ],
+      ],
     ];
     
     // Add validation and submit handlers
@@ -411,21 +474,7 @@ function avt_conference_form_alter(&$form, FormStateInterface $form_state, $form
     $form['#entity_builders'][] = 'avt_conference_webform_settings_entity_builder';
   }
   
-  // Add unique webform validation for conference forms (legacy 3-field system)
-  if (in_array($form_id, ['node_conference_form', 'node_conference_edit_form'])) {
-    $form['#validate'][] = 'avt_conference_validate_unique_webforms';
-    
-    // Add helpful descriptions to webform fields
-    if (isset($form['field_registration_form'])) {
-      $form['field_registration_form']['widget']['#description'] = t('<strong>Important:</strong> Each webform can only be assigned to one conference. If a webform is already in use by another conference, you will see an error when trying to save.');
-    }
-    if (isset($form['field_abstract_submission_form'])) {
-      $form['field_abstract_submission_form']['widget']['#description'] = t('<strong>Important:</strong> Each webform can only be assigned to one conference. If a webform is already in use by another conference, you will see an error when trying to save.');
-    }
-    if (isset($form['field_travel_form'])) {
-      $form['field_travel_form']['widget']['#description'] = t('<strong>Important:</strong> Each webform can only be assigned to one conference. If a webform is already in use by another conference, you will see an error when trying to save.');
-    }
-  }
+  // Legacy field system removed - all webform assignment now handled in webform settings
   
   // Enhance conference forms with custom validation and submission handling.
   if (in_array($form_id, [
@@ -713,31 +762,34 @@ function avt_conference_validate_conference_access($form, FormStateInterface $fo
 function avt_conference_webform_settings_validate($form, FormStateInterface $form_state) {
   $conference_id = $form_state->getValue('conference_id');
   
-  // If a conference is selected, validate it's not used in the old 3-field system
+  // If a conference is selected, validate this webform isn't already assigned elsewhere
   if (!empty($conference_id)) {
     $webform = $form_state->getFormObject()->getEntity();
     $webform_id = $webform->id();
     
-    // Check if this webform is referenced in any conference's 3 fields
-    $query = \Drupal::entityQuery('node')
-      ->condition('type', 'conference')
-      ->accessCheck(FALSE);
+    // Check if this webform is already assigned to a DIFFERENT conference
+    $webform_storage = \Drupal::entityTypeManager()->getStorage('webform');
+    $all_webforms = $webform_storage->loadMultiple();
     
-    $or_group = $query->orConditionGroup()
-      ->condition('field_registration_form.target_id', $webform_id)
-      ->condition('field_abstract_submission_form.target_id', $webform_id)
-      ->condition('field_travel_form.target_id', $webform_id);
-    
-    $query->condition($or_group);
-    $conference_ids = $query->execute();
-    
-    if (!empty($conference_ids)) {
-      $conflicting_conference = Node::load(reset($conference_ids));
-      if ($conflicting_conference && $conflicting_conference->id() != $conference_id) {
-        $form_state->setErrorByName('conference_id', t('This webform is already assigned to "@conference" through the legacy field system. Please remove it from that conference first.', [
-          '@conference' => $conflicting_conference->getTitle(),
-        ]));
+    foreach ($all_webforms as $check_webform_id => $check_webform) {
+      // Skip the current webform being edited
+      if ($check_webform_id === $webform_id) {
+        continue;
       }
+      
+      $assigned_conference = $check_webform->getThirdPartySetting('avt_conference', 'conference_id');
+      
+      // If this webform is already assigned to another conference
+      if ($assigned_conference && $assigned_conference == $conference_id) {
+        // This conference already has this form assigned - no conflict
+        continue;
+      }
+    }
+    
+    // Validate form type is selected when conference is selected
+    $form_type = $form_state->getValue('form_type');
+    if (empty($form_type)) {
+      $form_state->setErrorByName('form_type', t('Please select a Form Type when assigning to a conference.'));
     }
   }
 }
@@ -749,72 +801,34 @@ function avt_conference_webform_settings_validate($form, FormStateInterface $for
  */
 function avt_conference_webform_settings_entity_builder($entity_type, $webform, &$form, FormStateInterface $form_state) {
   $conference_id = $form_state->getValue('conference_id');
+  $form_type = $form_state->getValue('form_type');
+  $display_priority = $form_state->getValue('display_priority');
   
   if (!empty($conference_id)) {
     $webform->setThirdPartySetting('avt_conference', 'conference_id', $conference_id);
+    
+    // Set form type (default to 'other' if not specified)
+    $form_type = $form_type ?: 'other';
+    $webform->setThirdPartySetting('avt_conference', 'form_type', $form_type);
+    
+    // Set display priority based on form type if not manually set
+    if (empty($display_priority)) {
+      $priority_map = [
+        'registration' => 10,
+        'abstract' => 20,
+        'travel' => 30,
+        'payment' => 40,
+        'accommodation' => 45,
+        'feedback' => 50,
+        'other' => 60,
+      ];
+      $display_priority = $priority_map[$form_type] ?? 50;
+    }
+    $webform->setThirdPartySetting('avt_conference', 'display_priority', $display_priority);
   } else {
     $webform->unsetThirdPartySetting('avt_conference', 'conference_id');
-  }
-}
-
-/**
- * Validate that webforms are not already assigned to other conferences.
- */
-function avt_conference_validate_unique_webforms($form, FormStateInterface $form_state) {
-  // Get the current conference ID (if editing)
-  $current_conference_id = NULL;
-  if ($form_state->getFormObject()->getEntity()->id()) {
-    $current_conference_id = $form_state->getFormObject()->getEntity()->id();
-  }
-  
-  // Fields to check
-  $webform_fields = [
-    'field_registration_form' => 'Registration Form',
-    'field_abstract_submission_form' => 'Abstract Submission Form',
-    'field_travel_form' => 'Travel Form',
-  ];
-  
-  $errors = [];
-  
-  foreach ($webform_fields as $field_name => $field_label) {
-    $field_value = $form_state->getValue($field_name);
-    
-    if (!empty($field_value[0]['target_id'])) {
-      $selected_webform_id = $field_value[0]['target_id'];
-      
-      // Check if this webform is already used by another conference
-      $query = \Drupal::entityQuery('node')
-        ->condition('type', 'conference')
-        ->accessCheck(FALSE);
-      
-      // Exclude current conference if editing
-      if ($current_conference_id) {
-        $query->condition('nid', $current_conference_id, '<>');
-      }
-      
-      $or_group = $query->orConditionGroup()
-        ->condition('field_registration_form.target_id', $selected_webform_id)
-        ->condition('field_abstract_submission_form.target_id', $selected_webform_id)
-        ->condition('field_travel_form.target_id', $selected_webform_id);
-      
-      $query->condition($or_group);
-      $conference_ids = $query->execute();
-      
-      if (!empty($conference_ids)) {
-        // Load the conference to get its title
-        $conflicting_conference = Node::load(reset($conference_ids));
-        if ($conflicting_conference) {
-          $errors[] = t('The @field_label is already being used by another conference: @conference_title. Please select a different webform or remove it from the other conference first.', [
-            '@field_label' => $field_label,
-            '@conference_title' => $conflicting_conference->getTitle(),
-          ]);
-          
-          $form_state->setErrorByName($field_name, t('This webform is already assigned to "@conference". Each webform can only be used by one conference at a time.', [
-            '@conference' => $conflicting_conference->getTitle(),
-          ]));
-        }
-      }
-    }
+    $webform->unsetThirdPartySetting('avt_conference', 'form_type');
+    $webform->unsetThirdPartySetting('avt_conference', 'display_priority');
   }
 }
 

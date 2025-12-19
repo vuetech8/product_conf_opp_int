@@ -134,7 +134,7 @@ class ConferenceRegistrationController extends ControllerBase {
             <strong>Venue:</strong> ' . ($node->get('field_venue')->value ?: 'TBA') . '
           </div>
           <div class="info-item">
-            <strong>Registration Fee:</strong> $' . ($node->get('field_registration_fee')->value ?: '0.00') . '
+            <strong>Registration:</strong> Complete the registration form below
           </div>
         </div>
       </div>',

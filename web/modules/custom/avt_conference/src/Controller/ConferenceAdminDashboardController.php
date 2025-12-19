@@ -178,6 +178,7 @@ class ConferenceAdminDashboardController extends ControllerBase {
           <a href="/admin/webform" class="action-btn info">📋 Manage Webforms</a>
           <a href="/conference-admin/speakers" class="action-btn success">🎤 Manage Speakers</a>
           <a href="/conference-admin/committee" class="action-btn primary">👥 Manage Committee</a>
+          <a href="/admin/conference/database" class="action-btn warning">🗄️ Database Management</a>
         </div>
         <div class="mt-3">
           <p class="text-muted">
@@ -1046,25 +1047,14 @@ class ConferenceAdminDashboardController extends ControllerBase {
         ->accessCheck(FALSE);
       $conf_stats['committee'] = count($committee_query->execute());
       
-      // Check webforms linked to this conference
-      // Look for webforms with field_conference_selected = this conference
-      $webforms = $webform_storage->loadMultiple();
+      // Check webforms linked to this conference (SINGLE SOURCE from webform third-party settings)
       $conference_webforms = [];
-      foreach ($webforms as $webform_id => $webform) {
-        // Check if webform has third party setting or element for conference selection
-        $elements = $webform->getElementsDecoded();
-        
-        // Method 1: Check if there's a conference_selected element with default value
-        if (isset($elements['conference_selected'])) {
-          $default_value = $elements['conference_selected']['#default_value'] ?? null;
-          if ($default_value == $conf_id) {
-            $conference_webforms[] = $webform_id;
-          }
-        }
-        
-        // Method 2: Check webform third party settings
-        $webform_conference = $webform->getThirdPartySetting('avt_conference', 'conference_id');
-        if ($webform_conference == $conf_id) {
+      
+      // Load all webforms and check their third-party settings
+      $all_webforms = $webform_storage->loadMultiple();
+      foreach ($all_webforms as $webform_id => $webform) {
+        $assigned_conference = $webform->getThirdPartySetting('avt_conference', 'conference_id');
+        if ($assigned_conference == $conf_id) {
           $conference_webforms[] = $webform_id;
         }
       }
