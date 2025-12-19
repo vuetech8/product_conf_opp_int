@@ -1,40 +1,35 @@
-# Default configuration for offer letter system
 offer_email_subject: 'Internship Offer Letter - IIST'
 resend_email_subject: '[RESENT] Internship Offer Letter - IIST (Action Required)'
 sender_name: 'IIST Dean Office'
-sender_email: 'dean@iist.ac.in'
-reply_to_email: 'dean@iist.ac.in'
+sender_email: dean@iist.ac.in
+reply_to_email: dean@iist.ac.in
 cc_emails: ''
-default_expiry_days: 15
-allow_custom_expiry: true
-expiry_options:
-  - 7
-  - 15
-  - 30
-grace_period_hours: 24
-auto_expire_enabled: true
-cron_frequency: 21600
-max_resend_limit: 3
-resend_cooldown: 60
-resend_reason_options: "Offer expired - No response from student\nStudent didn't receive email\nStudent requested resend\nTechnical issue with email delivery\nEmail bounced back\nOther reason (please specify in notes)"
-resend_default_expiry: 15
-invalidate_old_token: true
-send_reminders: true
+default_expiry_days: '15'
+allow_custom_expiry: 1
+grace_period_hours: '24'
+auto_expire_enabled: 1
+cron_frequency: '21600'
+max_resend_limit: '3'
+resend_cooldown: '60'
+resend_reasons: "expired|Offer expired - No response from student\r\nnot_received|Student didn't receive email\r\nstudent_request|Student requested resend\r\ntechnical_issue|Technical issue with email delivery\r\nemail_bounce|Email bounced back\r\nother|Other reason (specify)"
+resend_default_expiry: '15'
+invalidate_old_token: 1
+send_reminders: 1
 reminder_schedule:
-  - 3
+  - '3'
 reminder_email_subject: 'Reminder: Respond to Your Internship Offer - IIST'
 signatory_name: 'Dr. [Dean Name]'
 signatory_title: 'Dean (Student Affairs)'
-required_documents_text: "- No Objection Certificate (NOC) from your institution\n- Copy of ID proof\n- Medical fitness certificate\n- Latest academic transcripts"
+required_documents_text: "- No Objection Certificate (NOC) from your institution\r\n- Copy of ID proof\r\n- Medical fitness certificate\r\n- Latest academic transcripts"
 date_format: 'F d, Y'
 datetime_format: 'F d, Y \a\t h:i A'
-token_length: 64
-track_ip: true
-log_access: false
-require_confirmation: true
-rate_limit_enabled: true
-rate_limit_attempts: 10
-notify_on_accept: true
-notify_on_reject: true
-notify_on_expire: false
+token_length: '64'
+track_ip: 1
+log_access: 0
+require_confirmation: 1
+rate_limit_enabled: 1
+rate_limit_attempts: '10'
+notify_on_accept: 1
+notify_on_reject: 1
+notify_on_expire: 0
 admin_notification_emails: ''

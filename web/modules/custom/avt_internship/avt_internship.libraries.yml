@@ -135,3 +135,10 @@ topic-view-modal:
   dependencies:
     - core/drupal
     - core/once
+settings-form-styling:
+  version: 1.x
+  css:
+    theme:
+      css/settings-form.css: {}
+  dependencies:
+    - core/drupal

@@ -14,6 +14,7 @@ module:
   automated_cron: 0
   autosave_form: 0
   avt_communication: 0
+  avt_faculty_sync_api: 0
   avt_internship: 0
   better_exposed_filters: 0
   big_pipe: 0

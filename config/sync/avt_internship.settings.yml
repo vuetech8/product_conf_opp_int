@@ -1,10 +1,10 @@
+max_students_per_faculty: 6
 system_email: internships@iist.ac.in
 max_file_size: '5 MB'
 allowed_extensions: 'pdf,doc,docx'
-summer_application_deadline: ''
-offer_response_days: '7'
-enable_email_notifications: 1
-enable_sms_notifications: 1
+offer_response_days: 7
+enable_email_notifications: true
+enable_sms_notifications: true
 admin_notification_email: ''
-token_expiry_hours: '72'
-max_login_attempts: '5'
+token_expiry_hours: 72
+max_login_attempts: 5

@@ -1,0 +1,21 @@
+# AVT Internship General Settings Configuration
+
+# Faculty Capacity Management
+max_students_per_faculty: 6
+
+# General Settings
+system_email: 'internships@iist.ac.in'
+max_file_size: '5 MB'
+allowed_extensions: 'pdf,doc,docx'
+
+# Offer Response Settings
+offer_response_days: 7
+
+# Notification Settings
+enable_email_notifications: true
+enable_sms_notifications: true
+admin_notification_email: ''
+
+# Security Settings
+token_expiry_hours: 72
+max_login_attempts: 5

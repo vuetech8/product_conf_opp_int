@@ -1,0 +1,10 @@
+reference_email_subject: 'Reference Approval Request - [applicant_name]'
+reference_email_body: "Dear Hi [referee_name],\r\n\r\nYou have been requested to provide a reference for [applicant_name] ([applicant_email]) who has applied for an internship program at [site_name].\r\n\r\nApplication: [webform_title]\r\nReferee Designation: [referee_designation]\r\n\r\nPlease click the link below to review the application and provide your reference:\r\n[approval_link]\r\n\r\nThis link will expire in [expiry_days] days.\r\n\r\nIf you have any questions, please contact us.\r\n\r\nThank you for your time and consideration.\r\n\r\nBest regards,\r\n[site_name]\r\n[site_url]"
+reference_email_from_name: 'IIST Internship Portal'
+reference_email_from_address: admin@aditya.local
+reference_link_expiry_days: '14'
+reference_link_expiry_warning_days: '3'
+enable_auto_reminders: 0
+reminder_days_before_expiry: '3'
+reminder_email_subject: 'Reminder: Reference Approval Request - [applicant_name]'
+reminder_email_body: "Dear [referee_name],\r\n\r\nThis is a reminder that you have a pending reference approval request for [applicant_name].\r\n\r\nYour approval link will expire in [days_remaining] days (on [expiry_date]).\r\n\r\nPlease click the link below to complete your reference:\r\n[approval_link]\r\n\r\nIf you have any questions, please contact us.\r\n\r\nThank you,\r\n[site_name]"

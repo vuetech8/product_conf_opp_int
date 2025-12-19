@@ -84,13 +84,8 @@ elements: |-
       '#title': 'Current Programme'
       '#required': true
     programme:
-      '#type': webform_select_other
+      '#type': textfield
       '#title': Programme
-      '#options':
-        test1: Test1
-        test2: Test2
-        test3: Test3
-      '#required': true
     specializations:
       '#type': textfield
       '#title': Specializations

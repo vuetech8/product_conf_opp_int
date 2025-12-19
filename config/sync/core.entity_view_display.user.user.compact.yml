@@ -5,6 +5,7 @@ dependencies:
   config:
     - core.entity_view_mode.user.compact
     - field.field.user.user.field_department
+    - field.field.user.user.field_department_code
     - field.field.user.user.field_force_password_change
     - field.field.user.user.field_full_name
     - field.field.user.user.user_picture
@@ -35,6 +36,7 @@ hidden:
   entity_print_view_pdf: true
   entity_print_view_word_docx: true
   field_department: true
+  field_department_code: true
   field_force_password_change: true
   field_full_name: true
   langcode: true
