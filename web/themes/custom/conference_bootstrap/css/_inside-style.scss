@@ -144,7 +144,8 @@
     .view-content {
         display: grid;
         grid-template-columns: repeat(1, 1fr);
-        grid-gap: 20px;
+        grid-gap: 0px;
+        margin-bottom: 30px;
         @include mymedia(600px) {
             grid-template-columns: repeat(2, 1fr);
         }
@@ -160,9 +161,15 @@
         @include mymedia(1024px) {
             grid-template-columns: repeat(5, 1fr);
         }
+        .views-row {
+            .views-field-nothing {
+                height: 100% !important;
+            }
+        }
         .speaker-card {
             overflow: hidden;
             border-radius: 10px;
+            height: 100%;
             .image-wrapper {
                 @include mymedia(768px) {
                     height: 240px;
@@ -198,7 +205,8 @@
     .view-content {
         display: grid;
         grid-template-columns: repeat(1, 1fr);
-        grid-gap: 20px;
+        grid-gap: 0px;
+        margin-bottom: 30px;
         @include mymedia(600px) {
             grid-template-columns: repeat(2, 1fr);
         }
@@ -215,9 +223,16 @@
             grid-template-columns: repeat(5, 1fr);
         }
 
+        .views-row {
+            .views-field-nothing {
+                height: 100% !important;
+            }
+        }
+
         .committe-card {
             overflow: hidden;
             border-radius: 10px;
+            height: 100%;
             .image-wrapper {
                 @include mymedia(768px) {
                     height: 240px;

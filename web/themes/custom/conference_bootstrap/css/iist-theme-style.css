@@ -2399,7 +2399,8 @@ textarea {
 .speaker-section .view-content {
   display: grid;
   grid-template-columns: repeat(1, 1fr);
-  grid-gap: 20px;
+  grid-gap: 0px;
+  margin-bottom: 30px;
 }
 @media (min-width: 600px) {
   .speaker-section .view-content {
@@ -2421,9 +2422,13 @@ textarea {
     grid-template-columns: repeat(5, 1fr);
   }
 }
+.speaker-section .view-content .views-row .views-field-nothing {
+  height: 100% !important;
+}
 .speaker-section .view-content .speaker-card {
   overflow: hidden;
   border-radius: 10px;
+  height: 100%;
 }
 @media (min-width: 768px) {
   .speaker-section .view-content .speaker-card .image-wrapper {
@@ -2469,7 +2474,8 @@ textarea {
 .committee-section .view-content {
   display: grid;
   grid-template-columns: repeat(1, 1fr);
-  grid-gap: 20px;
+  grid-gap: 0px;
+  margin-bottom: 30px;
 }
 @media (min-width: 600px) {
   .committee-section .view-content {
@@ -2491,9 +2497,13 @@ textarea {
     grid-template-columns: repeat(5, 1fr);
   }
 }
+.committee-section .view-content .views-row .views-field-nothing {
+  height: 100% !important;
+}
 .committee-section .view-content .committe-card {
   overflow: hidden;
   border-radius: 10px;
+  height: 100%;
 }
 @media (min-width: 768px) {
   .committee-section .view-content .committe-card .image-wrapper {
