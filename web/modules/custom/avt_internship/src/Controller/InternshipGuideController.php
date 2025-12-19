@@ -530,6 +530,7 @@ class InternshipGuideController extends ControllerBase
             <li><a href="#dashboards">11.3 Admin/Coordinator Dashboard</a></li>
             <li><a href="#dashboards">11.4 Dean SA Dashboard</a></li>
             <li><a href="#dashboards">11.5 Dean Topics Dashboard Configuration</a></li>
+            <li><a href="#dashboards">11.5A Faculty Capacity Management System 🆕</a></li>
             <li><a href="#dashboards">11.6 Dashboard Customization</a></li>
           </ul>
         </li>
@@ -6381,6 +6382,362 @@ ORDER BY approved_date DESC;
           </div>
         </div>
 
+        <h3>11.5A Faculty Capacity Management System</h3>
+        <div class="faculty-capacity-system">
+          <div class="system-banner" style="background: linear-gradient(135deg, #667eea 0%, #764ba2 100%); color: white; padding: 2rem; margin-bottom: 2rem; border-radius: 10px;">
+            <h4 style="margin: 0 0 1rem 0;">🎯 NEW: Faculty Capacity Management & Validation</h4>
+            <p style="margin: 0;">Comprehensive system to track faculty supervision capacity, prevent over-commitment, and provide intelligent capacity validation across topic creation, application review, and acceptance workflows.</p>
+          </div>
+
+          <h4>📊 System Overview</h4>
+          <div class="capacity-overview" style="background: #e3f2fd; padding: 1.5rem; margin: 1.5rem 0; border-radius: 8px;">
+            <p><strong>The Faculty Capacity Management System provides:</strong></p>
+            <ul>
+              <li>✅ <strong>Configurable Limits:</strong> Dean SA sets maximum students per faculty (default: 6)</li>
+              <li>✅ <strong>Faculty Self-Reporting:</strong> Faculty update their current student count via dashboard</li>
+              <li>✅ <strong>Real-time Validation:</strong> Automatic capacity checking during topic creation and review</li>
+              <li>✅ <strong>Proactive Blocking:</strong> System prevents faculty from accepting beyond capacity</li>
+              <li>✅ <strong>Clear Feedback:</strong> Capacity alerts and warnings guide faculty decisions</li>
+              <li>✅ <strong>Centralized Service:</strong> FacultyCapacityService provides single source of truth</li>
+            </ul>
+          </div>
+
+          <h4>⚙️ Configuration (Dean SA / Admin)</h4>
+          <div class="admin-config" style="background: white; border: 2px solid #2196f3; padding: 1.5rem; margin: 1.5rem 0; border-radius: 8px;">
+            <h5>Step 1: Set Maximum Students Per Faculty</h5>
+            <p><strong>Navigate to:</strong> <code>/admin/config/system/avt-internship/settings</code></p>
+            
+            <div class="config-form" style="background: #f5f5f5; padding: 1rem; margin: 1rem 0; border-radius: 4px;">
+              <p><strong>Faculty Supervision Capacity Settings</strong></p>
+              <ul>
+                <li><strong>Field:</strong> Maximum Students Per Faculty</li>
+                <li><strong>Type:</strong> Number</li>
+                <li><strong>Default:</strong> 6</li>
+                <li><strong>Range:</strong> 1-20</li>
+                <li><strong>Description:</strong> Maximum number of students a faculty member can supervise simultaneously</li>
+              </ul>
+              <pre style="background: white; padding: 1rem; overflow-x: auto;">
+┌────────────────────────────────────────────────┐
+│ Faculty Supervision Capacity Settings         │
+├────────────────────────────────────────────────┤
+│ Maximum Students Per Faculty: [  6  ]         │
+│                                                │
+│ ℹ️ This limit determines how many students    │
+│   a faculty member can supervise at once.     │
+│   Faculty must update their current count     │
+│   on their dashboard for capacity tracking.   │
+└────────────────────────────────────────────────┘
+              </pre>
+            </div>
+
+            <div class="important-note" style="background: #fff3e0; border-left: 4px solid #ff9800; padding: 1rem; margin: 1rem 0;">
+              <p><strong>⚠️ Important:</strong></p>
+              <ul>
+                <li>Changes apply immediately to all faculty</li>
+                <li>Faculty will see updated capacity limits in real-time</li>
+                <li>Existing accepted applications are not affected</li>
+                <li>Only impacts new topic submissions and review actions</li>
+              </ul>
+            </div>
+          </div>
+
+          <h4>👨‍🏫 Faculty Workflow</h4>
+          <div class="faculty-workflow" style="background: white; border: 2px solid #4caf50; padding: 1.5rem; margin: 1.5rem 0; border-radius: 8px;">
+            
+            <h5>Step 1: Initial Student Count Setup (Mandatory)</h5>
+            <div class="initial-setup" style="background: #fff3cd; padding: 1rem; margin: 1rem 0; border-radius: 4px;">
+              <p><strong>When faculty first logs in after system deployment:</strong></p>
+              <pre style="background: white; padding: 1rem; overflow-x: auto; border-radius: 4px;">
+┌─────────────────────────────────────────────────────┐
+│ 📊 Please Update Your Current Student Count        │
+├─────────────────────────────────────────────────────┤
+│ To help manage supervision capacity, please enter  │
+│ the number of students you are currently           │
+│ supervising:                                        │
+│                                                     │
+│ Current Students Under Supervision: [____]         │
+│ Maximum Allowed: 6 students                        │
+│                                                     │
+│ ℹ️ This helps the system track available capacity │
+│   and prevent over-commitment.                     │
+│                                                     │
+│              [Submit Count] ✅                      │
+└─────────────────────────────────────────────────────┘
+              </pre>
+              <ul>
+                <li>Banner appears prominently at top of faculty dashboard</li>
+                <li>Submission is <strong>mandatory</strong> - no "Remind Later" option</li>
+                <li>Faculty cannot proceed with dashboard actions until count is provided</li>
+                <li>System validates: count must be ≤ configured maximum</li>
+              </ul>
+            </div>
+
+            <h5>Step 2: Ongoing Capacity Widget</h5>
+            <div class="capacity-widget" style="background: #e8f5e9; padding: 1rem; margin: 1rem 0; border-radius: 4px;">
+              <p><strong>After initial setup, persistent capacity widget displays:</strong></p>
+              <pre style="background: white; padding: 1rem; overflow-x: auto; border-radius: 4px;">
+┌─────────────────────────────────────────┐
+│ 📊 Your Supervision Capacity            │
+├─────────────────────────────────────────┤
+│ Current Students:    4                  │
+│ Maximum Allowed:     6                  │
+│ Available Slots:     2                  │
+│                                         │
+│ [████████████████░░░░░░] 67%           │
+│                                         │
+│              [✏️ Edit]                   │
+└─────────────────────────────────────────┘
+              </pre>
+              <ul>
+                <li>Always visible on faculty dashboard</li>
+                <li>Shows current, max, and available capacity</li>
+                <li>Visual progress bar for quick assessment</li>
+                <li>Click "Edit" to update student count</li>
+                <li>Changes save via AJAX and refresh page</li>
+              </ul>
+            </div>
+
+            <h5>Step 3: Topic Creation with Capacity Validation</h5>
+            <div class="topic-creation" style="background: #e3f2fd; padding: 1rem; margin: 1rem 0; border-radius: 4px;">
+              <p><strong>When creating a new internship topic:</strong></p>
+              <pre style="background: white; padding: 1rem; overflow-x: auto; border-radius: 4px;">
+┌─────────────────────────────────────────┐
+│ Create Internship Topic                │
+├─────────────────────────────────────────┤
+│ Topic Title: [____________________]    │
+│ Department:  [Select Department ▼]    │
+│                                        │
+│ Number of Students Required: [2]       │
+│ ℹ️ You have 2 slots available         │
+│   (Current: 4/6)                       │
+│                                        │
+│        [Submit for Approval] ✅        │
+└─────────────────────────────────────────┘
+              </pre>
+              
+              <p><strong>Validation Rules:</strong></p>
+              <ul>
+                <li>Max value dynamically set to available slots</li>
+                <li>Cannot request more students than available capacity</li>
+                <li>If capacity = 0, field shows "No capacity available" and submit is disabled</li>
+                <li>Real-time capacity info message below field</li>
+                <li>Custom HTML5 validation with user-friendly messages</li>
+              </ul>
+
+              <div class="example-scenarios" style="background: #f5f5f5; padding: 1rem; margin: 1rem 0; border-radius: 4px;">
+                <p><strong>Example Scenarios:</strong></p>
+                <pre>
+Scenario 1 - Available Capacity:
+Current: 3, Max: 6, Available: 3
+→ Field allows 1-3 students
+→ Submit button enabled
+
+Scenario 2 - No Capacity:
+Current: 6, Max: 6, Available: 0
+→ Field shows "No capacity available"
+→ Submit button disabled
+→ Message: "You have reached maximum capacity"
+
+Scenario 3 - Partial Capacity:
+Current: 5, Max: 6, Available: 1
+→ Field allows only 1 student
+→ Warning: "Limited capacity - only 1 slot available"
+                </pre>
+              </div>
+            </div>
+
+            <h5>Step 4: Application Review with Capacity Checking</h5>
+            <div class="review-buttons" style="background: #fff3e0; padding: 1rem; margin: 1rem 0; border-radius: 4px;">
+              <p><strong>In Faculty Dashboard Applications Table:</strong></p>
+              <pre style="background: white; padding: 1rem; overflow-x: auto; border-radius: 4px;">
+┌──────────────┬──────────┬──────────────┬────────────────┐
+│ Student Name │ Topic    │ Status       │ Actions        │
+├──────────────┼──────────┼──────────────┼────────────────┤
+│ John Doe     │ AE01     │ Pending      │ [📝 Review]   │
+│ Jane Smith   │ AE02     │ Pending      │ [⚠️ No Cap.]  │
+│ Bob Wilson   │ AE03     │ Ref. Pending │ [👁️ View]     │
+└──────────────┴──────────┴──────────────┴────────────────┘
+              </pre>
+              
+              <p><strong>Button States:</strong></p>
+              <ul>
+                <li><strong>📝 Review (Green/Primary):</strong> Capacity OK, references OK - can review</li>
+                <li><strong>⚠️ No Capacity (Warning/Disabled):</strong> Faculty at max capacity
+                  <ul>
+                    <li>Button disabled with tooltip</li>
+                    <li>Tooltip: "Cannot review - Insufficient capacity (Current: 6/6)"</li>
+                  </ul>
+                </li>
+                <li><strong>👁️ View (Secondary):</strong> References pending or already reviewed</li>
+              </ul>
+            </div>
+
+            <h5>Step 5: Review Form Capacity Validation</h5>
+            <div class="review-form" style="background: #ffebee; padding: 1rem; margin: 1rem 0; border-radius: 4px;">
+              <p><strong>When opening a review form:</strong></p>
+              <pre style="background: white; padding: 1rem; overflow-x: auto; border-radius: 4px;">
+┌─────────────────────────────────────────────────┐
+│ Review Application - John Doe                  │
+├─────────────────────────────────────────────────┤
+│ ⚠️ CAPACITY WARNING                            │
+│ Current: 5/6 | Available: 1                    │
+│ This application requires: 2 students          │
+│                                                │
+│ ❌ Cannot accept - Insufficient capacity       │
+│   Available: 1, Required: 2                   │
+└─────────────────────────────────────────────────┘
+              </pre>
+              
+              <p><strong>Validation on Submit:</strong></p>
+              <ul>
+                <li>Only validates when action = "Accept"</li>
+                <li>Checks if available capacity ≥ students required</li>
+                <li>Works for both multi-preference and single-preference reviews</li>
+                <li>Error message shows specific numbers: "Cannot accept: Insufficient capacity (Available: 1, Required: 2)"</li>
+                <li>Faculty can still reject without capacity check</li>
+              </ul>
+            </div>
+          </div>
+
+          <h4>🔧 Technical Implementation</h4>
+          <div class="technical-details" style="background: white; border: 2px solid #9c27b0; padding: 1.5rem; margin: 1.5rem 0; border-radius: 8px;">
+            
+            <h5>Components Created:</h5>
+            <ul>
+              <li><strong>FacultyCapacityService.php</strong> - Centralized capacity validation service
+                <ul>
+                  <li>Methods: getCapacityStatus(), canAcceptStudents(), canReviewSubmission(), validateReviewAction(), buildCapacityAlert()</li>
+                  <li>Dependencies: ConfigFactory, EntityTypeManager, Database, ReferenceApprovalService</li>
+                </ul>
+              </li>
+              <li><strong>FacultyStudentCountController.php</strong> - AJAX endpoint for updating counts</li>
+              <li><strong>current-student-banner.js</strong> - JavaScript for banner and widget interactions</li>
+              <li><strong>current-student-banner.css</strong> - Styling for all capacity UI components</li>
+            </ul>
+
+            <h5>Files Modified:</h5>
+            <ul>
+              <li><strong>InternshipSettingsForm.php</strong> - Added Faculty Capacity Settings section</li>
+              <li><strong>FacultyDashboardController.php</strong> - Banner display, widget, review button logic</li>
+              <li><strong>TopicSubmissionForm.php</strong> - Dynamic max limits, validation, capacity alerts</li>
+              <li><strong>FacultyReviewForm.php</strong> - Capacity alerts and submission validation</li>
+              <li><strong>avt_internship.services.yml</strong> - Registered faculty_capacity service</li>
+              <li><strong>avt_internship.routing.yml</strong> - Added /faculty/update-student-count route</li>
+              <li><strong>avt_internship.libraries.yml</strong> - Registered current-student-banner library</li>
+            </ul>
+
+            <h5>Database Updates:</h5>
+            <div class="code-block" style="background: #f5f5f5; padding: 1rem; margin: 1rem 0; border-radius: 4px;">
+              <pre>
+# Run database update after deployment
+drush updb -y
+
+# Update hook: avt_internship_update_9015()
+# - Sets default max_students_per_faculty = 6
+# - Verifies field_current_student_under_me exists
+# - Clears cache to register new service
+# - Recommends configuration import
+              </pre>
+            </div>
+
+            <h5>Service API Example:</h5>
+            <div class="code-block" style="background: #f5f5f5; padding: 1rem; margin: 1rem 0; border-radius: 4px;">
+              <pre>
+// Get capacity service
+$capacity_service = \Drupal::service(\'avt_internship.faculty_capacity\');
+
+// Check capacity status
+$status = $capacity_service->getCapacityStatus($faculty_uid);
+// Returns: [\'current\' => 4, \'max\' => 6, \'available\' => 2, \'is_full\' => FALSE, \'is_set\' => TRUE]
+
+// Validate if faculty can accept N students
+$can_accept = $capacity_service->canAcceptStudents($faculty_uid, 2);
+// Returns: TRUE or FALSE
+
+// Check if faculty can review submission
+$result = $capacity_service->canReviewSubmission($faculty_uid, $submission_id, $webform_id);
+// Returns: [\'can_review\' => TRUE/FALSE, \'blocking_type\' => \'capacity\'/\'references\'/NULL, \'message\' => \'...\']
+
+// Build capacity alert HTML
+$alert_html = $capacity_service->buildCapacityAlert($faculty_uid, $students_required);
+// Returns: Renderable array with capacity alert
+              </pre>
+            </div>
+          </div>
+
+          <h4>📋 Post-Deployment Checklist</h4>
+          <div class="deployment-checklist" style="background: #e8f5e9; border-left: 4px solid #4caf50; padding: 1.5rem; margin: 1.5rem 0;">
+            <ol>
+              <li>✅ Run database update: <code>drush updb -y</code></li>
+              <li>✅ Clear cache: <code>drush cr</code></li>
+              <li>✅ Verify field exists: Check User → Manage Fields → field_current_student_under_me</li>
+              <li>✅ Configure max limit: Visit <code>/admin/config/system/avt-internship/settings</code></li>
+              <li>✅ Test faculty dashboard: Login as faculty and verify banner appears</li>
+              <li>✅ Test topic creation: Create topic and verify capacity validation</li>
+              <li>✅ Test review workflow: Review application and verify capacity checking</li>
+              <li>✅ Train faculty: Communicate new capacity management requirements</li>
+            </ol>
+          </div>
+
+          <h4>🐛 Troubleshooting</h4>
+          <div class="troubleshooting" style="background: #ffebee; border-left: 4px solid #f44336; padding: 1.5rem; margin: 1.5rem 0;">
+            <div class="issue">
+              <p><strong>Issue:</strong> Banner doesn\'t appear on faculty dashboard</p>
+              <p><strong>Solution:</strong></p>
+              <ul>
+                <li>Verify field_current_student_under_me exists on User entity</li>
+                <li>Clear cache: <code>drush cr</code></li>
+                <li>Check user has NULL value for the field</li>
+                <li>Verify current-student-banner library is loaded</li>
+              </ul>
+            </div>
+
+            <div class="issue" style="margin-top: 1rem;">
+              <p><strong>Issue:</strong> Capacity widget not updating</p>
+              <p><strong>Solution:</strong></p>
+              <ul>
+                <li>Check JavaScript console for errors</li>
+                <li>Verify route exists: <code>/faculty/update-student-count</code></li>
+                <li>Clear cache: <code>drush cr</code></li>
+                <li>Check FacultyStudentCountController is accessible</li>
+              </ul>
+            </div>
+
+            <div class="issue" style="margin-top: 1rem;">
+              <p><strong>Issue:</strong> Topic form not validating capacity</p>
+              <p><strong>Solution:</strong></p>
+              <ul>
+                <li>Verify FacultyCapacityService is registered in services.yml</li>
+                <li>Clear cache: <code>drush cr</code></li>
+                <li>Check TopicSubmissionForm has been updated</li>
+                <li>Verify faculty has student count set</li>
+              </ul>
+            </div>
+
+            <div class="issue" style="margin-top: 1rem;">
+              <p><strong>Issue:</strong> Review buttons show incorrect state</p>
+              <p><strong>Solution:</strong></p>
+              <ul>
+                <li>Check FacultyDashboardController review button logic</li>
+                <li>Verify canReviewSubmission() method is being called</li>
+                <li>Clear cache: <code>drush cr</code></li>
+                <li>Check ReferenceApprovalService integration</li>
+              </ul>
+            </div>
+          </div>
+
+          <h4>📖 Related Documentation</h4>
+          <div class="related-docs" style="background: #f5f5f5; padding: 1rem; margin: 1rem 0; border-radius: 4px;">
+            <ul>
+              <li><strong>Configuration Guide:</strong> Section 2.2 - Initial Configuration</li>
+              <li><strong>Faculty Dashboard:</strong> Section 11.2 - Faculty Dashboard Features</li>
+              <li><strong>Topic Management:</strong> Section 11A - Topic Management System</li>
+              <li><strong>Review Workflow:</strong> Section 9 - Simplified Webform Workflow</li>
+              <li><strong>Database Updates:</strong> Section 15.3 - Data Migration</li>
+            </ul>
+          </div>
+        </div>
+
         <h3>11.6 Dean Topics Dashboard Configuration</h3>
         <div class="dean-topics-dashboard">
           <p><strong>URL:</strong> <code>/dean/all-topics</code></p>
@@ -8386,6 +8743,193 @@ drush cr
                 </ul>
                 <p><em>Used for: Student applications processed through webform submissions with built-in assignment workflow</em></p>
               </div>
+            </div>
+          </div>
+        </div>
+
+        <div class="changelog-section">
+          <h3>📝 Recent Updates & Changes (December 2025)</h3>
+          
+          <div class="update-banner" style="background: linear-gradient(135deg, #4caf50 0%, #45a049 100%); color: white; padding: 1.5rem; margin: 1.5rem 0; border-radius: 10px;">
+            <h4 style="margin: 0 0 1rem 0;">🆕 Latest Feature: Faculty Capacity Management System</h4>
+            <p style="margin: 0;"><strong>Version:</strong> 1.1 | <strong>Release Date:</strong> December 19, 2025 | <strong>Update Hook:</strong> 9015</p>
+          </div>
+
+          <div class="changelog-content">
+            <h4>✨ New Features Added</h4>
+            
+            <div class="feature-block" style="background: #e8f5e9; border-left: 4px solid #4caf50; padding: 1.5rem; margin: 1.5rem 0;">
+              <h5>1. Faculty Capacity Configuration (Admin)</h5>
+              <ul>
+                <li>➕ <strong>New Setting:</strong> Maximum Students Per Faculty (default: 6)</li>
+                <li>📍 <strong>Location:</strong> <code>/admin/config/system/avt-internship/settings</code></li>
+                <li>🎯 <strong>Purpose:</strong> Dean SA can globally configure faculty supervision limits</li>
+                <li>⚙️ <strong>Configuration:</strong> Range 1-20 students, immediate effect on all faculty</li>
+              </ul>
+            </div>
+
+            <div class="feature-block" style="background: #e3f2fd; border-left: 4px solid #2196f3; padding: 1.5rem; margin: 1.5rem 0;">
+              <h5>2. Faculty Self-Reporting System</h5>
+              <ul>
+                <li>➕ <strong>New Field:</strong> field_current_student_under_me on User entity</li>
+                <li>📊 <strong>Banner Display:</strong> Mandatory student count submission on first login</li>
+                <li>🔒 <strong>Requirement:</strong> Faculty must provide current student count before proceeding</li>
+                <li>📱 <strong>Widget:</strong> Persistent capacity widget with edit capability</li>
+                <li>🔄 <strong>Updates:</strong> Real-time AJAX updates via <code>/faculty/update-student-count</code></li>
+              </ul>
+            </div>
+
+            <div class="feature-block" style="background: #fff3e0; border-left: 4px solid #ff9800; padding: 1.5rem; margin: 1.5rem 0;">
+              <h5>3. Topic Creation Capacity Validation</h5>
+              <ul>
+                <li>✅ <strong>Dynamic Limits:</strong> Number of Students Required field max = available capacity</li>
+                <li>💡 <strong>Smart Messages:</strong> Capacity warnings and info messages inline</li>
+                <li>🚫 <strong>Proactive Blocking:</strong> Submit disabled when capacity = 0</li>
+                <li>📋 <strong>Validation:</strong> Server-side validation prevents over-commitment</li>
+                <li>🎨 <strong>UX:</strong> Custom HTML5 validation messages guide faculty</li>
+              </ul>
+            </div>
+
+            <div class="feature-block" style="background: #f3e5f5; border-left: 4px solid #9c27b0; padding: 1.5rem; margin: 1.5rem 0;">
+              <h5>4. Review Capacity Validation System</h5>
+              <ul>
+                <li>🔍 <strong>Button States:</strong> Three-state review buttons (Review/No Capacity/View)</li>
+                <li>⚠️ <strong>Visual Feedback:</strong> Disabled buttons with capacity tooltips</li>
+                <li>📝 <strong>Form Alerts:</strong> Capacity status displayed at top of review forms</li>
+                <li>✋ <strong>Submission Blocking:</strong> Cannot accept applications beyond capacity</li>
+                <li>🔗 <strong>Integration:</strong> Works with existing reference approval system</li>
+              </ul>
+            </div>
+
+            <div class="feature-block" style="background: #fce4ec; border-left: 4px solid #e91e63; padding: 1.5rem; margin: 1.5rem 0;">
+              <h5>5. Centralized Capacity Service</h5>
+              <ul>
+                <li>🏗️ <strong>New Service:</strong> FacultyCapacityService.php</li>
+                <li>📊 <strong>Methods:</strong> getCapacityStatus(), canAcceptStudents(), canReviewSubmission(), validateReviewAction(), buildCapacityAlert()</li>
+                <li>🔧 <strong>Dependencies:</strong> ConfigFactory, EntityTypeManager, Database, ReferenceApprovalService</li>
+                <li>♻️ <strong>Reusability:</strong> Single source of truth for all capacity checks</li>
+                <li>📦 <strong>Registration:</strong> Registered in avt_internship.services.yml</li>
+              </ul>
+            </div>
+
+            <h4>🔨 Files Modified</h4>
+            <div class="files-modified" style="background: white; border: 1px solid #ddd; padding: 1rem; margin: 1rem 0; border-radius: 4px;">
+              <table style="width: 100%; border-collapse: collapse;">
+                <thead>
+                  <tr style="background: #f5f5f5; border-bottom: 2px solid #ddd;">
+                    <th style="padding: 0.5rem; text-align: left;">File</th>
+                    <th style="padding: 0.5rem; text-align: left;">Changes</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  <tr style="border-bottom: 1px solid #eee;">
+                    <td style="padding: 0.5rem;"><code>avt_internship.install</code></td>
+                    <td style="padding: 0.5rem;">Added update hook 9015 for capacity system</td>
+                  </tr>
+                  <tr style="border-bottom: 1px solid #eee;">
+                    <td style="padding: 0.5rem;"><code>InternshipSettingsForm.php</code></td>
+                    <td style="padding: 0.5rem;">Added Faculty Capacity Settings section</td>
+                  </tr>
+                  <tr style="border-bottom: 1px solid #eee;">
+                    <td style="padding: 0.5rem;"><code>FacultyDashboardController.php</code></td>
+                    <td style="padding: 0.5rem;">Banner, widget, review button capacity logic</td>
+                  </tr>
+                  <tr style="border-bottom: 1px solid #eee;">
+                    <td style="padding: 0.5rem;"><code>TopicSubmissionForm.php</code></td>
+                    <td style="padding: 0.5rem;">Dynamic limits, validation, capacity alerts</td>
+                  </tr>
+                  <tr style="border-bottom: 1px solid #eee;">
+                    <td style="padding: 0.5rem;"><code>FacultyReviewForm.php</code></td>
+                    <td style="padding: 0.5rem;">Capacity alerts and submission validation</td>
+                  </tr>
+                  <tr style="border-bottom: 1px solid #eee;">
+                    <td style="padding: 0.5rem;"><code>avt_internship.services.yml</code></td>
+                    <td style="padding: 0.5rem;">Registered faculty_capacity service</td>
+                  </tr>
+                  <tr style="border-bottom: 1px solid #eee;">
+                    <td style="padding: 0.5rem;"><code>avt_internship.routing.yml</code></td>
+                    <td style="padding: 0.5rem;">Added /faculty/update-student-count route</td>
+                  </tr>
+                  <tr>
+                    <td style="padding: 0.5rem;"><code>avt_internship.libraries.yml</code></td>
+                    <td style="padding: 0.5rem;">Registered current-student-banner library</td>
+                  </tr>
+                </tbody>
+              </table>
+            </div>
+
+            <h4>📁 Files Created</h4>
+            <div class="files-created" style="background: white; border: 1px solid #ddd; padding: 1rem; margin: 1rem 0; border-radius: 4px;">
+              <ul>
+                <li><code>src/Service/FacultyCapacityService.php</code> - Centralized capacity validation service (370 lines)</li>
+                <li><code>src/Controller/FacultyStudentCountController.php</code> - AJAX endpoint for student count updates</li>
+                <li><code>js/current-student-banner.js</code> - JavaScript for banner and widget functionality</li>
+                <li><code>css/current-student-banner.css</code> - Styling for capacity UI components</li>
+              </ul>
+            </div>
+
+            <h4>🔄 Database Updates Required</h4>
+            <div class="db-updates" style="background: #fff3cd; border-left: 4px solid #ffc107; padding: 1.5rem; margin: 1.5rem 0;">
+              <p><strong>⚠️ IMPORTANT: Run database updates after deployment</strong></p>
+              <div class="code-block" style="background: white; padding: 1rem; margin: 1rem 0; border-radius: 4px;">
+                <pre style="margin: 0;">
+# Run database update
+drush updb -y
+
+# Clear cache
+drush cr
+
+# Verify update was successful
+drush updatedb-status
+                </pre>
+              </div>
+              
+              <p><strong>What the update hook does:</strong></p>
+              <ul>
+                <li>✅ Sets default max_students_per_faculty configuration to 6</li>
+                <li>✅ Verifies field_current_student_under_me exists on User entity</li>
+                <li>✅ Clears cache to register FacultyCapacityService</li>
+                <li>✅ Recommends configuration import if needed</li>
+              </ul>
+            </div>
+
+            <h4>📚 Documentation Updates</h4>
+            <div class="docs-updated" style="background: #e8eaf6; border-left: 4px solid #3f51b5; padding: 1.5rem; margin: 1.5rem 0;">
+              <ul>
+                <li>✅ Added Section 11.5A: Faculty Capacity Management System</li>
+                <li>✅ Updated Table of Contents with new section</li>
+                <li>✅ Added comprehensive configuration guide</li>
+                <li>✅ Documented faculty workflow (5 steps)</li>
+                <li>✅ Technical implementation details</li>
+                <li>✅ Post-deployment checklist</li>
+                <li>✅ Troubleshooting guide for common issues</li>
+                <li>✅ Added this changelog section</li>
+              </ul>
+            </div>
+
+            <h4>🎯 Benefits of This Update</h4>
+            <div class="benefits-list" style="background: white; border: 2px solid #4caf50; padding: 1.5rem; margin: 1.5rem 0; border-radius: 8px;">
+              <ul>
+                <li>✅ <strong>Prevents Over-Commitment:</strong> Faculty cannot accept more students than capacity</li>
+                <li>✅ <strong>Transparent Tracking:</strong> Real-time visibility of supervision loads</li>
+                <li>✅ <strong>Proactive Blocking:</strong> System prevents capacity violations before they happen</li>
+                <li>✅ <strong>Clear Communication:</strong> Capacity alerts guide faculty decision-making</li>
+                <li>✅ <strong>Centralized Management:</strong> Dean SA controls global capacity settings</li>
+                <li>✅ <strong>Quality Assurance:</strong> Ensures adequate supervision for all students</li>
+                <li>✅ <strong>Workflow Integration:</strong> Seamlessly works with existing review process</li>
+              </ul>
+            </div>
+
+            <h4>🔜 Future Enhancements (Planned)</h4>
+            <div class="future-plans" style="background: #f5f5f5; padding: 1.5rem; margin: 1.5rem 0; border-radius: 4px;">
+              <ul>
+                <li>🔮 Automatic capacity adjustment when students complete/withdraw</li>
+                <li>📊 Dashboard analytics showing capacity usage trends</li>
+                <li>🔔 Notifications when approaching capacity limits</li>
+                <li>📈 Historical capacity tracking and reports</li>
+                <li>🔁 Batch capacity updates for multiple faculty</li>
+                <li>🎯 Department-level capacity management</li>
+              </ul>
             </div>
           </div>
         </div>

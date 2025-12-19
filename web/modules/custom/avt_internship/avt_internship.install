@@ -1363,3 +1363,43 @@ function avt_internship_update_9014() {
   
   return t('Added students_required field to @table with default value 1.', ['@table' => $table]);
 }
+
+/**
+ * Add faculty capacity management system configuration and user field.
+ */
+function avt_internship_update_9015() {
+  $messages = [];
+  
+  // 1. Set default configuration for max_students_per_faculty
+  $config = \Drupal::configFactory()->getEditable('avt_internship.settings');
+  if (!$config->get('max_students_per_faculty')) {
+    $config->set('max_students_per_faculty', 6);
+    $config->save();
+    $messages[] = 'Set default max_students_per_faculty configuration to 6.';
+  }
+  
+  // 2. Ensure field_current_student_under_me exists on user entity
+  $field_storage_config = \Drupal::entityTypeManager()
+    ->getStorage('field_storage_config')
+    ->load('user.field_current_student_under_me');
+  
+  if (!$field_storage_config) {
+    $messages[] = 'WARNING: field_current_student_under_me does not exist. Please create this field manually on the User entity.';
+  } else {
+    $messages[] = 'Verified field_current_student_under_me exists on user entity.';
+  }
+  
+  // 3. Clear cache to register new service and routes
+  drupal_flush_all_caches();
+  $messages[] = 'Cache cleared to register FacultyCapacityService and new routes.';
+  
+  // 4. Import configuration if available
+  try {
+    $config_importer = \Drupal::service('config.import_commands');
+    $messages[] = 'Configuration sync recommended after this update.';
+  } catch (\Exception $e) {
+    $messages[] = 'Note: Run drush config:import if you have configuration changes.';
+  }
+  
+  return implode(' ', $messages);
+}
