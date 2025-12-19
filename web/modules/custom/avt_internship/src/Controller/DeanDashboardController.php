@@ -1131,18 +1131,26 @@ class DeanDashboardController extends ControllerBase {
     // Get filter parameter from query string
     $faculty_filter = \Drupal::request()->query->get('faculty_status', 'all');
     $dean_filter = \Drupal::request()->query->get('dean_status', 'all');
+    $department_filter = \Drupal::request()->query->get('department', 'all');
     
     // Determine title based on active filters
     $title = '📋 Dean/SA Review: ' . $webform->label();
     $subtitle = 'Dean administrative oversight of all applications';
     
-    if ($faculty_filter !== 'all' || $dean_filter !== 'all') {
+    if ($faculty_filter !== 'all' || $dean_filter !== 'all' || $department_filter !== 'all') {
       $filter_parts = [];
       if ($faculty_filter !== 'all') {
         $filter_parts[] = 'Faculty: ' . ucwords(str_replace('_', ' ', $faculty_filter));
       }
       if ($dean_filter !== 'all') {
         $filter_parts[] = 'Dean: ' . ucwords(str_replace('_', ' ', $dean_filter));
+      }
+      if ($department_filter !== 'all') {
+        // Get department name
+        $dept_term = \Drupal::entityTypeManager()->getStorage('taxonomy_term')->load($department_filter);
+        if ($dept_term) {
+          $filter_parts[] = 'Department: ' . $dept_term->getName();
+        }
       }
       $subtitle = '🔍 Filtered by: ' . implode(' | ', $filter_parts);
     }
@@ -1176,14 +1184,14 @@ class DeanDashboardController extends ControllerBase {
       '#type' => 'container',
       '#attributes' => ['class' => ['dashboard-section', 'dean-statistics']],
       'title' => ['#markup' => '<h2>📊 Administrative Analytics</h2>'],
-      'content' => ['#markup' => $this->getDeanApplicationStatistics($webform_id, $faculty_filter, $dean_filter)],
+      'content' => ['#markup' => $this->getDeanApplicationStatistics($webform_id, $faculty_filter, $dean_filter, $department_filter)],
     ];
     
     $build['applications_list'] = [
       '#type' => 'container',
       '#attributes' => ['class' => ['dashboard-section', 'dean-applications-table']],
       'title' => ['#markup' => '<h2>📝 All Applications</h2>'],
-      'content' => ['#markup' => $this->getDeanApplicationsTable($webform_id, $faculty_filter, $dean_filter)],
+      'content' => ['#markup' => $this->getDeanApplicationsTable($webform_id, $faculty_filter, $dean_filter, $department_filter)],
     ];
     
     $build['admin_actions'] = [
@@ -1199,9 +1207,10 @@ class DeanDashboardController extends ControllerBase {
   /**
    * Get enhanced application statistics for dean view.
    */
-  protected function getDeanApplicationStatistics($webform_id, $faculty_filter = 'all', $dean_filter = 'all') {
+  protected function getDeanApplicationStatistics($webform_id, $faculty_filter = 'all', $dean_filter = 'all', $department_filter = 'all') {
     $current_faculty_filter = \Drupal::request()->query->get('faculty_status', 'all');
     $current_dean_filter = \Drupal::request()->query->get('dean_status', 'all');
+    $current_department_filter = \Drupal::request()->query->get('department', 'all');
     try {
       $query = \Drupal::entityQuery('webform_submission')
         ->condition('webform_id', $webform_id)
@@ -1359,7 +1368,7 @@ class DeanDashboardController extends ControllerBase {
   /**
    * Get dean applications table with administrative features.
    */
-  protected function getDeanApplicationsTable($webform_id, $faculty_filter = 'all', $dean_filter = 'all') {
+  protected function getDeanApplicationsTable($webform_id, $faculty_filter = 'all', $dean_filter = 'all', $department_filter = 'all') {
     try {
       $query = \Drupal::entityQuery('webform_submission')
         ->condition('webform_id', $webform_id)
@@ -1368,14 +1377,11 @@ class DeanDashboardController extends ControllerBase {
       
       $submission_ids = $query->execute();
       
-      if (empty($submission_ids)) {
-        return '<div class="no-applications">
-          <p>📝 No applications submitted yet for this webform.</p>
-          <p>Applications will appear here for Dean/SA review.</p>
-        </div>';
+      // Always load submissions (even if empty) to build filter form
+      $submissions = [];
+      if (!empty($submission_ids)) {
+        $submissions = \Drupal::entityTypeManager()->getStorage('webform_submission')->loadMultiple($submission_ids);
       }
-      
-      $submissions = \Drupal::entityTypeManager()->getStorage('webform_submission')->loadMultiple($submission_ids);
       
       // Check if this is a summer internship form
       $is_summer_internship = false;
@@ -1387,9 +1393,58 @@ class DeanDashboardController extends ControllerBase {
       }
 
       // Apply filters
-      if ($faculty_filter !== 'all' || $dean_filter !== 'all') {
-        $submissions = array_filter($submissions, function($submission) use ($faculty_filter, $dean_filter, $is_summer_internship) {
+      if ($faculty_filter !== 'all' || $dean_filter !== 'all' || $department_filter !== 'all') {
+        $submissions = array_filter($submissions, function($submission) use ($faculty_filter, $dean_filter, $department_filter, $is_summer_internship) {
           $data = $submission->getData();
+          
+          // Check department filter - filter by faculty department
+          if ($department_filter !== 'all') {
+            $faculty_uids = [];
+            
+            // Get faculty UIDs from topic preferences (for summer internships)
+            if ($is_summer_internship) {
+              $preferences = [];
+              if (!empty($data['first_preference'])) $preferences[] = $data['first_preference'];
+              if (!empty($data['second_preference'])) $preferences[] = $data['second_preference'];
+              if (!empty($data['third_preference'])) $preferences[] = $data['third_preference'];
+              
+              // Load topics and get faculty UIDs
+              foreach ($preferences as $topic_id) {
+                $topic = \Drupal\node\Entity\Node::load($topic_id);
+                if ($topic) {
+                  $faculty_uids[] = $topic->getOwnerId();
+                }
+              }
+            } else {
+              // For regular internships, get faculty from reviews table
+              $reviews = $this->database->select('avt_internship_faculty_reviews', 'r')
+                ->fields('r', ['faculty_uid'])
+                ->condition('submission_id', $submission->id())
+                ->execute()
+                ->fetchAll();
+              
+              foreach ($reviews as $review) {
+                $faculty_uids[] = $review->faculty_uid;
+              }
+            }
+            
+            // Check if any faculty belongs to the selected department
+            $has_matching_department = FALSE;
+            foreach (array_unique($faculty_uids) as $faculty_uid) {
+              $faculty_user = \Drupal\user\Entity\User::load($faculty_uid);
+              if ($faculty_user && $faculty_user->hasField('field_department') && !$faculty_user->get('field_department')->isEmpty()) {
+                $user_dept_tid = $faculty_user->get('field_department')->target_id;
+                if ($user_dept_tid == $department_filter) {
+                  $has_matching_department = TRUE;
+                  break;
+                }
+              }
+            }
+            
+            if (!$has_matching_department) {
+              return false;
+            }
+          }
           
           // Check faculty filter using custom table
           if ($faculty_filter !== 'all') {
@@ -1441,22 +1496,21 @@ class DeanDashboardController extends ControllerBase {
         });
       }
       
-      // Check if filtered results are empty
-      if (empty($submissions)) {
-        $filter_messages = [];
-        if ($faculty_filter !== 'all') {
-          $filter_messages[] = 'Faculty: ' . ucwords(str_replace('_', ' ', $faculty_filter));
-        }
-        if ($dean_filter !== 'all') {
-          $filter_messages[] = 'Dean: ' . ucwords(str_replace('_', ' ', $dean_filter));
-        }
-        $filter_text = implode(' & ', $filter_messages);
-        
-        return '<div class="no-filter-results" style="padding: 40px; text-align: center; background: #f8f9fa; border-radius: 8px; margin: 20px 0;">
-          <p style="font-size: 18px; color: #666; margin: 0;">📭 No applications found matching: ' . htmlspecialchars($filter_text) . '</p>
-          <p style="color: #999; margin-top: 10px;">Try selecting different filters above or <a href="/dean/webform/' . $webform_id . '/applications?faculty_status=all&dean_status=all">view all applications</a>.</p>
-        </div>';
+      // Build filter messages for display
+      $active_filters = [];
+      if ($faculty_filter !== 'all') {
+        $active_filters[] = 'Faculty: ' . ucwords(str_replace('_', ' ', $faculty_filter));
       }
+      if ($dean_filter !== 'all') {
+        $active_filters[] = 'Dean: ' . ucwords(str_replace('_', ' ', $dean_filter));
+      }
+      if ($department_filter !== 'all') {
+        $dept_term = \Drupal::entityTypeManager()->getStorage('taxonomy_term')->load($department_filter);
+        if ($dept_term) {
+          $active_filters[] = 'Department: ' . $dept_term->getName();
+        }
+      }
+      $has_active_filters = !empty($active_filters);
       
       // Check if this is a summer internship form
       $is_summer_internship = false;
@@ -1629,56 +1683,31 @@ class DeanDashboardController extends ControllerBase {
         }
       }
       
-      $output = '
-      <div class="card shadow-sm mb-4 applications-filter-card">
-        <div class="card-header bg-primary text-white d-flex align-items-center py-2">
-          <span class="me-2">🔍</span>
-          <h6 class="mb-0 fw-bold">Advanced Filters</h6>
-        </div>
-        <div class="card-body bg-light">
-          <div class="row g-3 align-items-end">
-            <div class="col-lg-5 col-md-6">
-              <label for="facultyStatusFilter" class="form-label fw-semibold text-secondary mb-1" style="font-size: 0.9rem;">
-                👨‍🏫 Faculty Review Status
-              </label>
-              <select id="facultyStatusFilter" class="form-select shadow-sm" onchange="filterApplications()">
-                ' . $filter_options . '
-              </select>
-              <small class="text-muted d-block mt-1">Filter by faculty acceptance/rejection</small>
-            </div>
-            <div class="col-lg-5 col-md-6">
-              <label for="deanSaStatusFilter" class="form-label fw-semibold text-secondary mb-1" style="font-size: 0.9rem;">
-                👨‍💼 Dean/SA Processing Status
-              </label>
-              <select id="deanSaStatusFilter" class="form-select shadow-sm" onchange="filterApplications()">
-                ' . $dean_sa_filter_options . '
-              </select>
-              <small class="text-muted d-block mt-1">Filter by administrative status</small>
-            </div>
-            <div class="col-lg-2 col-md-12">
-              <button class="btn btn-outline-secondary w-100 shadow-sm" onclick="resetAllFilters()" title="Reset all filters to default">
-                <span class="me-1">🔄</span> Reset Filters
-              </button>
-            </div>
-          </div>
-          <div class="row mt-3">
-            <div class="col-md-7">
-              <div class="alert alert-info mb-0 py-2 d-flex align-items-start border-0" role="alert" style="background-color: #e7f3ff;">
-                <span class="me-2" style="font-size: 1.1rem;">💡</span>
-                <small class="mb-0">
-                  <strong>Tip:</strong> Use both filters together to find specific applications. Default view shows faculty-accepted applications.
-                </small>
-              </div>
-            </div>
-            <div class="col-md-5 d-flex align-items-center justify-content-end gap-2">
-              <a href="/dean/webform/' . $webform_id . '/export" class="btn btn-success btn-sm shadow-sm" title="Export all submissions to CSV file">
-                <i class="fas fa-download me-1"></i> Export to CSV
-              </a>
-            </div>
-          </div>
-        </div>
-      </div>
-      <div class="card shadow-sm applications-table-wrapper">
+      // Build filter form HTML (always show, even if no data)
+      $filter_form_html = $this->buildFilterForm($webform_id, $submissions, $faculty_filter, $dean_filter, $department_filter);
+      
+      // If no submissions at all (initial state)
+      if (empty($submission_ids)) {
+        return $filter_form_html . '
+        <div class="alert alert-info text-center" style="margin: 20px 0; padding: 40px;">
+          <h4><i class="fas fa-inbox"></i> No Applications Yet</h4>
+          <p class="mb-0">No applications have been submitted for this webform yet. Applications will appear here once students submit their forms.</p>
+        </div>';
+      }
+      
+      // If filtered results are empty (but submissions exist)
+      if (empty($submissions) && $has_active_filters) {
+        $filter_text = implode(' & ', $active_filters);
+        return $filter_form_html . '
+        <div class="alert alert-warning text-center" style="margin: 20px 0; padding: 40px;">
+          <h4><i class="fas fa-filter"></i> No Matching Applications</h4>
+          <p style="font-size: 16px;">No applications found matching: <strong>' . htmlspecialchars($filter_text) . '</strong></p>
+          <p class="mb-0">Try selecting different filters above or <a href="/dean/webform/' . $webform_id . '/applications?faculty_status=all&dean_status=all&department=all" class="alert-link">view all applications</a>.</p>
+        </div>';
+      }
+      
+      $output = $filter_form_html . '
+      <div class="card shadow-sm applications-table-wrapper border-0">
         <div class="card-body p-0">
         <div class="table-responsive">
         <table class="applications-table table table-striped table-hover mb-0">
@@ -2052,6 +2081,184 @@ class DeanDashboardController extends ControllerBase {
     } catch (\Exception $e) {
       return Markup::create('<div class="error">Unable to load applications table for administrative review.</div>');
     }
+  }
+
+  /**
+   * Build filter form HTML with improved Bootstrap styling.
+   * Always shows the filter form regardless of data availability.
+   */
+  protected function buildFilterForm($webform_id, $submissions, $faculty_filter = 'all', $dean_filter = 'all', $department_filter = 'all') {
+    $total_count = count($submissions);
+    
+    // Determine if this is summer internship
+    $is_summer_internship = false;
+    if (!empty($submissions)) {
+      $first_submission = reset($submissions);
+      $first_data = $first_submission->getData();
+      $internship_type = $first_data['internship_type'] ?? '';
+      $is_summer_internship = ($internship_type === 'summer_internship');
+    }
+    
+    // Count submissions by status for filter options
+    $faculty_statuses = [];
+    $dean_sa_statuses = [];
+    
+    foreach ($submissions as $submission) {
+      $data = $submission->getData();
+      
+      // Count faculty statuses
+      $review_progress = $this->multiPreferenceService->getFacultyReviewProgress($submission->id());
+      $has_any_review = $this->multiPreferenceService->hasAnyReview($submission->id());
+      $all_reviewed = $review_progress['complete'];
+      
+      if ($all_reviewed) {
+        if ($review_progress['accepted'] === $review_progress['total']) {
+          $faculty_status = 'accept';
+        } elseif ($review_progress['rejected'] === $review_progress['total']) {
+          $faculty_status = 'reject';
+        } else {
+          $faculty_status = 'reviewed';
+        }
+      } else {
+        $faculty_status = $has_any_review ? 'reviewed' : 'pending';
+      }
+      
+      if (!isset($faculty_statuses[$faculty_status])) {
+        $faculty_statuses[$faculty_status] = 0;
+      }
+      $faculty_statuses[$faculty_status]++;
+      
+      // Count Dean/SA statuses
+      if ($is_summer_internship) {
+        $dean_sa_status = $this->multiPreferenceService->getOverallDeanStatus($submission->id());
+      } else {
+        $dean_sa_status = $this->getDeanDecision($submission->id());
+      }
+      
+      if (!isset($dean_sa_statuses[$dean_sa_status])) {
+        $dean_sa_statuses[$dean_sa_status] = 0;
+      }
+      $dean_sa_statuses[$dean_sa_status]++;
+    }
+    
+    // Define status options
+    $webform_status_options = [
+      'pending' => 'Pending Review',
+      'accept' => 'Accepted',
+      'reject' => 'Rejected',
+    ];
+    
+    $dean_sa_status_options = [
+      'pending' => 'Pending Review',
+      'approved' => 'Approved',
+      'rejected' => 'Rejected',
+    ];
+    
+    // Build faculty filter options
+    $filter_options = '<option value="all">All Applications (' . $total_count . ')</option>';
+    foreach ($webform_status_options as $option_value => $option_label) {
+      $count = $faculty_statuses[$option_value] ?? 0;
+      $status_icon = $option_value === 'accept' ? '✅' : ($option_value === 'reject' ? '❌' : '⏳');
+      $selected = ($faculty_filter === $option_value) ? ' selected' : '';
+      $filter_options .= '<option value="' . htmlspecialchars($option_value) . '"' . $selected . '>' . 
+                        $status_icon . ' ' . htmlspecialchars($option_label) . ' (' . $count . ')</option>';
+    }
+    
+    // Build dean/SA filter options  
+    $dean_sa_filter_options = '<option value="all">All Statuses (' . $total_count . ')</option>';
+    foreach ($dean_sa_status_options as $option_value => $option_label) {
+      $count = $dean_sa_statuses[$option_value] ?? 0;
+      $status_icon = '🔵';
+      if (in_array($option_value, ['approved', 'accepted'])) $status_icon = '✅';
+      elseif (in_array($option_value, ['rejected', 'denied'])) $status_icon = '❌';
+      elseif (in_array($option_value, ['pending', 'submitted'])) $status_icon = '⏳';
+      elseif (in_array($option_value, ['on_hold', 'hold'])) $status_icon = '⏸️';
+      
+      $selected = ($dean_filter === $option_value) ? ' selected' : '';
+      $dean_sa_filter_options .= '<option value="' . htmlspecialchars($option_value) . '"' . $selected . '>' . 
+                                $status_icon . ' ' . htmlspecialchars($option_label) . ' (' . $count . ')</option>';
+    }
+    
+    // Build department filter options
+    $departments = \Drupal::entityTypeManager()->getStorage('taxonomy_term')
+      ->loadTree('department', 0, NULL, TRUE);
+    
+    $department_filter_options = '<option value="all">All Departments</option>';
+    foreach ($departments as $term) {
+      $selected = ($department_filter == $term->id()) ? ' selected' : '';
+      $department_filter_options .= '<option value="' . $term->id() . '"' . $selected . '>🏢 ' . htmlspecialchars($term->getName()) . '</option>';
+    }
+    
+    // Active filters badge
+    $active_filter_count = 0;
+    if ($faculty_filter !== 'all') $active_filter_count++;
+    if ($dean_filter !== 'all') $active_filter_count++;
+    if ($department_filter !== 'all') $active_filter_count++;
+    
+    $filter_badge = '';
+    if ($active_filter_count > 0) {
+      $filter_badge = '<span class="badge bg-success ms-2">' . $active_filter_count . ' Active</span>';
+    }
+    
+    return '
+    <div class="card shadow-sm mb-4 applications-filter-card border-0">
+      <div class="card-header bg-gradient text-white py-3" style="background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);">
+        <div class="d-flex align-items-center justify-content-between">
+          <div class="d-flex align-items-center">
+            <i class="fas fa-filter me-2" style="font-size: 1.2em;"></i>
+            <h5 class="mb-0 fw-bold">Advanced Filters</h5>
+            ' . $filter_badge . '
+          </div>
+          <small class="text-white-50">
+            <i class="fas fa-database me-1"></i>' . $total_count . ' Total Applications
+          </small>
+        </div>
+      </div>
+      <div class="card-body bg-light p-4">
+        <div class="row g-3 align-items-end">
+          <div class="col-lg-3 col-md-4">
+            <label for="facultyStatusFilter" class="form-label fw-bold text-dark mb-2" style="font-size: 0.95rem;">
+              <i class="fas fa-user-graduate text-primary me-2"></i>Faculty Review Status
+            </label>
+            <select id="facultyStatusFilter" class="form-select form-select-lg shadow-sm border-2" onchange="filterApplications()" style="border-color: #667eea;">
+              ' . $filter_options . '
+            </select>
+          </div>
+          <div class="col-lg-3 col-md-4">
+            <label for="deanSaStatusFilter" class="form-label fw-bold text-dark mb-2" style="font-size: 0.95rem;">
+              <i class="fas fa-user-tie text-success me-2"></i>Dean/SA Status
+            </label>
+            <select id="deanSaStatusFilter" class="form-select form-select-lg shadow-sm border-2" onchange="filterApplications()" style="border-color: #667eea;">
+              ' . $dean_sa_filter_options . '
+            </select>
+          </div>
+          <div class="col-lg-3 col-md-4">
+            <label for="departmentFilter" class="form-label fw-bold text-dark mb-2" style="font-size: 0.95rem;">
+              <i class="fas fa-building text-info me-2"></i>Faculty Department
+            </label>
+            <select id="departmentFilter" class="form-select form-select-lg shadow-sm border-2" onchange="filterApplications()" style="border-color: #667eea;">
+              ' . $department_filter_options . '
+            </select>
+          </div>
+          <div class="col-lg-3 col-md-12">
+            <button class="btn btn-outline-danger btn-sm shadow-sm" onclick="resetAllFilters()" title="Reset all filters" style="padding: 0.7rem 1.5rem;">
+              <i class="fas fa-redo me-2"></i>Reset Filters
+            </button>
+          </div>
+        </div>
+        <div class="row mt-3">
+          <div class="col-12">
+            <div class="alert alert-info mb-0 d-flex align-items-center border-0 shadow-sm" style="background-color: #e3f2fd; padding: 12px 16px;">
+              <i class="fas fa-lightbulb me-2" style="font-size: 1.2em; color: #1976d2;"></i>
+              <div style="font-size: 0.95rem;">
+                <strong style="color: #1565c0;">Tip:</strong>
+                <span style="color: #424242;">Combine multiple filters to narrow down results. Department filter shows applications where faculty belong to specific departments.</span>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>';
   }
 
   /**

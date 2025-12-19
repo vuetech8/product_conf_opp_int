@@ -308,85 +308,41 @@
   };
   
   /**
-   * Advanced dual filter - Filter by both Faculty and Dean/SA status
+   * Advanced dual filter - Filter by Faculty, Dean/SA status, and Department
+   * Uses URL-based server-side filtering
    */
   window.filterApplications = function() {
     const facultyFilter = document.getElementById('facultyStatusFilter')?.value || 'all';
     const deanSaFilter = document.getElementById('deanSaStatusFilter')?.value || 'all';
-    const rows = document.querySelectorAll('.applications-table tbody tr');
-    let visibleCount = 0;
+    const departmentFilter = document.getElementById('departmentFilter')?.value || 'all';
     
-    rows.forEach(row => {
-      const filterCategory = row.getAttribute('data-faculty-filter');
-      const facultyStatus = row.getAttribute('data-faculty-status');
-      const deanSaStatus = row.getAttribute('data-dean-sa-status');
-      
-      if (!filterCategory) return; // Skip rows without filter attributes
-      
-      let showByFacultyFilter = false;
-      let showByDeanSaFilter = false;
-      
-      // Check faculty filter
-      if (facultyFilter === 'all') {
-        showByFacultyFilter = true;
-      } else if (facultyFilter === 'accepted' && filterCategory === 'accepted') {
-        showByFacultyFilter = true;
-      } else if (facultyFilter === 'rejected' && filterCategory === 'rejected') {
-        showByFacultyFilter = true;
-      } else if (facultyFilter === 'pending' && filterCategory === 'pending') {
-        showByFacultyFilter = true;
-      } else if (facultyStatus === facultyFilter) {
-        showByFacultyFilter = true;
-      }
-      
-      // Check Dean/SA filter
-      if (deanSaFilter === 'all') {
-        showByDeanSaFilter = true;
-      } else if (deanSaStatus === deanSaFilter) {
-        showByDeanSaFilter = true;
-      }
-      
-      // Show row only if it matches both filters
-      if (showByFacultyFilter && showByDeanSaFilter) {
-        row.style.display = '';
-        visibleCount++;
-      } else {
-        row.style.display = 'none';
-      }
-    });
+    // Get current URL without query parameters
+    const currentPath = window.location.pathname;
     
-    // Show message if no results
-    const tbody = document.querySelector('.applications-table tbody');
-    let noResultsRow = tbody ? tbody.querySelector('.no-filter-results') : null;
+    // Build new URL with filters
+    const params = new URLSearchParams();
+    params.set('faculty_status', facultyFilter);
+    params.set('dean_status', deanSaFilter);
+    params.set('department', departmentFilter);
     
-    if (visibleCount === 0 && tbody) {
-      if (!noResultsRow) {
-        noResultsRow = document.createElement('tr');
-        noResultsRow.className = 'no-filter-results';
-        noResultsRow.innerHTML = '<td colspan="8" class="text-center py-4"><em>No applications match the selected filters.</em></td>';
-        tbody.appendChild(noResultsRow);
-      }
-      noResultsRow.style.display = '';
-    } else if (noResultsRow) {
-      noResultsRow.style.display = 'none';
-    }
+    // Redirect to filtered URL
+    window.location.href = currentPath + '?' + params.toString();
   };
   
   /**
    * Reset all filters to default
    */
   window.resetAllFilters = function() {
-    const facultyFilter = document.getElementById('facultyStatusFilter');
-    const deanSaFilter = document.getElementById('deanSaStatusFilter');
+    // Get current URL without query parameters
+    const currentPath = window.location.pathname;
     
-    if (facultyFilter) {
-      facultyFilter.value = 'accepted';
-    }
-    if (deanSaFilter) {
-      deanSaFilter.value = 'all';
-    }
+    // Redirect to unfiltered URL (all filters set to 'all')
+    const params = new URLSearchParams();
+    params.set('faculty_status', 'all');
+    params.set('dean_status', 'all');
+    params.set('department', 'all');
     
-    filterApplications();
+    window.location.href = currentPath + '?' + params.toString();
   };
 
   // Initialize notifications on page load
@@ -395,14 +351,26 @@
       handleNotifications();
     }
     
-    // Apply default filter on dean dashboard page load (show only accepted by faculty)
-    if ($('#facultyStatusFilter').length > 0) {
-      // Use the new dual filter function if both filters exist
+    // Set filter dropdowns based on URL parameters
+    if ($('#facultyStatusFilter').length > 0 || $('#deanSaStatusFilter').length > 0 || $('#departmentFilter').length > 0) {
+      const urlParams = new URLSearchParams(window.location.search);
+      
+      // Set faculty status filter
+      if ($('#facultyStatusFilter').length > 0) {
+        const facultyStatus = urlParams.get('faculty_status') || 'all';
+        $('#facultyStatusFilter').val(facultyStatus);
+      }
+      
+      // Set dean/SA status filter
       if ($('#deanSaStatusFilter').length > 0) {
-        filterApplications();
-      } else {
-        // Fallback to single filter
-        filterApplicationsByFacultyStatus('accepted');
+        const deanStatus = urlParams.get('dean_status') || 'all';
+        $('#deanSaStatusFilter').val(deanStatus);
+      }
+      
+      // Set department filter
+      if ($('#departmentFilter').length > 0) {
+        const department = urlParams.get('department') || 'all';
+        $('#departmentFilter').val(department);
       }
     }
   });
