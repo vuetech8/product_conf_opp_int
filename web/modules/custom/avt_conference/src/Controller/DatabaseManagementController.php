@@ -197,11 +197,20 @@ class DatabaseManagementController extends ControllerBase {
         foreach (array_keys($first_row) as $field) {
           $value = $record[$field];
           
-          // Format specific fields
-          if (in_array($field, ['created', 'changed', 'assigned_at', 'reviewed_at', 'payment_date', 'verification_date', 'check_in_time', 'check_out_time', 'token_expires_at', 'review_deadline', 'last_reminder_sent'])) {
+          // Format specific timestamp fields
+          if (in_array($field, [
+            'created', 'changed', 'created_at', 'updated_at',
+            'assigned_at', 'reviewed_at', 
+            'payment_date', 'verification_date',
+            'check_in_time', 'check_out_time',
+            'token_expires_at', 'review_deadline', 'last_reminder_at',
+            'status_changed_at', 'admin_decision_at', 'submitted_at',
+            'changed_at', 'decided_at', 'notification_sent_at',
+            'revision_deadline'
+          ])) {
             $value = $value ? date('Y-m-d H:i:s', $value) : '-';
           }
-          elseif (strlen($value) > 100) {
+          elseif (is_string($value) && strlen($value) > 100) {
             $value = substr($value, 0, 100) . '...';
           }
           
@@ -294,7 +303,7 @@ class DatabaseManagementController extends ControllerBase {
       'avt_conference_abstract_submissions' => [
         'label' => 'Abstract Submissions',
         'description' => 'Tracks abstract submission versions and status',
-        'sort_field' => 'created_at',
+        'sort_field' => 'submitted_at',
       ],
       'avt_conference_abstract_status_history' => [
         'label' => 'Abstract Status History',
@@ -304,7 +313,7 @@ class DatabaseManagementController extends ControllerBase {
       'avt_conference_admin_decisions' => [
         'label' => 'Admin Decisions',
         'description' => 'Stores admin decisions on abstract submissions',
-        'sort_field' => 'created_at',
+        'sort_field' => 'decided_at',
       ],
     ];
   }
