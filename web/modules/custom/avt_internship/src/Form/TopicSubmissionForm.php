@@ -279,22 +279,83 @@ class TopicSubmissionForm extends FormBase {
       '#type' => 'container',
       '#attributes' => ['class' => ['row', 'mt-3']],
     ];
+    
+    // Get capacity information for validation
+    $current_user_id = $this->currentUser->id();
+    $user = $this->entityTypeManager->getStorage('user')->load($current_user_id);
+    $capacity_config = $this->configFactory->get('avt_internship.settings');
+    $max_students_per_faculty = $capacity_config->get('max_students_per_faculty') ?: 6;
+    $current_student_count = $user->hasField('field_current_student_under_me') ? $user->get('field_current_student_under_me')->value : NULL;
+    
+    // Calculate available slots
+    $available_slots = 0;
+    if ($current_student_count !== NULL && $current_student_count !== '') {
+      $available_slots = max(0, $max_students_per_faculty - (int)$current_student_count);
+    } else {
+      $available_slots = 0;
+    }
+    
+    // Store capacity info for validation
+    $form_state->set('available_slots', $available_slots);
+    $form_state->set('max_students_per_faculty', $max_students_per_faculty);
+    $form_state->set('current_student_count', $current_student_count);
 
     $form['project_details']['wrapper']['card']['body']['students_row']['students_col'] = [
       '#type' => 'container',
       '#attributes' => ['class' => ['col-md-6']],
     ];
 
+    $students_max = ($available_slots > 0) ? min($available_slots, 10) : 0;
+    $students_description = ($available_slots > 0) 
+      ? $this->t('How many students can work on this topic (Maximum: @max based on your available capacity)', ['@max' => $students_max])
+      : $this->t('You have no available capacity to accept new students');
+
     $form['project_details']['wrapper']['card']['body']['students_row']['students_col']['students_required'] = [
       '#type' => 'number',
       '#title' => $this->t('Number of Students Required'),
       '#required' => TRUE,
-      '#min' => 1,
-      '#max' => 10,
-      '#default_value' => 1,
-      '#description' => $this->t('How many students can work on this topic (1-10)'),
-      '#attributes' => ['class' => ['form-control']],
+      '#min' => ($available_slots > 0) ? 1 : 0,
+      '#max' => $students_max,
+      '#default_value' => ($available_slots > 0) ? 1 : 0,
+      '#description' => $students_description,
+      '#attributes' => [
+        'class' => ['form-control'],
+        'data-available-slots' => $available_slots,
+        'oninvalid' => "this.setCustomValidity('You can only accept up to " . $students_max . " student(s) based on your available capacity. You currently have " . ($current_student_count ?: 0) . "/" . $max_students_per_faculty . " students.')",
+        'oninput' => "this.setCustomValidity('')",
+      ],
+      '#disabled' => ($available_slots == 0),
     ];
+    
+    // Add capacity info message below the field
+    $capacity_info_message = '';
+    if ($current_student_count !== NULL && $current_student_count !== '') {
+      if ($available_slots == 0) {
+        $capacity_info_message = '<div class="alert alert-danger mt-2 mb-0">
+          <i class="fas fa-exclamation-triangle"></i> <strong>No Capacity Available:</strong> 
+          You currently have ' . $current_student_count . ' students (maximum allowed: ' . $max_students_per_faculty . '). 
+          You cannot create new topics until you have available capacity. 
+          Please update your current student count on the dashboard if this is incorrect.
+        </div>';
+      } elseif ($available_slots > 0) {
+        $capacity_info_message = '<div class="alert alert-info mt-2 mb-0">
+          <i class="fas fa-info-circle"></i> <strong>Available Capacity:</strong> 
+          You can accept up to <strong>' . $available_slots . ' student(s)</strong> for new topics. 
+          (Current: ' . $current_student_count . '/' . $max_students_per_faculty . ')
+        </div>';
+      }
+    } else {
+      $capacity_info_message = '<div class="alert alert-warning mt-2 mb-0">
+        <i class="fas fa-exclamation-triangle"></i> <strong>Student Count Not Set:</strong> 
+        Please update your current student count on the faculty dashboard before creating topics.
+      </div>';
+    }
+    
+    if (!empty($capacity_info_message)) {
+      $form['project_details']['wrapper']['card']['body']['students_row']['students_col']['capacity_info'] = [
+        '#markup' => $capacity_info_message,
+      ];
+    }
 
     // Hidden fields
     $form['academic_year'] = [
@@ -333,6 +394,7 @@ class TopicSubmissionForm extends FormBase {
       '#value' => $this->t('Submit Topic for Review'),
       '#attributes' => ['class' => ['btn', 'btn-success', 'btn-lg', 'px-5']],
       '#prefix' => '<i class="fas fa-paper-plane"></i> ',
+      '#disabled' => ($available_slots == 0),
     ];
 
     $form['actions']['wrapper']['buttons']['cancel'] = [
@@ -352,6 +414,43 @@ class TopicSubmissionForm extends FormBase {
    */
   public function validateForm(array &$form, FormStateInterface $form_state) {
     parent::validateForm($form, $form_state);
+    
+    // Validate capacity
+    $available_slots = $form_state->get('available_slots');
+    $max_students_per_faculty = $form_state->get('max_students_per_faculty');
+    $current_student_count = $form_state->get('current_student_count');
+    $students_required = (int)$form_state->getValue('students_required');
+    
+    // Check if faculty has set their current student count
+    if ($current_student_count === NULL || $current_student_count === '') {
+      $form_state->setErrorByName('students_required', $this->t('Please update your current student count on the faculty dashboard before creating topics.'));
+      return;
+    }
+    
+    // Check if faculty has available capacity
+    if ($available_slots == 0) {
+      $form_state->setErrorByName('students_required', $this->t('You have reached your maximum capacity (@current/@max students). Please update your current student count on the dashboard if this is incorrect, or wait until you have available slots.', [
+        '@current' => $current_student_count,
+        '@max' => $max_students_per_faculty,
+      ]));
+      return;
+    }
+    
+    // Check if requested students exceeds available capacity
+    if ($students_required > $available_slots) {
+      $form_state->setErrorByName('students_required', $this->t('You can only accept up to @available student(s) based on your current capacity (@current/@max). Please reduce the number of students required or update your current student count if incorrect.', [
+        '@available' => $available_slots,
+        '@current' => $current_student_count,
+        '@max' => $max_students_per_faculty,
+      ]));
+      return;
+    }
+    
+    // Check if students_required is at least 1
+    if ($students_required < 1) {
+      $form_state->setErrorByName('students_required', $this->t('Number of students required must be at least 1.'));
+      return;
+    }
 
     // Check if submission period is active
     $config = $this->configFactory->get('avt_internship.topic_settings');

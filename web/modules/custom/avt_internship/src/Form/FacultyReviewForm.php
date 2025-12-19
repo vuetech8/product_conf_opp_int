@@ -111,6 +111,16 @@ class FacultyReviewForm extends FormBase {
     // Store submission ID for use in submit handler
     $form_state->set('submission_id', $submission_id);
     $form_state->set('webform_id', $webform_id);
+    
+    // Add capacity alert at the top
+    $students_required = isset($data['students_required']) ? (int)$data['students_required'] : 1;
+    $capacity_service = \Drupal::service('avt_internship.faculty_capacity');
+    $capacity_alert = $capacity_service->buildCapacityAlert($this->currentUser->id(), $students_required);
+    
+    $form['capacity_alert'] = [
+      '#markup' => $capacity_alert,
+      '#weight' => -100,
+    ];
 
     // Check for multi-preference scenario (summer internship - use multi-preference form for ALL summer internships)
     $is_summer = ($data['internship_type'] ?? '') === 'summer_internship';
@@ -478,38 +488,74 @@ class FacultyReviewForm extends FormBase {
       $form_state->setErrorByName('', $this->t('Cannot submit review: All references must be approved first.'));
       return;
     }
-
-    // Multi-preference validation
-    if ($form_state->get('is_multi_preference')) {
-      $preferences = $form_state->get('faculty_preferences');
-      
-      foreach ($preferences as $preference) {
-        $pref_num = $preference['preference_number'];
-        
-        // Skip validation for already-reviewed preferences
-        $is_reviewed = $form_state->getValue("is_reviewed_{$pref_num}");
-        if ($is_reviewed === '1') {
-          continue;
-        }
-        
-        $status = $form_state->getValue("status_{$pref_num}");
-        $priority = $form_state->getValue("priority_{$pref_num}");
-        
-        // If accept, priority is required
-        if ($status === 'accept' && empty($priority)) {
-          $form_state->setErrorByName("priority_{$pref_num}", 
-            $this->t('Priority ranking is required when approving @label.', [
-              '@label' => $this->getPreferenceLabel($pref_num)
-            ])
-          );
-        }
-      }
-      return; // Skip single-preference validation
-    }
     
-    // Validate selection_priority for summer internship
+    // Validate capacity for accept actions
+    $capacity_service = \Drupal::service('avt_internship.faculty_capacity');
+    $faculty_uid = $this->currentUser->id();
     $submission_id = $form_state->get('submission_id');
     $submission = WebformSubmission::load($submission_id);
+    
+    if ($submission) {
+      $data = $submission->getData();
+      $students_required = isset($data['students_required']) ? (int)$data['students_required'] : 1;
+
+      // Multi-preference validation
+      if ($form_state->get('is_multi_preference')) {
+        $preferences = $form_state->get('faculty_preferences');
+        
+        foreach ($preferences as $preference) {
+          $pref_num = $preference['preference_number'];
+          
+          // Skip validation for already-reviewed preferences
+          $is_reviewed = $form_state->getValue("is_reviewed_{$pref_num}");
+          if ($is_reviewed === '1') {
+            continue;
+          }
+          
+          $status = $form_state->getValue("status_{$pref_num}");
+          $priority = $form_state->getValue("priority_{$pref_num}");
+          
+          // Check capacity if accepting
+          if ($status === 'accept') {
+            $capacity_check = $capacity_service->canAcceptStudents($faculty_uid, $students_required);
+            if (!$capacity_check['can_accept']) {
+              $form_state->setErrorByName("status_{$pref_num}", 
+                $this->t('Cannot accept @label: @reason', [
+                  '@label' => $this->getPreferenceLabel($pref_num),
+                  '@reason' => $capacity_check['reason']
+                ])
+              );
+            }
+          }
+          
+          // If accept, priority is required
+          if ($status === 'accept' && empty($priority)) {
+            $form_state->setErrorByName("priority_{$pref_num}", 
+              $this->t('Priority ranking is required when approving @label.', [
+                '@label' => $this->getPreferenceLabel($pref_num)
+              ])
+            );
+          }
+        }
+        return; // Skip single-preference validation
+      }
+      
+      // Single preference - check capacity
+      $faculty_review_status = $form_state->getValue('faculty_review_status');
+      if ($faculty_review_status === 'accept') {
+        $capacity_check = $capacity_service->canAcceptStudents($faculty_uid, $students_required);
+        if (!$capacity_check['can_accept']) {
+          $form_state->setErrorByName('faculty_review_status', 
+            $this->t('Cannot accept this application: @reason', [
+              '@reason' => $capacity_check['reason']
+            ])
+          );
+          return;
+        }
+      }
+    }
+
+    // Validate selection_priority for summer internship
     if ($submission) {
       $data = $submission->getData();
       $internship_type = $data['internship_type'] ?? '';

@@ -142,3 +142,15 @@ settings-form-styling:
       css/settings-form.css: {}
   dependencies:
     - core/drupal
+
+current-student-banner:
+  version: 1.x
+  css:
+    theme:
+      css/current-student-banner.css: {}
+  js:
+    js/current-student-banner.js: {}
+  dependencies:
+    - core/drupal
+    - core/jquery
+    - core/once

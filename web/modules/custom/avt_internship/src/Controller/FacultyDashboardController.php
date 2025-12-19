@@ -90,6 +90,11 @@ class FacultyDashboardController extends ControllerBase {
     $build = [];
     
     $build['#attached']['library'][] = 'avt_internship/dashboard-styles';
+    $build['#attached']['library'][] = 'avt_internship/current-student-banner';
+    
+    // Check if current student count is set
+    $user = User::load($current_user->id());
+    $current_student_count = $user->hasField('field_current_student_under_me') ? $user->get('field_current_student_under_me')->value : NULL;
     
     // Enhanced header with role identification
     $build['header'] = [
@@ -105,6 +110,11 @@ class FacultyDashboardController extends ControllerBase {
         
       </div>',
     ];
+    
+    // Show student count banner if not set, otherwise show capacity widget
+    if ($current_student_count === NULL || $current_student_count === '') {
+      $build['student_count_banner'] = $this->buildStudentCountBanner($current_user->id());
+    }
     
     $build['quick_actions'] = [
       '#markup' => '<div class="dashboard-section quick-actions">
@@ -129,6 +139,11 @@ class FacultyDashboardController extends ControllerBase {
       'title' => ['#markup' => '<h2>📊 My Statistics</h2>'],
       'content' => ['#markup' => $this->getFacultyStatistics($current_user->id())],
     ];
+    
+    // Show capacity widget in statistics section if count is set
+    if ($current_student_count !== NULL && $current_student_count !== '') {
+      $build['statistics']['capacity_widget'] = $this->buildCapacityWidget($current_user->id(), $current_student_count);
+    }
 
     return $build;
   }
@@ -1765,6 +1780,7 @@ class FacultyDashboardController extends ControllerBase {
         
         // Check if references are blocking review
         $can_review = TRUE;
+        $blocking_reason = '';
         if ($has_reference_approval && $faculty_review_status === 'pending') {
           $approval_stats = $this->referenceApprovalService->getSubmissionApprovalStats($submission_id);
           $expected_count = $this->referenceApprovalService->countReferenceApprovalFields($webform_id);
@@ -1773,18 +1789,36 @@ class FacultyDashboardController extends ControllerBase {
           // Check both: must have expected count AND all must be approved (not just some)
           if ($approval_stats['total'] > 0 && ($approval_stats['approved'] < $approval_stats['total'] || $approval_stats['approved'] < $expected_count)) {
             $can_review = FALSE;
+            $blocking_reason = 'References pending approval';
           }
         }
         
-        // Show appropriate button based on review status and reference approvals
+        // Check capacity if can still review
+        $capacity_blocked = FALSE;
+        if ($can_review && $faculty_review_status === 'pending') {
+          $capacity_service = \Drupal::service('avt_internship.faculty_capacity');
+          $capacity_check = $capacity_service->canReviewSubmission($current_user->id(), $submission_id, $webform_id);
+          
+          if (!$capacity_check['can_review'] && $capacity_check['blocking_type'] === 'capacity') {
+            $can_review = FALSE;
+            $capacity_blocked = TRUE;
+            $blocking_reason = $capacity_check['reason'];
+          }
+        }
+        
+        // Show appropriate button based on review status, references, and capacity
         $action_button = '';
         if ($faculty_review_status === 'pending') {
-          if ($can_review) {
-            // All references approved - show Review button
+          if ($capacity_blocked) {
+            // Capacity full - show disabled button with tooltip
+            $action_button = '<button class="btn btn-sm btn-warning" disabled title="' . htmlspecialchars($blocking_reason) . '">⚠️ No Capacity</button>';
+          }
+          elseif ($can_review) {
+            // Can review - show Review button
             $action_button = '<a href="/faculty/review/' . $submission_id . '" class="btn btn-sm btn-primary">📝 Review</a>';
           } else {
-            // References pending/rejected - show View button to see details and resend
-            $action_button = '<a href="/faculty/review/' . $submission_id . '" class="btn btn-sm btn-secondary">👁️ View</a>';
+            // References or other blocking - show View button
+            $action_button = '<a href="/faculty/review/' . $submission_id . '" class="btn btn-sm btn-secondary" title="' . htmlspecialchars($blocking_reason) . '">👁️ View</a>';
           }
         } else {
           $action_button = '<a href="/faculty/review/' . $submission_id . '" class="btn btn-sm btn-info">👁️ View</a>';
@@ -2430,4 +2464,196 @@ class FacultyDashboardController extends ControllerBase {
 
     return $result;
   }
+
+  /**
+   * Build student count update banner.
+   */
+  protected function buildStudentCountBanner($faculty_uid) {
+    $config = $this->config('avt_internship.settings');
+    $max_students = $config->get('max_students_per_faculty') ?: 6;
+    
+    $banner_html = '<div class="student-count-banner-wrapper">
+  <div class="alert alert-warning student-count-banner" id="student-count-banner" role="alert">
+    <div class="banner-header">
+      <span class="banner-icon">⚠️</span>
+      <h4 class="banner-title">Action Required: Update Your Student Supervision Count</h4>
+    </div>
+    
+    <p class="banner-description">
+      To help us manage faculty workload effectively, please tell us how many students are currently under your supervision.
+    </p>
+    
+    <form id="student-count-form" class="student-count-form mt-3" data-faculty-uid="' . $faculty_uid . '">
+      <div class="row">
+        <div class="col-md-4 mb-3">
+          <label for="current_student_count" class="form-label">
+            Current Students Under Me <span class="text-danger">*</span>
+          </label>
+          <input type="number" 
+                 class="form-control form-control-lg" 
+                 id="current_student_count" 
+                 name="current_student_count" 
+                 min="0" 
+                 max="' . $max_students . '" 
+                 required
+                 placeholder="Enter number (0-' . $max_students . ')" />
+          <small class="form-text text-muted">Enter 0 if you have no students currently</small>
+        </div>
+        
+        <div class="col-md-4 mb-3">
+          <label class="form-label">Maximum Allowed</label>
+          <div class="capacity-display">
+            <span class="badge bg-primary fs-5">' . $max_students . ' students</span>
+          </div>
+        </div>
+        
+        <div class="col-md-4 mb-3 d-flex align-items-end">
+          <div class="button-group w-100">
+            <button type="submit" class="btn btn-success btn-lg w-100 btn-update-count">
+              <i class="fas fa-check"></i> Update Count
+            </button>
+          </div>
+        </div>
+      </div>
+      
+      <div id="capacity-warning" class="alert alert-info" style="display:none;">
+        <strong>Available Slots:</strong> <span id="available-slots"></span>
+      </div>
+      
+      <div id="over-capacity-warning" class="alert alert-danger" style="display:none;">
+        <i class="fas fa-exclamation-triangle"></i> <strong>Warning:</strong> Your current student count exceeds the maximum allowed capacity. 
+        You won\'t be able to create new topics or approve new students until capacity is available.
+      </div>
+    </form>
+    
+    <div id="banner-success-message" class="alert alert-success" style="display:none;">
+      <i class="fas fa-check-circle"></i> <strong>Success!</strong> Your student count has been updated.
+    </div>
+  </div>
+</div>';
+    
+    return [
+      '#markup' => $banner_html,
+      '#allowed_tags' => ['div', 'button', 'span', 'h4', 'p', 'form', 'label', 'input', 'small', 'i', 'strong'],
+    ];
+  }
+
+  /**
+   * Build capacity widget showing current student count with edit option.
+   */
+  protected function buildCapacityWidget($faculty_uid, $current_count) {
+    $config = $this->config('avt_internship.settings');
+    $max_students = $config->get('max_students_per_faculty') ?: 6;
+    $available = max(0, $max_students - $current_count);
+    $percentage = ($current_count / $max_students) * 100;
+    
+    // Determine status color
+    $status_class = 'success';
+    $status_icon = '✅';
+    if ($current_count >= $max_students) {
+      $status_class = 'danger';
+      $status_icon = '⚠️';
+    } elseif ($current_count >= ($max_students * 0.8)) {
+      $status_class = 'warning';
+      $status_icon = '⚡';
+    }
+    
+    $widget_html = '<div class="capacity-widget-wrapper mb-4">
+  <div class="card capacity-widget">
+    <div class="card-body">
+      <div class="capacity-header">
+        <h5 class="card-title">
+          <i class="fas fa-users"></i> Student Supervision Capacity
+        </h5>
+        <button type="button" class="btn btn-sm btn-outline-primary edit-capacity-btn" id="edit-capacity-btn">
+          <i class="fas fa-edit"></i> Update
+        </button>
+      </div>
+      
+      <div class="capacity-display-section" id="capacity-display-section">
+        <div class="row text-center">
+          <div class="col-md-4">
+            <div class="stat-box">
+              <div class="stat-label">Current Students</div>
+              <div class="stat-value text-primary">' . $current_count . '</div>
+            </div>
+          </div>
+          <div class="col-md-4">
+            <div class="stat-box">
+              <div class="stat-label">Maximum Allowed</div>
+              <div class="stat-value text-info">' . $max_students . '</div>
+            </div>
+          </div>
+          <div class="col-md-4">
+            <div class="stat-box">
+              <div class="stat-label">Available Slots</div>
+              <div class="stat-value text-' . $status_class . '">' . $status_icon . ' ' . $available . '</div>
+            </div>
+          </div>
+        </div>
+        
+        <div class="progress mt-3" style="height: 25px;">
+          <div class="progress-bar bg-' . $status_class . '" role="progressbar" style="width: ' . $percentage . '%;" aria-valuenow="' . $current_count . '" aria-valuemin="0" aria-valuemax="' . $max_students . '">
+            ' . $current_count . ' / ' . $max_students . '
+          </div>
+        </div>
+        
+        ' . ($current_count >= $max_students ? 
+          '<div class="alert alert-danger mt-3 mb-0">
+            <i class="fas fa-exclamation-triangle"></i> <strong>Capacity Full:</strong> You cannot create new topics or approve new students until capacity is available.
+          </div>' : '') . '
+      </div>
+      
+      <div class="capacity-edit-section" id="capacity-edit-section" style="display:none;">
+        <form id="capacity-update-form" class="capacity-update-form" data-faculty-uid="' . $faculty_uid . '" data-current-count="' . $current_count . '">
+          <div class="row align-items-end">
+            <div class="col-md-6">
+              <label for="update_student_count" class="form-label">
+                Update Current Students <span class="text-danger">*</span>
+              </label>
+              <input type="number" 
+                     class="form-control form-control-lg" 
+                     id="update_student_count" 
+                     name="update_student_count" 
+                     min="0" 
+                     max="' . $max_students . '" 
+                     value="' . $current_count . '"
+                     required
+                     placeholder="Enter number (0-' . $max_students . ')">
+            </div>
+            <div class="col-md-6">
+              <div class="d-flex gap-2">
+                <button type="submit" class="btn btn-success btn-lg flex-fill">
+                  <i class="fas fa-check"></i> Save Changes
+                </button>
+                <button type="button" class="btn btn-secondary btn-lg cancel-edit-btn">
+                  <i class="fas fa-times"></i> Cancel
+                </button>
+              </div>
+            </div>
+          </div>
+          
+          <div id="widget-capacity-warning" class="alert alert-info mt-3" style="display:none;">
+            <strong>Available Slots:</strong> <span id="widget-available-slots"></span>
+          </div>
+          
+          <div id="widget-over-capacity-warning" class="alert alert-danger mt-3" style="display:none;">
+            <i class="fas fa-exclamation-triangle"></i> <strong>Warning:</strong> This exceeds the maximum allowed capacity.
+          </div>
+        </form>
+        
+        <div id="widget-success-message" class="alert alert-success mt-3" style="display:none;">
+          <i class="fas fa-check-circle"></i> <strong>Success!</strong> Your student count has been updated.
+        </div>
+      </div>
+    </div>
+  </div>
+</div>';
+    
+    return [
+      '#markup' => $widget_html,
+      '#allowed_tags' => ['div', 'h5', 'button', 'i', 'span', 'form', 'label', 'input', 'strong', 'p'],
+    ];
+  }
+
 }

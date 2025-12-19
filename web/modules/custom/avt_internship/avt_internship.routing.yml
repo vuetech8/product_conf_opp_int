@@ -95,6 +95,15 @@ avt_internship.faculty_dashboard:
     _permission: 'access faculty dashboard'
   methods: [GET]
 
+# Faculty: Update current student count
+avt_internship.faculty_update_student_count:
+  path: '/faculty/update-student-count'
+  defaults:
+    _controller: '\Drupal\avt_internship\Controller\FacultyStudentCountController::updateStudentCount'
+  requirements:
+    _role: 'faculty'
+  methods: [POST]
+
 # Faculty webforms - shows webforms faculty has access to
 avt_internship.faculty_webforms:
   path: '/faculty/webforms'
