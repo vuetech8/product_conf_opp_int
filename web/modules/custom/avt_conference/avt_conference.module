@@ -808,7 +808,6 @@ function avt_conference_webform_settings_entity_builder($entity_type, $webform, 
     $webform->setThirdPartySetting('avt_conference', 'form_type', $form_type);
     
     // Set display priority based on form type if not manually set
-    // Set display priority based on form type if not manually set
     if (empty($display_priority)) {
       $priority_map = [
         'registration' => 10,
@@ -819,6 +818,8 @@ function avt_conference_webform_settings_entity_builder($entity_type, $webform, 
       $display_priority = $priority_map[$form_type] ?? 50;
     }
     $webform->setThirdPartySetting('avt_conference', 'display_priority', $display_priority);
+  } else {
+    // Unset all conference settings if no conference is selected
     $webform->unsetThirdPartySetting('avt_conference', 'conference_id');
     $webform->unsetThirdPartySetting('avt_conference', 'form_type');
     $webform->unsetThirdPartySetting('avt_conference', 'display_priority');
