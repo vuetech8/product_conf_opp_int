@@ -496,15 +496,18 @@ class ConferenceAdminContentController extends ControllerBase {
       </div>';
     }
     
-    // Separate main forms (priority < 40) and additional forms (priority >= 40)
+    // Separate forms by type for better organization
+    // Main forms: Registration (10) and Abstract (20)
+    // Other forms: Payment (30) and Other (50+)
     $main_forms = [];
-    $additional_forms = [];
+    $other_forms = [];
     
     foreach ($webform_details as $webform) {
-      if (isset($webform['priority']) && $webform['priority'] < 40) {
+      $type = $webform['type'] ?? 'other';
+      if (in_array($type, ['registration', 'abstract'])) {
         $main_forms[] = $webform;
       } else {
-        $additional_forms[] = $webform;
+        $other_forms[] = $webform;
       }
     }
     
@@ -517,9 +520,10 @@ class ConferenceAdminContentController extends ControllerBase {
           </div>
           <div class="card-body">';
     
-    // Show Main forms (Registration, Abstract, Travel - Priority < 40)
+    // Show Main forms (Registration & Abstract)
     if (!empty($main_forms)) {
-      $output .= '<h4 class="mb-3 text-primary">📋 Main Conference Forms</h4>
+      $output .= '<h4 class="mb-3 text-primary">🎯 Primary Forms</h4>
+            <p class="text-muted small mb-3">Essential conference forms - Registration and Abstract submissions.</p>
             <div class="row g-3 mb-4">';
       
       foreach ($main_forms as $webform) {
@@ -529,14 +533,14 @@ class ConferenceAdminContentController extends ControllerBase {
       $output .= '</div>';
     }
     
-    // Show Additional forms (Payment, Accommodation, etc - Priority >= 40)
-    if (!empty($additional_forms)) {
+    // Show Other forms (Payment, Travel, Accommodation, Feedback, etc.)
+    if (!empty($other_forms)) {
       $output .= '<hr class="my-4">
-            <h4 class="mb-3 text-secondary">➕ Additional Forms</h4>
-            <p class="text-muted small mb-3">Additional conference services and forms.</p>
+            <h4 class="mb-3 text-secondary">📑 Supporting Forms</h4>
+            <p class="text-muted small mb-3">Payment, travel, accommodation, feedback, and other conference services.</p>
             <div class="row g-3">';
       
-      foreach ($additional_forms as $webform) {
+      foreach ($other_forms as $webform) {
         $output .= '<div class="col-md-4">' . $this->renderWebformCard($webform, $conference_id) . '</div>';
       }
       
