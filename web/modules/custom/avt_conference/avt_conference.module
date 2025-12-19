@@ -414,15 +414,12 @@ function avt_conference_form_alter(&$form, FormStateInterface $form_state, $form
     $form['conference_assignment']['form_type'] = [
       '#type' => 'select',
       '#title' => t('Form Type'),
-      '#description' => t('Categorize this form by its purpose. This affects how it displays in the conference dashboard and determines special handling (e.g., abstract submissions get review workflow).'),
+      '#description' => t('Categorize this form by its purpose. Registration and Abstract forms have special logic. Payment forms handle fees. All others are categorized as "Other".'),
       '#options' => [
-        'registration' => t('📝 Registration Form'),
-        'abstract' => t('📄 Abstract Submission'),
-        'travel' => t('✈️ Travel Arrangements'),
-        'payment' => t('💳 Payment/Fees'),
-        'accommodation' => t('🏨 Accommodation'),
-        'feedback' => t('💬 Feedback/Survey'),
-        'other' => t('📋 Other'),
+        'registration' => t('📝 Registration Form - Required first, blocks other submissions until completed'),
+        'abstract' => t('📄 Abstract Submission - Enables review workflow and version control'),
+        'payment' => t('💳 Payment/Registration Fees - Handles payment verification and approval'),
+        'other' => t('📋 Other - General forms (travel, accommodation, feedback, etc.)'),
       ],
       '#default_value' => $current_form_type,
       '#required' => FALSE,
@@ -454,12 +451,11 @@ function avt_conference_form_alter(&$form, FormStateInterface $form_state, $form
         <li>Each webform can ONLY be assigned to ONE conference</li>
         <li>Once assigned, you cannot use this form for another conference</li>
         <li>Clone the webform if you need the same form for multiple conferences</li>
-        </ul></div><div class="messages messages--info"><strong>📌 Form Type Priority:</strong><ul>
-        <li><strong>Registration (10):</strong> Main conference registration</li>
-        <li><strong>Abstract (20):</strong> Paper submissions with review workflow</li>
-        <li><strong>Travel (30):</strong> Travel arrangements</li>
-        <li><strong>Payment (40) / Accommodation (45) / Feedback (50):</strong> Additional services</li>
-        <li><strong>Other (60+):</strong> Custom forms</li>
+        </ul></div><div class="messages messages--info"><strong>📌 Form Type Logic:</strong><ul>
+        <li><strong>Registration (Priority 10):</strong> Must be completed first. Other forms blocked until user registers.</li>
+        <li><strong>Abstract (Priority 20):</strong> Enables peer review system, status tracking, and version control.</li>
+        <li><strong>Payment (Priority 30):</strong> Handles payment verification, approval/rejection by admin.</li>
+        <li><strong>Other (Priority 50+):</strong> General forms like travel, accommodation, feedback - no special logic.</li>
         </ul></div>',
       '#states' => [
         'visible' => [
@@ -812,20 +808,17 @@ function avt_conference_webform_settings_entity_builder($entity_type, $webform, 
     $webform->setThirdPartySetting('avt_conference', 'form_type', $form_type);
     
     // Set display priority based on form type if not manually set
+    // Set display priority based on form type if not manually set
     if (empty($display_priority)) {
       $priority_map = [
         'registration' => 10,
         'abstract' => 20,
-        'travel' => 30,
-        'payment' => 40,
-        'accommodation' => 45,
-        'feedback' => 50,
-        'other' => 60,
+        'payment' => 30,
+        'other' => 50,
       ];
       $display_priority = $priority_map[$form_type] ?? 50;
     }
     $webform->setThirdPartySetting('avt_conference', 'display_priority', $display_priority);
-  } else {
     $webform->unsetThirdPartySetting('avt_conference', 'conference_id');
     $webform->unsetThirdPartySetting('avt_conference', 'form_type');
     $webform->unsetThirdPartySetting('avt_conference', 'display_priority');

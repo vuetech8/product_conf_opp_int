@@ -149,7 +149,8 @@ class ConferenceService {
       'pending_submissions' => 0,
       'completed_registrations' => 0,
       'abstract_submissions' => 0,
-      'travel_requests' => 0,
+      'payment_submissions' => 0,
+      'other_submissions' => 0,
     ];
     
     try {
@@ -165,8 +166,11 @@ class ConferenceService {
         elseif ($submission['submission_type'] === 'abstract') {
           $stats['abstract_submissions']++;
         }
-        elseif ($submission['submission_type'] === 'travel') {
-          $stats['travel_requests']++;
+        elseif ($submission['submission_type'] === 'payment') {
+          $stats['payment_submissions']++;
+        }
+        else {
+          $stats['other_submissions']++;
         }
         
         if ($submission['status'] === 'draft') {
@@ -394,23 +398,35 @@ class ConferenceService {
   }
 
   /**
-   * Determine submission type based on webform ID.
+   * Determine submission type based on webform third-party settings.
    *
    * @param string $webform_id
    *   The webform ID.
    *
    * @return string
-   *   The submission type.
+   *   The submission type (registration, abstract, payment, or other).
    */
   private function getSubmissionType($webform_id) {
+    // Load webform and get form_type from third-party settings
+    $webform_storage = \Drupal::entityTypeManager()->getStorage('webform');
+    $webform = $webform_storage->load($webform_id);
+    
+    if ($webform) {
+      $form_type = $webform->getThirdPartySetting('avt_conference', 'form_type');
+      if ($form_type) {
+        return $form_type;
+      }
+    }
+    
+    // Fallback: guess from webform ID for backwards compatibility
     if (strpos($webform_id, 'registration') !== FALSE) {
       return 'registration';
     }
     elseif (strpos($webform_id, 'abstract') !== FALSE) {
       return 'abstract';
     }
-    elseif (strpos($webform_id, 'travel') !== FALSE) {
-      return 'travel';
+    elseif (strpos($webform_id, 'payment') !== FALSE || strpos($webform_id, 'fee') !== FALSE) {
+      return 'payment';
     }
     
     return 'other';
