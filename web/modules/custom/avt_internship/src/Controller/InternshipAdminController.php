@@ -72,6 +72,11 @@ class InternshipAdminController extends ControllerBase {
         'faculty_sync' => [
           '#markup' => '<a href="/admin/config/avt-internship/faculty-sync" class="btn btn-outline-primary">👥 Faculty Sync API</a>',
         ],
+        'database' => [
+          '#markup' => Link::createFromRoute('🗄️ Database Tables', 'avt_internship.database.list', [], [
+            'attributes' => ['class' => ['btn', 'btn-outline-dark']],
+          ])->toString(),
+        ],
       ],
     ];
 

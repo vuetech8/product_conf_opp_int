@@ -111,6 +111,8 @@ class FacultySyncService {
       'errors' => [],
       'failed_records' => [],
       'success_records' => [],
+      'department_mismatches' => [],
+      'departments_created' => [],
     ];
 
     foreach ($chunk as $record) {
@@ -137,7 +139,10 @@ class FacultySyncService {
 
         $operation_result = $this->processFacultyRecord($record, $test_mode);
 
-        if ($operation_result === 'created') {
+        // Handle both string and array results
+        $action = is_array($operation_result) ? $operation_result['status'] : $operation_result;
+        
+        if ($action === 'created') {
           $result['created']++;
           $result['success_records'][] = [
             'id' => $record_id,
@@ -146,7 +151,7 @@ class FacultySyncService {
             'action' => 'Created',
           ];
         }
-        elseif ($operation_result === 'updated') {
+        elseif ($action === 'updated') {
           $result['updated']++;
           $result['success_records'][] = [
             'id' => $record_id,
@@ -163,6 +168,25 @@ class FacultySyncService {
             'email' => $record_email,
             'reason' => 'Unknown processing result',
           ];
+        }
+        
+        // Track department information
+        if (is_array($operation_result) && !empty($operation_result['department_status'])) {
+          if ($operation_result['department_status'] === 'created') {
+            $result['departments_created'][] = [
+              'name' => $record['department_name'] ?? '',
+              'faculty' => $record_name,
+            ];
+          }
+          elseif ($operation_result['department_status'] === 'mismatch') {
+            $result['department_mismatches'][] = [
+              'id' => $record_id,
+              'name' => $record_name,
+              'email' => $record_email,
+              'api_department' => $record['department_name'] ?? '',
+              'message' => $operation_result['department_message'] ?? '',
+            ];
+          }
         }
       }
       catch (\Exception $e) {
@@ -264,8 +288,8 @@ class FacultySyncService {
    * @param bool $test_mode
    *   Whether to run in test mode.
    *
-   * @return string
-   *   'created', 'updated', or 'skipped'.
+   * @return string|array
+   *   'created', 'updated', or array with status and department info.
    */
   protected function processFacultyRecord($record, $test_mode = FALSE) {
     $email = $this->extractFirstEmail($record['email']);
@@ -322,8 +346,20 @@ class FacultySyncService {
       $user->set('field_department_code', $record['department_code'] ?? '');
     }
 
-    if ($user->hasField('field_department')) {
-      $user->set('field_department', $record['department_name'] ?? '');
+    // Handle department taxonomy reference
+    $department_status = NULL;
+    $department_message = NULL;
+    if ($user->hasField('field_department') && !empty($record['department_name'])) {
+      $department_result = $this->getDepartmentTermId($record['department_name']);
+      
+      if ($department_result['tid']) {
+        $user->set('field_department', $department_result['tid']);
+        $department_status = $department_result['created'] ? 'created' : 'found';
+      }
+      else {
+        $department_status = 'mismatch';
+        $department_message = $department_result['message'];
+      }
     }
 
     if ($user->hasField('field_staff_code')) {
@@ -342,7 +378,146 @@ class FacultySyncService {
       ['@email' => $email, '@name' => $full_name]
     );
 
-    return $is_new ? 'created' : 'updated';
+    $result = $is_new ? 'created' : 'updated';
+    
+    // Return array with department status if there's department info
+    if ($department_status) {
+      return [
+        'status' => $result,
+        'department_status' => $department_status,
+        'department_message' => $department_message,
+      ];
+    }
+    
+    return $result;
+  }
+
+  /**
+   * Get or create department taxonomy term.
+   *
+   * @param string $department_name
+   *   The department name from API.
+   *
+   * @return array
+   *   Array with 'tid', 'created', and 'message' keys.
+   */
+  protected function getDepartmentTermId($department_name) {
+    if (empty($department_name)) {
+      return [
+        'tid' => NULL,
+        'created' => FALSE,
+        'message' => 'Empty department name',
+      ];
+    }
+
+    $department_name = trim($department_name);
+    
+    try {
+      $term_storage = $this->entityTypeManager->getStorage('taxonomy_term');
+      
+      // First, try exact match
+      $terms = $term_storage->loadByProperties([
+        'vid' => 'department',
+        'name' => $department_name,
+      ]);
+
+      if (!empty($terms)) {
+        $term = reset($terms);
+        return [
+          'tid' => $term->id(),
+          'created' => FALSE,
+          'message' => 'Exact match found',
+        ];
+      }
+
+      // Try case-insensitive search
+      $query = \Drupal::entityQuery('taxonomy_term')
+        ->condition('vid', 'department')
+        ->accessCheck(FALSE);
+      
+      $tids = $query->execute();
+      
+      if (!empty($tids)) {
+        $terms = $term_storage->loadMultiple($tids);
+        foreach ($terms as $term) {
+          if (strcasecmp($term->getName(), $department_name) === 0) {
+            return [
+              'tid' => $term->id(),
+              'created' => FALSE,
+              'message' => 'Case-insensitive match found',
+            ];
+          }
+        }
+        
+        // Check for similar names (ignoring extra spaces, special characters)
+        $normalized_api_name = $this->normalizeDepartmentName($department_name);
+        foreach ($terms as $term) {
+          $normalized_term_name = $this->normalizeDepartmentName($term->getName());
+          if ($normalized_api_name === $normalized_term_name) {
+            return [
+              'tid' => $term->id(),
+              'created' => FALSE,
+              'message' => 'Similar match found (normalized)',
+            ];
+          }
+        }
+      }
+
+      // No match found - create new term
+      $new_term = $term_storage->create([
+        'vid' => 'department',
+        'name' => $department_name,
+      ]);
+      $new_term->save();
+
+      $this->loggerFactory->get('avt_faculty_sync_api')->notice(
+        'Created new department term: @name (ID: @tid)',
+        ['@name' => $department_name, '@tid' => $new_term->id()]
+      );
+
+      return [
+        'tid' => $new_term->id(),
+        'created' => TRUE,
+        'message' => 'New department term created',
+      ];
+    }
+    catch (\Exception $e) {
+      $this->loggerFactory->get('avt_faculty_sync_api')->error(
+        'Error processing department @name: @error',
+        ['@name' => $department_name, '@error' => $e->getMessage()]
+      );
+      
+      return [
+        'tid' => NULL,
+        'created' => FALSE,
+        'message' => 'Error: ' . $e->getMessage(),
+      ];
+    }
+  }
+
+  /**
+   * Normalize department name for comparison.
+   *
+   * @param string $name
+   *   The department name.
+   *
+   * @return string
+   *   Normalized name.
+   */
+  protected function normalizeDepartmentName($name) {
+    // Convert to lowercase
+    $normalized = strtolower($name);
+    
+    // Remove extra spaces
+    $normalized = preg_replace('/\s+/', ' ', $normalized);
+    
+    // Remove special characters except spaces
+    $normalized = preg_replace('/[^a-z0-9\s]/', '', $normalized);
+    
+    // Trim
+    $normalized = trim($normalized);
+    
+    return $normalized;
   }
 
 }

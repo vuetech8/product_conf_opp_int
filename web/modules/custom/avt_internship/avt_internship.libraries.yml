@@ -154,3 +154,12 @@ current-student-banner:
     - core/drupal
     - core/jquery
     - core/once
+
+database-management:
+  version: 1.x
+  css:
+    theme:
+      css/database-management.css: {}
+  dependencies:
+    - core/drupal
+    - core/drupal.dialog.ajax

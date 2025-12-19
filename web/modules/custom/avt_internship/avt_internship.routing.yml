@@ -802,3 +802,41 @@ avt_internship.faculty_delete_topic:
     _role: 'faculty'
     submission_id: \d+
   methods: [GET, POST]
+
+# Database Management
+avt_internship.database.list:
+  path: '/admin/internship/database'
+  defaults:
+    _controller: '\Drupal\avt_internship\Controller\DatabaseManagementController::listTables'
+    _title: 'Database Table Management'
+  requirements:
+    _permission: 'administer site configuration'
+  methods: [GET]
+
+avt_internship.database.view_table:
+  path: '/admin/internship/database/table/{table}'
+  defaults:
+    _controller: '\Drupal\avt_internship\Controller\DatabaseManagementController::viewTable'
+    _title: 'View Table Data'
+  requirements:
+    _permission: 'administer site configuration'
+  methods: [GET]
+
+avt_internship.database.truncate_table:
+  path: '/admin/internship/database/table/{table}/truncate'
+  defaults:
+    _controller: '\Drupal\avt_internship\Controller\DatabaseManagementController::truncateTable'
+    _title: 'Empty Table'
+  requirements:
+    _permission: 'administer site configuration'
+  methods: [GET, POST]
+
+avt_internship.database.delete_record:
+  path: '/admin/internship/database/table/{table}/delete/{id}'
+  defaults:
+    _controller: '\Drupal\avt_internship\Controller\DatabaseManagementController::deleteRecord'
+    _title: 'Delete Record'
+  requirements:
+    _permission: 'administer site configuration'
+    id: \d+
+  methods: [GET, POST]
