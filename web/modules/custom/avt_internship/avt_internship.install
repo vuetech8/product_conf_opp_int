@@ -498,6 +498,13 @@ function avt_internship_schema() {
         'not null' => TRUE,
         'description' => 'Eligibility criteria for students.',
       ],
+      'students_required' => [
+        'type' => 'int',
+        'size' => 'small',
+        'not null' => TRUE,
+        'default' => 1,
+        'description' => 'Number of students required for this topic (1-10).',
+      ],
       'status' => [
         'type' => 'varchar',
         'length' => 20,
@@ -1329,4 +1336,30 @@ function avt_internship_update_9013() {
   return t('Submission periods status field removed: @details', [
     '@details' => implode(' | ', $messages),
   ]);
+}
+
+/**
+ * Update 9014: Add students_required column to topic_submissions table.
+ */
+function avt_internship_update_9014() {
+  $schema_service = \Drupal::database()->schema();
+  $table = 'avt_internship_topic_submissions';
+  
+  if (!$schema_service->tableExists($table)) {
+    return t('Table @table does not exist. Skipping update.', ['@table' => $table]);
+  }
+  
+  if ($schema_service->fieldExists($table, 'students_required')) {
+    return t('Field students_required already exists in @table.', ['@table' => $table]);
+  }
+  
+  $schema_service->addField($table, 'students_required', [
+    'type' => 'int',
+    'size' => 'small',
+    'not null' => TRUE,
+    'default' => 1,
+    'description' => 'Number of students required for this topic (1-10).',
+  ]);
+  
+  return t('Added students_required field to @table with default value 1.', ['@table' => $table]);
 }

@@ -1383,6 +1383,9 @@ class DeanDashboardController extends ControllerBase {
         $submissions = \Drupal::entityTypeManager()->getStorage('webform_submission')->loadMultiple($submission_ids);
       }
       
+      // Store original unfiltered submissions for filter form
+      $all_submissions = $submissions;
+      
       // Check if this is a summer internship form
       $is_summer_internship = false;
       if (!empty($submissions)) {
@@ -1683,27 +1686,27 @@ class DeanDashboardController extends ControllerBase {
         }
       }
       
-      // Build filter form HTML (always show, even if no data)
-      $filter_form_html = $this->buildFilterForm($webform_id, $submissions, $faculty_filter, $dean_filter, $department_filter);
+      // Build filter form HTML (always show, even if no data) - use all_submissions for accurate counts
+      $filter_form_html = $this->buildFilterForm($webform_id, $all_submissions, $faculty_filter, $dean_filter, $department_filter);
       
       // If no submissions at all (initial state)
       if (empty($submission_ids)) {
-        return $filter_form_html . '
+        return Markup::create($filter_form_html . '
         <div class="alert alert-info text-center" style="margin: 20px 0; padding: 40px;">
           <h4><i class="fas fa-inbox"></i> No Applications Yet</h4>
           <p class="mb-0">No applications have been submitted for this webform yet. Applications will appear here once students submit their forms.</p>
-        </div>';
+        </div>');
       }
       
       // If filtered results are empty (but submissions exist)
       if (empty($submissions) && $has_active_filters) {
         $filter_text = implode(' & ', $active_filters);
-        return $filter_form_html . '
+        return Markup::create($filter_form_html . '
         <div class="alert alert-warning text-center" style="margin: 20px 0; padding: 40px;">
           <h4><i class="fas fa-filter"></i> No Matching Applications</h4>
           <p style="font-size: 16px;">No applications found matching: <strong>' . htmlspecialchars($filter_text) . '</strong></p>
           <p class="mb-0">Try selecting different filters above or <a href="/dean/webform/' . $webform_id . '/applications?faculty_status=all&dean_status=all&department=all" class="alert-link">view all applications</a>.</p>
-        </div>';
+        </div>');
       }
       
       $output = $filter_form_html . '
@@ -2027,8 +2030,16 @@ class DeanDashboardController extends ControllerBase {
           <td class="faculty-review-cell">
             <div class="status-container">
               ' . $faculty_status_badge . '
-            </div>
-          </td>';
+            </div>';
+        
+        // Add toggle button for summer internship faculty review details in Faculty Review column
+        if ($is_summer_internship) {
+          $output .= '<button class="btn btn-sm btn-outline-info mt-2" onclick="toggleFacultyReview(' . $submission_id . ')" title="View Faculty Review Details" style="display: block; width: 100%;">
+              <i class="fas fa-eye"></i> View Details
+            </button>';
+        }
+        
+        $output .= '</td>';
         
         // Add faculty progress cell for summer internship (multi-preference)
         if ($is_summer_internship) {
@@ -2055,10 +2066,10 @@ class DeanDashboardController extends ControllerBase {
           <td class="actions-cell">' . $dean_sa_actions . '</td>
         </tr>';
         
-        // Add detailed faculty review row below for summer internships
+        // Add detailed faculty review row below for summer internships (hidden by default)
         if ($is_summer_internship) {
           $output .= '
-        <tr class="faculty-detail-row" data-submission-id="' . $submission_id . '" data-faculty-filter="' . $filter_status . '" data-faculty-status="' . htmlspecialchars($faculty_review_status) . '" data-dean-sa-status="' . htmlspecialchars($dean_sa_review_status) . '">
+        <tr class="faculty-detail-row" id="faculty-review-' . $submission_id . '" data-submission-id="' . $submission_id . '" data-faculty-filter="' . $filter_status . '" data-faculty-status="' . htmlspecialchars($faculty_review_status) . '" data-dean-sa-status="' . htmlspecialchars($dean_sa_review_status) . '" style="display: none;">
           <td colspan="' . $colspan . '" style="padding: 12px 20px; background: #f8f9fa; border-top: none;">
             <div style="background: white; padding: 15px; border-radius: 6px; border-left: 4px solid #31849b;">
               <strong style="color: #31849b; display: block; margin-bottom: 10px; font-size: 0.9em;">📋 Faculty Review Details:</strong>
@@ -2179,14 +2190,66 @@ class DeanDashboardController extends ControllerBase {
                                 $status_icon . ' ' . htmlspecialchars($option_label) . ' (' . $count . ')</option>';
     }
     
-    // Build department filter options
+    // Build department filter options with pending counts
     $departments = \Drupal::entityTypeManager()->getStorage('taxonomy_term')
       ->loadTree('department', 0, NULL, TRUE);
     
+    // Count pending applications per department
+    $department_pending_counts = [];
+    foreach ($submissions as $submission) {
+      $data = $submission->getData();
+      
+      // Check if Dean/SA status is pending
+      if ($is_summer_internship) {
+        $dean_sa_status = $this->multiPreferenceService->getOverallDeanStatus($submission->id());
+      } else {
+        $dean_sa_status = $this->getDeanDecision($submission->id());
+      }
+      
+      // Only count pending applications
+      if ($dean_sa_status === 'pending') {
+        // Get faculty UID from submission
+        $faculty_uid = null;
+        
+        if ($is_summer_internship) {
+          // For summer internship, get faculty from first topic
+          if (!empty($data['first_preference'])) {
+            $topic = \Drupal\node\Entity\Node::load($data['first_preference']);
+            if ($topic && $topic->hasField('field_faculty_supervisor')) {
+              $faculty_uid = $topic->get('field_faculty_supervisor')->target_id;
+            }
+          }
+        } else {
+          // For regular internship, get from faculty_reviews table
+          $faculty_review = \Drupal::database()->select('avt_internship_faculty_reviews', 'fr')
+            ->fields('fr', ['faculty_uid'])
+            ->condition('fr.submission_id', $submission->id())
+            ->execute()
+            ->fetchAssoc();
+          
+          $faculty_uid = $faculty_review['faculty_uid'] ?? null;
+        }
+        
+        // Get faculty's department
+        if ($faculty_uid) {
+          $faculty_user = \Drupal\user\Entity\User::load($faculty_uid);
+          if ($faculty_user && $faculty_user->hasField('field_department') && !$faculty_user->get('field_department')->isEmpty()) {
+            $dept_id = $faculty_user->get('field_department')->target_id;
+            if (!isset($department_pending_counts[$dept_id])) {
+              $department_pending_counts[$dept_id] = 0;
+            }
+            $department_pending_counts[$dept_id]++;
+          }
+        }
+      }
+    }
+    
     $department_filter_options = '<option value="all">All Departments</option>';
     foreach ($departments as $term) {
+      $pending_count = $department_pending_counts[$term->id()] ?? 0;
       $selected = ($department_filter == $term->id()) ? ' selected' : '';
-      $department_filter_options .= '<option value="' . $term->id() . '"' . $selected . '>🏢 ' . htmlspecialchars($term->getName()) . '</option>';
+      $count_display = $pending_count > 0 ? ' (' . $pending_count . ' pending)' : '';
+      $department_filter_options .= '<option value="' . $term->id() . '"' . $selected . '>🏢 ' . htmlspecialchars($term->getName()) . $count_display . '</option>';
     }
     
     // Active filters badge

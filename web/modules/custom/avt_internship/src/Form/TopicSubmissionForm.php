@@ -274,6 +274,28 @@ class TopicSubmissionForm extends FormBase {
       '#attributes' => ['class' => ['form-control'], 'placeholder' => 'e.g., Basic programming knowledge, familiarity with Python'],
     ];
 
+    // Students Required field
+    $form['project_details']['wrapper']['card']['body']['students_row'] = [
+      '#type' => 'container',
+      '#attributes' => ['class' => ['row', 'mt-3']],
+    ];
+
+    $form['project_details']['wrapper']['card']['body']['students_row']['students_col'] = [
+      '#type' => 'container',
+      '#attributes' => ['class' => ['col-md-6']],
+    ];
+
+    $form['project_details']['wrapper']['card']['body']['students_row']['students_col']['students_required'] = [
+      '#type' => 'number',
+      '#title' => $this->t('Number of Students Required'),
+      '#required' => TRUE,
+      '#min' => 1,
+      '#max' => 10,
+      '#default_value' => 1,
+      '#description' => $this->t('How many students can work on this topic (1-10)'),
+      '#attributes' => ['class' => ['form-control']],
+    ];
+
     // Hidden fields
     $form['academic_year'] = [
       '#type' => 'hidden',
@@ -395,6 +417,7 @@ class TopicSubmissionForm extends FormBase {
         'department_tid' => !empty($department_tid) ? $department_tid : NULL,
         'project_description' => $values['project_description'],
         'eligibility_criteria' => $values['eligibility_criteria'],
+        'students_required' => $values['students_required'] ?: 1,
         'status' => 'pending',
         'created_at' => time(),
       ];

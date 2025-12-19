@@ -84,8 +84,9 @@ class DeanTopicReviewController extends ControllerBase {
       throw new \Symfony\Component\HttpKernel\Exception\NotFoundHttpException('Period not found');
     }
 
-    // Get filter from URL
+    // Get filters from URL
     $filter = $request->query->get('status', 'all');
+    $department_filter = $request->query->get('department', 'all');
 
     // Determine if period is currently active based on dates
     $now = time();
@@ -123,13 +124,17 @@ class DeanTopicReviewController extends ControllerBase {
     if ($filter !== 'all') {
       $query->condition('status', $filter);
     }
+    
+    if ($department_filter !== 'all') {
+      $query->condition('department_tid', $department_filter);
+    }
 
     $query->orderBy('created_at', 'DESC');
     $submissions = $query->execute()->fetchAll(\PDO::FETCH_ASSOC);
 
     // Render topics table
     $build['topics'] = [
-      '#markup' => \Drupal\Core\Render\Markup::create($this->renderTopicsTable($submissions, $period, $filter)),
+      '#markup' => \Drupal\Core\Render\Markup::create($this->renderTopicsTable($submissions, $period, $filter, $department_filter)),
     ];
 
     $build['#attached']['library'][] = 'core/drupal.dialog.ajax';
@@ -382,7 +387,7 @@ class DeanTopicReviewController extends ControllerBase {
   /**
    * Render topics table for a period.
    */
-  protected function renderTopicsTable($submissions, $period, $filter) {
+  protected function renderTopicsTable($submissions, $period, $filter, $department_filter = 'all') {
     // Get actual counts from database (not from filtered submissions)
     $stats = [
       'pending' => 0,
@@ -390,19 +395,25 @@ class DeanTopicReviewController extends ControllerBase {
       'rejected' => 0,
     ];
 
-    // Count all submissions for this period by status
+    // Count all submissions for this period by status (considering department filter)
     foreach (['pending', 'approved', 'rejected'] as $status) {
-      $count = $this->database->select('avt_internship_topic_submissions', 't')
+      $count_query = $this->database->select('avt_internship_topic_submissions', 't')
         ->condition('period_id', $period['period_id'])
-        ->condition('status', $status)
-        ->countQuery()
-        ->execute()
-        ->fetchField();
-      $stats[$status] = $count;
+        ->condition('status', $status);
+      
+      if ($department_filter !== 'all') {
+        $count_query->condition('department_tid', $department_filter);
+      }
+      
+      $stats[$status] = $count_query->countQuery()->execute()->fetchField();
     }
     
     // Calculate total for "All" tab
     $stats['all'] = $stats['pending'] + $stats['approved'] + $stats['rejected'];
+    
+    // Get departments for filter dropdown
+    $departments = \Drupal::entityTypeManager()->getStorage('taxonomy_term')
+      ->loadTree('department', 0, NULL, TRUE);
 
     $html = '<style>
       .nav-tabs .nav-link {
@@ -418,6 +429,53 @@ class DeanTopicReviewController extends ControllerBase {
         border-bottom: 3px solid #0056b3 !important;
       }
     </style>
+    <div class="card mb-3">
+      <div class="card-header bg-gradient text-white py-3" style="background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);">
+        <div class="d-flex align-items-center">
+          <i class="fas fa-building me-2" style="font-size: 1.2em;"></i>
+          <h5 class="mb-0 fw-bold">Department Filter</h5>
+        </div>
+      </div>
+      <div class="card-body bg-light p-3">
+        <div class="row g-3 align-items-end">
+          <div class="col-md-10">
+            <label for="departmentFilter" class="form-label fw-bold text-dark mb-2">
+              <i class="fas fa-building text-info me-2"></i>Select Department
+            </label>
+            <select id="departmentFilter" class="form-select form-select-lg shadow-sm" onchange="filterByDepartment()" style="border-color: #667eea;">
+              <option value="all"' . ($department_filter === 'all' ? ' selected' : '') . '>All Departments</option>';
+    
+    foreach ($departments as $term) {
+      $selected = ($department_filter == $term->id()) ? ' selected' : '';
+      $html .= '<option value="' . $term->id() . '"' . $selected . '>🏢 ' . htmlspecialchars($term->getName()) . '</option>';
+    }
+    
+    $html .= '</select>
+          </div>
+          <div class="col-md-2">
+            <button class="btn btn-outline-danger w-100" onclick="resetDepartmentFilter()" title="Reset filter">
+              <i class="fas fa-redo me-2"></i>Reset
+            </button>
+          </div>
+        </div>
+      </div>
+    </div>
+    
+    <script>
+      function filterByDepartment() {
+        const department = document.getElementById("departmentFilter").value;
+        const urlParams = new URLSearchParams(window.location.search);
+        urlParams.set("department", department);
+        window.location.search = urlParams.toString();
+      }
+      
+      function resetDepartmentFilter() {
+        const urlParams = new URLSearchParams(window.location.search);
+        urlParams.set("department", "all");
+        window.location.search = urlParams.toString();
+      }
+    </script>
+    
     <div class="card">
       <div class="card-header bg-info text-white">
         <h5 class="mb-0"><i class="fas fa-list"></i> Topic Submissions</h5>
@@ -427,22 +485,22 @@ class DeanTopicReviewController extends ControllerBase {
         <!-- Filter Tabs -->
         <ul class="nav nav-tabs mb-3">
           <li class="nav-item">
-            <a class="nav-link ' . ($filter === 'all' ? 'active' : '') . '" href="/dean/periods/' . $period['period_id'] . '/topics?status=all">
+            <a class="nav-link ' . ($filter === 'all' ? 'active' : '') . '" href="/dean/periods/' . $period['period_id'] . '/topics?status=all&department=' . $department_filter . '">
               All <span class="badge bg-secondary">' . $stats['all'] . '</span>
             </a>
           </li>
           <li class="nav-item">
-            <a class="nav-link ' . ($filter === 'pending' ? 'active' : '') . '" href="/dean/periods/' . $period['period_id'] . '/topics?status=pending">
+            <a class="nav-link ' . ($filter === 'pending' ? 'active' : '') . '" href="/dean/periods/' . $period['period_id'] . '/topics?status=pending&department=' . $department_filter . '">
               Pending <span class="badge bg-warning text-dark">' . $stats['pending'] . '</span>
             </a>
           </li>
           <li class="nav-item">
-            <a class="nav-link ' . ($filter === 'approved' ? 'active' : '') . '" href="/dean/periods/' . $period['period_id'] . '/topics?status=approved">
+            <a class="nav-link ' . ($filter === 'approved' ? 'active' : '') . '" href="/dean/periods/' . $period['period_id'] . '/topics?status=approved&department=' . $department_filter . '">
               Approved <span class="badge bg-success">' . $stats['approved'] . '</span>
             </a>
           </li>
           <li class="nav-item">
-            <a class="nav-link ' . ($filter === 'rejected' ? 'active' : '') . '" href="/dean/periods/' . $period['period_id'] . '/topics?status=rejected">
+            <a class="nav-link ' . ($filter === 'rejected' ? 'active' : '') . '" href="/dean/periods/' . $period['period_id'] . '/topics?status=rejected&department=' . $department_filter . '">
               Rejected <span class="badge bg-danger">' . $stats['rejected'] . '</span>
             </a>
           </li>
@@ -462,6 +520,7 @@ class DeanTopicReviewController extends ControllerBase {
               <th style="background-color: #3f9f9f; color: #fff; padding: 12px 8px; font-weight: 600;">Title</th>
               <th style="background-color: #3f9f9f; color: #fff; padding: 12px 8px; font-weight: 600;">Faculty</th>
               <th style="background-color: #3f9f9f; color: #fff; padding: 12px 8px; font-weight: 600;">Department</th>
+              <th style="background-color: #3f9f9f; color: #fff; padding: 12px 8px; font-weight: 600;">Students</th>
               <th style="background-color: #3f9f9f; color: #fff; padding: 12px 8px; font-weight: 600;">Submitted</th>
               <th style="background-color: #3f9f9f; color: #fff; padding: 12px 8px; font-weight: 600;">Status</th>
               <th style="background-color: #3f9f9f; color: #fff; padding: 12px 8px; font-weight: 600;">Actions</th>
@@ -542,11 +601,16 @@ class DeanTopicReviewController extends ControllerBase {
     $actions .= '<button type="button" class="btn btn-info topic-view-btn" data-topic-id="' . $submission['id'] . '" title="View Details"><i class="fas fa-eye"></i> View</button>';
     $actions .= '</div>';
 
+    // Students required display
+    $students_required = isset($submission['students_required']) ? (int)$submission['students_required'] : 1;
+    $students_display = '<span class="badge bg-light text-dark border"><i class="fas fa-users"></i> ' . $students_required . '</span>';
+
     return '<tr>
       <td><strong>' . htmlspecialchars($submission['topic_code']) . '</strong></td>
       <td>' . htmlspecialchars($submission['topic_title']) . '</td>
       <td>' . htmlspecialchars($faculty_name) . '</td>
       <td>' . htmlspecialchars($dept_name) . '</td>
+      <td>' . $students_display . '</td>
       <td><small>' . date('M j, Y', $submission['created_at']) . '</small></td>
       <td>' . $status_badge . '</td>
       <td>' . $actions . '</td>

@@ -375,4 +375,28 @@
     }
   });
 
+  // Toggle faculty review details visibility
+  window.toggleFacultyReview = function(submissionId) {
+    const row = document.getElementById('faculty-review-' + submissionId);
+    const button = event.target.closest('button');
+    
+    if (row) {
+      if (row.style.display === 'none') {
+        row.style.display = 'table-row';
+        if (button) {
+          button.innerHTML = '<i class="fas fa-eye-slash"></i> Hide Details';
+          button.classList.remove('btn-outline-info');
+          button.classList.add('btn-info');
+        }
+      } else {
+        row.style.display = 'none';
+        if (button) {
+          button.innerHTML = '<i class="fas fa-eye"></i> View Details';
+          button.classList.remove('btn-info');
+          button.classList.add('btn-outline-info');
+        }
+      }
+    }
+  };
+
 })(jQuery, Drupal, once);
