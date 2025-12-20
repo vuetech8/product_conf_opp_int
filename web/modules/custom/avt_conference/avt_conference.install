@@ -900,10 +900,22 @@ function avt_conference_uninstall() {
 }
 
 /**
+ * ==============================================================================
+ * UPDATE HOOKS
+ * ==============================================================================
+ * These update hooks ensure all database tables and configurations are created
+ * or updated when running: drush updb -y
+ * 
+ * This allows the module to be deployed to any environment and automatically
+ * create all required database structures without manual intervention.
+ * ==============================================================================
+ */
+
+/**
  * Update hook to create or update all conference database tables.
  * Run with: drush updb -y
  */
-function avt_conference_update_9001() {
+function avt_conference_update_9013() {
   $database = \Drupal::database();
   $schema_service = $database->schema();
   $schema = avt_conference_schema();
@@ -982,7 +994,7 @@ function avt_conference_update_9001() {
 /**
  * Ensure all roles have correct permissions.
  */
-function avt_conference_update_9002() {
+function avt_conference_update_9014() {
   $messages = [];
   
   // Update Participant role
@@ -1102,7 +1114,7 @@ function avt_conference_update_9002() {
 /**
  * Fix report_assignments table if it's missing or has issues.
  */
-function avt_conference_update_9003() {
+function avt_conference_update_9015() {
   $database = \Drupal::database();
   $schema_service = $database->schema();
   $schema = avt_conference_schema();
@@ -1120,7 +1132,7 @@ function avt_conference_update_9003() {
 /**
  * Ensure module weight is set correctly for email blocking.
  */
-function avt_conference_update_9004() {
+function avt_conference_update_9016() {
   module_set_weight('avt_conference', -10);
   return t('Set avt_conference module weight to -10 to ensure hook_mail_alter runs before other modules.');
 }
