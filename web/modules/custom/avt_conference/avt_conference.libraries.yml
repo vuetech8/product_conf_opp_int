@@ -15,6 +15,7 @@ dashboard-styles:
   css:
     theme:
       css/dashboard-styles.css: {}
+      css/report-manager-styles.css: {}
   js:
     js/dashboard-interactions.js: {}
     js/reviewer-quick-review.js: {}

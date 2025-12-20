@@ -18,6 +18,30 @@ access user dashboard:
   title: 'Access user dashboard'
   description: 'Allows users to access their personal dashboard'
 
+access report manager dashboard:
+  title: 'Access report manager dashboard'
+  description: 'Allows report managers to access their reporting dashboard'
+
+view assigned conference reports:
+  title: 'View assigned conference reports'
+  description: 'View reports and submissions for assigned conferences'
+  restrict access: TRUE
+
+export conference submissions csv:
+  title: 'Export conference submissions CSV'
+  description: 'Export conference submissions data as CSV files'
+  restrict access: TRUE
+
+export conference submissions pdf:
+  title: 'Export conference submissions PDF'
+  description: 'Export conference submissions as PDF documents'
+  restrict access: TRUE
+
+view all webform data for assigned conferences:
+  title: 'View all webform data for assigned conferences'
+  description: 'View complete webform submission data for assigned conferences'
+  restrict access: TRUE
+
 view own conference registrations:
   title: 'View own conference registrations'
   description: 'View your own conference registrations and submissions'

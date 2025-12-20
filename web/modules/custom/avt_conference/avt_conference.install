@@ -659,6 +659,64 @@ function avt_conference_schema() {
     ],
   ];
 
+  // Report manager assignments table
+  $schema['avt_conference_report_assignments'] = [
+    'description' => 'Stores report manager assignments to conferences.',
+    'fields' => [
+      'id' => [
+        'type' => 'serial',
+        'not null' => TRUE,
+        'description' => 'Primary Key: Unique assignment ID.',
+      ],
+      'conference_id' => [
+        'type' => 'int',
+        'not null' => TRUE,
+        'description' => 'The conference node ID.',
+      ],
+      'user_id' => [
+        'type' => 'int',
+        'not null' => TRUE,
+        'description' => 'The report manager user ID.',
+      ],
+      'assigned_by_uid' => [
+        'type' => 'int',
+        'not null' => TRUE,
+        'description' => 'The user ID who made the assignment.',
+      ],
+      'assigned_at' => [
+        'type' => 'int',
+        'not null' => TRUE,
+        'description' => 'Unix timestamp of assignment.',
+      ],
+      'permissions' => [
+        'type' => 'text',
+        'size' => 'normal',
+        'description' => 'JSON encoded permissions (view, export_csv, export_pdf).',
+      ],
+      'notes' => [
+        'type' => 'text',
+        'size' => 'normal',
+        'description' => 'Assignment notes from conference admin.',
+      ],
+      'status' => [
+        'type' => 'varchar',
+        'length' => 20,
+        'not null' => TRUE,
+        'default' => 'active',
+        'description' => 'Assignment status (active, inactive).',
+      ],
+    ],
+    'primary key' => ['id'],
+    'indexes' => [
+      'idx_conference' => ['conference_id'],
+      'idx_user' => ['user_id'],
+      'idx_status' => ['status'],
+    ],
+    'unique keys' => [
+      'unique_assignment' => ['conference_id', 'user_id'],
+    ],
+  ];
+
   return $schema;
 }
 
@@ -681,6 +739,7 @@ function avt_conference_install() {
     'avt_conference_abstract_submissions',
     'avt_conference_abstract_status_history',
     'avt_conference_admin_decisions',
+    'avt_conference_report_assignments',
   ];
   
   foreach ($tables as $table) {
@@ -775,7 +834,42 @@ function avt_conference_install() {
   }
   $admin_role->save();
   
-  \Drupal::messenger()->addStatus(t('AVT Conference module installed successfully. Custom tables and roles (Participant, Conference Admin) have been created with appropriate permissions.'));
+  // Create Report Manager role with reporting permissions
+  $report_role = \Drupal\user\Entity\Role::load('report_manager');
+  if (!$report_role) {
+    $report_role = \Drupal\user\Entity\Role::create([
+      'id' => 'report_manager',
+      'label' => 'Report Manager',
+      'weight' => 5,
+    ]);
+    $report_role->save();
+  }
+  
+  // Define permissions for report managers
+  $report_permissions = [
+    // Basic access
+    'access content',
+    'access toolbar',
+    'access administration pages',
+    
+    // Report manager specific
+    'access report manager dashboard',
+    'view assigned conference reports',
+    'export conference submissions csv',
+    'export conference submissions pdf',
+    'view all webform data for assigned conferences',
+    
+    // Webform view permissions
+    'access webform submission user',
+    'view any webform submission',
+  ];
+  
+  foreach ($report_permissions as $permission) {
+    $report_role->grantPermission($permission);
+  }
+  $report_role->save();
+  
+  \Drupal::messenger()->addStatus(t('AVT Conference module installed successfully. Custom tables and roles (Participant, Conference Admin, Report Manager) have been created with appropriate permissions.'));
 }
 
 /**
@@ -793,6 +887,7 @@ function avt_conference_uninstall() {
     'avt_conference_abstract_submissions',
     'avt_conference_abstract_status_history',
     'avt_conference_admin_decisions',
+    'avt_conference_report_assignments',
   ];
   
   foreach ($tables as $table) {

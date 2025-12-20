@@ -1,0 +1,279 @@
+/**
+ * @file
+ * Styles for Report Manager dashboard and functionality.
+ */
+
+/* Report Manager Header */
+.report-manager-header {
+  background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+}
+
+.report-manager-header .dashboard-role-badge {
+  background-color: rgba(255, 255, 255, 0.2);
+}
+
+/* Webform Cards */
+.webforms-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(320px, 1fr));
+  gap: 20px;
+  margin-top: 20px;
+}
+
+.webform-card {
+  background: #fff;
+  border-radius: 12px;
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.1);
+  overflow: hidden;
+  transition: transform 0.3s ease, box-shadow 0.3s ease;
+}
+
+.webform-card:hover {
+  transform: translateY(-5px);
+  box-shadow: 0 4px 16px rgba(0, 0, 0, 0.15);
+}
+
+.webform-card-header {
+  background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+  color: white;
+  padding: 20px;
+}
+
+.webform-card-header h3 {
+  margin: 0;
+  font-size: 1.2rem;
+  font-weight: 600;
+}
+
+.webform-card-body {
+  padding: 20px;
+}
+
+.webform-stats {
+  text-align: center;
+  margin-bottom: 15px;
+}
+
+.stat-large {
+  font-size: 3rem;
+  font-weight: bold;
+  color: #667eea;
+  line-height: 1;
+}
+
+.stat-label {
+  color: #666;
+  font-size: 0.9rem;
+  margin-top: 5px;
+}
+
+.webform-description {
+  color: #555;
+  font-size: 0.9rem;
+  min-height: 40px;
+}
+
+.webform-card-footer {
+  padding: 15px 20px;
+  background-color: #f8f9fa;
+  display: flex;
+  gap: 10px;
+  border-top: 1px solid #dee2e6;
+}
+
+.webform-card-footer .btn {
+  flex: 1;
+}
+
+/* Conference Cards */
+.conferences-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(350px, 1fr));
+  gap: 25px;
+  margin-top: 20px;
+}
+
+.conference-card {
+  background: #fff;
+  border-radius: 12px;
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.1);
+  overflow: hidden;
+  transition: transform 0.3s ease, box-shadow 0.3s ease;
+}
+
+.conference-card:hover {
+  transform: translateY(-5px);
+  box-shadow: 0 4px 16px rgba(0, 0, 0, 0.15);
+}
+
+.conference-card-header {
+  background: linear-gradient(135deg, #11998e 0%, #38ef7d 100%);
+  color: white;
+  padding: 20px;
+}
+
+.conference-card-header h3 {
+  margin: 0 0 10px 0;
+  font-size: 1.3rem;
+  font-weight: 600;
+}
+
+.conference-meta {
+  opacity: 0.9;
+  font-size: 0.9rem;
+}
+
+.conference-meta .date {
+  display: inline-block;
+}
+
+.conference-card-body {
+  padding: 20px;
+}
+
+.conference-stats {
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  gap: 15px;
+  margin-bottom: 15px;
+}
+
+.stat-item {
+  text-align: center;
+  padding: 10px;
+  background-color: #f8f9fa;
+  border-radius: 8px;
+}
+
+.stat-item .stat-value {
+  display: block;
+  font-size: 2rem;
+  font-weight: bold;
+  color: #11998e;
+}
+
+.stat-item .stat-label {
+  display: block;
+  color: #666;
+  font-size: 0.85rem;
+  margin-top: 5px;
+}
+
+.permissions-info {
+  padding: 15px;
+  background-color: #e7f3ff;
+  border-radius: 8px;
+  border-left: 4px solid #667eea;
+}
+
+.permissions-info strong {
+  color: #333;
+}
+
+.permissions-info .badge {
+  margin: 5px 3px 0 0;
+}
+
+.conference-card-footer {
+  padding: 15px 20px;
+  background-color: #f8f9fa;
+  text-align: center;
+  border-top: 1px solid #dee2e6;
+}
+
+/* Submission Meta */
+.submission-meta {
+  background-color: #f8f9fa;
+  border-left: 4px solid #667eea;
+}
+
+.submission-meta h3 {
+  color: #667eea;
+  margin-bottom: 15px;
+}
+
+/* Submission Data */
+.submission-data {
+  background-color: #fff;
+}
+
+.submission-data h3 {
+  color: #667eea;
+  margin-bottom: 20px;
+}
+
+.field-group {
+  padding: 15px;
+  background-color: #f8f9fa;
+  border-radius: 8px;
+  margin-bottom: 15px;
+  border-left: 3px solid #dee2e6;
+}
+
+.field-label {
+  font-weight: 600;
+  color: #333;
+  margin-bottom: 5px;
+}
+
+.field-value {
+  color: #555;
+  line-height: 1.6;
+}
+
+/* Badges */
+.badge {
+  padding: 5px 10px;
+  border-radius: 12px;
+  font-size: 0.85rem;
+  font-weight: 500;
+}
+
+.badge-success {
+  background-color: #28a745;
+  color: white;
+}
+
+.badge-info {
+  background-color: #17a2b8;
+  color: white;
+}
+
+.badge-primary {
+  background-color: #667eea;
+  color: white;
+}
+
+/* Responsive Design */
+@media (max-width: 768px) {
+  .webforms-grid,
+  .conferences-grid {
+    grid-template-columns: 1fr;
+  }
+  
+  .conference-stats {
+    grid-template-columns: 1fr;
+  }
+  
+  .stat-large {
+    font-size: 2.5rem;
+  }
+}
+
+/* Print Styles */
+@media print {
+  .dashboard-header,
+  .action-buttons,
+  .btn,
+  .webform-card-footer,
+  .conference-card-footer {
+    display: none;
+  }
+  
+  .webform-card,
+  .conference-card {
+    box-shadow: none;
+    border: 1px solid #ddd;
+    break-inside: avoid;
+  }
+}

@@ -279,7 +279,69 @@ class ConferenceAdminContentController extends ControllerBase {
       '#markup' => $this->renderConferenceWebforms($node, $stats['webform_details']),
     ];
     
+    // Report Management section
+    $build['report_management'] = [
+      '#markup' => $this->renderReportManagement($conference_id),
+    ];
+    
     return $build;
+  }
+  
+  /**
+   * Render report management section.
+   */
+  protected function renderReportManagement($conference_id) {
+    $report_service = \Drupal::service('avt_conference.report_assignment');
+    $managers = $report_service->getConferenceReportManagers($conference_id);
+    
+    $html = '<div class="dashboard-section" id="report-management">
+      <h2>📊 Report Management</h2>
+      <div class="card">
+        <div class="card-body">';
+    
+    if (empty($managers)) {
+      $html .= '<p>No report managers assigned to this conference yet.</p>
+        <p><a href="/conference-admin/conference/' . $conference_id . '/assign-report-manager" class="btn btn-primary">➕ Assign Report Manager</a></p>';
+    } else {
+      $html .= '<div class="mb-3">
+        <p><strong>Assigned Report Managers:</strong> ' . count($managers) . '</p>
+        <ul class="list-group mb-3">';
+      
+      foreach ($managers as $manager_data) {
+        $user = $manager_data['user'];
+        $permissions = $manager_data['permissions'];
+        
+        $permission_badges = '';
+        if (isset($permissions['export_csv']) && $permissions['export_csv']) {
+          $permission_badges .= '<span class="badge badge-success">📥 CSV</span> ';
+        }
+        if (isset($permissions['export_pdf']) && $permissions['export_pdf']) {
+          $permission_badges .= '<span class="badge badge-info">📄 PDF</span>';
+        }
+        
+        $html .= '<li class="list-group-item">
+          <div class="d-flex justify-content-between align-items-center">
+            <div>
+              <strong>' . htmlspecialchars($user->getDisplayName()) . '</strong><br>
+              <small>' . htmlspecialchars($user->getEmail()) . '</small><br>
+              ' . $permission_badges . '
+            </div>
+          </div>
+        </li>';
+      }
+      
+      $html .= '</ul>
+        <div class="btn-group">
+          <a href="/conference-admin/conference/' . $conference_id . '/assign-report-manager" class="btn btn-primary">➕ Assign Another</a>
+          <a href="/conference-admin/conference/' . $conference_id . '/report-managers" class="btn btn-outline-primary">👥 Manage All</a>
+        </div>';
+    }
+    
+    $html .= '</div>
+      </div>
+    </div>';
+    
+    return $html;
   }
   
   /**

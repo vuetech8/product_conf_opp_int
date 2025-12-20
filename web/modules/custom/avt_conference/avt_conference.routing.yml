@@ -1013,3 +1013,102 @@ avt_conference.database.delete_record:
   requirements:
     _permission: 'administer site configuration'
   methods: [GET, POST]
+
+# Report Manager Routes
+
+# Report Manager Dashboard
+avt_conference.report_manager_dashboard:
+  path: '/report-manager/dashboard'
+  defaults:
+    _controller: '\Drupal\avt_conference\Controller\ReportManagerDashboardController::dashboard'
+    _title: 'Report Manager Dashboard'
+  requirements:
+    _permission: 'access report manager dashboard'
+  methods: [GET]
+
+# Conference Reports View
+avt_conference.report_manager_conference:
+  path: '/report-manager/conference/{conference_id}/reports'
+  defaults:
+    _controller: '\Drupal\avt_conference\Controller\ConferenceReportsController::conferenceReports'
+    _title_callback: '\Drupal\avt_conference\Controller\ConferenceReportsController::getConferenceTitle'
+  requirements:
+    _permission: 'access report manager dashboard'
+  methods: [GET]
+
+# Webform Submissions List
+avt_conference.report_manager_webform:
+  path: '/report-manager/webform/{webform_id}/submissions'
+  defaults:
+    _controller: '\Drupal\avt_conference\Controller\ConferenceReportsController::webformSubmissions'
+    _title_callback: '\Drupal\avt_conference\Controller\ConferenceReportsController::getWebformTitle'
+  requirements:
+    _permission: 'access report manager dashboard'
+  methods: [GET]
+
+# Single Submission View
+avt_conference.report_manager_submission:
+  path: '/report-manager/submission/{submission_id}'
+  defaults:
+    _controller: '\Drupal\avt_conference\Controller\ConferenceReportsController::viewSubmission'
+    _title: 'Submission Details'
+  requirements:
+    _permission: 'access report manager dashboard'
+  methods: [GET]
+
+# Export Webform to CSV
+avt_conference.report_export_csv:
+  path: '/report-manager/export/csv/{webform_id}'
+  defaults:
+    _controller: '\Drupal\avt_conference\Controller\ConferenceReportsController::exportCsv'
+  requirements:
+    _permission: 'export conference submissions csv'
+  methods: [GET]
+
+# Export Conference to CSV
+avt_conference.report_export_conference_csv:
+  path: '/report-manager/export/conference-csv/{conference_id}'
+  defaults:
+    _controller: '\Drupal\avt_conference\Controller\ConferenceReportsController::exportConferenceCsv'
+  requirements:
+    _permission: 'export conference submissions csv'
+  methods: [GET]
+
+# Export Submission to PDF
+avt_conference.report_export_pdf:
+  path: '/report-manager/export/pdf/{submission_id}'
+  defaults:
+    _controller: '\Drupal\avt_conference\Controller\ConferenceReportsController::exportPdf'
+  requirements:
+    _permission: 'export conference submissions pdf'
+  methods: [GET]
+
+# Conference Admin - Assign Report Manager
+avt_conference.assign_report_manager:
+  path: '/conference-admin/conference/{conference_id}/assign-report-manager'
+  defaults:
+    _form: '\Drupal\avt_conference\Form\AssignReportManagerForm'
+    _title: 'Assign Report Manager'
+  requirements:
+    _role: 'conference_admin'
+  methods: [GET, POST]
+
+# Conference Admin - Manage Report Managers
+avt_conference.manage_report_managers:
+  path: '/conference-admin/conference/{conference_id}/report-managers'
+  defaults:
+    _controller: '\Drupal\avt_conference\Form\ManageReportManagersForm::buildPage'
+    _title: 'Manage Report Managers'
+  requirements:
+    _role: 'conference_admin'
+  methods: [GET]
+
+# Conference Admin - Remove Report Manager
+avt_conference.remove_report_manager:
+  path: '/conference-admin/report-manager/{assignment_id}/remove'
+  defaults:
+    _form: '\Drupal\avt_conference\Form\RemoveReportManagerForm'
+    _title: 'Remove Report Manager'
+  requirements:
+    _role: 'conference_admin'
+  methods: [GET, POST]
