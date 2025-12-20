@@ -298,7 +298,10 @@ class ParticipantDashboardController extends ControllerBase {
       }
       
     } catch (\Exception $e) {
-      $output .= '<div class="alert alert-danger">Unable to load conferences.</div>';
+      \Drupal::logger('avt_conference')->error('Error loading conferences: @message', [
+        '@message' => $e->getMessage(),
+      ]);
+      $output .= '<div class="alert alert-danger">Unable to load conferences. Error: ' . htmlspecialchars($e->getMessage()) . '</div>';
     }
     
     $output .= '</div></div>';
@@ -1026,7 +1029,7 @@ class ParticipantDashboardController extends ControllerBase {
     } else {
       // Show register button only if registration is open
       // For cancelled/completed conferences, only show details button
-      $has_reg_form = !$conference->get('field_registration_form')->isEmpty();
+      $has_reg_form = $conference->hasField('field_registration_form') && !$conference->get('field_registration_form')->isEmpty();
       
       if ($status === 'cancelled') {
         // Cancelled conference - show disabled button with message
