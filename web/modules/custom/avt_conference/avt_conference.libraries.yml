@@ -17,10 +17,20 @@ dashboard-styles:
       css/dashboard-styles.css: {}
   js:
     js/dashboard-interactions.js: {}
+    js/reviewer-quick-review.js: {}
   dependencies:
     - core/drupal
     - core/jquery
-    - core/once
+
+abstract-bulk-assign:
+  version: 1.x
+  js:
+    js/abstract-bulk-assign.js: {}
+  dependencies:
+    - core/drupal
+    - core/jquery
+    - core/drupal.dialog
+    - core/drupal.ajax
 
 guide:
   version: 1.x

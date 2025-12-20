@@ -8,6 +8,16 @@ avt_conference.registration_thank_you:
     _access: 'TRUE'
   methods: [GET]
 
+# Universal dashboard (multi-role)
+avt_conference.universal_dashboard:
+  path: '/conference/dashboard'
+  defaults:
+    _controller: '\Drupal\avt_conference\Controller\UniversalDashboardController::dashboard'
+    _title: 'Conference Portal'
+  requirements:
+    _user_is_logged_in: 'TRUE'
+  methods: [GET]
+
 # System overview page
 avt_conference.overview:
   path: '/admin/conference/overview'
@@ -385,6 +395,25 @@ avt_conference.reviewer_dashboard:
     _permission: 'access reviewer dashboard'
   methods: [GET]
 
+# Reviewer: My assigned abstracts
+avt_conference.reviewer_my_abstracts:
+  path: '/reviewer/my-abstracts'
+  defaults:
+    _controller: '\Drupal\avt_conference\Controller\ReviewerAbstractListController::myAbstracts'
+    _title: 'My Assigned Abstracts'
+  requirements:
+    _role: 'reviewer'
+  methods: [GET]
+
+# Reviewer: Quick review submission
+avt_conference.reviewer_quick_review:
+  path: '/reviewer/quick-review/{review_id}'
+  defaults:
+    _controller: '\Drupal\avt_conference\Controller\ReviewerAbstractListController::quickReview'
+  requirements:
+    _role: 'reviewer'
+  methods: [POST]
+
 # Reviewer abstracts - shows abstracts to review
 avt_conference.reviewer_abstracts:
   path: '/reviewer/abstracts'
@@ -414,6 +443,16 @@ avt_conference.reviewer_abstract_review:
   requirements:
     _role: 'reviewer'
   methods: [GET]
+
+# Abstract review form (by abstract_id from custom table)
+avt_conference.abstract_review:
+  path: '/reviewer/abstract/{abstract_id}/review'
+  defaults:
+    _form: '\Drupal\avt_conference\Form\AbstractReviewForm'
+    _title: 'Review Abstract'
+  requirements:
+    _role: 'reviewer'
+  methods: [GET, POST]
 
 # Participant dashboard
 avt_conference.participant_dashboard:
@@ -856,6 +895,18 @@ avt_conference.admin_abstracts:
       node:
         type: entity:node
   methods: [GET]
+
+# Admin: Bulk assign reviewers
+avt_conference.bulk_assign_reviewer:
+  path: '/conference-admin/conference/{conference_id}/bulk-assign/{abstract_ids}'
+  defaults:
+    _form: '\Drupal\avt_conference\Form\BulkAssignReviewerForm'
+    _title: 'Assign Reviewers'
+  requirements:
+    _permission: 'access admin dashboard'
+  options:
+    _admin_route: TRUE
+  methods: [GET, POST]
 
 # Admin: Make decision on abstract
 avt_conference.admin_decision:

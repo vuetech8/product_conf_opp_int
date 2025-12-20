@@ -9,6 +9,7 @@ use Drupal\Core\Entity\EntityTypeManagerInterface;
 use Symfony\Component\HttpFoundation\Request;
 use Drupal\Core\Url;
 use Drupal\node\NodeInterface;
+use Drupal\Core\Render\Markup;
 
 /**
  * Controller for admin abstract management dashboard.
@@ -73,10 +74,17 @@ class AdminAbstractsController extends ControllerBase {
     $build = [];
     $build['#attached']['library'][] = 'avt_conference/admin_dashboard';
     $build['#attached']['library'][] = 'avt_conference/dashboard-styles';
+    $build['#attached']['library'][] = 'avt_conference/abstract-bulk-assign';
+
+    // Container wrapper
+    $build['container_open'] = [
+      '#markup' => '<div class="container-fluid px-4 py-3">',
+      '#weight' => -101,
+    ];
 
     // Header
     $build['header'] = [
-      '#markup' => '<div class="dashboard-header conference-admin-header">
+      '#markup' => '<div class="dashboard-header conference-admin-header mb-4">
         <div class="title-block">
           <h1>📄 Abstract Management</h1>
           <p>' . htmlspecialchars($node->getTitle()) . '</p>
@@ -92,7 +100,7 @@ class AdminAbstractsController extends ControllerBase {
     // Back button
     $back_url = Url::fromRoute('avt_conference.conference_admin_dashboard', ['node' => $conference_id])->toString();
     $build['back_button'] = [
-      '#markup' => '<div class="dashboard-section mb-3">
+      '#markup' => '<div class="mb-4">
         <a href="' . $back_url . '" class="btn btn-outline-secondary">
           <i class="bi bi-arrow-left"></i> ← Back to Conference Dashboard
         </a>
@@ -102,13 +110,25 @@ class AdminAbstractsController extends ControllerBase {
 
     // Filter tabs (always use all submissions for accurate counts)
     $build['filters'] = [
-      '#markup' => $this->renderFilterTabs($conference_id, $status_filter, $all_submissions),
+      '#markup' => Markup::create($this->renderFilterTabs($conference_id, $status_filter, $all_submissions)),
     ];
 
     // Statistics cards (always use all submissions for accurate totals)
     $build['stats'] = [
-      '#markup' => $this->renderStatistics($all_submissions),
+      '#markup' => Markup::create('<div class="mb-4">' . $this->renderStatistics($all_submissions) . '</div>'),
     ];
+
+    // Bulk assign button (only show when there are submissions)
+    if (!empty($filtered_submissions)) {
+      $build['bulk_actions'] = [
+        '#markup' => Markup::create('<div class="mb-3">
+          <button id="bulk-assign-btn" class="btn btn-primary" disabled>
+            <i class="bi bi-people-fill"></i> Assign Reviewers to Selected
+          </button>
+          <span id="selected-count" class="ms-3 text-muted">0 selected</span>
+        </div>'),
+      ];
+    }
 
     // Abstracts table (use filtered submissions)
     if (empty($filtered_submissions)) {
@@ -120,9 +140,15 @@ class AdminAbstractsController extends ControllerBase {
     }
     else {
       $build['table'] = [
-        '#markup' => $this->renderAbstractsTable($filtered_submissions),
+        '#markup' => Markup::create($this->renderAbstractsTable($filtered_submissions, $conference_id)),
       ];
     }
+
+    // Close container
+    $build['container_close'] = [
+      '#markup' => '</div>',
+      '#weight' => 100,
+    ];
 
     return $build;
   }
@@ -293,11 +319,12 @@ class AdminAbstractsController extends ControllerBase {
   /**
    * Render abstracts table.
    */
-  protected function renderAbstractsTable($submissions) {
+  protected function renderAbstractsTable($submissions, $conference_id) {
     $html = '<div class="table-responsive">';
-    $html .= '<table class="table table-striped table-hover">';
+    $html .= '<table class="table table-striped table-hover" id="abstracts-table">';
     $html .= '<thead class="table-dark">';
     $html .= '<tr>';
+    $html .= '<th><input type="checkbox" id="select-all-abstracts" title="Select All"></th>';
     $html .= '<th>ID</th>';
     $html .= '<th>Title</th>';
     $html .= '<th>Author</th>';
@@ -391,6 +418,7 @@ class AdminAbstractsController extends ControllerBase {
       }
       
       $html .= '<tr>';
+      $html .= '<td><input type="checkbox" class="abstract-checkbox" data-abstract-id="' . $submission->id . '" data-submission-id="' . $submission->webform_submission_id . '" data-conference-id="' . $conference_id . '"></td>';
       $html .= '<td>' . $submission->id . '</td>';
       $html .= '<td><strong>' . htmlspecialchars(substr($submission->abstract_title, 0, 50)) . '...</strong>' . $resubmitted_badge . '</td>';
       $html .= '<td>' . htmlspecialchars($author_name) . '</td>';

@@ -251,23 +251,27 @@ class AbstractReviewService {
    *   TRUE on success, FALSE on failure.
    */
   public function submitReview($review_id, array $review_data) {
-    // Auto-calculate overall rating if not provided
+    // Auto-calculate overall rating only if at least one criteria rating is provided
     if (empty($review_data['overall_rating'])) {
-      $ratings = [
-        $review_data['quality_rating'] ?? 0,
-        $review_data['originality_rating'] ?? 0,
-        $review_data['relevance_rating'] ?? 0,
-        $review_data['clarity_rating'] ?? 0,
-      ];
-      $review_data['overall_rating'] = round(array_sum($ratings) / count($ratings));
+      $ratings = array_filter([
+        $review_data['quality_rating'] ?? NULL,
+        $review_data['originality_rating'] ?? NULL,
+        $review_data['relevance_rating'] ?? NULL,
+        $review_data['clarity_rating'] ?? NULL,
+      ], function($val) { return $val !== NULL && $val !== ''; });
+      
+      if (!empty($ratings)) {
+        $review_data['overall_rating'] = round(array_sum($ratings) / count($ratings));
+      }
     }
 
+    // Only include ratings that have values (not NULL or empty string)
     $fields = [
-      'quality_rating' => $review_data['quality_rating'] ?? NULL,
-      'originality_rating' => $review_data['originality_rating'] ?? NULL,
-      'relevance_rating' => $review_data['relevance_rating'] ?? NULL,
-      'clarity_rating' => $review_data['clarity_rating'] ?? NULL,
-      'overall_rating' => $review_data['overall_rating'] ?? NULL,
+      'quality_rating' => !empty($review_data['quality_rating']) ? $review_data['quality_rating'] : NULL,
+      'originality_rating' => !empty($review_data['originality_rating']) ? $review_data['originality_rating'] : NULL,
+      'relevance_rating' => !empty($review_data['relevance_rating']) ? $review_data['relevance_rating'] : NULL,
+      'clarity_rating' => !empty($review_data['clarity_rating']) ? $review_data['clarity_rating'] : NULL,
+      'overall_rating' => !empty($review_data['overall_rating']) ? $review_data['overall_rating'] : NULL,
       'recommendation' => $review_data['recommendation'] ?? NULL,
       'reviewer_comments' => $review_data['reviewer_comments'] ?? NULL,
       'confidential_comments' => $review_data['confidential_comments'] ?? NULL,
