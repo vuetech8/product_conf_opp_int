@@ -432,4 +432,62 @@ class ConferenceService {
     return 'other';
   }
 
+  /**
+   * Get webforms assigned to a specific conference.
+   *
+   * @param int $conference_id
+   *   The conference node ID.
+   * @param string $form_type
+   *   Optional. Filter by form type (registration, abstract, payment, other).
+   *
+   * @return array
+   *   Array of webform entities assigned to this conference.
+   */
+  public function getWebformsForConference($conference_id, $form_type = NULL) {
+    $webforms = [];
+    
+    try {
+      $webform_storage = $this->entityTypeManager->getStorage('webform');
+      $all_webforms = $webform_storage->loadMultiple();
+      
+      foreach ($all_webforms as $webform_id => $webform) {
+        // Check if assigned to this conference
+        $assigned_conference = $webform->getThirdPartySetting('avt_conference', 'conference_id');
+        
+        if ($assigned_conference == $conference_id) {
+          // If form_type filter is specified, check it
+          if ($form_type) {
+            $webform_type = $webform->getThirdPartySetting('avt_conference', 'form_type');
+            if ($webform_type !== $form_type) {
+              continue;
+            }
+          }
+          
+          $webforms[$webform_id] = $webform;
+        }
+      }
+    }
+    catch (\Exception $e) {
+      \Drupal::logger('conference_service')->error('Error loading webforms for conference: @message', ['@message' => $e->getMessage()]);
+    }
+    
+    return $webforms;
+  }
+
+  /**
+   * Get a specific form type for a conference.
+   *
+   * @param int $conference_id
+   *   The conference node ID.
+   * @param string $form_type
+   *   The form type (registration, abstract, payment, other).
+   *
+   * @return \Drupal\webform\Entity\Webform|null
+   *   The webform entity or NULL if not found.
+   */
+  public function getConferenceFormByType($conference_id, $form_type) {
+    $webforms = $this->getWebformsForConference($conference_id, $form_type);
+    return !empty($webforms) ? reset($webforms) : NULL;
+  }
+
 }

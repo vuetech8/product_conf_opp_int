@@ -556,8 +556,9 @@ class ParticipantDashboardController extends ControllerBase {
     $webform_ids_added = []; // Track which webforms we've already added to avoid duplicates
     
     // Registration form (from legacy field)
-    if ($conference->hasField('field_registration_form') && !$conference->get('field_registration_form')->isEmpty()) {
-      $webform = $conference->get('field_registration_form')->entity;
+    $reg_webform = avt_conference_get_form_by_type($conference->id(), 'registration');
+    if ($reg_webform) {
+      $webform = $reg_webform;
       if ($webform) {
         $forms[] = [
           'type' => 'registration',
@@ -571,8 +572,9 @@ class ParticipantDashboardController extends ControllerBase {
     }
     
     // Abstract form (from legacy field)
-    if ($conference->hasField('field_abstract_submission_form') && !$conference->get('field_abstract_submission_form')->isEmpty()) {
-      $webform = $conference->get('field_abstract_submission_form')->entity;
+    $abs_webform = avt_conference_get_form_by_type($conference->id(), 'abstract');
+    if ($abs_webform) {
+      $webform = $abs_webform;
       \Drupal::logger('avt_conference')->notice('Abstract form check: webform = @webform', [
         '@webform' => $webform ? $webform->id() : 'NULL',
       ]);
@@ -589,8 +591,9 @@ class ParticipantDashboardController extends ControllerBase {
     }
     
     // Travel form (from legacy field)
-    if ($conference->hasField('field_travel_form') && !$conference->get('field_travel_form')->isEmpty()) {
-      $webform = $conference->get('field_travel_form')->entity;
+    $travel_webform = avt_conference_get_form_by_type($conference->id(), 'other');
+    if ($travel_webform) {
+      $webform = $travel_webform;
       if ($webform) {
         $forms[] = [
           'type' => 'travel',
@@ -681,7 +684,8 @@ class ParticipantDashboardController extends ControllerBase {
       $abstract_status_info = NULL;
       $can_edit_abstract = FALSE;
       $status_display = [];
-      $is_abstract = ($form_info['type'] === 'abstract' || strpos(strtolower($webform->id()), 'abstract') !== FALSE);
+      // Only treat as abstract if explicitly marked with type='abstract' (not detected from name)
+      $is_abstract = ($form_info['type'] === 'abstract');
       
       if ($is_abstract && $completed) {
         try {
@@ -729,27 +733,11 @@ class ParticipantDashboardController extends ControllerBase {
       
       $action_button = '';
       if ($completed) {
-        // Try to detect form type from webform ID for completed forms
-        $webform_id_lower = strtolower($webform->id());
-        $detected_type = null;
+        // Only use specific routes for forms that were explicitly categorized (not 'custom' type)
+        // Custom forms should always use the generic route
+        $form_type = $form_info['type'];
         
-        if (strpos($webform_id_lower, 'accommodat') !== false) {
-          $detected_type = 'accommodations';
-        } elseif (strpos($webform_id_lower, 'payment') !== false || strpos($webform_id_lower, 'proof') !== false) {
-          $detected_type = 'payment';
-        } elseif (strpos($webform_id_lower, 'travel') !== false) {
-          $detected_type = 'travel';
-        } elseif (strpos($webform_id_lower, 'abstract') !== false) {
-          $detected_type = 'abstract';
-        } elseif (strpos($webform_id_lower, 'registration') !== false || strpos($webform_id_lower, 'register') !== false) {
-          $detected_type = 'registration';
-        }
-        
-        // Use detected type or original type
-        $form_type = $detected_type ?? $form_info['type'];
-        
-        // Use conference route if available, otherwise use the generic conference form route
-        if (isset($route_map[$form_type])) {
+        if ($form_type !== 'custom' && isset($route_map[$form_type])) {
           $view_url = $route_map[$form_type];
         } else {
           // For custom forms, use the generic conference form route which will show the submitted data
@@ -760,27 +748,10 @@ class ParticipantDashboardController extends ControllerBase {
           <i class="bi bi-eye"></i> View Submission
         </a>';
       } else {
+        // Only use specific routes for forms that were explicitly categorized (not 'custom' type)
+        $form_type = $form_info['type'];
         
-        // Try to detect form type from webform ID for custom forms
-        $webform_id_lower = strtolower($webform->id());
-        $detected_type = null;
-        
-        if (strpos($webform_id_lower, 'accommodat') !== false) {
-          $detected_type = 'accommodations';
-        } elseif (strpos($webform_id_lower, 'payment') !== false || strpos($webform_id_lower, 'proof') !== false) {
-          $detected_type = 'payment';
-        } elseif (strpos($webform_id_lower, 'travel') !== false) {
-          $detected_type = 'travel';
-        } elseif (strpos($webform_id_lower, 'abstract') !== false) {
-          $detected_type = 'abstract';
-        } elseif (strpos($webform_id_lower, 'registration') !== false || strpos($webform_id_lower, 'register') !== false) {
-          $detected_type = 'registration';
-        }
-        
-        // Use detected type or original type, fallback to custom URL
-        $form_type = $detected_type ?? $form_info['type'];
-        
-        if (isset($route_map[$form_type])) {
+        if ($form_type !== 'custom' && isset($route_map[$form_type])) {
           $form_url = $route_map[$form_type];
         } else {
           // For custom forms that don't match any type, use the generic conference form route
@@ -1029,7 +1000,7 @@ class ParticipantDashboardController extends ControllerBase {
     } else {
       // Show register button only if registration is open
       // For cancelled/completed conferences, only show details button
-      $has_reg_form = $conference->hasField('field_registration_form') && !$conference->get('field_registration_form')->isEmpty();
+      $has_reg_form = avt_conference_has_form_type($conference->id(), 'registration');
       
       if ($status === 'cancelled') {
         // Cancelled conference - show disabled button with message
@@ -1122,15 +1093,12 @@ class ParticipantDashboardController extends ControllerBase {
   protected function hasUserRegistered($conference_id, $uid) {
     $conference = Node::load($conference_id);
     
-    if (!$conference || !$conference->hasField('field_registration_form')) {
+    if (!$conference) {
       return false;
     }
     
-    if ($conference->get('field_registration_form')->isEmpty()) {
-      return false;
-    }
-    
-    $webform = $conference->get('field_registration_form')->entity;
+    // Get registration webform for this conference
+    $webform = avt_conference_get_form_by_type($conference->id(), 'registration');
     if (!$webform) {
       return false;
     }
@@ -1161,8 +1129,9 @@ class ParticipantDashboardController extends ControllerBase {
     }
     
     // Check registration form
-    if ($conference->hasField('field_registration_form') && !$conference->get('field_registration_form')->isEmpty()) {
-      $webform = $conference->get('field_registration_form')->entity;
+    $reg_webform = avt_conference_get_form_by_type($conference->id(), 'registration');
+    if ($reg_webform) {
+      $webform = $reg_webform;
       if ($webform) {
         $forms_status[] = [
           'label' => 'Registration',
@@ -1173,8 +1142,9 @@ class ParticipantDashboardController extends ControllerBase {
     }
     
     // Check abstract form
-    if ($conference->hasField('field_abstract_submission_form') && !$conference->get('field_abstract_submission_form')->isEmpty()) {
-      $webform = $conference->get('field_abstract_submission_form')->entity;
+    $abs_webform = avt_conference_get_form_by_type($conference->id(), 'abstract');
+    if ($abs_webform) {
+      $webform = $abs_webform;
       if ($webform) {
         $forms_status[] = [
           'label' => 'Abstract Submission',
@@ -1185,8 +1155,9 @@ class ParticipantDashboardController extends ControllerBase {
     }
     
     // Check travel form
-    if ($conference->hasField('field_travel_form') && !$conference->get('field_travel_form')->isEmpty()) {
-      $webform = $conference->get('field_travel_form')->entity;
+    $travel_webform = avt_conference_get_form_by_type($conference->id(), 'other');
+    if ($travel_webform) {
+      $webform = $travel_webform;
       if ($webform) {
         $forms_status[] = [
           'label' => 'Travel Request',
@@ -1243,9 +1214,9 @@ class ParticipantDashboardController extends ControllerBase {
     try {
       // Map type to field name
       $field_map = [
-        'registration' => 'field_registration_form',
-        'abstract' => 'field_abstract_submission_form',
-        'travel' => 'field_travel_form',
+        'registration' => 'registration',
+        'abstract' => 'abstract',
+        'travel' => 'other',
       ];
       
       if (!isset($field_map[$type])) {

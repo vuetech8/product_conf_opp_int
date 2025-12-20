@@ -56,8 +56,9 @@ class ConferenceRegistrationController extends ControllerBase {
     ];
     
     // Registration status and action
-    if (!$node->get('field_registration_form')->isEmpty()) {
-      $webform = $node->get('field_registration_form')->entity;
+    $registration_webform = avt_conference_get_form_by_type($node->id(), 'registration');
+    if ($registration_webform) {
+      $webform = $registration_webform;
       if ($webform) {
         $registration_status = $this->getSubmissionStatus($webform, $current_user, $node);
         $build['registration_card'] = [
@@ -79,8 +80,9 @@ class ConferenceRegistrationController extends ControllerBase {
     }
     
     // Abstract submission status and action
-    if (!$node->get('field_abstract_submission_form')->isEmpty()) {
-      $webform = $node->get('field_abstract_submission_form')->entity;
+    $abstract_webform = avt_conference_get_form_by_type($node->id(), 'abstract');
+    if ($abstract_webform) {
+      $webform = $abstract_webform;
       if ($webform) {
         $abstract_status = $this->getSubmissionStatus($webform, $current_user, $node);
         $build['abstract_card'] = [
@@ -101,8 +103,9 @@ class ConferenceRegistrationController extends ControllerBase {
     }
     
     // Travel arrangements status and action
-    if (!$node->get('field_travel_form')->isEmpty()) {
-      $webform = $node->get('field_travel_form')->entity;
+    $travel_webform = avt_conference_get_form_by_type($node->id(), 'other');
+    if ($travel_webform) {
+      $webform = $travel_webform;
       if ($webform) {
         $travel_status = $this->getSubmissionStatus($webform, $current_user, $node);
         $build['travel_card'] = [
@@ -182,27 +185,30 @@ class ConferenceRegistrationController extends ControllerBase {
     $completed_forms = 0;
     
     // Check registration form
-    if (!$node->get('field_registration_form')->isEmpty()) {
+    $registration_webform = avt_conference_get_form_by_type($node->id(), 'registration');
+    if ($registration_webform) {
       $total_forms++;
-      $webform = $node->get('field_registration_form')->entity;
+      $webform = $registration_webform;
       if ($this->hasUserSubmitted($webform, $user, $node)) {
         $completed_forms++;
       }
     }
     
     // Check abstract form
-    if (!$node->get('field_abstract_submission_form')->isEmpty()) {
+    $abstract_webform = avt_conference_get_form_by_type($node->id(), 'abstract');
+    if ($abstract_webform) {
       $total_forms++;
-      $webform = $node->get('field_abstract_submission_form')->entity;
+      $webform = $abstract_webform;
       if ($this->hasUserSubmitted($webform, $user, $node)) {
         $completed_forms++;
       }
     }
     
     // Check travel form
-    if (!$node->get('field_travel_form')->isEmpty()) {
+    $travel_webform = avt_conference_get_form_by_type($node->id(), 'other');
+    if ($travel_webform) {
       $total_forms++;
-      $webform = $node->get('field_travel_form')->entity;
+      $webform = $travel_webform;
       if ($this->hasUserSubmitted($webform, $user, $node)) {
         $completed_forms++;
       }
@@ -266,7 +272,8 @@ class ConferenceRegistrationController extends ControllerBase {
     }
     
     // Check if conference has registration form
-    if ($node->get('field_registration_form')->isEmpty()) {
+    $registration_webform = avt_conference_get_form_by_type($node->id(), 'registration');
+    if (!$registration_webform) {
       $build['no_form'] = [
         '#markup' => '<div class="alert alert-warning">
           <h3>Registration Not Available</h3>
@@ -277,7 +284,7 @@ class ConferenceRegistrationController extends ControllerBase {
       return $build;
     }
     
-    $webform = $node->get('field_registration_form')->entity;
+    $webform = $registration_webform;
     if (!$webform) {
       $build['error'] = [
         '#markup' => '<div class="alert alert-error">
@@ -421,7 +428,8 @@ class ConferenceRegistrationController extends ControllerBase {
     }
     
     // Check if conference has abstract form
-    if ($node->get('field_abstract_submission_form')->isEmpty()) {
+    $abstract_webform = avt_conference_get_form_by_type($node->id(), 'abstract');
+    if (!$abstract_webform) {
       $build['no_form'] = [
         '#markup' => '<div class="alert alert-warning">
           <h3>Abstract Submission Not Available</h3>
@@ -432,17 +440,7 @@ class ConferenceRegistrationController extends ControllerBase {
       return $build;
     }
     
-    $webform = $node->get('field_abstract_submission_form')->entity;
-    if (!$webform) {
-      $build['error'] = [
-        '#markup' => '<div class="alert alert-error">
-          <h3>Form Not Found</h3>
-          <p>The abstract submission form for this conference could not be found.</p>
-          <a href="' . $node->toUrl()->toString() . '">← Back to Conference</a>
-        </div>',
-      ];
-      return $build;
-    }
+    $webform = $abstract_webform;
     
     // Check if user has already submitted
     $submission_storage = \Drupal::entityTypeManager()->getStorage('webform_submission');
@@ -975,7 +973,7 @@ class ConferenceRegistrationController extends ControllerBase {
     }
     
     // Check if conference has abstract form
-    if (!$node->hasField('field_abstract_submission_form') || $node->get('field_abstract_submission_form')->isEmpty()) {
+    if (!avt_conference_has_form_type($node->id(), 'abstract')) {
       $build['no_form'] = [
         '#markup' => '<div class="alert alert-warning">
           <h3>Abstract Submission Not Available</h3>
@@ -987,7 +985,7 @@ class ConferenceRegistrationController extends ControllerBase {
       return $build;
     }
     
-    $webform = $node->get('field_abstract_submission_form')->entity;
+    $webform = $abstract_webform;
     if (!$webform) {
       return $build;
     }
@@ -1255,7 +1253,7 @@ class ConferenceRegistrationController extends ControllerBase {
   public function conferenceTravel(NodeInterface $node) {
     return $this->renderConferenceForm(
       $node,
-      'field_travel_form',
+      'other',
       'Travel Arrangements',
       'travel',
       'Please complete the travel requirements form below.'
@@ -1317,7 +1315,7 @@ class ConferenceRegistrationController extends ControllerBase {
   /**
    * Generic method to render conference forms.
    */
-  protected function renderConferenceForm(NodeInterface $node, $field_name, $title, $form_type, $description) {
+  protected function renderConferenceForm(NodeInterface $node, $form_type_param, $title, $form_type, $description) {
     $build = [];
     
     // Check if user is logged in
@@ -1325,25 +1323,14 @@ class ConferenceRegistrationController extends ControllerBase {
       return $this->redirect('user.login', [], ['query' => ['destination' => \Drupal::request()->getRequestUri()]]);
     }
     
-    // Check if field exists and conference has the specified form
-    if (!$node->hasField($field_name) || $node->get($field_name)->isEmpty()) {
+    // Get webform by type (form_type_param is now the form type, not field name)
+    $webform = avt_conference_get_form_by_type($node->id(), $form_type_param);
+    
+    if (!$webform) {
       $build['no_form'] = [
         '#markup' => '<div class="alert alert-warning">
           <h3>' . $title . ' Not Available</h3>
           <p>' . $title . ' is not currently available for this conference.</p>
-          <a href="/participant/conference/' . $node->id() . '">← Back to Conference Dashboard</a>
-        </div>',
-      ];
-      $build['#attached']['library'][] = 'avt_conference/frontend';
-      return $build;
-    }
-    
-    $webform = $node->get($field_name)->entity;
-    if (!$webform) {
-      $build['error'] = [
-        '#markup' => '<div class="alert alert-error">
-          <h3>Form Not Found</h3>
-          <p>The ' . strtolower($title) . ' for this conference could not be found.</p>
           <a href="/participant/conference/' . $node->id() . '">← Back to Conference Dashboard</a>
         </div>',
       ];

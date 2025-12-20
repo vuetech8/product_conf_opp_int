@@ -36,6 +36,40 @@ function avt_conference_is_development_mode() {
 }
 
 /**
+ * Get webforms assigned to a conference by form type.
+ *
+ * This replaces the old field-based system (field_registration_form, etc.)
+ * with the new webform third-party settings approach.
+ *
+ * @param int $conference_id
+ *   The conference node ID.
+ * @param string $form_type
+ *   The form type: 'registration', 'abstract', 'payment', or 'other'.
+ *
+ * @return \Drupal\webform\Entity\Webform|null
+ *   The webform entity or NULL if not found.
+ */
+function avt_conference_get_form_by_type($conference_id, $form_type) {
+  $conference_service = \Drupal::service('avt_conference.conference_service');
+  return $conference_service->getConferenceFormByType($conference_id, $form_type);
+}
+
+/**
+ * Check if a conference has a specific form type configured.
+ *
+ * @param int $conference_id
+ *   The conference node ID.
+ * @param string $form_type
+ *   The form type to check.
+ *
+ * @return bool
+ *   TRUE if the conference has this form type, FALSE otherwise.
+ */
+function avt_conference_has_form_type($conference_id, $form_type) {
+  return avt_conference_get_form_by_type($conference_id, $form_type) !== NULL;
+}
+
+/**
  * Implements hook_help().
  */
 function avt_conference_help($route_name, RouteMatchInterface $route_match) {
@@ -259,6 +293,15 @@ function avt_conference_theme() {
         'conference_status' => NULL,
       ],
       'template' => 'conference-registration-widget',
+    ],
+    'user_dashboard_simple' => [
+      'variables' => [
+        'user' => NULL,
+        'recent_applications' => [],
+        'available_jobs' => [],
+        'base_url' => NULL,
+      ],
+      'template' => 'user-dashboard-simple',
     ],
   ];
 }
