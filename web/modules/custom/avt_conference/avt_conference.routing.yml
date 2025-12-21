@@ -1065,15 +1065,6 @@ avt_conference.report_export_csv:
     _permission: 'export conference submissions csv'
   methods: [GET]
 
-# Export Conference to CSV
-avt_conference.report_export_conference_csv:
-  path: '/report-manager/export/conference-csv/{conference_id}'
-  defaults:
-    _controller: '\Drupal\avt_conference\Controller\ConferenceReportsController::exportConferenceCsv'
-  requirements:
-    _permission: 'export conference submissions csv'
-  methods: [GET]
-
 # Export Submission to PDF
 avt_conference.report_export_pdf:
   path: '/report-manager/export/pdf/{submission_id}'

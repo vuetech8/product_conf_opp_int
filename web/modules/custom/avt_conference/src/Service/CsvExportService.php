@@ -49,6 +49,7 @@ class CsvExportService {
     // Get submissions
     $query = $this->entityTypeManager->getStorage('webform_submission')
       ->getQuery()
+      ->accessCheck(FALSE)
       ->condition('webform_id', $webform_id)
       ->sort('created', 'DESC');
 
@@ -133,93 +134,5 @@ class CsvExportService {
     return "{$webform_label}_submissions_{$date}.csv";
   }
 
-  /**
-   * Export all submissions for a conference to CSV.
-   *
-   * @param int $conference_id
-   *   The conference node ID.
-   *
-   * @return \Symfony\Component\HttpFoundation\Response
-   *   CSV file response.
-   */
-  public function exportConferenceToCsv($conference_id) {
-    $conference = \Drupal\node\Entity\Node::load($conference_id);
-    
-    if (!$conference || $conference->bundle() !== 'conference') {
-      throw new \Exception('Conference not found.');
-    }
-
-    $webform_field = $conference->get('field_conference_webforms');
-    if ($webform_field->isEmpty()) {
-      throw new \Exception('No webforms found for this conference.');
-    }
-
-    // Collect all submissions from all webforms
-    $all_data = [];
-    $headers_added = FALSE;
-
-    foreach ($webform_field as $item) {
-      $webform_id = $item->target_id;
-      $webform = Webform::load($webform_id);
-      
-      if (!$webform) {
-        continue;
-      }
-
-      // Get submissions for this webform
-      $query = $this->entityTypeManager->getStorage('webform_submission')
-        ->getQuery()
-        ->condition('webform_id', $webform_id)
-        ->sort('created', 'DESC');
-
-      $sids = $query->execute();
-      $submissions = $this->entityTypeManager->getStorage('webform_submission')->loadMultiple($sids);
-
-      // Add webform name to differentiate
-      foreach ($submissions as $submission) {
-        $data = $submission->getData();
-        $data['_webform_name'] = $webform->label();
-        $data['_submission_id'] = $submission->id();
-        $data['_created'] = date('Y-m-d H:i:s', $submission->getCreatedTime());
-        $all_data[] = $data;
-      }
-    }
-
-    // Generate CSV
-    $output = fopen('php://temp', 'w');
-    
-    if (!empty($all_data)) {
-      // Use keys from first submission as headers
-      $headers = array_keys($all_data[0]);
-      fputcsv($output, $headers);
-      
-      foreach ($all_data as $row) {
-        $csv_row = [];
-        foreach ($headers as $header) {
-          $value = $row[$header] ?? '';
-          if (is_array($value)) {
-            $value = implode(', ', $value);
-          }
-          $csv_row[] = $value;
-        }
-        fputcsv($output, $csv_row);
-      }
-    }
-
-    rewind($output);
-    $csv_content = stream_get_contents($output);
-    fclose($output);
-
-    // Create response
-    $date = date('Y-m-d');
-    $conf_title = preg_replace('/[^a-z0-9]+/i', '_', strtolower($conference->getTitle()));
-    $filename = "{$conf_title}_all_submissions_{$date}.csv";
-    
-    $response = new Response($csv_content);
-    $response->headers->set('Content-Type', 'text/csv');
-    $response->headers->set('Content-Disposition', 'attachment; filename="' . $filename . '"');
-    
-    return $response;
-  }
-
 }
+

@@ -89,76 +89,72 @@ class ConferenceReportsController extends ControllerBase {
 
     // Header
     $build['header'] = [
-      '#markup' => '<div class="dashboard-header report-manager-header">
-        <div class="title-block">
-          <h1>📊 Conference Reports</h1>
-          <p>' . htmlspecialchars($conference->getTitle()) . '</p>
-        </div>
-        <div class="dashboard-role-badge">
-          <span class="role-icon">📊</span>
-          <span class="role-text">Report Manager</span>
-        </div>
-      </div>',
+      '#type' => 'container',
+      '#attributes' => ['class' => ['dashboard-header', 'report-manager-header']],
+      'title_block' => [
+        '#type' => 'container',
+        '#attributes' => ['class' => ['title-block']],
+        'title' => ['#markup' => '<h1>📊 Conference Reports</h1>'],
+        'subtitle' => ['#markup' => '<p>' . htmlspecialchars($conference->getTitle()) . '</p>'],
+      ],
+      'badge' => [
+        '#type' => 'container',
+        '#attributes' => ['class' => ['dashboard-role-badge']],
+        'icon' => ['#markup' => '<span class="role-icon">📊</span>'],
+        'text' => ['#markup' => '<span class="role-text">Report Manager</span>'],
+      ],
     ];
 
     // Back button
     $back_url = Url::fromRoute('avt_conference.report_manager_dashboard')->toString();
     $build['back'] = [
-      '#markup' => '<div class="mb-3">
-        <a href="' . $back_url . '" class="btn btn-secondary">← Back to Dashboard</a>
-      </div>',
+      '#type' => 'container',
+      '#attributes' => ['class' => ['mb-3']],
+      'link' => [
+        '#type' => 'link',
+        '#title' => '← Back to Dashboard',
+        '#url' => Url::fromRoute('avt_conference.report_manager_dashboard'),
+        '#attributes' => ['class' => ['btn', 'btn-secondary']],
+      ],
     ];
 
-    // Get webforms for this conference
-    $webform_field = $conference->get('field_conference_webforms');
+    // Get webforms for this conference via third-party settings
+    $webform_storage = \Drupal::entityTypeManager()->getStorage('webform');
+    $all_webforms = $webform_storage->loadMultiple();
     
-    if ($webform_field->isEmpty()) {
+    $conference_webforms = [];
+    foreach ($all_webforms as $webform) {
+      $assigned_conference = $webform->getThirdPartySetting('avt_conference', 'conference_id');
+      if ($assigned_conference == $conference_id) {
+        $conference_webforms[] = $webform;
+      }
+    }
+    
+    if (empty($conference_webforms)) {
       $build['no_webforms'] = [
-        '#markup' => '<div class="alert alert-info">
-          <h3>No Webforms Found</h3>
-          <p>This conference does not have any webforms configured yet.</p>
-        </div>',
+        '#type' => 'container',
+        '#attributes' => ['class' => ['alert', 'alert-info']],
+        '#markup' => '<h3>No Webforms Found</h3>
+          <p>This conference does not have any webforms configured yet.</p>',
       ];
       return $build;
     }
 
-    // Export all button
-    $export_all_url = Url::fromRoute('avt_conference.report_export_conference_csv', [
-      'conference_id' => $conference_id,
-    ])->toString();
-    
-    $build['export_all'] = [
-      '#markup' => '<div class="mb-4">
-        <a href="' . $export_all_url . '" class="btn btn-success btn-lg">📥 Export All Conference Data (CSV)</a>
-      </div>',
-    ];
-
     // Webforms section
     $build['webforms_section'] = [
-      '#markup' => '<div class="dashboard-section">
-        <h2>📋 Webforms in this Conference</h2>
-        <div class="webforms-grid">',
+      '#type' => 'container',
+      '#attributes' => ['class' => ['dashboard-section']],
+      'title' => ['#markup' => '<h2>📋 Webforms in this Conference</h2>'],
     ];
+    
+    $webforms_html = '<div class="webforms-grid">';
 
-    foreach ($webform_field as $item) {
-      $webform_id = $item->target_id;
-      $webform = Webform::load($webform_id);
-      
-      if (!$webform) {
-        continue;
-      }
+    foreach ($conference_webforms as $webform) {
+      $webform_id = $webform->id();
 
       $submission_count = ReportManagerHelper::getSubmissionCount($webform_id);
-      
-      $view_url = Url::fromRoute('avt_conference.report_manager_webform', [
-        'webform_id' => $webform_id,
-      ])->toString();
 
-      $export_csv_url = Url::fromRoute('avt_conference.report_export_csv', [
-        'webform_id' => $webform_id,
-      ])->toString();
-
-      $build['webforms_section']['#markup'] .= '
+      $webforms_html .= '
       <div class="webform-card">
         <div class="webform-card-header">
           <h3>📝 ' . htmlspecialchars($webform->label()) . '</h3>
@@ -172,14 +168,26 @@ class ConferenceReportsController extends ControllerBase {
             ' . ($webform->get('description') ? '<p>' . htmlspecialchars($webform->get('description')) . '</p>' : '') . '
           </div>
         </div>
-        <div class="webform-card-footer">
-          <a href="' . $view_url . '" class="btn btn-primary">👁️ View Data</a>
-          <a href="' . $export_csv_url . '" class="btn btn-success">📥 Export CSV</a>
+        <div class="webform-card-footer">';
+      
+      // View button
+      $webforms_html .= Link::fromTextAndUrl('👁️ View Data', Url::fromRoute('avt_conference.report_manager_webform', [
+        'webform_id' => $webform_id,
+      ]))->toString();
+      $webforms_html .= ' ';
+      
+      // Export CSV button  
+      $webforms_html .= Link::fromTextAndUrl('📥 Export CSV', Url::fromRoute('avt_conference.report_export_csv', [
+        'webform_id' => $webform_id,
+      ]))->toString();
+      
+      $webforms_html .= '
         </div>
       </div>';
     }
 
-    $build['webforms_section']['#markup'] .= '</div></div>';
+    $webforms_html .= '</div>';
+    $build['webforms_section']['content'] = ['#markup' => $webforms_html];
 
     return $build;
   }
@@ -206,39 +214,50 @@ class ConferenceReportsController extends ControllerBase {
 
     // Header
     $build['header'] = [
-      '#markup' => '<div class="dashboard-header report-manager-header">
-        <div class="title-block">
-          <h1>📋 ' . htmlspecialchars($webform->label()) . '</h1>
-          <p>Webform Submissions</p>
-        </div>
-        <div class="dashboard-role-badge">
-          <span class="role-icon">📊</span>
-          <span class="role-text">Report Manager</span>
-        </div>
-      </div>',
+      '#type' => 'container',
+      '#attributes' => ['class' => ['dashboard-header', 'report-manager-header']],
+      'title_block' => [
+        '#type' => 'container',
+        '#attributes' => ['class' => ['title-block']],
+        'title' => ['#markup' => '<h1>📋 ' . htmlspecialchars($webform->label()) . '</h1>'],
+        'subtitle' => ['#markup' => '<p>Webform Submissions</p>'],
+      ],
+      'badge' => [
+        '#type' => 'container',
+        '#attributes' => ['class' => ['dashboard-role-badge']],
+        'icon' => ['#markup' => '<span class="role-icon">📊</span>'],
+        'text' => ['#markup' => '<span class="role-text">Report Manager</span>'],
+      ],
     ];
 
     // Back button
     $conference_id = ReportManagerHelper::getConferenceIdFromWebform($webform_id);
-    $back_url = $conference_id 
-      ? Url::fromRoute('avt_conference.report_manager_conference', ['conference_id' => $conference_id])->toString()
-      : Url::fromRoute('avt_conference.report_manager_dashboard')->toString();
+    $back_route = $conference_id 
+      ? 'avt_conference.report_manager_conference'
+      : 'avt_conference.report_manager_dashboard';
+    $back_params = $conference_id ? ['conference_id' => $conference_id] : [];
     
     $build['back'] = [
-      '#markup' => '<div class="mb-3">
-        <a href="' . $back_url . '" class="btn btn-secondary">← Back</a>
-      </div>',
+      '#type' => 'container',
+      '#attributes' => ['class' => ['mb-3']],
+      'link' => [
+        '#type' => 'link',
+        '#title' => '← Back',
+        '#url' => Url::fromRoute($back_route, $back_params),
+        '#attributes' => ['class' => ['btn', 'btn-secondary']],
+      ],
     ];
 
     // Export buttons
-    $export_csv_url = Url::fromRoute('avt_conference.report_export_csv', [
-      'webform_id' => $webform_id,
-    ])->toString();
-
     $build['export_buttons'] = [
-      '#markup' => '<div class="mb-4">
-        <a href="' . $export_csv_url . '" class="btn btn-success">📥 Export All as CSV</a>
-      </div>',
+      '#type' => 'container',
+      '#attributes' => ['class' => ['mb-4']],
+      'export_csv' => [
+        '#type' => 'link',
+        '#title' => '📥 Export All as CSV',
+        '#url' => Url::fromRoute('avt_conference.report_export_csv', ['webform_id' => $webform_id]),
+        '#attributes' => ['class' => ['btn', 'btn-success']],
+      ],
     ];
 
     // Get submissions
@@ -257,21 +276,30 @@ class ConferenceReportsController extends ControllerBase {
         $submission = $submission_data['entity'];
         $user = $submission_data['user'];
         
-        $view_url = Url::fromRoute('avt_conference.report_manager_submission', [
+        $view_link = Link::fromTextAndUrl('👁️ View', Url::fromRoute('avt_conference.report_manager_submission', [
           'submission_id' => $submission->id(),
-        ])->toString();
+        ]))->toRenderable();
+        $view_link['#attributes']['class'][] = 'btn';
+        $view_link['#attributes']['class'][] = 'btn-sm';
+        $view_link['#attributes']['class'][] = 'btn-primary';
 
-        $export_pdf_url = Url::fromRoute('avt_conference.report_export_pdf', [
+        $pdf_link = Link::fromTextAndUrl('📄 PDF', Url::fromRoute('avt_conference.report_export_pdf', [
           'submission_id' => $submission->id(),
-        ])->toString();
+        ]))->toRenderable();
+        $pdf_link['#attributes']['class'][] = 'btn';
+        $pdf_link['#attributes']['class'][] = 'btn-sm';
+        $pdf_link['#attributes']['class'][] = 'btn-danger';
 
         $rows[] = [
           $submission->id(),
           $user ? htmlspecialchars($user->getDisplayName()) : 'Anonymous',
           $user ? htmlspecialchars($user->getEmail()) : 'N/A',
           date('M d, Y H:i', $submission_data['created']),
-          '<a href="' . $view_url . '" class="btn btn-sm btn-primary">👁️ View</a> ' .
-          '<a href="' . $export_pdf_url . '" class="btn btn-sm btn-danger">📄 PDF</a>',
+          ['data' => [
+            'view' => $view_link,
+            'space' => ['#markup' => ' '],
+            'pdf' => $pdf_link,
+          ]],
         ];
       }
 
@@ -291,10 +319,10 @@ class ConferenceReportsController extends ControllerBase {
     }
     else {
       $build['no_submissions'] = [
-        '#markup' => '<div class="alert alert-info">
-          <h3>No Submissions Yet</h3>
-          <p>This webform has not received any submissions.</p>
-        </div>',
+        '#type' => 'container',
+        '#attributes' => ['class' => ['alert', 'alert-info']],
+        '#markup' => '<h3>No Submissions Yet</h3>
+          <p>This webform has not received any submissions.</p>',
       ];
     }
 
@@ -424,21 +452,6 @@ class ConferenceReportsController extends ControllerBase {
     }
 
     return $this->csvExport->exportToCsv($webform_id);
-  }
-
-  /**
-   * Export entire conference data to CSV.
-   */
-  public function exportConferenceCsv($conference_id) {
-    $current_user = $this->currentUser();
-    $uid = $current_user->id();
-
-    // Check access
-    if (!ReportManagerHelper::hasConferenceAccess($uid, $conference_id)) {
-      throw new AccessDeniedHttpException('You do not have access to this conference.');
-    }
-
-    return $this->csvExport->exportConferenceToCsv($conference_id);
   }
 
   /**

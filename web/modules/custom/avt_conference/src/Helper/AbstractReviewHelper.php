@@ -12,8 +12,29 @@ use Drupal\Core\Render\Markup;
  * - Review progress calculation
  * - Token generation and validation
  * - Display formatting
+ * - Submission validation
  */
 class AbstractReviewHelper {
+
+  /**
+   * Check if an abstract submission exists.
+   * 
+   * @param int $submission_id
+   *   The abstract submission ID.
+   * 
+   * @return bool
+   *   TRUE if the submission exists, FALSE otherwise.
+   */
+  public static function submissionExists($submission_id) {
+    $database = \Drupal::database();
+    $exists = $database->select('avt_conference_abstract_submissions', 'a')
+      ->condition('id', $submission_id)
+      ->countQuery()
+      ->execute()
+      ->fetchField();
+    
+    return (bool) $exists;
+  }
 
   /**
    * Generate a secure random token for review access.

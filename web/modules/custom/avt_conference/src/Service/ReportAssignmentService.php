@@ -276,15 +276,19 @@ class ReportAssignmentService {
 
     foreach ($conferences as $conf_data) {
       $conference = $conf_data['conference'];
+      $conference_id = $conference->id();
       
-      // Get webforms for this conference
-      $webform_field = $conference->get('field_conference_webforms');
-      if (!$webform_field->isEmpty()) {
-        foreach ($webform_field as $item) {
+      // Get webforms for this conference via third-party settings
+      $webform_storage = \Drupal::entityTypeManager()->getStorage('webform');
+      $webforms = $webform_storage->loadMultiple();
+      
+      foreach ($webforms as $webform) {
+        $assigned_conference = $webform->getThirdPartySetting('avt_conference', 'conference_id');
+        if ($assigned_conference == $conference_id) {
           $total_webforms++;
           
           // Count submissions for this webform
-          $webform_id = $item->target_id;
+          $webform_id = $webform->id();
           $count = $this->database->select('webform_submission', 'ws')
             ->condition('webform_id', $webform_id)
             ->countQuery()

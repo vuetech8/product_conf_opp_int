@@ -97,6 +97,24 @@ class ParticipantDashboardController extends ControllerBase {
         </div>
       </div>',
     ];
+
+    // Dashboard switcher navigation
+    $build['dashboard_nav'] = [
+      '#type' => 'container',
+      '#attributes' => ['class' => ['dashboard-switcher-nav']],
+      '#markup' => '
+        <div class="dashboard-tabs">
+          <a href="/participant/conference-dashboard" class="dashboard-tab active">
+            <span class="tab-icon">👤</span>
+            <span class="tab-label">Participant Dashboard</span>
+          </a>
+          <a href="/report-manager/dashboard" class="dashboard-tab">
+            <span class="tab-icon">📊</span>
+            <span class="tab-label">Report Manager Dashboard</span>
+          </a>
+        </div>
+      ',
+    ];
     
     // Two column layout with Bootstrap
     $build['dashboard_layout'] = [
@@ -251,27 +269,100 @@ class ParticipantDashboardController extends ControllerBase {
       <div class="card-body">';
     
     try {
-      // Get current date for filtering
-      $current_date = new \DateTime('now');
-      $current_timestamp = $current_date->format('Y-m-d\TH:i:s');
+      // Get current timestamp
+      $current_time = time();
       
-      // Query all conferences where:
-      // 1. Conference is published
-      // 2. End date is today or in the future (conference hasn't ended yet)
-      // 3. NO status filter - show all (upcoming, registration_open, cancelled, etc.)
-      //    Users can see cancelled conferences but won't be able to register
+      // Get list of conferences user has already registered for
+      $registered_conference_ids = [];
+      $registered_conferences = $this->getUserRegisteredConferences($uid);
+      foreach ($registered_conferences as $conf) {
+        $registered_conference_ids[] = $conf->id();
+      }
+      
+      // Query ALL published conferences
       $query = \Drupal::entityQuery('node')
         ->condition('type', 'conference')
         ->condition('status', 1)
-        ->condition('field_conference_dates.end_value', $current_timestamp, '>=')
-        ->sort('field_conference_dates.value', 'ASC')
         ->accessCheck(FALSE);
       
-      // Use pager for pagination
-      $query->pager(21);
+      // Exclude conferences user has already registered for
+      if (!empty($registered_conference_ids)) {
+        $query->condition('nid', $registered_conference_ids, 'NOT IN');
+      }
+      
       $nids = $query->execute();
       
-      if (empty($nids)) {
+      // Now filter and sort by registration form open/close dates
+      $conferences_with_dates = [];
+      
+      if (!empty($nids)) {
+        $conferences = Node::loadMultiple($nids);
+        
+        foreach ($conferences as $conference) {
+          // Get registration form for this conference
+          $webform_storage = \Drupal::entityTypeManager()->getStorage('webform');
+          $all_webforms = $webform_storage->loadMultiple();
+          
+          $registration_webform = NULL;
+          foreach ($all_webforms as $webform) {
+            $assigned_conference = $webform->getThirdPartySetting('avt_conference', 'conference_id');
+            $form_type = $webform->getThirdPartySetting('avt_conference', 'form_type');
+            
+            if ($assigned_conference == $conference->id() && $form_type === 'registration') {
+              $registration_webform = $webform;
+              break;
+            }
+          }
+          
+          // Check if registration form exists and has open/close dates
+          if ($registration_webform) {
+            $open = $registration_webform->get('open');
+            $close = $registration_webform->get('close');
+            
+            $open_timestamp = $open ? strtotime($open) : NULL;
+            $close_timestamp = $close ? strtotime($close) : NULL;
+            
+            // Include if registration is currently open or will open in the future
+            // (open date is in future OR no close date OR close date is in future)
+            $is_upcoming = FALSE;
+            
+            if ($open_timestamp && $open_timestamp > $current_time) {
+              // Will open in the future
+              $is_upcoming = TRUE;
+            } elseif ((!$open_timestamp || $open_timestamp <= $current_time) && 
+                      (!$close_timestamp || $close_timestamp >= $current_time)) {
+              // Currently open (no open date or open date passed, AND no close date or close date not passed)
+              $is_upcoming = TRUE;
+            }
+            
+            if ($is_upcoming) {
+              $conferences_with_dates[] = [
+                'conference' => $conference,
+                'open_date' => $open_timestamp,
+                'close_date' => $close_timestamp,
+              ];
+            }
+          }
+        }
+        
+        // Sort by open date (conferences opening soon first)
+        usort($conferences_with_dates, function($a, $b) {
+          // If both have open dates, sort by open date
+          if ($a['open_date'] && $b['open_date']) {
+            return $a['open_date'] - $b['open_date'];
+          }
+          // If only one has open date, prioritize the one without (already open)
+          if (!$a['open_date'] && $b['open_date']) return -1;
+          if ($a['open_date'] && !$b['open_date']) return 1;
+          // If neither has open date, sort by close date
+          if ($a['close_date'] && $b['close_date']) {
+            return $a['close_date'] - $b['close_date'];
+          }
+          return 0;
+        });
+      }
+      
+      if (empty($conferences_with_dates)) {
         $output .= '<div class="text-center py-5">
           <div class="mb-3">
             <i class="bi bi-inbox" style="font-size: 4rem; color: #6c757d;"></i>
@@ -280,21 +371,14 @@ class ParticipantDashboardController extends ControllerBase {
           <p class="text-muted">Check back later for new conferences to register for.</p>
         </div>';
       } else {
-        $conferences = Node::loadMultiple($nids);
         $output .= '<div class="row g-4">';
         
-        foreach ($conferences as $conference) {
+        foreach ($conferences_with_dates as $conf_data) {
+          $conference = $conf_data['conference'];
           $output .= $this->renderConferenceCard($conference, $uid, false);
         }
         
         $output .= '</div>';
-        
-        // Add pagination
-        $pager = [
-          '#type' => 'pager',
-          '#quantity' => 5,
-        ];
-        $output .= \Drupal::service('renderer')->render($pager);
       }
       
     } catch (\Exception $e) {
@@ -469,11 +553,17 @@ class ParticipantDashboardController extends ControllerBase {
       </div>';
     
     // Register button (if not registered and status allows)
-    if (!$has_registered && !in_array($status, ['cancelled', 'completed', 'postponed'])) {
+    if (!$has_registered && !in_array($status, ['cancelled', 'completed', 'postponed', 'registration_closed'])) {
       $output .= '<div class="d-grid gap-2 mt-4">
         <a href="/participant/conference/' . $node->id() . '/register" class="btn btn-primary btn-lg">
           <i class="bi bi-ticket-perforated"></i> Register Now
         </a>
+      </div>';
+    } elseif (!$has_registered && $status === 'registration_closed') {
+      $output .= '<div class="d-grid gap-2 mt-4">
+        <button class="btn btn-secondary btn-lg" disabled>
+          <i class="bi bi-lock-fill"></i> Registration Closed
+        </button>
       </div>';
     } elseif (!$has_registered) {
       $output .= '<div class="alert alert-secondary mt-4">
@@ -935,21 +1025,59 @@ class ParticipantDashboardController extends ControllerBase {
       }
     }
     
-    // Status badge - include all possible statuses
+    // Get registration form to check open/close dates
+    $current_time = time();
+    $registration_status = 'unknown';
+    $registration_message = '';
+    
+    $webform_storage = \Drupal::entityTypeManager()->getStorage('webform');
+    $all_webforms = $webform_storage->loadMultiple();
+    
+    foreach ($all_webforms as $webform) {
+      $assigned_conference = $webform->getThirdPartySetting('avt_conference', 'conference_id');
+      $form_type = $webform->getThirdPartySetting('avt_conference', 'form_type');
+      
+      if ($assigned_conference == $conference->id() && $form_type === 'registration') {
+        $open = $webform->get('open');
+        $close = $webform->get('close');
+        
+        $open_timestamp = $open ? strtotime($open) : NULL;
+        $close_timestamp = $close ? strtotime($close) : NULL;
+        
+        // Determine registration status
+        if ($open_timestamp && $open_timestamp > $current_time) {
+          // Registration will open in the future
+          $registration_status = 'opens_soon';
+          $open_date = \DateTime::createFromFormat('U', $open_timestamp);
+          $registration_message = 'Opens ' . $open_date->format('M j, Y');
+        } elseif ($close_timestamp && $close_timestamp < $current_time) {
+          // Registration has closed
+          $registration_status = 'closed';
+          $registration_message = 'Registration Closed';
+        } else {
+          // Registration is currently open
+          $registration_status = 'open';
+          if ($close_timestamp) {
+            $close_date = \DateTime::createFromFormat('U', $close_timestamp);
+            $registration_message = 'Closes ' . $close_date->format('M j, Y');
+          } else {
+            $registration_message = 'Registration Open';
+          }
+        }
+        break;
+      }
+    }
+    
+    // Status badge based on registration form dates
     $status_badges = [
-      'active' => '<span class="badge bg-success">Active</span>',
-      'upcoming' => '<span class="badge bg-info">Upcoming</span>',
-      'registration_open' => '<span class="badge bg-success">Registration Open</span>',
-      'registration_closed' => '<span class="badge bg-warning text-dark">Registration Closed</span>',
-      'ongoing' => '<span class="badge bg-primary">Ongoing</span>',
-      'completed' => '<span class="badge bg-dark">Completed</span>',
-      'cancelled' => '<span class="badge bg-danger">Cancelled</span>',
-      'postponed' => '<span class="badge bg-secondary">Postponed</span>',
+      'open' => '<span class="badge bg-success"><i class="bi bi-unlock-fill"></i> Registration Open</span>',
+      'closed' => '<span class="badge bg-warning text-dark"><i class="bi bi-lock-fill"></i> Registration Closed</span>',
+      'opens_soon' => '<span class="badge bg-info"><i class="bi bi-clock-fill"></i> Opens Soon</span>',
     ];
-    $status_badge = $status_badges[$status] ?? '<span class="badge bg-secondary">' . htmlspecialchars(ucfirst(str_replace('_', ' ', $status))) . '</span>';
+    $status_badge = $status_badges[$registration_status] ?? '<span class="badge bg-secondary">' . htmlspecialchars(ucfirst(str_replace('_', ' ', $status))) . '</span>';
     
     $output = '<div class="col-md-6 mb-4">';
-    $output .= '<div class="card h-100 shadow-sm border-0">';
+    $output .= '<div class="card h-100 shadow-sm border-0 position-relative">';
     $output .= '<div class="card-header bg-primary text-white">';
     $output .= '<h5 class="card-title mb-0 text-white">' . htmlspecialchars($title) . '</h5>';
     $output .= '</div>';
@@ -959,6 +1087,12 @@ class ParticipantDashboardController extends ControllerBase {
     $output .= '<ul class="list-unstyled">';
     $output .= '<li class="mb-2"><i class="bi bi-calendar3 text-primary"></i> <strong>Dates:</strong> ' . htmlspecialchars($dates_display) . '</li>';
     $output .= '<li class="mb-2"><i class="bi bi-geo-alt text-primary"></i> <strong>Venue:</strong> ' . htmlspecialchars($venue) . '</li>';
+    
+    // Add registration period information
+    if ($registration_message && $registration_status !== 'open') {
+      $output .= '<li class="mb-2"><i class="bi bi-calendar-check text-info"></i> <strong>Registration:</strong> ' . htmlspecialchars($registration_message) . '</li>';
+    }
+    
     $output .= '</ul>';
     
     // If registered, show form completion status
@@ -998,35 +1132,27 @@ class ParticipantDashboardController extends ControllerBase {
         <i class="bi bi-info-circle"></i> View Details
       </a>';
     } else {
-      // Show register button only if registration is open
-      // For cancelled/completed conferences, only show details button
+      // Show register button based on registration form open/close status
       $has_reg_form = avt_conference_has_form_type($conference->id(), 'registration');
       
-      if ($status === 'cancelled') {
-        // Cancelled conference - show disabled button with message
-        $output .= '<button class="btn btn-secondary" disabled>
-          <i class="bi bi-x-circle"></i> Registration Cancelled
-        </button>';
-      } elseif ($status === 'completed') {
-        // Completed conference - show disabled button
-        $output .= '<button class="btn btn-secondary" disabled>
-          <i class="bi bi-check-circle"></i> Conference Ended
-        </button>';
-      } elseif ($status === 'registration_closed') {
-        // Registration closed but conference upcoming
+      if ($registration_status === 'closed') {
+        // Registration closed
         $output .= '<button class="btn btn-warning" disabled>
-          <i class="bi bi-lock"></i> Registration Closed
+          <i class="bi bi-lock-fill"></i> Registration Closed
         </button>';
-      } elseif ($has_reg_form && ($status === 'registration_open' || $status === 'upcoming')) {
-        // Active registration - show register button
+      } elseif ($registration_status === 'opens_soon') {
+        // Registration will open soon
+        $output .= '<button class="btn btn-info" disabled>
+          <i class="bi bi-clock-fill"></i> ' . htmlspecialchars($registration_message) . '
+        </button>';
+      } elseif ($registration_status === 'open' && $has_reg_form) {
+        // Registration is open - show register button
         $output .= '<a href="/participant/conference/' . $nid . '/register" class="btn btn-success">
           <i class="bi bi-ticket-perforated"></i> Register Now
         </a>';
-      } elseif ($has_reg_form && $status === 'ongoing') {
-        // Conference ongoing - check if late registration allowed
-        $output .= '<a href="/participant/conference/' . $nid . '/register" class="btn btn-warning">
-          <i class="bi bi-ticket-perforated"></i> Late Registration
-        </a>';
+        if ($registration_message) {
+          $output .= '<small class="text-muted mt-1 d-block text-center">' . htmlspecialchars($registration_message) . '</small>';
+        }
       }
       
       $output .= '<a href="/participant/conference/' . $nid . '" class="btn btn-outline-primary">

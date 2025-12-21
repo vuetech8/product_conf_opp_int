@@ -91,6 +91,14 @@ class AbstractReviewService {
       $assigned_by_uid = $this->currentUser->id();
     }
 
+    // Validate that the submission exists
+    if (!AbstractReviewHelper::submissionExists($submission_id)) {
+      \Drupal::messenger()->addError($this->t('Cannot assign reviewer: Abstract submission #@id does not exist.', [
+        '@id' => $submission_id,
+      ]));
+      return FALSE;
+    }
+
     // Check if reviewer already assigned
     if (AbstractReviewHelper::isReviewerAssigned($submission_id, $reviewer_data['reviewer_email'])) {
       \Drupal::messenger()->addWarning($this->t('Reviewer @email is already assigned to this abstract.', [

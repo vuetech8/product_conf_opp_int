@@ -55,92 +55,73 @@ class ReportManagerDashboardController extends ControllerBase {
 
     // Enhanced header with role identification
     $build['header'] = [
-      '#markup' => '<div class="dashboard-header report-manager-header">
-        <div class="title-block">
-          <h1>📊 Welcome, ' . htmlspecialchars($user_name) . '</h1>
-          <p>Report Manager Dashboard - View and export conference data</p>
-        </div>
-        <div class="dashboard-role-badge">
-          <span class="role-icon">📊</span>
-          <span class="role-text">Report Manager</span>
-        </div>
-      </div>',
+      '#type' => 'container',
+      '#attributes' => ['class' => ['dashboard-header', 'report-manager-header']],
+      'title_block' => [
+        '#type' => 'container',
+        '#attributes' => ['class' => ['title-block']],
+        'title' => ['#markup' => '<h1>📊 Report Manager Dashboard</h1>'],
+        'subtitle' => ['#markup' => '<p>Welcome, ' . htmlspecialchars($user_name) . '</p>'],
+      ],
+      'badge' => [
+        '#type' => 'container',
+        '#attributes' => ['class' => ['dashboard-role-badge']],
+        'icon' => ['#markup' => '<span class="role-icon">📊</span>'],
+        'text' => ['#markup' => '<span class="role-text">Report Manager</span>'],
+      ],
     ];
 
-    // Statistics overview
-    $build['statistics'] = [
-      '#markup' => '<div class="dashboard-section">
-        <h2>📈 Overview</h2>
-        <div class="stats-grid">
-          <div class="stat-card stat-card-primary">
-            <div class="stat-icon">🎪</div>
-            <div class="stat-content">
-              <div class="stat-number">' . $stats['total_conferences'] . '</div>
-              <div class="stat-label">Assigned Conferences</div>
-              <div class="stat-detail">Total assigned to you</div>
-            </div>
-          </div>
-          <div class="stat-card stat-card-success">
-            <div class="stat-icon">📋</div>
-            <div class="stat-content">
-              <div class="stat-number">' . $stats['total_webforms'] . '</div>
-              <div class="stat-label">Total Webforms</div>
-              <div class="stat-detail">Across all conferences</div>
-            </div>
-          </div>
-          <div class="stat-card stat-card-info">
-            <div class="stat-icon">📝</div>
-            <div class="stat-content">
-              <div class="stat-number">' . $stats['total_submissions'] . '</div>
-              <div class="stat-label">Total Submissions</div>
-              <div class="stat-detail">All responses</div>
-            </div>
-          </div>
-          <div class="stat-card stat-card-warning">
-            <div class="stat-icon">⚡</div>
-            <div class="stat-content">
-              <div class="stat-number">' . count($conferences) . '</div>
-              <div class="stat-label">Active Assignments</div>
-              <div class="stat-detail">Currently managing</div>
-            </div>
-          </div>
+    // Dashboard switcher navigation
+    $build['dashboard_nav'] = [
+      '#type' => 'container',
+      '#attributes' => ['class' => ['dashboard-switcher-nav']],
+      '#markup' => '
+        <div class="dashboard-tabs">
+          <a href="/participant/conference-dashboard" class="dashboard-tab">
+            <span class="tab-icon">👤</span>
+            <span class="tab-label">Participant Dashboard</span>
+          </a>
+          <a href="/report-manager/dashboard" class="dashboard-tab active">
+            <span class="tab-icon">📊</span>
+            <span class="tab-label">Report Manager Dashboard</span>
+          </a>
         </div>
-      </div>',
-    ];
-
-    // Quick actions
-    $build['quick_actions'] = [
-      '#markup' => '<div class="dashboard-section quick-actions">
-        <h2>⚡ Quick Actions</h2>
-        <div class="action-buttons action-buttons-grid">
-          <a href="/report-manager/dashboard" class="action-btn primary">📊 My Dashboard</a>
-          <a href="#conferences" class="action-btn secondary">🎪 View Conferences</a>
-          <a href="/user/logout" class="action-btn danger">🚪 Logout</a>
-        </div>
-      </div>',
+      ',
     ];
 
     // Assigned conferences list
     if (!empty($conferences)) {
-      $conferences_html = '<div class="dashboard-section">
-        <h2>🎪 My Assigned Conferences</h2>
-        <div class="conferences-grid">';
+      $build['conferences'] = [
+        '#type' => 'container',
+        '#attributes' => ['class' => ['dashboard-section']],
+        'title' => ['#markup' => '<h2>🎪 My Assigned Conferences</h2>'],
+      ];
+      
+      $conferences_html = '<div class="conferences-grid">';
 
       foreach ($conferences as $conf_data) {
         $conference = $conf_data['conference'];
         $conference_id = $conference->id();
         $permissions = $conf_data['permissions'];
 
-        // Get webform count
-        $webform_field = $conference->get('field_conference_webforms');
-        $webform_count = !$webform_field->isEmpty() ? count($webform_field) : 0;
+        // Get webforms for this conference via third-party settings
+        $webform_storage = \Drupal::entityTypeManager()->getStorage('webform');
+        $all_webforms = $webform_storage->loadMultiple();
+        
+        $conference_webforms = [];
+        foreach ($all_webforms as $webform) {
+          $assigned_conference = $webform->getThirdPartySetting('avt_conference', 'conference_id');
+          if ($assigned_conference == $conference_id) {
+            $conference_webforms[] = $webform;
+          }
+        }
+        
+        $webform_count = count($conference_webforms);
 
         // Get submission count
         $submission_count = 0;
-        if (!$webform_field->isEmpty()) {
-          foreach ($webform_field as $item) {
-            $submission_count += ReportManagerHelper::getSubmissionCount($item->target_id);
-          }
+        foreach ($conference_webforms as $webform) {
+          $submission_count += ReportManagerHelper::getSubmissionCount($webform->id());
         }
 
         // Get date range
@@ -200,21 +181,23 @@ class ReportManagerDashboardController extends ControllerBase {
         </div>';
       }
 
-      $conferences_html .= '</div></div>';
+      $conferences_html .= '</div>';
 
-      $build['conferences'] = [
+      $build['conferences']['content'] = [
         '#markup' => $conferences_html,
       ];
     }
     else {
       // No conferences assigned
       $build['no_conferences'] = [
-        '#markup' => '<div class="dashboard-section">
-          <div class="alert alert-info">
-            <h3>No Conferences Assigned</h3>
-            <p>You have not been assigned to any conferences yet. Please contact the Conference Admin for access.</p>
-          </div>
-        </div>',
+        '#type' => 'container',
+        '#attributes' => ['class' => ['dashboard-section']],
+        'message' => [
+          '#type' => 'container',
+          '#attributes' => ['class' => ['alert', 'alert-info']],
+          '#markup' => '<h3>No Conferences Assigned</h3>
+            <p>You have not been assigned to any conferences yet. Please contact the Conference Admin for access.</p>',
+        ],
       ];
     }
 

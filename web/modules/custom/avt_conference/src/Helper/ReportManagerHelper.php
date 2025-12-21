@@ -126,16 +126,14 @@ class ReportManagerHelper {
    *   The conference node ID or NULL.
    */
   public static function getConferenceIdFromWebform($webform_id) {
-    $database = \Drupal::database();
+    $webform_storage = \Drupal::entityTypeManager()->getStorage('webform');
+    $webform = $webform_storage->load($webform_id);
     
-    // Query to find conference with this webform
-    $query = $database->select('node__field_conference_webforms', 'w');
-    $query->fields('w', ['entity_id']);
-    $query->condition('w.field_conference_webforms_target_id', $webform_id);
-    $query->condition('w.bundle', 'conference');
-    $query->range(0, 1);
+    if (!$webform) {
+      return NULL;
+    }
     
-    $conference_id = $query->execute()->fetchField();
+    $conference_id = $webform->getThirdPartySetting('avt_conference', 'conference_id');
     
     return $conference_id ? (int) $conference_id : NULL;
   }
@@ -157,11 +155,13 @@ class ReportManagerHelper {
     }
 
     $webforms = [];
-    $webform_field = $conference->get('field_conference_webforms');
+    $webform_storage = \Drupal::entityTypeManager()->getStorage('webform');
+    $all_webforms = $webform_storage->loadMultiple();
     
-    if (!$webform_field->isEmpty()) {
-      foreach ($webform_field as $item) {
-        $webforms[] = $item->target_id;
+    foreach ($all_webforms as $webform) {
+      $assigned_conference = $webform->getThirdPartySetting('avt_conference', 'conference_id');
+      if ($assigned_conference == $conference_id) {
+        $webforms[] = $webform->id();
       }
     }
 
@@ -206,7 +206,8 @@ class ReportManagerHelper {
     $query = \Drupal::entityQuery('webform_submission')
       ->condition('webform_id', $webform_id)
       ->sort('created', 'DESC')
-      ->range($offset, $limit);
+      ->range($offset, $limit)
+      ->accessCheck(FALSE);
 
     $submission_ids = $query->execute();
 
