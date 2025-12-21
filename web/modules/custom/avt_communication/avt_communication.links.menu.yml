@@ -2,7 +2,7 @@
 avt_settings.main:
   title: '🚀 AVT Settings'
   description: 'AVT System Configuration - All modules and settings in one place'
-  parent: conference_system.admin
+  parent: system.admin_config
   route_name: avt_communication.overview
   weight: 15
 
