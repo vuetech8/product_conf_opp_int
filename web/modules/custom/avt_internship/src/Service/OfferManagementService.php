@@ -497,7 +497,6 @@ class OfferManagementService {
       ->condition('offer_token', $token)
       ->execute()
       ->fetchObject();
-
     if (!$tracking) {
       \Drupal::logger('avt_internship')->warning('Token not found in database: @token', [
         '@token' => substr($token, 0, 10) . '...',
@@ -760,7 +759,10 @@ class OfferManagementService {
       '@reason' => $reason,
     ]);
 
-    // Check if this is a summer internship and trigger automatic waitlist promotion
+    // DISABLED: Automatic waitlist promotion
+    // Dean must manually promote candidates from waitlist dashboard for better control
+    // This prevents unintended promotions when rejection errors occur
+    /*
     if ($submission && $this->waitlistManagement) {
       $webform_id = $submission->getWebform()->id();
       $webform = $submission->getWebform();
@@ -779,6 +781,7 @@ class OfferManagementService {
         }
       }
     }
+    */
 
     return [
       'success' => TRUE,
@@ -1543,7 +1546,9 @@ class OfferManagementService {
       ->condition('offer_token', $token)
       ->execute()
       ->fetchObject();
-
+      // echo $token;
+      // echo $reason;
+      // echo '<pre>';print_r($offer); exit;
     if (!$offer) {
       return ['success' => FALSE, 'error' => 'Offer not found'];
     }

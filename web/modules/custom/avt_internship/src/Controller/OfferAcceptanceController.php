@@ -211,7 +211,7 @@ class OfferAcceptanceController extends ControllerBase {
       
       $tracking = $validation['tracking'];
       $is_multi_pref = !empty($tracking->offered_preference);
-      
+      //echo '<pre>';print_r($tracking);echo '</pre>';
       // Use appropriate method based on offer type
       if ($is_multi_pref) {
         // Use fallback handler for multi-preference
@@ -220,7 +220,7 @@ class OfferAcceptanceController extends ControllerBase {
         // Use standard rejection for single offers
         $result = $this->offerManagement->rejectOffer($token, $reason);
       }
-
+      //die();
       if ($result['success']) {
         $response_data = [
           'success' => TRUE,
