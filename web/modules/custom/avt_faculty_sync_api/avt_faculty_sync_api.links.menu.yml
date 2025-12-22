@@ -1,0 +1,6 @@
+avt_faculty_sync_api.sync_menu:
+  title: '👥 Faculty Sync'
+  description: 'Sync faculty data from external API'
+  parent: avt_opportunity.admin
+  route_name: avt_faculty_sync_api.sync_form
+  weight: 5
