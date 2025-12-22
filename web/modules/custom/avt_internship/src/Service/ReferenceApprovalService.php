@@ -134,6 +134,51 @@ class ReferenceApprovalService {
   }
 
   /**
+   * Get submission approval status for faculty review checks.
+   *
+   * @param int $submission_id
+   *   The webform submission ID.
+   * @param string $webform_id
+   *   The webform ID (optional).
+   *
+   * @return array
+   *   Array with keys:
+   *   - all_approved: TRUE if all references are approved
+   *   - has_rejections: TRUE if any reference rejected
+   *   - pending_count: Number of pending approvals
+   *   - approved_count: Number of approved
+   *   - rejected_count: Number of rejected
+   *   - total_count: Total reference approvals
+   */
+  public function getSubmissionApprovalStatus($submission_id, $webform_id = NULL) {
+    $stats = $this->getSubmissionApprovalStats($submission_id);
+    
+    // If no references requested, consider it as approved (no blocking)
+    if ($stats['total'] === 0) {
+      return [
+        'all_approved' => TRUE,
+        'has_rejections' => FALSE,
+        'pending_count' => 0,
+        'approved_count' => 0,
+        'rejected_count' => 0,
+        'total_count' => 0,
+      ];
+    }
+    
+    // All references must be approved (no pending, no rejected)
+    $all_approved = ($stats['approved'] === $stats['total']) && ($stats['rejected'] === 0);
+    
+    return [
+      'all_approved' => $all_approved,
+      'has_rejections' => $stats['rejected'] > 0,
+      'pending_count' => $stats['pending'],
+      'approved_count' => $stats['approved'],
+      'rejected_count' => $stats['rejected'],
+      'total_count' => $stats['total'],
+    ];
+  }
+
+  /**
    * Get reference approval statistics for a submission.
    *
    * @param int $submission_id
