@@ -16,6 +16,8 @@ avt_opportunity.opportunity_admin_dashboard:
     _title: 'Opportunity Admin Dashboard'
   requirements:
     _permission: 'access opportunity admin dashboard'
+  options:
+    _admin_route: TRUE
   methods: [GET]
 
 avt_opportunity.admin_dashboard:
@@ -25,6 +27,8 @@ avt_opportunity.admin_dashboard:
     _title: 'Opportunity Management Dashboard'
   requirements:
     _permission: 'administer content'
+  options:
+    _admin_route: TRUE
   methods: [GET]
 
 avt_opportunity.user_guide:
@@ -34,6 +38,8 @@ avt_opportunity.user_guide:
     _title: 'Opportunity System User Guide'
   requirements:
     _permission: 'administer content'
+  options:
+    _admin_route: TRUE
   methods: [GET]
 
 avt_opportunity.guide_section:
@@ -43,6 +49,8 @@ avt_opportunity.guide_section:
     _title: 'Opportunity Setup Guide'
   requirements:
     _permission: 'administer content'
+  options:
+    _admin_route: TRUE
   methods: [GET]
 
 avt_opportunity.content_types:
@@ -52,6 +60,8 @@ avt_opportunity.content_types:
     _title: 'Content Types Setup'
   requirements:
     _permission: 'administer site configuration'
+  options:
+    _admin_route: TRUE
 
 avt_opportunity.webforms:
   path: '/admin/content/opportunity/webforms'
@@ -60,6 +70,8 @@ avt_opportunity.webforms:
     _title: 'Opportunity Webform Generator'
   requirements:
     _permission: 'administer content'
+  options:
+    _admin_route: TRUE
   methods: [GET]
 
 avt_opportunity.settings:
@@ -69,6 +81,8 @@ avt_opportunity.settings:
     _title: 'Opportunity System Settings'
   requirements:
     _permission: 'administer site configuration'
+  options:
+    _admin_route: TRUE
 
 avt_opportunity.registration_thank_you:
   path: '/user/registration-complete'
@@ -111,6 +125,8 @@ avt_opportunity.reference_approval_resend:
     _title: 'Resend Reference Approval'
   requirements:
     _permission: 'administer webform'
+  options:
+    _admin_route: TRUE
   methods: [GET]
 
 # Post Applying Configuration Routes
@@ -121,6 +137,8 @@ avt_opportunity.post_config_list:
     _title: 'Post Applying Configurations'
   requirements:
     _permission: 'administer content'
+  options:
+    _admin_route: TRUE
   methods: [GET]
 
 avt_opportunity.post_config_add:
@@ -130,6 +148,8 @@ avt_opportunity.post_config_add:
     _title: 'Add Post Configuration'
   requirements:
     _permission: 'administer content'
+  options:
+    _admin_route: TRUE
 
 avt_opportunity.post_config_edit:
   path: '/admin/content/opportunity/post-config/{post_id}/edit'
@@ -138,6 +158,8 @@ avt_opportunity.post_config_edit:
     _title: 'Edit Post Configuration'
   requirements:
     _permission: 'administer content'
+  options:
+    _admin_route: TRUE
 
 avt_opportunity.post_config_delete:
   path: '/admin/content/opportunity/post-config/{post_id}/delete'
@@ -146,6 +168,8 @@ avt_opportunity.post_config_delete:
     _title: 'Delete Post Configuration'
   requirements:
     _permission: 'administer content'
+  options:
+    _admin_route: TRUE
 
 avt_opportunity.applications_report:
   path: '/admin/content/opportunity/applications/{post_id}'
@@ -155,6 +179,8 @@ avt_opportunity.applications_report:
     post_id: NULL
   requirements:
     _permission: 'administer content'
+  options:
+    _admin_route: TRUE
   methods: [GET]
 
 avt_opportunity.applications_export:
@@ -164,4 +190,6 @@ avt_opportunity.applications_export:
     post_id: NULL
   requirements:
     _permission: 'administer content'
+  options:
+    _admin_route: TRUE
   methods: [GET]

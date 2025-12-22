@@ -11,43 +11,164 @@ use Drupal\user\Entity\Role;
  * Implements hook_install().
  */
 function avt_opportunity_install() {
-  // Assign permissions to candidate role.
+  // Create candidate role if it doesn't exist
+  $candidate_role = Role::load('candidate');
+  if (!$candidate_role) {
+    $candidate_role = Role::create([
+      'id' => 'candidate',
+      'label' => 'Candidate',
+      'weight' => 3,
+    ]);
+    $candidate_role->save();
+    \Drupal::messenger()->addStatus(t('Created Candidate role.'));
+  }
+  
+  // Assign permissions to candidate role
   $candidate_permissions = [
     'access candidate dashboard',
     'view own opportunity applications',
     'access opportunity content',
     'access user dashboard',
+    'access toolbar',
+    'access content',
+    'access webform submission user',
+    'view own webform submission',
   ];
   
-  $candidate_role = Role::load('candidate');
-  if ($candidate_role) {
-    foreach ($candidate_permissions as $permission) {
-      $candidate_role->grantPermission($permission);
-    }
-    $candidate_role->save();
+  foreach ($candidate_permissions as $permission) {
+    $candidate_role->grantPermission($permission);
+  }
+  $candidate_role->save();
+  
+  // Create opportunity_admin role if it doesn't exist
+  $admin_role = Role::load('opportunity_admin');
+  if (!$admin_role) {
+    $admin_role = Role::create([
+      'id' => 'opportunity_admin',
+      'label' => 'Opportunity Admin',
+      'weight' => 4,
+    ]);
+    $admin_role->save();
+    \Drupal::messenger()->addStatus(t('Created Opportunity Admin role.'));
   }
   
-  // Assign permissions to opportunity_admin role.
+  // Assign comprehensive permissions to opportunity_admin role
   $admin_permissions = [
+    // Dashboard & Admin Access
     'access opportunity admin dashboard',
     'access admin dashboard',
+    'access toolbar',
+    'access administration pages',
+    'access content overview',
+    'access content',
+    'access user profiles',
+    'access contextual links',
+    'view the administration theme',
+    'access user contact forms',
+    'view user email addresses',
+    
+    // Webform Management
+    'administer webform',
+    'administer webform submission',
+    'administer webform element access',
+    'access webform overview',
+    'access any webform configuration',
+    'access webform submissions',
+    'create webform',
+    'edit any webform',
+    'edit own webform',
+    'delete any webform',
+    'delete own webform',
+    'edit webform source',
     'manage assigned opportunity webforms',
+    'manage webform submissions',
+    
+    // Webform Submission Management
+    'view any webform submission',
+    'edit any webform submission',
+    'delete any webform submission',
+    'view own webform submission',
+    'edit own webform submission',
+    'delete own webform submission',
     'view assigned opportunity submissions',
     'edit assigned opportunity submissions',
     'delete assigned opportunity submissions',
-    'access webform submissions',
-    'manage webform submissions',
+    'access webform submission user',
+    'view webform submissions any node',
+    'edit webform submissions any node',
+    'delete webform submissions any node',
+    
+    // Opportunity Content Management
+    'create opportunity content',
+    'edit any opportunity content',
+    'edit own opportunity content',
+    'delete any opportunity content',
+    'delete own opportunity content',
+    'access_unpublished node opportunity',
+    
+    // User Management
+    'administer users',
+    'access user dashboard',
+    
+    // Node/Content Management
+    'administer nodes',
+    'administer content types',
+    'administer node display',
+    'administer node fields',
+    'administer node form display',
+    'view own unpublished content',
+    'view any unpublished content',
+    'view latest version',
+    
+    // Display & Form Management
+    'administer user display',
+    'administer user form display',
+    'administer block_content display',
+    'administer comment form display',
+    'administer contact_message display',
+    
+    // Block Content (for landing pages, etc)
+    'administer blocks',
+    'administer block content',
+    
+    // Text Formats
+    'use text format basic_html',
+    'use text format full_html',
+    'use text format restricted_html',
+    
+    // Entity Print
+    'entity print access type webform_submission',
   ];
   
-  $admin_role = Role::load('opportunity_admin');
-  if ($admin_role) {
-    foreach ($admin_permissions as $permission) {
-      $admin_role->grantPermission($permission);
-    }
-    $admin_role->save();
+  foreach ($admin_permissions as $permission) {
+    $admin_role->grantPermission($permission);
+  }
+  $admin_role->save();
+  
+  // Create faculty role if it doesn't exist
+  $faculty_role = Role::load('faculty');
+  if (!$faculty_role) {
+    $faculty_role = Role::create([
+      'id' => 'faculty',
+      'label' => 'Faculty',
+      'weight' => 5,
+    ]);
+    $faculty_role->save();
+    \Drupal::messenger()->addStatus(t('Created Faculty role.'));
   }
   
-  \Drupal::messenger()->addStatus(t('AVT Opportunity module installed successfully. Permissions have been automatically assigned to candidate and opportunity_admin roles.'));
+  // Assign basic permissions to faculty role
+  $faculty_permissions = [
+    'access content',
+    'access user profiles',
+  ];
+  
+  foreach ($faculty_permissions as $permission) {
+    $faculty_role->grantPermission($permission);
+  }
+  $faculty_role->save();
+  
+  \Drupal::messenger()->addStatus(t('AVT Opportunity module installed successfully. Roles created and permissions assigned.'));
 }
 
 /**
@@ -712,7 +833,18 @@ function avt_opportunity_update_9001() {
  * Assign dashboard permissions to candidate and opportunity_admin roles.
  */
 function avt_opportunity_update_9002() {
-  // Assign permissions to candidate role.
+  // Create candidate role if it doesn't exist
+  $candidate_role = Role::load('candidate');
+  if (!$candidate_role) {
+    $candidate_role = Role::create([
+      'id' => 'candidate',
+      'label' => 'Candidate',
+      'weight' => 3,
+    ]);
+    $candidate_role->save();
+  }
+  
+  // Assign permissions to candidate role
   $candidate_permissions = [
     'access candidate dashboard',
     'view own opportunity applications',
@@ -720,15 +852,23 @@ function avt_opportunity_update_9002() {
     'access user dashboard',
   ];
   
-  $candidate_role = Role::load('candidate');
-  if ($candidate_role) {
-    foreach ($candidate_permissions as $permission) {
-      $candidate_role->grantPermission($permission);
-    }
-    $candidate_role->save();
+  foreach ($candidate_permissions as $permission) {
+    $candidate_role->grantPermission($permission);
+  }
+  $candidate_role->save();
+  
+  // Create opportunity_admin role if it doesn't exist
+  $admin_role = Role::load('opportunity_admin');
+  if (!$admin_role) {
+    $admin_role = Role::create([
+      'id' => 'opportunity_admin',
+      'label' => 'Opportunity Admin',
+      'weight' => 4,
+    ]);
+    $admin_role->save();
   }
   
-  // Assign permissions to opportunity_admin role.
+  // Assign permissions to opportunity_admin role
   $admin_permissions = [
     'access opportunity admin dashboard',
     'access admin dashboard',
@@ -740,15 +880,34 @@ function avt_opportunity_update_9002() {
     'manage webform submissions',
   ];
   
-  $admin_role = Role::load('opportunity_admin');
-  if ($admin_role) {
-    foreach ($admin_permissions as $permission) {
-      $admin_role->grantPermission($permission);
-    }
-    $admin_role->save();
+  foreach ($admin_permissions as $permission) {
+    $admin_role->grantPermission($permission);
+  }
+  $admin_role->save();
+  
+  // Create faculty role if it doesn't exist
+  $faculty_role = Role::load('faculty');
+  if (!$faculty_role) {
+    $faculty_role = Role::create([
+      'id' => 'faculty',
+      'label' => 'Faculty',
+      'weight' => 5,
+    ]);
+    $faculty_role->save();
   }
   
-  return t('Dashboard permissions assigned to candidate and opportunity_admin roles.');
+  // Assign basic permissions to faculty role
+  $faculty_permissions = [
+    'access content',
+    'access user profiles',
+  ];
+  
+  foreach ($faculty_permissions as $permission) {
+    $faculty_role->grantPermission($permission);
+  }
+  $faculty_role->save();
+  
+  return t('Roles created/updated and permissions assigned to candidate, opportunity_admin, and faculty roles.');
 }
 
 /**
@@ -836,3 +995,233 @@ function avt_opportunity_update_9004() {
   return t('Removed old batch and date fields from configuration and applications tables.');
 }
 
+/**
+ * Create missing roles (opportunity_admin and faculty) for existing installations.
+ */
+function avt_opportunity_update_9005() {
+  // Create candidate role if it doesn't exist
+  $candidate_role = Role::load('candidate');
+  if (!$candidate_role) {
+    $candidate_role = Role::create([
+      'id' => 'candidate',
+      'label' => 'Candidate',
+      'weight' => 3,
+    ]);
+    $candidate_role->save();
+    \Drupal::messenger()->addStatus(t('Created Candidate role.'));
+  }
+  
+  // Create opportunity_admin role if it doesn't exist
+  $admin_role = Role::load('opportunity_admin');
+  if (!$admin_role) {
+    $admin_role = Role::create([
+      'id' => 'opportunity_admin',
+      'label' => 'Opportunity Admin',
+      'weight' => 4,
+    ]);
+    $admin_role->save();
+    
+    // Assign permissions to opportunity_admin role
+    $admin_permissions = [
+      'access opportunity admin dashboard',
+      'access admin dashboard',
+      'manage assigned opportunity webforms',
+      'view assigned opportunity submissions',
+      'edit assigned opportunity submissions',
+      'delete assigned opportunity submissions',
+      'access webform submissions',
+      'manage webform submissions',
+      'access content',
+      'access user profiles',
+    ];
+    
+    foreach ($admin_permissions as $permission) {
+      $admin_role->grantPermission($permission);
+    }
+    $admin_role->save();
+    
+    \Drupal::messenger()->addStatus(t('Created Opportunity Admin role with permissions.'));
+  }
+  
+  // Create faculty role if it doesn't exist
+  $faculty_role = Role::load('faculty');
+  if (!$faculty_role) {
+    $faculty_role = Role::create([
+      'id' => 'faculty',
+      'label' => 'Faculty',
+      'weight' => 5,
+    ]);
+    $faculty_role->save();
+    
+    // Assign basic permissions to faculty role
+    $faculty_permissions = [
+      'access content',
+      'access user profiles',
+    ];
+    
+    foreach ($faculty_permissions as $permission) {
+      $faculty_role->grantPermission($permission);
+    }
+    $faculty_role->save();
+    
+    \Drupal::messenger()->addStatus(t('Created Faculty role with permissions.'));
+  }
+  
+  return t('Created missing roles: opportunity_admin and faculty.');
+}
+
+/**
+ * Add toolbar access permissions to candidate and opportunity_admin roles.
+ */
+function avt_opportunity_update_9006() {
+  // Add toolbar permission to candidate role
+  $candidate_role = Role::load('candidate');
+  if ($candidate_role) {
+    $candidate_role->grantPermission('access toolbar');
+    $candidate_role->save();
+  }
+  
+  // Add toolbar and admin pages permissions to opportunity_admin role
+  $admin_role = Role::load('opportunity_admin');
+  if ($admin_role) {
+    $admin_role->grantPermission('access toolbar');
+    $admin_role->grantPermission('access administration pages');
+    $admin_role->save();
+  }
+  
+  return t('Added toolbar access permissions to candidate and opportunity_admin roles.');
+}
+
+/**
+ * Grant comprehensive webform, content, and user management permissions to opportunity_admin role.
+ */
+function avt_opportunity_update_9007() {
+  // Update candidate role with additional permissions
+  $candidate_role = Role::load('candidate');
+  if ($candidate_role) {
+    $candidate_additional_permissions = [
+      'access content',
+      'access webform submission user',
+      'view own webform submission',
+    ];
+    
+    foreach ($candidate_additional_permissions as $permission) {
+      if (!$candidate_role->hasPermission($permission)) {
+        $candidate_role->grantPermission($permission);
+      }
+    }
+    $candidate_role->save();
+  }
+  
+  // Update opportunity_admin role with comprehensive permissions
+  $admin_role = Role::load('opportunity_admin');
+  if ($admin_role) {
+    $admin_comprehensive_permissions = [
+      // Webform Management
+      'administer webform',
+      'administer webform submission',
+      'access webform overview',
+      'access any webform configuration',
+      'create webform',
+      'edit any webform',
+      'edit own webform',
+      'delete any webform',
+      'edit webform source',
+      
+      // Webform Submission Management
+      'view any webform submission',
+      'edit any webform submission',
+      'delete any webform submission',
+      'access webform submission user',
+      'view webform submissions any node',
+      'edit webform submissions any node',
+      'delete webform submissions any node',
+      
+      // Opportunity Content Management
+      'create opportunity content',
+      'edit any opportunity content',
+      'edit own opportunity content',
+      'delete any opportunity content',
+      'delete own opportunity content',
+      'access_unpublished node opportunity',
+      
+      // User Management
+      'administer users',
+      'access user dashboard',
+      
+      // Content Management
+      'access content overview',
+      'administer nodes',
+      'administer content types',
+      'view own unpublished content',
+      'view any unpublished content',
+      
+      // Block Content
+      'administer blocks',
+      'administer block content',
+    ];
+    
+    foreach ($admin_comprehensive_permissions as $permission) {
+      if (!$admin_role->hasPermission($permission)) {
+        $admin_role->grantPermission($permission);
+      }
+    }
+    $admin_role->save();
+  }
+  
+  return t('Granted comprehensive webform, content, and user management permissions to opportunity_admin role.');
+}
+
+/**
+ * Add additional admin interface permissions to opportunity_admin role to match dean_sa role.
+ */
+function avt_opportunity_update_9008() {
+  $admin_role = Role::load('opportunity_admin');
+  if ($admin_role) {
+    $additional_permissions = [
+      // Admin Interface
+      'access contextual links',
+      'view the administration theme',
+      'access user contact forms',
+      'view user email addresses',
+      
+      // Display & Form Management
+      'administer node display',
+      'administer node fields',
+      'administer node form display',
+      'administer user display',
+      'administer user form display',
+      'administer block_content display',
+      'administer comment form display',
+      'administer contact_message display',
+      
+      // Webform Element Access
+      'administer webform element access',
+      'delete own webform',
+      'delete own webform submission',
+      'edit own webform',
+      'edit own webform submission',
+      'view own webform submission',
+      
+      // Text Formats
+      'use text format basic_html',
+      'use text format full_html',
+      'use text format restricted_html',
+      
+      // Entity Print (for PDF generation if available)
+      'entity print access type webform_submission',
+      
+      // Latest Version
+      'view latest version',
+    ];
+    
+    foreach ($additional_permissions as $permission) {
+      if (!$admin_role->hasPermission($permission)) {
+        $admin_role->grantPermission($permission);
+      }
+    }
+    $admin_role->save();
+  }
+  
+  return t('Added additional admin interface and display management permissions to opportunity_admin role.');
+}

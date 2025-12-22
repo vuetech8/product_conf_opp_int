@@ -652,4 +652,64 @@ function avt_opportunity_webform_element_alter(array &$element, FormStateInterfa
   }
 }
 
+/**
+ * Implements hook_toolbar().
+ * 
+ * Adds custom toolbar items for candidates and opportunity admins.
+ */
+function avt_opportunity_toolbar() {
+  $items = [];
+  $current_user = \Drupal::currentUser();
+
+  // Candidate Dashboard Link
+  if ($current_user->hasPermission('access candidate dashboard')) {
+    $items['candidate_dashboard'] = [
+      '#type' => 'toolbar_item',
+      'tab' => [
+        '#type' => 'link',
+        '#title' => t('🎓 Candidate Dashboard'),
+        '#url' => \Drupal\Core\Url::fromRoute('avt_opportunity.candidate_dashboard'),
+        '#attributes' => [
+          'class' => ['toolbar-icon', 'toolbar-icon-candidate-dashboard'],
+          'title' => t('View your opportunity applications'),
+        ],
+      ],
+      '#weight' => -15,
+    ];
+  }
+
+  // Opportunity Admin Dashboard Link
+  if ($current_user->hasPermission('access opportunity admin dashboard')) {
+    $items['opportunity_admin_dashboard'] = [
+      '#type' => 'toolbar_item',
+      'tab' => [
+        '#type' => 'link',
+        '#title' => t('🎯 Opportunity Admin'),
+        '#url' => \Drupal\Core\Url::fromRoute('avt_opportunity.opportunity_admin_dashboard'),
+        '#attributes' => [
+          'class' => ['toolbar-icon', 'toolbar-icon-opportunity-admin'],
+          'title' => t('Manage opportunities and applications'),
+        ],
+      ],
+      '#weight' => -14,
+    ];
+    
+    // Add Webforms Link for Opportunity Admin
+    $items['opportunity_webforms'] = [
+      '#type' => 'toolbar_item',
+      'tab' => [
+        '#type' => 'link',
+        '#title' => t('📝 Webforms'),
+        '#url' => \Drupal\Core\Url::fromRoute('entity.webform.collection'),
+        '#attributes' => [
+          'class' => ['toolbar-icon', 'toolbar-icon-webforms'],
+          'title' => t('Manage application webforms'),
+        ],
+      ],
+      '#weight' => -13,
+    ];
+  }
+
+  return $items;
+}
 
