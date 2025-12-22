@@ -112,3 +112,56 @@ avt_opportunity.reference_approval_resend:
   requirements:
     _permission: 'administer webform'
   methods: [GET]
+
+# Post Applying Configuration Routes
+avt_opportunity.post_config_list:
+  path: '/admin/content/opportunity/post-config'
+  defaults:
+    _controller: '\Drupal\avt_opportunity\Controller\PostApplyingAdminController::listPosts'
+    _title: 'Post Applying Configurations'
+  requirements:
+    _permission: 'administer content'
+  methods: [GET]
+
+avt_opportunity.post_config_add:
+  path: '/admin/content/opportunity/post-config/add'
+  defaults:
+    _form: '\Drupal\avt_opportunity\Form\PostApplyingConfigForm'
+    _title: 'Add Post Configuration'
+  requirements:
+    _permission: 'administer content'
+
+avt_opportunity.post_config_edit:
+  path: '/admin/content/opportunity/post-config/{post_id}/edit'
+  defaults:
+    _form: '\Drupal\avt_opportunity\Form\PostApplyingConfigForm'
+    _title: 'Edit Post Configuration'
+  requirements:
+    _permission: 'administer content'
+
+avt_opportunity.post_config_delete:
+  path: '/admin/content/opportunity/post-config/{post_id}/delete'
+  defaults:
+    _form: '\Drupal\avt_opportunity\Form\PostApplyingDeleteForm'
+    _title: 'Delete Post Configuration'
+  requirements:
+    _permission: 'administer content'
+
+avt_opportunity.applications_report:
+  path: '/admin/content/opportunity/applications/{post_id}'
+  defaults:
+    _controller: '\Drupal\avt_opportunity\Controller\PostApplyingAdminController::applicationsReport'
+    _title: 'Applications Report'
+    post_id: NULL
+  requirements:
+    _permission: 'administer content'
+  methods: [GET]
+
+avt_opportunity.applications_export:
+  path: '/admin/content/opportunity/applications/{post_id}/export'
+  defaults:
+    _controller: '\Drupal\avt_opportunity\Controller\PostApplyingAdminController::exportApplications'
+    post_id: NULL
+  requirements:
+    _permission: 'administer content'
+  methods: [GET]

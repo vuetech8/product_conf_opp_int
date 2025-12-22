@@ -46,3 +46,11 @@ registration-thank-you:
       css/registration-thank-you.css: {}
   dependencies:
     - core/drupal
+
+post-applying-ajax:
+  js:
+    js/post-applying-ajax.js: {}
+  dependencies:
+    - core/drupal
+    - core/jquery
+    - core/drupal.ajax

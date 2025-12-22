@@ -41,6 +41,13 @@ avt_opportunity.webforms:
   route_name: avt_opportunity.webforms
   weight: -2
 
+avt_opportunity.post_config:
+  title: '📋 Post Applying Configurations'
+  description: 'Manage post configurations, batches, and application tracking'
+  parent: avt_opportunity.admin
+  route_name: avt_opportunity.post_config_list
+  weight: -1
+
 avt_opportunity.settings:
   title: 'Settings'
   description: 'Configure opportunity system settings'

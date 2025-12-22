@@ -196,6 +196,145 @@ function avt_opportunity_form_alter(&$form, FormStateInterface $form_state, $for
     
     // Add custom submit handler to redirect to thank you page
     $form['actions']['submit']['#submit'][] = 'avt_opportunity_user_register_form_submit';
+    
+    return; // Exit early for user registration form
+  }
+
+  // ============================================
+  // POST APPLYING FOR WEBFORM ENHANCEMENTS
+  // ============================================
+  
+  // Only process webform submission forms
+  if (strpos($form_id, 'webform_submission_') !== 0) {
+    return;
+  }
+
+  // Get webform entity
+  $form_object = $form_state->getFormObject();
+  if (!method_exists($form_object, 'getEntity')) {
+    return;
+  }
+
+  $webform_submission = $form_object->getEntity();
+  $webform = $webform_submission->getWebform();
+
+  // Check if this form needs post-applying logic
+  $behavior_service = \Drupal::service('avt_opportunity.form_behavior');
+
+  if (!$behavior_service->needsPostApplyingValidation($webform)) {
+    // Simple form - no modifications needed
+    return;
+  }
+
+  // ✅ COMPLEX FORM - Add dynamic behaviors
+
+  // Attach library for AJAX
+  $form['#attached']['library'][] = 'avt_opportunity/post-applying-ajax';
+
+  // Find and modify fields
+  $elements = $webform->getElementsDecoded();
+
+  // Add AJAX to post_applying_for field
+  $post_field_path = $behavior_service->findFieldPath($elements, 'post_applying_for');
+  if ($post_field_path) {
+    $field_ref = &$form;
+    foreach ($post_field_path as $key) {
+      if (!isset($field_ref[$key])) {
+        break;
+      }
+      $field_ref = &$field_ref[$key];
+    }
+
+    if (isset($field_ref['#type'])) {
+      $field_ref['#ajax'] = [
+        'callback' => 'avt_opportunity_ajax_update_department',
+        'event' => 'change',
+        'wrapper' => 'avt-department-wrapper',
+        'progress' => [
+          'type' => 'throbber',
+          'message' => t('Loading departments...'),
+        ],
+      ];
+    }
+  }
+
+  // Add wrapper and AJAX to department field
+  $dept_field_path = $behavior_service->findFieldPath($elements, 'department_applying_to');
+  if ($dept_field_path) {
+    $field_ref = &$form;
+    foreach ($dept_field_path as $key) {
+      if (!isset($field_ref[$key])) {
+        break;
+      }
+      $field_ref = &$field_ref[$key];
+    }
+
+    if (isset($field_ref['#type'])) {
+      $field_ref['#prefix'] = '<div id="avt-department-wrapper">';
+      $field_ref['#suffix'] = '</div>';
+
+      $field_ref['#ajax'] = [
+        'callback' => 'avt_opportunity_ajax_update_faculty',
+        'event' => 'change',
+        'wrapper' => 'avt-faculty-wrapper',
+        'progress' => [
+          'type' => 'throbber',
+          'message' => t('Loading faculty...'),
+        ],
+      ];
+
+      // Update department options based on selected post
+      $post_id = $form_state->getValue('post_applying_for');
+      if ($post_id) {
+        $post_service = \Drupal::service('avt_opportunity.post_config');
+        $departments = $post_service->getDepartmentsForPost($post_id);
+        if (!empty($departments)) {
+          $field_ref['#options'] = $departments;
+        }
+      }
+    }
+  }
+
+  // Add wrapper to faculty field
+  $faculty_field_path = $behavior_service->findFieldPath($elements, 'proposed_faculty_mentor');
+  if ($faculty_field_path) {
+    $field_ref = &$form;
+    foreach ($faculty_field_path as $key) {
+      if (!isset($field_ref[$key])) {
+        break;
+      }
+      $field_ref = &$field_ref[$key];
+    }
+
+    if (isset($field_ref['#type'])) {
+      $field_ref['#prefix'] = '<div id="avt-faculty-wrapper">';
+      $field_ref['#suffix'] = '</div>';
+
+      // Update faculty options based on selected department
+      $post_id = $form_state->getValue('post_applying_for');
+      $dept_id = $form_state->getValue('department_applying_to');
+      if ($post_id && $dept_id) {
+        $post_service = \Drupal::service('avt_opportunity.post_config');
+        $faculty = $post_service->getFacultyForPost($post_id, $dept_id);
+        if (!empty($faculty)) {
+          if ($field_ref['#type'] === 'entity_autocomplete') {
+            // For entity_autocomplete, we need selection settings
+            $field_ref['#selection_settings']['filter']['field_department'] = $dept_id;
+            if ($post_config = $post_service->getPostConfig($post_id)) {
+              if (!empty($post_config['faculty_filter'])) {
+                $field_ref['#selection_settings']['include_anonymous'] = FALSE;
+                $field_ref['#selection_settings']['target_bundles'] = NULL;
+                $field_ref['#selection_settings']['match_operator'] = 'CONTAINS';
+              }
+            }
+          }
+          else {
+            // For select field
+            $field_ref['#options'] = $faculty;
+          }
+        }
+      }
+    }
   }
 }
 
@@ -403,3 +542,114 @@ function avt_opportunity_get_candidate_email(array $data) {
   
   return 'N/A';
 }
+
+/**
+ * AJAX callback to update department options.
+ */
+function avt_opportunity_ajax_update_department(array &$form, FormStateInterface $form_state) {
+  $post_id = $form_state->getValue('post_applying_for');
+
+  if (!$post_id) {
+    return $form;
+  }
+
+  // Get the webform and find the department field
+  $webform_submission = $form_state->getFormObject()->getEntity();
+  $webform = $webform_submission->getWebform();
+  $behavior_service = \Drupal::service('avt_opportunity.form_behavior');
+  $elements = $webform->getElementsDecoded();
+
+  $dept_field_path = $behavior_service->findFieldPath($elements, 'department_applying_to');
+  if ($dept_field_path) {
+    $field_ref = &$form;
+    foreach ($dept_field_path as $key) {
+      if (!isset($field_ref[$key])) {
+        break;
+      }
+      $field_ref = &$field_ref[$key];
+    }
+
+    // Update department options
+    $post_service = \Drupal::service('avt_opportunity.post_config');
+    $departments = $post_service->getDepartmentsForPost($post_id);
+
+    if (!empty($departments)) {
+      $field_ref['#options'] = $departments;
+    }
+
+    return $field_ref;
+  }
+
+  return $form;
+}
+
+/**
+ * AJAX callback to update faculty options.
+ */
+function avt_opportunity_ajax_update_faculty(array &$form, FormStateInterface $form_state) {
+  $post_id = $form_state->getValue('post_applying_for');
+  $dept_id = $form_state->getValue('department_applying_to');
+
+  if (!$post_id || !$dept_id) {
+    return $form;
+  }
+
+  // Get the webform and find the faculty field
+  $webform_submission = $form_state->getFormObject()->getEntity();
+  $webform = $webform_submission->getWebform();
+  $behavior_service = \Drupal::service('avt_opportunity.form_behavior');
+  $elements = $webform->getElementsDecoded();
+
+  $faculty_field_path = $behavior_service->findFieldPath($elements, 'proposed_faculty_mentor');
+  if ($faculty_field_path) {
+    $field_ref = &$form;
+    foreach ($faculty_field_path as $key) {
+      if (!isset($field_ref[$key])) {
+        break;
+      }
+      $field_ref = &$field_ref[$key];
+    }
+
+    // Update faculty options
+    $post_service = \Drupal::service('avt_opportunity.post_config');
+    $faculty = $post_service->getFacultyForPost($post_id, $dept_id);
+
+    if (!empty($faculty) && $field_ref['#type'] !== 'entity_autocomplete') {
+      $field_ref['#options'] = $faculty;
+    }
+
+    return $field_ref;
+  }
+
+  return $form;
+}
+
+/**
+ * Implements hook_webform_element_alter().
+ * 
+ * Dynamically populate post_applying_for field with active posts.
+ */
+function avt_opportunity_webform_element_alter(array &$element, FormStateInterface $form_state, array $context) {
+  if (!isset($context['element']['#webform_key'])) {
+    return;
+  }
+
+  $field_key = $context['element']['#webform_key'];
+
+  // Populate post_applying_for with active posts
+  if ($field_key === 'post_applying_for') {
+    $post_service = \Drupal::service('avt_opportunity.post_config');
+    $active_posts = $post_service->getActivePosts();
+
+    if (!empty($active_posts)) {
+      $options = [];
+      foreach ($active_posts as $post) {
+        $options[$post['id']] = $post['post_title'] . ' (' . $post['batch_name'] . ')';
+      }
+
+      $element['#options'] = $options;
+    }
+  }
+}
+
+
