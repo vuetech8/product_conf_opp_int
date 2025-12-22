@@ -1,0 +1,15 @@
+avt_faculty_sync_api.sync_form:
+  path: '/admin/config/avt-internship/faculty-sync'
+  defaults:
+    _form: '\Drupal\avt_faculty_sync_api\Form\FacultySyncForm'
+    _title: 'Faculty Sync from API'
+  requirements:
+    _permission: 'administer site configuration'
+
+avt_faculty_sync_api.progress:
+  path: '/admin/config/avt-internship/faculty-sync/progress'
+  defaults:
+    _controller: '\Drupal\avt_faculty_sync_api\Controller\FacultySyncController::progress'
+    _title: 'Faculty Sync Progress'
+  requirements:
+    _permission: 'administer site configuration'
