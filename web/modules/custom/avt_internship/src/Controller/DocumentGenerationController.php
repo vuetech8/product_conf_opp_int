@@ -2588,14 +2588,18 @@ class DocumentGenerationController extends ControllerBase {
       // Generate new token
       $new_token = bin2hex(random_bytes(32));
       
-      // Update offer tracking
+      // Update offer tracking - IMPORTANT: Reset status to 'pending' for resend
       $this->database->update('avt_internship_offer_tracking')
         ->fields([
           'offer_token' => $new_token,
+          'status' => 'pending',  // Reset status to pending to allow student response
           'expires_at' => $new_expires_at,
           'resend_count' => ($offer->resend_count ?? 0) + 1,
           'last_resent_at' => time(),
           'resend_reason' => $final_reason,
+          'responded_at' => NULL,  // Clear previous response timestamp
+          'response_type' => NULL,  // Clear previous response type
+          'rejection_reason' => NULL,  // Clear previous rejection reason
         ])
         ->condition('id', $offer_id)
         ->execute();
