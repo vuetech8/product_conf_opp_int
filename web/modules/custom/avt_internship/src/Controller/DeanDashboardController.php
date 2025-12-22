@@ -622,10 +622,10 @@ class DeanDashboardController extends ControllerBase {
   protected function renderPeriodsTable() {
     $database = \Drupal::database();
     
-    // Get all periods
+    // Get all periods - ordered by most recently created first
     $query = $database->select('avt_internship_submission_periods', 'p')
       ->fields('p')
-      ->orderBy('submission_start', 'DESC');
+      ->orderBy('period_id', 'DESC');
     
     $periods = $query->execute()->fetchAll(\PDO::FETCH_ASSOC);
     
@@ -719,6 +719,7 @@ class DeanDashboardController extends ControllerBase {
         <div class="btn-group btn-group-sm" role="group">
           <a href="/dean/periods/' . $period['period_id'] . '/topics" class="btn btn-primary" title="Manage Topics"><i class="fas fa-tasks"></i> Manage</a>
           <a href="/dean/periods/' . $period['period_id'] . '/edit" class="btn btn-secondary" title="Edit Period"><i class="fas fa-edit"></i> Edit</a>
+          ' . ($topic_count == 0 ? '<a href="/dean/periods/' . $period['period_id'] . '/delete" class="btn btn-danger" title="Delete Period" onclick="return confirm(\'Are you sure you want to delete this period?\');"><i class="fas fa-trash"></i> Delete</a>' : '') . '
         </div>
       </td>
     </tr>';

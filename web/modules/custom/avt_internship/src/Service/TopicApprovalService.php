@@ -96,6 +96,13 @@ class TopicApprovalService {
         return NULL;
       }
 
+      // Ensure academic year is in the allowed values list
+      $academic_year = $data['academic_year'] ?? NULL;
+      if ($academic_year) {
+        $this->ensureAcademicYearExists($academic_year);
+      }
+      echo $academic_year;
+      die();
       // Create the node
       $node_storage = $this->entityTypeManager->getStorage('node');
       $node = $node_storage->create([
@@ -107,7 +114,7 @@ class TopicApprovalService {
           'value' => $data['project_description'],
           'format' => 'basic_html',
         ],
-        'field_academic_year' => $data['academic_year'],
+        'field_academic_year' => $academic_year,
         'field_department' => $data['department'],
         'field_faculty_supervisor' => $data['faculty_supervisor'],
         'field_eligibility_criteria' => [
@@ -246,6 +253,86 @@ class TopicApprovalService {
       $faculty->getPreferredLangcode(),
       $params
     );
+  }
+
+  /**
+   * Ensure the academic year exists in the field's allowed values.
+   * Stores year as simple numeric value (e.g., 2025, 20251, 20252).
+   *
+   * @param string $academic_year
+   *   The academic year value (e.g., '2025', '20251').
+   */
+  protected function ensureAcademicYearExists($academic_year) {
+    // Clean and normalize: Keep only digits (e.g., '2025', '20251')
+    // This ensures consistent storage format for filtering
+    $normalized_year = preg_replace('/[^0-9]/', '', trim($academic_year));
+    
+    // Load the field storage config
+    $field_storage = $this->entityTypeManager
+      ->getStorage('field_storage_config')
+      ->load('node.field_academic_year');
+    
+    if (!$field_storage) {
+      $this->logger->error('Field storage for field_academic_year not found');
+      return;
+    }
+    
+    // Get current allowed values
+    $settings = $field_storage->getSettings();
+    $allowed_values = $settings['allowed_values'] ?? [];
+    
+    // Ensure allowed_values is an array and normalize structure
+    if (!is_array($allowed_values)) {
+      $allowed_values = [];
+    }
+    
+    // Normalize all values to array format
+    $normalized_values = [];
+    foreach ($allowed_values as $item) {
+      if (is_array($item) && isset($item['value'])) {
+        $normalized_values[] = $item;
+      }
+    }
+    $allowed_values = $normalized_values;
+    
+    // Check if the value already exists
+    $value_exists = FALSE;
+    foreach ($allowed_values as $allowed_value) {
+      if ($allowed_value['value'] === $normalized_year) {
+        $value_exists = TRUE;
+        break;
+      }
+    }
+    
+    // Add the new academic year if it doesn't exist
+    if (!$value_exists) {
+      // Create display label (e.g., '2025', '20251', '20252')
+      $display_label = $normalized_year;
+      
+      // Simply append the new value (cannot modify existing values when field has data)
+      $allowed_values[] = [
+        'value' => $normalized_year,
+        'label' => $display_label,
+      ];
+      
+      // IMPORTANT: Only save if we're truly adding a NEW value
+      // Do not modify or reorder existing values
+      try {
+        $settings['allowed_values'] = $allowed_values;
+        $field_storage->setSettings($settings);
+        $field_storage->save();
+        
+        $this->logger->info('Added academic year @year to field_academic_year allowed values (Topic approved)', [
+          '@year' => $display_label,
+        ]);
+      }
+      catch (\Exception $e) {
+        $this->logger->error('Failed to add academic year @year: @error', [
+          '@year' => $display_label,
+          '@error' => $e->getMessage(),
+        ]);
+      }
+    }
   }
 
 }

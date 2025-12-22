@@ -5,6 +5,7 @@ namespace Drupal\avt_internship\Form;
 use Drupal\Core\Form\FormBase;
 use Drupal\Core\Form\FormStateInterface;
 use Drupal\Core\Database\Connection;
+use Drupal\Core\Entity\EntityTypeManagerInterface;
 use Symfony\Component\DependencyInjection\ContainerInterface;
 
 /**
@@ -20,6 +21,13 @@ class SubmissionPeriodForm extends FormBase {
   protected $database;
 
   /**
+   * The entity type manager.
+   *
+   * @var \Drupal\Core\Entity\EntityTypeManagerInterface
+   */
+  protected $entityTypeManager;
+
+  /**
    * Period ID for edit mode.
    *
    * @var int
@@ -31,9 +39,12 @@ class SubmissionPeriodForm extends FormBase {
    *
    * @param \Drupal\Core\Database\Connection $database
    *   The database connection.
+   * @param \Drupal\Core\Entity\EntityTypeManagerInterface $entity_type_manager
+   *   The entity type manager.
    */
-  public function __construct(Connection $database) {
+  public function __construct(Connection $database, EntityTypeManagerInterface $entity_type_manager) {
     $this->database = $database;
+    $this->entityTypeManager = $entity_type_manager;
   }
 
   /**
@@ -41,7 +52,8 @@ class SubmissionPeriodForm extends FormBase {
    */
   public static function create(ContainerInterface $container) {
     return new static(
-      $container->get('database')
+      $container->get('database'),
+      $container->get('entity_type.manager')
     );
   }
 
@@ -124,12 +136,12 @@ class SubmissionPeriodForm extends FormBase {
     $form['academic_year'] = [
       '#type' => 'textfield',
       '#title' => $this->t('Internship Year'),
-      '#description' => $this->t('Format: YYYY-YY (e.g., "2025-26") (For filter the topics to display in front page)'),
+      '#description' => $this->t('Format: YYYY (e.g., "2025", "2026") or YYYYn for multiple periods (e.g., "20251", "20252"). Used for filtering topics - not visible to users.'),
       '#required' => TRUE,
       '#default_value' => $period['academic_year'] ?? '',
-      '#maxlength' => 20,
-      '#pattern' => '\d{4}-\d{2}',
-      '#attributes' => ['class' => ['form-control'], 'placeholder' => '2025-26'],
+      '#maxlength' => 10,
+      '#pattern' => '\d{4,6}',
+      '#attributes' => ['class' => ['form-control'], 'placeholder' => '2025'],
       '#prefix' => '<div class="mb-4">',
       '#suffix' => '</div>',
     ];
@@ -237,8 +249,52 @@ class SubmissionPeriodForm extends FormBase {
   public function validateForm(array &$form, FormStateInterface $form_state) {
     // Validate academic year format
     $academic_year = $form_state->getValue('academic_year');
-    if (!preg_match('/^\d{4}-\d{2}$/', $academic_year)) {
-      $form_state->setErrorByName('academic_year', $this->t('Internship year must be in format YYYY-YY (e.g., 2025-26)'));
+    if (!preg_match('/^\d{4}\d*$/', $academic_year)) {
+      $form_state->setErrorByName('academic_year', $this->t('Internship year must be in format YYYY (e.g., 2025) or YYYYn for multiple periods (e.g., 20251, 20252)'));
+    }
+
+    // Check if academic year already exists (must be unique)
+    $normalized_year = preg_replace('/[^0-9]/', '', trim($academic_year));
+    $field_storage = $this->entityTypeManager
+      ->getStorage('field_storage_config')
+      ->load('node.field_academic_year');
+    
+    if ($field_storage) {
+      $settings = $field_storage->getSettings();
+      $allowed_values = $settings['allowed_values'] ?? [];
+      
+      foreach ($allowed_values as $item) {
+        if (is_array($item) && isset($item['value']) && $item['value'] === $normalized_year) {
+          // Year exists - check if we're editing and it's the same year
+          if (!$this->periodId) {
+            // Creating new period - year must not exist
+            $form_state->setErrorByName('academic_year', $this->t('Internship year "@year" already exists. Each period must have a unique year. Please use a different year like @suggestion1 or @suggestion2.', [
+              '@year' => $academic_year,
+              '@suggestion1' => $normalized_year . '1',
+              '@suggestion2' => ((int)$normalized_year + 1),
+            ]));
+            break;
+          } else {
+            // Editing existing period - check if year changed
+            $existing_period = $this->database->select('avt_internship_submission_periods', 'p')
+              ->fields('p', ['academic_year'])
+              ->condition('period_id', $this->periodId)
+              ->execute()
+              ->fetchField();
+            
+            $existing_normalized = preg_replace('/[^0-9]/', '', trim($existing_period));
+            if ($normalized_year !== $existing_normalized) {
+              // Changed to a year that already exists
+              $form_state->setErrorByName('academic_year', $this->t('Internship year "@year" already exists. Each period must have a unique year. Please use a different year like @suggestion1 or @suggestion2.', [
+                '@year' => $academic_year,
+                '@suggestion1' => $normalized_year . '1',
+                '@suggestion2' => ((int)$normalized_year + 1),
+              ]));
+              break;
+            }
+          }
+        }
+      }
     }
 
     // Validate date range
@@ -286,6 +342,21 @@ class SubmissionPeriodForm extends FormBase {
     ];
 
     $is_new = !$this->periodId;
+    
+    // Add academic year to field_academic_year allowed values ONLY if new period
+    // This happens after validation, so duplicate years are already caught
+    $academic_year = $form_state->getValue('academic_year');
+    
+    if ($is_new) {
+      $year_added = $this->ensureAcademicYearExists($academic_year);
+      
+      // NULL means error - show warning but continue
+      if ($year_added === NULL) {
+        $this->messenger()->addWarning($this->t('The submission period was saved, but there was an issue updating the academic year options.'));
+      }
+      // FALSE means already exists - should have been caught in validation
+      // TRUE means successfully added - normal case, no extra message needed
+    }
     
     if ($this->periodId) {
       // Update existing period
@@ -509,6 +580,93 @@ class SubmissionPeriodForm extends FormBase {
     <p style="margin: 5px 0 0 0;"><a href="[site_url]" style="color: #fd9226;">[site_url]</a></p>
   </div>
 </div>';
+  }
+  
+  /**
+   * Ensure the academic year exists in the field's allowed values.
+   * Stores year as simple numeric value (e.g., 2025, 20251, 20252).
+   *
+   * @param string $academic_year
+   *   The academic year value from form (e.g., '2025', '20251').
+   *
+   * @return bool|null
+   *   TRUE if added successfully, FALSE if already exists, NULL if error.
+   */
+  protected function ensureAcademicYearExists($academic_year) {
+    // Clean and normalize: Keep only digits (e.g., '2025', '20251')
+    $normalized_year = preg_replace('/[^0-9]/', '', trim($academic_year));
+    
+    // Load the field storage config
+    $field_storage = $this->entityTypeManager
+      ->getStorage('field_storage_config')
+      ->load('node.field_academic_year');
+    
+    if (!$field_storage) {
+      \Drupal::logger('avt_internship')->error('Field storage for field_academic_year not found');
+      return NULL;
+    }
+    
+    // Get current allowed values
+    $settings = $field_storage->getSettings();
+    $allowed_values = $settings['allowed_values'] ?? [];
+    
+    // Ensure allowed_values is an array and normalize structure
+    if (!is_array($allowed_values)) {
+      $allowed_values = [];
+    }
+    
+    // Normalize all values to array format
+    $normalized_values = [];
+    foreach ($allowed_values as $item) {
+      if (is_array($item) && isset($item['value'])) {
+        $normalized_values[] = $item;
+      }
+    }
+    $allowed_values = $normalized_values;
+    
+    // Check if the value already exists
+    $value_exists = FALSE;
+    foreach ($allowed_values as $allowed_value) {
+      if ($allowed_value['value'] === $normalized_year) {
+        $value_exists = TRUE;
+        break;
+      }
+    }
+    
+    // If already exists, return FALSE (should have been caught in validation)
+    if ($value_exists) {
+      return FALSE;
+    }
+    
+    // Add the new academic year
+    // Create display label (e.g., '2025', '20251', '20252')
+    $display_label = $normalized_year;
+    
+    // Simply append the new value (cannot modify existing values when field has data)
+    $allowed_values[] = [
+      'value' => $normalized_year,
+      'label' => $display_label,
+    ];
+    
+    // Save the new value
+    try {
+      $settings['allowed_values'] = $allowed_values;
+      $field_storage->setSettings($settings);
+      $field_storage->save();
+      
+      \Drupal::logger('avt_internship')->info('Added academic year @year to field_academic_year allowed values (Dean SA created period)', [
+        '@year' => $display_label,
+      ]);
+      
+      return TRUE;
+    }
+    catch (\Exception $e) {
+      \Drupal::logger('avt_internship')->error('Failed to add academic year @year: @error', [
+        '@year' => $display_label,
+        '@error' => $e->getMessage(),
+      ]);
+      return NULL;
+    }
   }
 
 }

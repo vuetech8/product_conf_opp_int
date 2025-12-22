@@ -84,11 +84,12 @@ class SubmissionPeriodController extends ControllerBase {
 
   /**
    * Get all submission periods from database.
+   * Ordered by most recently created first.
    */
   protected function getAllPeriods() {
     $query = $this->database->select('avt_internship_submission_periods', 'p')
       ->fields('p')
-      ->orderBy('submission_start', 'DESC');
+      ->orderBy('period_id', 'DESC');
     
     return $query->execute()->fetchAll(\PDO::FETCH_ASSOC);
   }
@@ -148,6 +149,12 @@ class SubmissionPeriodController extends ControllerBase {
 
     // Get statistics for this period
     $stats = $this->getPeriodStatistics($period['period_id']);
+    
+    // Show delete button only if there are no submissions
+    $delete_button = '';
+    if ($stats['total'] === 0) {
+      $delete_button = "<a href='/dean/periods/{$period['period_id']}/delete' class='btn-icon btn-delete' title='Delete Period' onclick=\"return confirm('Are you sure you want to delete this period? This action cannot be undone.');\">🗑️</a>";
+    }
 
     $html = "
     <div class='period-card {$status_class}'>
@@ -163,6 +170,7 @@ class SubmissionPeriodController extends ControllerBase {
           <a href='/dean/periods/{$period['period_id']}/edit' class='btn-icon' title='Edit'>✏️</a>
           <a href='/dean/periods/{$period['period_id']}/toggle' class='btn-icon' title='Toggle Status'>🔄</a>
           <a href='/dean/periods/{$period['period_id']}/topics' class='btn-icon' title='View Submissions'>👁️</a>
+          {$delete_button}
         </div>
       </div>
 
