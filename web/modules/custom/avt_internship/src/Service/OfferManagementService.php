@@ -488,6 +488,10 @@ class OfferManagementService {
    *   Validation result with tracking data.
    */
   public function validateOfferToken($token) {
+    \Drupal::logger('avt_internship')->debug('Validating token: @token', [
+      '@token' => substr($token, 0, 10) . '...',
+    ]);
+
     $tracking = $this->database->select('avt_internship_offer_tracking', 't')
       ->fields('t')
       ->condition('offer_token', $token)
@@ -495,14 +499,26 @@ class OfferManagementService {
       ->fetchObject();
 
     if (!$tracking) {
+      \Drupal::logger('avt_internship')->warning('Token not found in database: @token', [
+        '@token' => substr($token, 0, 10) . '...',
+      ]);
       return [
         'valid' => FALSE,
         'error' => 'Invalid token.',
       ];
     }
 
+    \Drupal::logger('avt_internship')->debug('Token found - ID: @id, Status: @status', [
+      '@id' => $tracking->id,
+      '@status' => $tracking->status,
+    ]);
+
     // Check status
     if ($tracking->status !== 'pending') {
+      \Drupal::logger('avt_internship')->warning('Token status not pending: @status for token @token', [
+        '@status' => $tracking->status,
+        '@token' => substr($token, 0, 10) . '...',
+      ]);
       return [
         'valid' => FALSE,
         'error' => 'This offer has already been ' . $tracking->status . '.',
@@ -1429,7 +1445,7 @@ class OfferManagementService {
       $expires_at = strtotime("+{$expiry_days} days");
       $token = bin2hex(random_bytes(32));
 
-      $this->database->update('avt_internship_offer_tracking')
+      $updated = $this->database->update('avt_internship_offer_tracking')
         ->fields([
           'offer_token' => $token,
           'status' => 'pending',
@@ -1439,11 +1455,38 @@ class OfferManagementService {
         ->condition('id', $existing_offer->id)
         ->execute();
 
+      \Drupal::logger('avt_internship')->info('Updated offer tracking @id with new token @token, status=pending, updated=@updated', [
+        '@id' => $existing_offer->id,
+        '@token' => substr($token, 0, 10) . '...',
+        '@updated' => $updated ? 'yes' : 'no',
+      ]);
+
+      $offer_id = $existing_offer->id;
+      $document_id = $existing_offer->document_id;
+    } elseif ($existing_offer && $existing_offer->status === 'pending') {
+      // Offer was already sent - allow resending with same record
+      $expiry_days = $this->configFactory->get('avt_internship.settings')->get('offer_expiry_days') ?? 7;
+      $expires_at = strtotime("+{$expiry_days} days");
+      $token = bin2hex(random_bytes(32));
+
+      $this->database->update('avt_internship_offer_tracking')
+        ->fields([
+          'offer_token' => $token,
+          'status' => 'pending',
+          'sent_at' => time(),
+          'expires_at' => $expires_at,
+          'resend_count' => ($existing_offer->resend_count ?? 0) + 1,
+          'last_resent_at' => time(),
+        ])
+        ->condition('id', $existing_offer->id)
+        ->execute();
+
       $offer_id = $existing_offer->id;
       $document_id = $existing_offer->document_id;
     } else {
       // No generated offer found - need to generate first
-      return ['success' => FALSE, 'error' => 'No offer letter found. Please generate the offer letter first.'];
+      $status_msg = $existing_offer ? " (current status: {$existing_offer->status})" : "";
+      return ['success' => FALSE, 'error' => 'No offer letter found. Please generate the offer letter first.' . $status_msg];
     }
 
     // Send email with the correct document ID (integer)
