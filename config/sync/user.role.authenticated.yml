@@ -15,7 +15,6 @@ dependencies:
     - search
     - shortcut
     - system
-    - user_management
 _core:
   default_config_hash: cFrlqjtkTfvY3RGccjJkPf1SGIfJ942IrxTLWAO4mgA
 id: authenticated

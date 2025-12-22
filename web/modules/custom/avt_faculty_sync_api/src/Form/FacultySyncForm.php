@@ -373,12 +373,13 @@ class FacultySyncForm extends FormBase {
       if (!empty($success_records)) {
         $report_html .= '<div style="margin: 20px 0;"><h4 style="color: green;">✓ Successfully Processed (' . count($success_records) . ')</h4>';
         $report_html .= '<table class="table table-striped" style="width: 100%; border-collapse: collapse;">';
-        $report_html .= '<thead><tr style="background-color: #d4edda;"><th style="padding: 8px; border: 1px solid #ddd;">ID</th><th style="padding: 8px; border: 1px solid #ddd;">Name</th><th style="padding: 8px; border: 1px solid #ddd;">Email</th><th style="padding: 8px; border: 1px solid #ddd;">Action</th></tr></thead><tbody>';
+        $report_html .= '<thead><tr style="background-color: #d4edda;"><th style="padding: 8px; border: 1px solid #ddd;">ID</th><th style="padding: 8px; border: 1px solid #ddd;">Name</th><th style="padding: 8px; border: 1px solid #ddd;">Email</th><th style="padding: 8px; border: 1px solid #ddd;">Department</th><th style="padding: 8px; border: 1px solid #ddd;">Action</th></tr></thead><tbody>';
         foreach ($success_records as $record) {
           $report_html .= '<tr>';
           $report_html .= '<td style="padding: 8px; border: 1px solid #ddd;">' . htmlspecialchars($record['id']) . '</td>';
           $report_html .= '<td style="padding: 8px; border: 1px solid #ddd;">' . htmlspecialchars($record['name']) . '</td>';
           $report_html .= '<td style="padding: 8px; border: 1px solid #ddd;">' . htmlspecialchars($record['email']) . '</td>';
+          $report_html .= '<td style="padding: 8px; border: 1px solid #ddd;">' . htmlspecialchars($record['department'] ?? 'N/A') . '</td>';
           $report_html .= '<td style="padding: 8px; border: 1px solid #ddd;"><span style="color: green;">✓ ' . htmlspecialchars($record['action']) . '</span></td>';
           $report_html .= '</tr>';
         }
@@ -388,13 +389,18 @@ class FacultySyncForm extends FormBase {
       // Failed records table
       if (!empty($failed_records)) {
         $report_html .= '<div style="margin: 20px 0;"><h4 style="color: red;">✗ Failed Records (' . count($failed_records) . ')</h4>';
+        $report_html .= '<p style="color: #856404; background-color: #fff3cd; padding: 10px; border-left: 4px solid #ffc107;">
+          <strong>⚠️ Important:</strong> The following faculty members could not be synced because their departments do not exist in the system. 
+          Please review the department names and create the missing departments in the taxonomy, or correct the department names in the source data.
+        </p>';
         $report_html .= '<table class="table table-striped" style="width: 100%; border-collapse: collapse;">';
-        $report_html .= '<thead><tr style="background-color: #f8d7da;"><th style="padding: 8px; border: 1px solid #ddd;">ID</th><th style="padding: 8px; border: 1px solid #ddd;">Name</th><th style="padding: 8px; border: 1px solid #ddd;">Email</th><th style="padding: 8px; border: 1px solid #ddd;">Failure Reason</th></tr></thead><tbody>';
+        $report_html .= '<thead><tr style="background-color: #f8d7da;"><th style="padding: 8px; border: 1px solid #ddd;">ID</th><th style="padding: 8px; border: 1px solid #ddd;">Name</th><th style="padding: 8px; border: 1px solid #ddd;">Email</th><th style="padding: 8px; border: 1px solid #ddd;">Department (from API)</th><th style="padding: 8px; border: 1px solid #ddd;">Failure Reason</th></tr></thead><tbody>';
         foreach ($failed_records as $record) {
           $report_html .= '<tr>';
           $report_html .= '<td style="padding: 8px; border: 1px solid #ddd;">' . htmlspecialchars($record['id']) . '</td>';
           $report_html .= '<td style="padding: 8px; border: 1px solid #ddd;">' . htmlspecialchars($record['name']) . '</td>';
           $report_html .= '<td style="padding: 8px; border: 1px solid #ddd;">' . htmlspecialchars($record['email']) . '</td>';
+          $report_html .= '<td style="padding: 8px; border: 1px solid #ddd; font-weight: bold;">' . htmlspecialchars($record['department'] ?? 'N/A') . '</td>';
           $report_html .= '<td style="padding: 8px; border: 1px solid #ddd; color: red;">✗ ' . htmlspecialchars($record['reason']) . '</td>';
           $report_html .= '</tr>';
         }

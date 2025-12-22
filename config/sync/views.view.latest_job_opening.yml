@@ -13,7 +13,6 @@ dependencies:
     - node.type.news
   module:
     - datetime
-    - image_field_slider
     - link
     - node
     - options

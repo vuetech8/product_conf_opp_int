@@ -124,8 +124,7 @@ function avt_opportunity_schema() {
     ],
     'indexes' => [
       'status' => ['status'],
-      'batch_name' => ['batch_name'],
-      'dates' => ['start_date', 'end_date'],
+      'post_mode' => ['post_mode'],
     ],
   ];
 
@@ -758,9 +757,19 @@ function avt_opportunity_update_9002() {
 function avt_opportunity_update_9003() {
   $database = \Drupal::database();
   $schema = $database->schema();
+  $module_schema = avt_opportunity_schema();
   
-  // Step 1: Add post_mode field to avt_post_applying_config
-  if (!$schema->fieldExists('avt_post_applying_config', 'post_mode')) {
+  // Step 0: Create missing core tables if they don't exist
+  $required_tables = ['avt_post_applying_config', 'avt_post_candidate_applications', 'avt_post_department_faculty'];
+  foreach ($required_tables as $table_name) {
+    if (!$schema->tableExists($table_name) && isset($module_schema[$table_name])) {
+      $schema->createTable($table_name, $module_schema[$table_name]);
+      \Drupal::messenger()->addStatus(t('Created missing table: @table', ['@table' => $table_name]));
+    }
+  }
+  
+  // Step 1: Add post_mode field to avt_post_applying_config (if table exists and field doesn't)
+  if ($schema->tableExists('avt_post_applying_config') && !$schema->fieldExists('avt_post_applying_config', 'post_mode')) {
     $schema->addField('avt_post_applying_config', 'post_mode', [
       'type' => 'varchar',
       'length' => 20,
@@ -777,12 +786,11 @@ function avt_opportunity_update_9003() {
   
   // Step 2: Create avt_post_review_cycles table
   if (!$schema->tableExists('avt_post_review_cycles')) {
-    $review_cycles_schema = avt_opportunity_schema()['avt_post_review_cycles'];
-    $schema->createTable('avt_post_review_cycles', $review_cycles_schema);
+    $schema->createTable('avt_post_review_cycles', $module_schema['avt_post_review_cycles']);
   }
   
-  // Step 3: Add review_cycle_id to avt_post_candidate_applications
-  if (!$schema->fieldExists('avt_post_candidate_applications', 'review_cycle_id')) {
+  // Step 3: Add review_cycle_id to avt_post_candidate_applications (if table exists and field doesn't)
+  if ($schema->tableExists('avt_post_candidate_applications') && !$schema->fieldExists('avt_post_candidate_applications', 'review_cycle_id')) {
     $schema->addField('avt_post_candidate_applications', 'review_cycle_id', [
       'type' => 'int',
       'not null' => FALSE,

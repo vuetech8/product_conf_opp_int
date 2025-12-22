@@ -112,13 +112,13 @@ class FacultySyncService {
       'failed_records' => [],
       'success_records' => [],
       'department_mismatches' => [],
-      'departments_created' => [],
     ];
 
     foreach ($chunk as $record) {
       $record_id = $record['id'] ?? 'unknown';
       $record_name = trim(($record['sname'] ?? '') . ' ' . ($record['name'] ?? ''));
       $record_email = $this->extractFirstEmail($record['email'] ?? '');
+      $department_name = $record['department_name'] ?? '';
       
       try {
         $result['processed']++;
@@ -131,6 +131,7 @@ class FacultySyncService {
             'id' => $record_id,
             'name' => $record_name,
             'email' => $record_email,
+            'department' => $department_name,
             'reason' => $validation_error,
           ];
           $result['errors'][] = "ID: {$record_id} - {$validation_error}";
@@ -148,6 +149,7 @@ class FacultySyncService {
             'id' => $record_id,
             'name' => $record_name,
             'email' => $record_email,
+            'department' => $department_name,
             'action' => 'Created',
           ];
         }
@@ -157,6 +159,7 @@ class FacultySyncService {
             'id' => $record_id,
             'name' => $record_name,
             'email' => $record_email,
+            'department' => $department_name,
             'action' => 'Updated',
           ];
         }
@@ -166,35 +169,30 @@ class FacultySyncService {
             'id' => $record_id,
             'name' => $record_name,
             'email' => $record_email,
+            'department' => $department_name,
             'reason' => 'Unknown processing result',
           ];
-        }
-        
-        // Track department information
-        if (is_array($operation_result) && !empty($operation_result['department_status'])) {
-          if ($operation_result['department_status'] === 'created') {
-            $result['departments_created'][] = [
-              'name' => $record['department_name'] ?? '',
-              'faculty' => $record_name,
-            ];
-          }
-          elseif ($operation_result['department_status'] === 'mismatch') {
-            $result['department_mismatches'][] = [
-              'id' => $record_id,
-              'name' => $record_name,
-              'email' => $record_email,
-              'api_department' => $record['department_name'] ?? '',
-              'message' => $operation_result['department_message'] ?? '',
-            ];
-          }
         }
       }
       catch (\Exception $e) {
         $error_message = $e->getMessage();
+        
+        // Check if this is a department mismatch error
+        if (strpos($error_message, 'does not exist in taxonomy') !== FALSE) {
+          $result['department_mismatches'][] = [
+            'id' => $record_id,
+            'name' => $record_name,
+            'email' => $record_email,
+            'api_department' => $department_name,
+            'message' => $error_message,
+          ];
+        }
+        
         $result['failed_records'][] = [
           'id' => $record_id,
           'name' => $record_name,
           'email' => $record_email,
+          'department' => $department_name,
           'reason' => $error_message,
         ];
         $result['errors'][] = "ID: {$record_id} ({$record_name}) - Error: {$error_message}";
@@ -289,7 +287,10 @@ class FacultySyncService {
    *   Whether to run in test mode.
    *
    * @return string|array
-   *   'created', 'updated', or array with status and department info.
+   *   'created', 'updated', 'skipped', or array with status and department info.
+   *
+   * @throws \Exception
+   *   If department doesn't exist in taxonomy.
    */
   protected function processFacultyRecord($record, $test_mode = FALSE) {
     $email = $this->extractFirstEmail($record['email']);
@@ -298,6 +299,26 @@ class FacultySyncService {
     // Create full name by merging sname and name
     $full_name = trim(($record['sname'] ?? '') . ' ' . ($record['name'] ?? ''));
     $full_name = ucwords(strtolower($full_name));
+    
+    $department_name = $record['department_name'] ?? '';
+
+    // CRITICAL: Check if department exists BEFORE creating/updating user
+    if (!empty($department_name)) {
+      $department_result = $this->getDepartmentTermId($department_name);
+      
+      if (!$department_result['tid']) {
+        // Department doesn't exist - throw exception with details
+        $available = !empty($department_result['available_departments']) 
+          ? implode(', ', $department_result['available_departments']) 
+          : 'No departments configured';
+          
+        throw new \Exception(
+          "Department '{$department_name}' does not exist in taxonomy. " .
+          "Available departments: {$available}. " .
+          "Please create this department first or correct the department name."
+        );
+      }
+    }
 
     if ($test_mode) {
       // In test mode, just return what would happen
@@ -346,18 +367,15 @@ class FacultySyncService {
       $user->set('field_department_code', $record['department_code'] ?? '');
     }
 
-    // Handle department taxonomy reference
+    // Handle department taxonomy reference (we already validated it exists above)
     $department_status = NULL;
     $department_message = NULL;
-    if ($user->hasField('field_department') && !empty($record['department_name'])) {
-      $department_result = $this->getDepartmentTermId($record['department_name']);
+    if ($user->hasField('field_department') && !empty($department_name)) {
+      $department_result = $this->getDepartmentTermId($department_name);
       
       if ($department_result['tid']) {
         $user->set('field_department', $department_result['tid']);
-        $department_status = $department_result['created'] ? 'created' : 'found';
-      }
-      else {
-        $department_status = 'mismatch';
+        $department_status = 'assigned';
         $department_message = $department_result['message'];
       }
     }
@@ -374,32 +392,29 @@ class FacultySyncService {
     $user->save();
 
     $this->loggerFactory->get('avt_faculty_sync_api')->info(
-      $is_new ? 'Created user @email (@name)' : 'Updated user @email (@name)',
-      ['@email' => $email, '@name' => $full_name]
+      $is_new ? 'Created user @email (@name) with department @dept' : 'Updated user @email (@name) with department @dept',
+      ['@email' => $email, '@name' => $full_name, '@dept' => $department_name]
     );
 
     $result = $is_new ? 'created' : 'updated';
     
-    // Return array with department status if there's department info
-    if ($department_status) {
-      return [
-        'status' => $result,
-        'department_status' => $department_status,
-        'department_message' => $department_message,
-      ];
-    }
-    
-    return $result;
+    // Return array with department status
+    return [
+      'status' => $result,
+      'department_status' => $department_status,
+      'department_message' => $department_message,
+      'department_name' => $department_name,
+    ];
   }
 
   /**
-   * Get or create department taxonomy term.
+   * Get department taxonomy term ID (WITHOUT creating new ones).
    *
    * @param string $department_name
    *   The department name from API.
    *
    * @return array
-   *   Array with 'tid', 'created', and 'message' keys.
+   *   Array with 'tid', 'created', 'message', and 'available_departments' keys.
    */
   protected function getDepartmentTermId($department_name) {
     if (empty($department_name)) {
@@ -407,6 +422,7 @@ class FacultySyncService {
         'tid' => NULL,
         'created' => FALSE,
         'message' => 'Empty department name',
+        'available_departments' => [],
       ];
     }
 
@@ -415,70 +431,84 @@ class FacultySyncService {
     try {
       $term_storage = $this->entityTypeManager->getStorage('taxonomy_term');
       
-      // First, try exact match
-      $terms = $term_storage->loadByProperties([
-        'vid' => 'department',
-        'name' => $department_name,
-      ]);
-
-      if (!empty($terms)) {
-        $term = reset($terms);
-        return [
-          'tid' => $term->id(),
-          'created' => FALSE,
-          'message' => 'Exact match found',
-        ];
-      }
-
-      // Try case-insensitive search
+      // Get all existing departments for reference
       $query = \Drupal::entityQuery('taxonomy_term')
         ->condition('vid', 'department')
         ->accessCheck(FALSE);
       
       $tids = $query->execute();
+      $available_departments = [];
       
-      if (!empty($tids)) {
-        $terms = $term_storage->loadMultiple($tids);
-        foreach ($terms as $term) {
-          if (strcasecmp($term->getName(), $department_name) === 0) {
-            return [
-              'tid' => $term->id(),
-              'created' => FALSE,
-              'message' => 'Case-insensitive match found',
-            ];
-          }
-        }
-        
-        // Check for similar names (ignoring extra spaces, special characters)
-        $normalized_api_name = $this->normalizeDepartmentName($department_name);
-        foreach ($terms as $term) {
-          $normalized_term_name = $this->normalizeDepartmentName($term->getName());
-          if ($normalized_api_name === $normalized_term_name) {
-            return [
-              'tid' => $term->id(),
-              'created' => FALSE,
-              'message' => 'Similar match found (normalized)',
-            ];
-          }
-        }
+      if (empty($tids)) {
+        return [
+          'tid' => NULL,
+          'created' => FALSE,
+          'message' => 'No departments exist in taxonomy. Please create department terms first.',
+          'available_departments' => [],
+        ];
       }
-
-      // No match found - create new term
-      $new_term = $term_storage->create([
+      
+      $terms = $term_storage->loadMultiple($tids);
+      foreach ($terms as $term) {
+        $available_departments[] = $term->getName();
+      }
+      
+      // First, try exact match
+      $exact_match_terms = $term_storage->loadByProperties([
         'vid' => 'department',
         'name' => $department_name,
       ]);
-      $new_term->save();
 
-      $this->loggerFactory->get('avt_faculty_sync_api')->notice(
-        'Created new department term: @name (ID: @tid)',
-        ['@name' => $department_name, '@tid' => $new_term->id()]
+      if (!empty($exact_match_terms)) {
+        $term = reset($exact_match_terms);
+        return [
+          'tid' => $term->id(),
+          'created' => FALSE,
+          'message' => 'Exact match found',
+          'available_departments' => $available_departments,
+        ];
+      }
+
+      // Try case-insensitive search
+      foreach ($terms as $term) {
+        if (strcasecmp($term->getName(), $department_name) === 0) {
+          return [
+            'tid' => $term->id(),
+            'created' => FALSE,
+            'message' => 'Case-insensitive match found',
+            'available_departments' => $available_departments,
+          ];
+        }
+      }
+      
+      // Check for similar names (ignoring extra spaces, special characters)
+      $normalized_api_name = $this->normalizeDepartmentName($department_name);
+      foreach ($terms as $term) {
+        $normalized_term_name = $this->normalizeDepartmentName($term->getName());
+        if ($normalized_api_name === $normalized_term_name) {
+          return [
+            'tid' => $term->id(),
+            'created' => FALSE,
+            'message' => 'Similar match found (normalized)',
+            'available_departments' => $available_departments,
+          ];
+        }
+      }
+
+      // No match found - DO NOT CREATE, return error with available options
+      $this->loggerFactory->get('avt_faculty_sync_api')->warning(
+        'Department "@name" not found in taxonomy. Available departments: @available',
+        [
+          '@name' => $department_name,
+          '@available' => implode(', ', $available_departments),
+        ]
       );
 
       return [
-        'tid' => $new_term->id(),
-        'created' => TRUE,
-        'message' => 'New department term created',
+        'tid' => NULL,
+        'created' => FALSE,
+        'message' => "Department not found in taxonomy",
+        'available_departments' => $available_departments,
       ];
     }
     catch (\Exception $e) {
@@ -491,6 +521,7 @@ class FacultySyncService {
         'tid' => NULL,
         'created' => FALSE,
         'message' => 'Error: ' . $e->getMessage(),
+        'available_departments' => [],
       ];
     }
   }
