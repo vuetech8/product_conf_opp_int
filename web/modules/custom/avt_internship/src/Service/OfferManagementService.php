@@ -765,7 +765,7 @@ class OfferManagementService {
       $webform_id = $submission->getWebform()->id();
       $webform = $submission->getWebform();
       $elements = $webform->getElementsDecoded();
-      $internship_type = $elements['internship_type']['#default_value'] ?? NULL;
+      $internship_type = isset($elements['internship_type']['#default_value']) ? $elements['internship_type']['#default_value'] : NULL;
 
       if ($internship_type === 'summer_internship') {
         // Automatically promote next candidate from waitlist
