@@ -172,7 +172,13 @@ class OfferAcceptanceController extends ControllerBase {
     $token = $data['token'] ?? $request->request->get('token');
     $reason = $data['reason'] ?? $request->request->get('reason');
 
+    \Drupal::logger('avt_internship')->info('Decline request received - Token: @token, Reason: @reason', [
+      '@token' => $token ? substr($token, 0, 15) . '...' : 'EMPTY',
+      '@reason' => $reason ?? 'EMPTY',
+    ]);
+
     if (empty($token)) {
+      \Drupal::logger('avt_internship')->error('Decline failed: Token is empty');
       return new JsonResponse([
         'success' => FALSE,
         'error' => 'Token is required.',
@@ -180,6 +186,7 @@ class OfferAcceptanceController extends ControllerBase {
     }
 
     if (empty($reason)) {
+      \Drupal::logger('avt_internship')->error('Decline failed: Reason is empty');
       return new JsonResponse([
         'success' => FALSE,
         'error' => 'Reason is required.',
@@ -189,6 +196,11 @@ class OfferAcceptanceController extends ControllerBase {
     try {
       // First validate token to get offer details
       $validation = $this->offerManagement->validateOfferToken($token);
+      
+      \Drupal::logger('avt_internship')->info('Token validation result: valid=@valid, error=@error', [
+        '@valid' => $validation['valid'] ? 'YES' : 'NO',
+        '@error' => $validation['error'] ?? 'none',
+      ]);
       
       if (!$validation['valid']) {
         return new JsonResponse([
