@@ -286,11 +286,18 @@ class TopicApprovalService {
       $allowed_values = [];
     }
     
-    // Normalize all values to array format
+    // Normalize all values to array format and force scalar labels
     $normalized_values = [];
     foreach ($allowed_values as $item) {
       if (is_array($item) && isset($item['value'])) {
-        $normalized_values[] = $item;
+        $label = $item['label'] ?? $item['value'];
+        if (is_array($label)) {
+          $label = reset($label);
+        }
+        $normalized_values[] = [
+          'value' => (string) $item['value'],
+          'label' => (string) $label,
+        ];
       }
     }
     $allowed_values = $normalized_values;
