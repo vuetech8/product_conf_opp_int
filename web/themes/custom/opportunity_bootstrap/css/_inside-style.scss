@@ -656,3 +656,18 @@
         }
     }
 }
+
+.webform-multiple-add {
+    .js-form-item {
+        .form-number {
+            display: none;
+        }
+    }
+}
+.webform-multiple-table td input[type="image"] + input[type="image"] {
+    margin-left: 0px !important;
+}
+
+.webform-multiple-table td input[type="image"] {
+    margin: 2px 0px !important;
+}
