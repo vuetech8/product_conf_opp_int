@@ -137,36 +137,16 @@ class PaymentEmailService {
     $user_name = $user->getDisplayName();
     $conference_title = $conference->getTitle();
     
-    $subject = 'Payment Received - Pending Verification - ' . $conference_title;
-    
-    $body = '
-      <div style="font-family: Arial, sans-serif; max-width: 600px; margin: 0 auto; padding: 20px; border: 1px solid #ddd; border-radius: 8px;">
-        <h2 style="color: #ffc107;">⏳ Payment Pending Verification</h2>
-        <p>Dear ' . htmlspecialchars($user_name) . ',</p>
-        <p>We have received your offline payment proof for:</p>
-        
-        <div style="background: #f8f9fa; padding: 15px; border-radius: 5px; margin: 15px 0;">
-          <p style="margin: 5px 0;"><strong>Conference:</strong> ' . htmlspecialchars($conference_title) . '</p>
-          <p style="margin: 5px 0;"><strong>Transaction ID:</strong> ' . htmlspecialchars($transaction->id) . '</p>
-          <p style="margin: 5px 0;"><strong>Amount:</strong> ' . htmlspecialchars($transaction->currency) . ' ' . number_format($transaction->amount, 2) . '</p>
-          <p style="margin: 5px 0;"><strong>Status:</strong> Pending Verification</p>
-        </div>
-        
-        <p>Your payment proof is currently under review by our admin team. This typically takes <strong>1-2 business days</strong>.</p>
-        
-        <p>You will receive a confirmation email once your payment is verified.</p>
-        
-        <p>If you have any questions, please contact us.</p>
-        
-        <p>Thank you for your patience!</p>
-      </div>
-    ';
+    // Prepare tokens
+    $tokens = [
+      'user_name' => $user_name,
+      'conference_name' => $conference_title,
+      'transaction_id' => $transaction->id,
+      'amount' => $transaction->currency . ' ' . number_format($transaction->amount, 2),
+      'status' => 'Pending Verification',
+    ];
 
-    if (!function_exists('avt_send_email')) {
-      $this->loggerFactory->get('avt_conference')->error('avt_send_email function not found.');
-      return FALSE;
-    }
-
+    // Skip email on local development
     $is_local = (strpos(\Drupal::request()->getHost(), 'lndo.site') !== FALSE || 
                  strpos(\Drupal::request()->getHost(), 'localhost') !== FALSE);
     
@@ -178,13 +158,22 @@ class PaymentEmailService {
       return TRUE;
     }
 
-    avt_send_email($user_email, $subject, $body, ['name' => $user_name]);
-    $this->loggerFactory->get('avt_conference')->info(
-      'Pending verification email sent to @email',
-      ['@email' => $user_email]
+    // Send using template helper
+    $result = $this->emailTemplateHelper->sendTemplatedEmail(
+      'payment_pending',
+      $user_email,
+      $tokens,
+      $user_name
     );
+    
+    if ($result) {
+      $this->loggerFactory->get('avt_conference')->info(
+        'Pending verification email sent to @email',
+        ['@email' => $user_email]
+      );
+    }
 
-    return TRUE;
+    return $result;
   }
 
   /**
@@ -342,33 +331,13 @@ class PaymentEmailService {
       'submission_id' => $registration_id,
     ], ['absolute' => TRUE])->toString();
     
-    $subject = 'Payment Reminder - ' . $conference_title;
-    
-    $body = '
-      <div style="font-family: Arial, sans-serif; max-width: 600px; margin: 0 auto; padding: 20px; border: 1px solid #ddd; border-radius: 8px;">
-        <h2 style="color: #ffc107;">⏰ Payment Reminder</h2>
-        <p>Dear ' . htmlspecialchars($user_name) . ',</p>
-        <p>This is a reminder that your payment for <strong>' . htmlspecialchars($conference_title) . '</strong> is still pending.</p>
-        
-        <div style="background: #fff3cd; padding: 15px; border-radius: 5px; margin: 15px 0; border-left: 4px solid #ffc107;">
-          <p style="margin: 5px 0;"><strong>Conference:</strong> ' . htmlspecialchars($conference_title) . '</p>
-          <p style="margin: 5px 0;"><strong>Registration ID:</strong> ' . htmlspecialchars($registration_id) . '</p>
-        </div>
-        
-        <p>To complete your registration, please proceed with the payment:</p>
-        
-        <p><a href="' . $payment_url . '" style="display: inline-block; padding: 12px 25px; background: #28a745; color: white; text-decoration: none; border-radius: 5px; margin: 15px 0; font-weight: bold;">Complete Payment Now</a></p>
-        
-        <p>If you have already made the payment, please disregard this reminder.</p>
-        
-        <p>If you have any questions, please contact us.</p>
-      </div>
-    ';
-
-    if (!function_exists('avt_send_email')) {
-      $this->loggerFactory->get('avt_conference')->error('avt_send_email function not found.');
-      return FALSE;
-    }
+    // Prepare tokens
+    $tokens = [
+      'user_name' => $user_name,
+      'conference_name' => $conference_title,
+      'registration_id' => $registration_id,
+      'payment_url' => $payment_url,
+    ];
 
     $is_local = (strpos(\Drupal::request()->getHost(), 'lndo.site') !== FALSE || 
                  strpos(\Drupal::request()->getHost(), 'localhost') !== FALSE);
@@ -381,13 +350,22 @@ class PaymentEmailService {
       return TRUE;
     }
 
-    avt_send_email($user_email, $subject, $body, ['name' => $user_name]);
-    $this->loggerFactory->get('avt_conference')->info(
-      'Payment reminder email sent to @email',
-      ['@email' => $user_email]
+    // Send using template helper
+    $result = $this->emailTemplateHelper->sendTemplatedEmail(
+      'payment_reminder',
+      $user_email,
+      $tokens,
+      $user_name
     );
+    
+    if ($result) {
+      $this->loggerFactory->get('avt_conference')->info(
+        'Payment reminder email sent to @email',
+        ['@email' => $user_email]
+      );
+    }
 
-    return TRUE;
+    return $result;
   }
 
   /**
@@ -512,32 +490,16 @@ class PaymentEmailService {
       'transaction_id' => $transaction->id,
     ], ['absolute' => TRUE])->toString();
     
-    $subject = 'New Payment Requires Verification - Transaction #' . $transaction->id;
-    
-    $body = '
-      <div style="font-family: Arial, sans-serif; max-width: 600px; margin: 0 auto; padding: 20px; border: 1px solid #ddd; border-radius: 8px;">
-        <h2 style="color: #dc3545;">ὑ4 Action Required: Payment Verification</h2>
-        <p>A new offline payment has been submitted and requires your verification:</p>
-        
-        <div style="background: #fff3cd; padding: 15px; border-radius: 5px; margin: 15px 0; border-left: 4px solid #ffc107;">
-          <h3 style="margin-top: 0;">Transaction Details</h3>
-          <p style="margin: 5px 0;"><strong>Transaction ID:</strong> ' . htmlspecialchars($transaction->id) . '</p>
-          <p style="margin: 5px 0;"><strong>Conference:</strong> ' . htmlspecialchars($conference_title) . '</p>
-          <p style="margin: 5px 0;"><strong>User:</strong> ' . htmlspecialchars($user_name) . ' (' . htmlspecialchars($user_email) . ')</p>
-          <p style="margin: 5px 0;"><strong>Amount:</strong> ' . htmlspecialchars($transaction->currency) . ' ' . number_format($transaction->amount, 2) . '</p>
-          <p style="margin: 5px 0;"><strong>Submission Date:</strong> ' . date('F j, Y, g:i a', $transaction->created ?? time()) . '</p>
-        </div>
-        
-        <p><a href="' . $verification_url . '" style="display: inline-block; padding: 12px 25px; background: #007bff; color: white; text-decoration: none; border-radius: 5px; margin: 15px 0; font-weight: bold;">Review Payment →</a></p>
-        
-        <p>Please review the payment proof and verify or reject the transaction.</p>
-      </div>
-    ';
-
-    if (!function_exists('avt_send_email')) {
-      $this->loggerFactory->get('avt_conference')->error('avt_send_email function not found.');
-      return FALSE;
-    }
+    // Prepare tokens
+    $tokens = [
+      'transaction_id' => $transaction->id,
+      'conference_name' => $conference_title,
+      'user_name' => $user_name,
+      'user_email' => $user_email,
+      'amount' => $transaction->currency . ' ' . number_format($transaction->amount, 2),
+      'submission_date' => date('F j, Y, g:i a', $transaction->created ?? time()),
+      'verification_url' => $verification_url,
+    ];
 
     $is_local = (strpos(\Drupal::request()->getHost(), 'lndo.site') !== FALSE || 
                  strpos(\Drupal::request()->getHost(), 'localhost') !== FALSE);
@@ -550,13 +512,21 @@ class PaymentEmailService {
       return TRUE;
     }
 
-    avt_send_email($admin_email, $subject, $body);
-    $this->loggerFactory->get('avt_conference')->info(
-      'Admin verification email sent to @email for transaction @id',
-      ['@email' => $admin_email, '@id' => $transaction->id]
+    // Send using template helper
+    $result = $this->emailTemplateHelper->sendTemplatedEmail(
+      'admin_payment_verification',
+      $admin_email,
+      $tokens
     );
+    
+    if ($result) {
+      $this->loggerFactory->get('avt_conference')->info(
+        'Admin verification email sent to @email for transaction @id',
+        ['@email' => $admin_email, '@id' => $transaction->id]
+      );
+    }
 
-    return TRUE;
+    return $result;
   }
 
 }

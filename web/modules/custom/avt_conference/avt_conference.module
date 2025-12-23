@@ -1374,6 +1374,75 @@ function avt_conference_mail($key, &$message, $params) {
       $message['body'][] = t('Best regards,');
       $message['body'][] = $conference_title . ' Organizing Committee';
       break;
+      
+    case 'report_manager_assigned':
+      // Check if custom template exists in configuration
+      $config_templates = \Drupal::config('avt_conference.email_templates');
+      $subject_template = $config_templates->get('report_manager_assigned_subject');
+      $body_template = $config_templates->get('report_manager_assigned_body');
+      
+      // Set subject (use custom template or default)
+      if (!empty($subject_template)) {
+        $message['subject'] = strtr($subject_template, [
+          '[conference_name]' => $params['conference_name'],
+          '[site_name]' => $site_name,
+        ]);
+      }
+      else {
+        $message['subject'] = $params['subject'];
+      }
+      
+      // Set body (use custom template or default)
+      if (!empty($body_template)) {
+        $message['body'][] = strtr($body_template, [
+          '[user_name]' => $params['user_name'],
+          '[conference_name]' => $params['conference_name'],
+          '[conference_url]' => $params['conference_url'],
+          '[dashboard_url]' => $params['dashboard_url'],
+          '[assigned_by_name]' => $params['assigned_by_name'],
+          '[site_name]' => $site_name,
+        ]);
+      }
+      else {
+        // Default template
+        $message['body'][] = avt_conference_get_default_assignment_email($params, $site_name);
+      }
+      
+      $message['headers']['Content-Type'] = 'text/html; charset=UTF-8';
+      break;
+      
+    case 'report_manager_removed':
+      // Check if custom template exists
+      $config_templates = \Drupal::config('avt_conference.email_templates');
+      $subject_template = $config_templates->get('report_manager_removed_subject');
+      $body_template = $config_templates->get('report_manager_removed_body');
+      
+      // Set subject
+      if (!empty($subject_template)) {
+        $message['subject'] = strtr($subject_template, [
+          '[conference_name]' => $params['conference_name'],
+          '[site_name]' => $site_name,
+        ]);
+      }
+      else {
+        $message['subject'] = $params['subject'];
+      }
+      
+      // Set body
+      if (!empty($body_template)) {
+        $message['body'][] = strtr($body_template, [
+          '[user_name]' => $params['user_name'],
+          '[conference_name]' => $params['conference_name'],
+          '[site_name]' => $site_name,
+        ]);
+      }
+      else {
+        // Default template
+        $message['body'][] = avt_conference_get_default_removal_email($params, $site_name);
+      }
+      
+      $message['headers']['Content-Type'] = 'text/html; charset=UTF-8';
+      break;
   }
   
   $message['headers']['Content-Type'] = 'text/plain; charset=UTF-8';
@@ -1521,4 +1590,93 @@ function avt_conference_send_verification_email($account) {
       ]);
     }
   }
+}
+
+/**
+ * Get default assignment email template.
+ */
+function avt_conference_get_default_assignment_email($params, $site_name) {
+  return '
+    <div style="font-family: Arial, sans-serif; max-width: 600px; margin: 0 auto; padding: 20px; border: 1px solid #ddd; border-radius: 8px;">
+      <div style="background: linear-gradient(135deg, #0066cc 0%, #004499 100%); color: white; padding: 20px; text-align: center; border-radius: 5px;">
+        <h2 style="margin: 0;">👤 Report Manager Assignment</h2>
+      </div>
+      
+      <div style="padding: 30px 20px;">
+        <p style="font-size: 16px;">Dear <strong>' . htmlspecialchars($params['user_name']) . '</strong>,</p>
+        
+        <p>You have been assigned as a <strong>Report Manager</strong> for the conference:</p>
+        
+        <div style="background: #f0f7ff; padding: 20px; border-left: 4px solid #0066cc; margin: 20px 0;">
+          <h3 style="margin: 0 0 10px 0; color: #0066cc;">' . htmlspecialchars($params['conference_name']) . '</h3>
+          <p style="margin: 0; font-size: 14px; color: #666;">Assigned by: ' . htmlspecialchars($params['assigned_by_name']) . '</p>
+        </div>
+        
+        <h4 style="color: #333; margin-top: 30px;">Your Permissions:</h4>
+        <ul style="line-height: 1.8;">
+          <li><strong>View Reports and Submissions</strong> - Access all webform submissions for this conference</li>
+          <li><strong>Export Data as CSV</strong> - Download submission data in CSV format for analysis</li>
+          <li><strong>Export Submissions as PDF</strong> - Generate PDF documents of individual submissions</li>
+        </ul>
+        
+        <div style="text-align: center; margin: 30px 0;">
+          <a href="' . $params['dashboard_url'] . '" style="display: inline-block; padding: 15px 40px; background: #0066cc; color: white; text-decoration: none; border-radius: 5px; font-weight: bold; font-size: 16px;">Access Your Dashboard</a>
+        </div>
+        
+        <div style="text-align: center; margin: 20px 0;">
+          <a href="' . $params['conference_url'] . '" style="color: #0066cc; text-decoration: none; font-size: 14px;">View Conference Details</a>
+        </div>
+        
+        <hr style="border: none; border-top: 1px solid #ddd; margin: 30px 0;">
+        
+        <p style="font-size: 13px; color: #666;">If you have any questions about your role or responsibilities, please contact the conference administrator.</p>
+        
+        <p style="margin-top: 30px;">Best regards,<br><strong>' . htmlspecialchars($site_name) . ' Team</strong></p>
+      </div>
+      
+      <div style="background: #f8f9fa; padding: 15px; text-align: center; border-radius: 5px; margin-top: 20px;">
+        <p style="margin: 0; font-size: 12px; color: #999;">This is an automated email. Please do not reply to this message.</p>
+      </div>
+    </div>
+  ';
+}
+
+/**
+ * Get default removal email template.
+ */
+function avt_conference_get_default_removal_email($params, $site_name) {
+  return '
+    <div style="font-family: Arial, sans-serif; max-width: 600px; margin: 0 auto; padding: 20px; border: 1px solid #ddd; border-radius: 8px;">
+      <div style="background: linear-gradient(135deg, #dc3545 0%, #c82333 100%); color: white; padding: 20px; text-align: center; border-radius: 5px;">
+        <h2 style="margin: 0;">🔔 Report Manager Assignment Removed</h2>
+      </div>
+      
+      <div style="padding: 30px 20px;">
+        <p style="font-size: 16px;">Dear <strong>' . htmlspecialchars($params['user_name']) . '</strong>,</p>
+        
+        <p>Your assignment as Report Manager has been removed for the following conference:</p>
+        
+        <div style="background: #f8d7da; padding: 20px; border-left: 4px solid #dc3545; margin: 20px 0;">
+          <h3 style="margin: 0; color: #721c24;">' . htmlspecialchars($params['conference_name']) . '</h3>
+        </div>
+        
+        <p>You no longer have access to:</p>
+        <ul style="line-height: 1.8;">
+          <li>View conference submissions and reports</li>
+          <li>Export data as CSV</li>
+          <li>Export submissions as PDF</li>
+        </ul>
+        
+        <hr style="border: none; border-top: 1px solid #ddd; margin: 30px 0;">
+        
+        <p style="font-size: 13px; color: #666;">If you believe this was done in error or have questions, please contact the conference administrator.</p>
+        
+        <p style="margin-top: 30px;">Best regards,<br><strong>' . htmlspecialchars($site_name) . ' Team</strong></p>
+      </div>
+      
+      <div style="background: #f8f9fa; padding: 15px; text-align: center; border-radius: 5px; margin-top: 20px;">
+        <p style="margin: 0; font-size: 12px; color: #999;">This is an automated email. Please do not reply to this message.</p>
+      </div>
+    </div>
+  ';
 }

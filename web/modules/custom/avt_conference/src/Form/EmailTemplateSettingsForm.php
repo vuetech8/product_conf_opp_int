@@ -261,6 +261,74 @@ class EmailTemplateSettingsForm extends ConfigFormBase {
       '#description' => $this->t('Tokens: [user_name], [conference_name], [reject_reason], [payment_url]'),
     ];
 
+    $form['accordion_wrapper']['payment_emails']['payment_pending_subject'] = [
+      '#type' => 'textfield',
+      '#title' => $this->t('Payment Pending Verification Subject'),
+      '#default_value' => $config->get('payment_pending_subject') ?? 'Payment Received - Pending Verification',
+      '#required' => FALSE,
+      '#description' => $this->t('Tokens: [user_name], [conference_name]'),
+    ];
+
+    $form['accordion_wrapper']['payment_emails']['payment_pending_body'] = [
+      '#type' => 'text_format',
+      '#title' => $this->t('Payment Pending Verification Body'),
+      '#default_value' => $config->get('payment_pending_body') ?? $this->getDefaultPaymentPendingBody(),
+      '#format' => 'full_html',
+      '#required' => FALSE,
+      '#description' => $this->t('Tokens: [user_name], [conference_name], [transaction_id], [amount], [status]'),
+    ];
+
+    $form['accordion_wrapper']['payment_emails']['payment_reminder_subject'] = [
+      '#type' => 'textfield',
+      '#title' => $this->t('Payment Reminder Subject'),
+      '#default_value' => $config->get('payment_reminder_subject') ?? 'Payment Reminder - [conference_name]',
+      '#required' => FALSE,
+      '#description' => $this->t('Tokens: [user_name], [conference_name]'),
+    ];
+
+    $form['accordion_wrapper']['payment_emails']['payment_reminder_body'] = [
+      '#type' => 'text_format',
+      '#title' => $this->t('Payment Reminder Body'),
+      '#default_value' => $config->get('payment_reminder_body') ?? $this->getDefaultPaymentReminderBody(),
+      '#format' => 'full_html',
+      '#required' => FALSE,
+      '#description' => $this->t('Tokens: [user_name], [conference_name], [registration_id], [payment_url]'),
+    ];
+
+    $form['accordion_wrapper']['payment_emails']['payment_receipt_subject'] = [
+      '#type' => 'textfield',
+      '#title' => $this->t('Payment Receipt Subject'),
+      '#default_value' => $config->get('payment_receipt_subject') ?? 'Payment Receipt - [conference_name]',
+      '#required' => FALSE,
+      '#description' => $this->t('Tokens: [user_name], [conference_name]'),
+    ];
+
+    $form['accordion_wrapper']['payment_emails']['payment_receipt_body'] = [
+      '#type' => 'text_format',
+      '#title' => $this->t('Payment Receipt Body'),
+      '#default_value' => $config->get('payment_receipt_body') ?? $this->getDefaultPaymentReceiptBody(),
+      '#format' => 'full_html',
+      '#required' => FALSE,
+      '#description' => $this->t('Tokens: [user_name], [conference_name], [receipt_number], [amount], [payment_method], [payment_date], [site_name]'),
+    ];
+
+    $form['accordion_wrapper']['payment_emails']['admin_payment_verification_subject'] = [
+      '#type' => 'textfield',
+      '#title' => $this->t('Admin Payment Verification Needed Subject'),
+      '#default_value' => $config->get('admin_payment_verification_subject') ?? 'New Payment Requires Verification',
+      '#required' => FALSE,
+      '#description' => $this->t('Sent to admin. Tokens: [transaction_id], [conference_name]'),
+    ];
+
+    $form['accordion_wrapper']['payment_emails']['admin_payment_verification_body'] = [
+      '#type' => 'text_format',
+      '#title' => $this->t('Admin Payment Verification Needed Body'),
+      '#default_value' => $config->get('admin_payment_verification_body') ?? $this->getDefaultAdminPaymentVerificationBody(),
+      '#format' => 'full_html',
+      '#required' => FALSE,
+      '#description' => $this->t('Tokens: [transaction_id], [conference_name], [user_name], [user_email], [amount], [submission_date], [verification_url]'),
+    ];
+
     // ==========================================================================
     // REGISTRATION EMAILS
     // ==========================================================================
@@ -323,6 +391,53 @@ class EmailTemplateSettingsForm extends ConfigFormBase {
       '#title' => $this->t('Block users until email verified'),
       '#default_value' => $config->get('block_until_verified') ?? TRUE,
       '#description' => $this->t('If enabled, new user accounts will be blocked until they verify their email address.'),
+    ];
+
+    // ==========================================================================
+    // REPORT MANAGER EMAILS
+    // ==========================================================================
+    $form['accordion_wrapper']['report_manager_emails'] = [
+      '#type' => 'details',
+      '#title' => $this->t('👤 Report Manager Emails'),
+      '#open' => FALSE,
+      '#tree' => FALSE,
+      '#attributes' => [
+        'class' => ['accordion-item', 'mb-2'],
+      ],
+    ];
+
+    $form['accordion_wrapper']['report_manager_emails']['report_manager_assigned_subject'] = [
+      '#type' => 'textfield',
+      '#title' => $this->t('Report Manager Assigned Subject'),
+      '#default_value' => $config->get('report_manager_assigned_subject') ?? 'You have been assigned as Report Manager - [conference_name]',
+      '#required' => FALSE,
+      '#description' => $this->t('Tokens: [user_name], [conference_name], [site_name]'),
+    ];
+
+    $form['accordion_wrapper']['report_manager_emails']['report_manager_assigned_body'] = [
+      '#type' => 'text_format',
+      '#title' => $this->t('Report Manager Assigned Body'),
+      '#default_value' => $config->get('report_manager_assigned_body') ?? '',
+      '#format' => 'full_html',
+      '#required' => FALSE,
+      '#description' => $this->t('Tokens: [user_name], [conference_name], [conference_url], [dashboard_url], [assigned_by_name], [site_name]. Leave empty to use default template.'),
+    ];
+
+    $form['accordion_wrapper']['report_manager_emails']['report_manager_removed_subject'] = [
+      '#type' => 'textfield',
+      '#title' => $this->t('Report Manager Removed Subject'),
+      '#default_value' => $config->get('report_manager_removed_subject') ?? 'Report Manager Assignment Removed - [conference_name]',
+      '#required' => FALSE,
+      '#description' => $this->t('Tokens: [user_name], [conference_name], [site_name]'),
+    ];
+
+    $form['accordion_wrapper']['report_manager_emails']['report_manager_removed_body'] = [
+      '#type' => 'text_format',
+      '#title' => $this->t('Report Manager Removed Body'),
+      '#default_value' => $config->get('report_manager_removed_body') ?? '',
+      '#format' => 'full_html',
+      '#required' => FALSE,
+      '#description' => $this->t('Tokens: [user_name], [conference_name], [site_name]. Leave empty to use default template.'),
     ];
 
     // ==========================================================================
@@ -404,6 +519,14 @@ class EmailTemplateSettingsForm extends ConfigFormBase {
     $config->set('payment_verified_body', is_array($values['payment_verified_body']) ? $values['payment_verified_body']['value'] : $values['payment_verified_body']);
     $config->set('payment_rejected_subject', $values['payment_rejected_subject']);
     $config->set('payment_rejected_body', is_array($values['payment_rejected_body']) ? $values['payment_rejected_body']['value'] : $values['payment_rejected_body']);
+    $config->set('payment_pending_subject', $values['payment_pending_subject'] ?? '');
+    $config->set('payment_pending_body', is_array($values['payment_pending_body']) ? $values['payment_pending_body']['value'] : $values['payment_pending_body']);
+    $config->set('payment_reminder_subject', $values['payment_reminder_subject'] ?? '');
+    $config->set('payment_reminder_body', is_array($values['payment_reminder_body']) ? $values['payment_reminder_body']['value'] : $values['payment_reminder_body']);
+    $config->set('payment_receipt_subject', $values['payment_receipt_subject'] ?? '');
+    $config->set('payment_receipt_body', is_array($values['payment_receipt_body']) ? $values['payment_receipt_body']['value'] : $values['payment_receipt_body']);
+    $config->set('admin_payment_verification_subject', $values['admin_payment_verification_subject'] ?? '');
+    $config->set('admin_payment_verification_body', is_array($values['admin_payment_verification_body']) ? $values['admin_payment_verification_body']['value'] : $values['admin_payment_verification_body']);
     
     // Registration Emails
     $config->set('registration_confirmation_subject', $values['registration_confirmation_subject']);
@@ -412,6 +535,12 @@ class EmailTemplateSettingsForm extends ConfigFormBase {
     $config->set('email_verification_body', is_array($values['email_verification_body']) ? $values['email_verification_body']['value'] : $values['email_verification_body']);
     $config->set('email_verification_expiry_hours', $values['email_verification_expiry_hours']);
     $config->set('block_until_verified', $values['block_until_verified']);
+    
+    // Report Manager Emails
+    $config->set('report_manager_assigned_subject', $values['report_manager_assigned_subject']);
+    $config->set('report_manager_assigned_body', is_array($values['report_manager_assigned_body']) ? $values['report_manager_assigned_body']['value'] : $values['report_manager_assigned_body']);
+    $config->set('report_manager_removed_subject', $values['report_manager_removed_subject']);
+    $config->set('report_manager_removed_body', is_array($values['report_manager_removed_body']) ? $values['report_manager_removed_body']['value'] : $values['report_manager_removed_body']);
     
     // Global Settings
     $config->set('from_name', $values['from_name']);
@@ -685,6 +814,94 @@ class EmailTemplateSettingsForm extends ConfigFormBase {
     <p style="font-size: 12px; color: #999; margin: 0;">
       If you did not create an account at [site_name], please ignore this email.
     </p>
+  </div>
+</div>';
+  }
+
+  private function getDefaultPaymentPendingBody() {
+    return '<div style="font-family: Arial, sans-serif; max-width: 600px; margin: 0 auto; padding: 20px; border: 1px solid #ddd; border-radius: 8px;">
+  <div style="background: #ffc107; color: #000; padding: 20px; text-align: center; border-radius: 5px;">
+    <h2 style="margin: 0;">⏳ Payment Pending Verification</h2>
+  </div>
+  <div style="padding: 20px;">
+    <p>Dear <strong>[user_name]</strong>,</p>
+    <p>We have received your offline payment proof for:</p>
+    <div style="background: #f8f9fa; padding: 15px; border-radius: 5px; margin: 15px 0;">
+      <p style="margin: 5px 0;"><strong>Conference:</strong> [conference_name]</p>
+      <p style="margin: 5px 0;"><strong>Transaction ID:</strong> [transaction_id]</p>
+      <p style="margin: 5px 0;"><strong>Amount:</strong> [amount]</p>
+      <p style="margin: 5px 0;"><strong>Status:</strong> [status]</p>
+    </div>
+    <p>Your payment proof is currently under review by our admin team. This typically takes <strong>1-2 business days</strong>.</p>
+    <p>You will receive a confirmation email once your payment is verified.</p>
+    <p>Thank you for your patience!</p>
+  </div>
+</div>';
+  }
+
+  private function getDefaultPaymentReminderBody() {
+    return '<div style="font-family: Arial, sans-serif; max-width: 600px; margin: 0 auto; padding: 20px; border: 1px solid #ddd; border-radius: 8px;">
+  <div style="background: #ffc107; color: #000; padding: 20px; text-align: center; border-radius: 5px;">
+    <h2 style="margin: 0;">⏰ Payment Reminder</h2>
+  </div>
+  <div style="padding: 20px;">
+    <p>Dear <strong>[user_name]</strong>,</p>
+    <p>This is a reminder that your payment for <strong>[conference_name]</strong> is still pending.</p>
+    <div style="background: #fff3cd; padding: 15px; border-radius: 5px; margin: 15px 0; border-left: 4px solid #ffc107;">
+      <p style="margin: 5px 0;"><strong>Conference:</strong> [conference_name]</p>
+      <p style="margin: 5px 0;"><strong>Registration ID:</strong> [registration_id]</p>
+    </div>
+    <p>To complete your registration, please proceed with the payment:</p>
+    <div style="text-align: center; margin: 20px 0;">
+      <a href="[payment_url]" style="display: inline-block; padding: 12px 25px; background: #28a745; color: white; text-decoration: none; border-radius: 5px; font-weight: bold;">Complete Payment Now</a>
+    </div>
+    <p>If you have already made the payment, please disregard this reminder.</p>
+  </div>
+</div>';
+  }
+
+  private function getDefaultPaymentReceiptBody() {
+    return '<div style="font-family: Arial, sans-serif; max-width: 600px; margin: 0 auto; padding: 20px; border: 1px solid #ddd; border-radius: 8px;">
+  <div style="background: #007bff; color: white; padding: 20px; text-align: center; border-radius: 5px;">
+    <h2 style="margin: 0;">📄 Official Payment Receipt</h2>
+  </div>
+  <div style="padding: 20px;">
+    <p>Dear <strong>[user_name]</strong>,</p>
+    <p>This is your official payment receipt for:</p>
+    <div style="background: #e7f3ff; padding: 20px; border-radius: 5px; margin: 20px 0; border: 2px solid #007bff;">
+      <h3 style="margin-top: 0; color: #007bff;">Receipt Details</h3>
+      <p style="margin: 8px 0;"><strong>Receipt Number:</strong> [receipt_number]</p>
+      <p style="margin: 8px 0;"><strong>Conference:</strong> [conference_name]</p>
+      <p style="margin: 8px 0;"><strong>Amount Paid:</strong> <span style="font-size: 18px; font-weight: bold; color: #28a745;">[amount]</span></p>
+      <p style="margin: 8px 0;"><strong>Payment Method:</strong> [payment_method]</p>
+      <p style="margin: 8px 0;"><strong>Payment Date:</strong> [payment_date]</p>
+      <p style="margin: 8px 0;"><strong>Status:</strong> <span style="color: #28a745; font-weight: bold;">✓ PAID</span></p>
+    </div>
+    <p><em>Please keep this receipt for your records.</em></p>
+    <p>Thank you,<br>[site_name]</p>
+  </div>
+</div>';
+  }
+
+  private function getDefaultAdminPaymentVerificationBody() {
+    return '<div style="font-family: Arial, sans-serif; max-width: 600px; margin: 0 auto; padding: 20px; border: 1px solid #ddd; border-radius: 8px;">
+  <div style="background: #dc3545; color: white; padding: 20px; text-align: center; border-radius: 5px;">
+    <h2 style="margin: 0;">⚠️ Action Required: Payment Verification</h2>
+  </div>
+  <div style="padding: 20px;">
+    <p>A new offline payment has been submitted and requires your verification:</p>
+    <div style="background: #fff3cd; padding: 15px; border-radius: 5px; margin: 15px 0; border-left: 4px solid #ffc107;">
+      <h3 style="margin-top: 0;">Transaction Details</h3>
+      <p style="margin: 5px 0;"><strong>Transaction ID:</strong> [transaction_id]</p>
+      <p style="margin: 5px 0;"><strong>Conference:</strong> [conference_name]</p>
+      <p style="margin: 5px 0;"><strong>User:</strong> [user_name] ([user_email])</p>
+      <p style="margin: 5px 0;"><strong>Amount:</strong> [amount]</p>
+      <p style="margin: 5px 0;"><strong>Submission Date:</strong> [submission_date]</p>
+    </div>
+    <div style="text-align: center; margin: 20px 0;">
+      <a href="[verification_url]" style="display: inline-block; padding: 12px 25px; background: #007bff; color: white; text-decoration: none; border-radius: 5px; font-weight: bold;">Review Payment →</a>
+    </div>
+    <p>Please review the payment proof and verify or reject the transaction.</p>
   </div>
 </div>';
   }
