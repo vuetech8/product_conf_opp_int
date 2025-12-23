@@ -2881,6 +2881,7 @@ textarea {
 
 .ui-widget.ui-widget-content {
   padding: 12px;
+  background-color: #fff;
 }
 .ui-widget.ui-widget-content .ui-menu-item a {
   display: block;
