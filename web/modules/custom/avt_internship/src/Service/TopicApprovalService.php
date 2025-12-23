@@ -100,10 +100,23 @@ class TopicApprovalService {
       $academic_year = $data['academic_year'] ?? NULL;
       $academic_year_tid = NULL;
       
+      $this->logger->info('Topic approval - Raw academic_year from submission: @year', [
+        '@year' => $academic_year ?? 'NULL',
+      ]);
+      
       if ($academic_year) {
         // Clean the year value (remove underscores, keep only digits)
         $year_value = preg_replace('/[^0-9]/', '', trim($academic_year));
+        
+        $this->logger->info('Topic approval - Cleaned year value: @year', [
+          '@year' => $year_value,
+        ]);
+        
         $academic_year_tid = $this->ensureAcademicYearExists($year_value);
+        
+        $this->logger->info('Topic approval - Term ID returned: @tid', [
+          '@tid' => $academic_year_tid ?? 'NULL',
+        ]);
       }
       
       // Create the node
@@ -128,6 +141,14 @@ class TopicApprovalService {
       ]);
 
       $node->save();
+      
+      // Log field value after save
+      $saved_year_field = $node->get('field_academic_year');
+      $this->logger->info('Topic approval - Node @nid saved. Academic year field: empty=@empty, tid=@tid', [
+        '@nid' => $node->id(),
+        '@empty' => $saved_year_field->isEmpty() ? 'YES' : 'NO',
+        '@tid' => $saved_year_field->isEmpty() ? 'NULL' : $saved_year_field->target_id,
+      ]);
 
       // Update submission status
       $submission->setElementData('approval_status', 'approved');
