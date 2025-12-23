@@ -1030,6 +1030,10 @@ class ParticipantDashboardController extends ControllerBase {
     $registration_status = 'unknown';
     $registration_message = '';
     
+    // Get site timezone for proper date display
+    $timezone_config = \Drupal::config('system.date')->get('timezone');
+    $site_timezone = is_array($timezone_config) ? ($timezone_config['default'] ?? 'UTC') : ($timezone_config ?: 'UTC');
+    
     $webform_storage = \Drupal::entityTypeManager()->getStorage('webform');
     $all_webforms = $webform_storage->loadMultiple();
     
@@ -1048,8 +1052,15 @@ class ParticipantDashboardController extends ControllerBase {
         if ($open_timestamp && $open_timestamp > $current_time) {
           // Registration will open in the future
           $registration_status = 'opens_soon';
-          $open_date = \DateTime::createFromFormat('U', $open_timestamp);
-          $registration_message = 'Opens ' . $open_date->format('M j, Y');
+          try {
+            // Parse as UTC and convert to site timezone for display
+            $open_date = new \DateTime($open, new \DateTimeZone('UTC'));
+            $open_date->setTimezone(new \DateTimeZone($site_timezone));
+            $registration_message = 'Opens ' . $open_date->format('M j, Y');
+          } catch (\Exception $e) {
+            $open_date = \DateTime::createFromFormat('U', $open_timestamp);
+            $registration_message = 'Opens ' . $open_date->format('M j, Y');
+          }
         } elseif ($close_timestamp && $close_timestamp < $current_time) {
           // Registration has closed
           $registration_status = 'closed';
@@ -1058,8 +1069,15 @@ class ParticipantDashboardController extends ControllerBase {
           // Registration is currently open
           $registration_status = 'open';
           if ($close_timestamp) {
-            $close_date = \DateTime::createFromFormat('U', $close_timestamp);
-            $registration_message = 'Closes ' . $close_date->format('M j, Y');
+            try {
+              // Parse as UTC and convert to site timezone for display
+              $close_date = new \DateTime($close, new \DateTimeZone('UTC'));
+              $close_date->setTimezone(new \DateTimeZone($site_timezone));
+              $registration_message = 'Closes ' . $close_date->format('M j, Y');
+            } catch (\Exception $e) {
+              $close_date = \DateTime::createFromFormat('U', $close_timestamp);
+              $registration_message = 'Closes ' . $close_date->format('M j, Y');
+            }
           } else {
             $registration_message = 'Registration Open';
           }
@@ -1142,9 +1160,7 @@ class ParticipantDashboardController extends ControllerBase {
         </button>';
       } elseif ($registration_status === 'opens_soon') {
         // Registration will open soon
-        $output .= '<button class="btn btn-info" disabled>
-          <i class="bi bi-clock-fill"></i> ' . htmlspecialchars($registration_message) . '
-        </button>';
+        $output .= '<div class="btn btn-info text-nowrap" disabled><i class="bi bi-clock-fill"></i> ' . htmlspecialchars($registration_message) . '</div>';
       } elseif ($registration_status === 'open' && $has_reg_form) {
         // Registration is open - show register button
         $output .= '<a href="/participant/conference/' . $nid . '/register" class="btn btn-success">

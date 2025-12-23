@@ -142,6 +142,7 @@ class ConferenceRegistrationWidgetBlock extends BlockBase implements ContainerFa
     $build['#registration_url'] = $registration_url;
     $build['#registration_open'] = $conference_details['registration_open'];
     $build['#conference_status'] = $conference_details['status'];
+    $build['#registration_schedule'] = $conference_details['registration_schedule'];
     $build['#cache'] = [
       'contexts' => [
         'user',

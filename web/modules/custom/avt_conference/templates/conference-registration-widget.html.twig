@@ -12,6 +12,7 @@
  * - registration_url: URL to the registration form
  * - registration_open: Boolean indicating if registration is open
  * - conference_status: Conference status (active, upcoming, completed, etc.)
+ * - registration_schedule: Schedule information including status, open_date, close_date
  */
 #}
 
@@ -22,12 +23,24 @@
     <div class="widget-anonymous">
       <div class="widget-card">
         <div class="widget-icon">
-          <i class="bi bi-calendar-check"></i>
+          <i class="bi {% if registration_schedule.status == 'scheduled' %}bi-clock-fill{% else %}bi-calendar-check{% endif %}"></i>
         </div>
         <h3 class="widget-title">{{ 'Join This Conference'|t }}</h3>
         <p class="widget-description">
-          {{ 'Create an account or login to register for this conference and access exclusive features.'|t }}
+          {% if registration_schedule.status == 'scheduled' %}
+            {{ 'Registration opens soon! Create an account or login to be ready when registration begins.'|t }}
+          {% else %}
+            {{ 'Create an account or login to register for this conference and access exclusive features.'|t }}
+          {% endif %}
         </p>
+        
+        {% if registration_schedule.status == 'scheduled' and registration_schedule.formatted_open_date %}
+          <div class="alert alert-info mb-3">
+            <i class="bi bi-calendar-event"></i> 
+            <strong>{{ 'Registration Opens:'|t }}</strong> {{ registration_schedule.formatted_open_date }}
+          </div>
+        {% endif %}
+        
         <div class="widget-actions">
           <a href="/user/register?destination=/node/{{ conference_id }}" class="btn btn-primary btn-lg">
             <i class="bi bi-person-plus-fill me-2"></i>{{ 'Create Account'|t }}
@@ -99,15 +112,17 @@
     </div>
     
   {% else %}
-    {# Registration Closed #}
+    {# Registration Closed or Scheduled #}
     <div class="widget-closed">
-      <div class="widget-card closed-card">
-        <div class="widget-icon closed">
-          <i class="bi bi-lock-fill"></i>
+      <div class="widget-card {% if registration_schedule.status == 'scheduled' %}scheduled-card{% else %}closed-card{% endif %}">
+        <div class="widget-icon {% if registration_schedule.status == 'scheduled' %}scheduled{% else %}closed{% endif %}">
+          <i class="bi {% if registration_schedule.status == 'scheduled' %}bi-clock-fill{% else %}bi-lock-fill{% endif %}"></i>
         </div>
         <h3 class="widget-title">{{ 'Hi @name!'|t({'@name': user_name}) }}</h3>
         <p class="widget-description">
-          {% if conference_status == 'completed' %}
+          {% if registration_schedule.status == 'scheduled' %}
+            {{ 'Registration for this conference opens soon. Mark your calendar!'|t }}
+          {% elseif conference_status == 'completed' %}
             {{ 'This conference has concluded. Thank you for your interest!'|t }}
           {% elseif conference_status == 'cancelled' %}
             {{ 'This conference has been cancelled. Please check other upcoming conferences.'|t }}
@@ -115,6 +130,19 @@
             {{ 'Registration for this conference is currently closed. Please check back later or explore other conferences.'|t }}
           {% endif %}
         </p>
+        
+        {% if registration_schedule.status == 'scheduled' and registration_schedule.formatted_open_date %}
+          <div class="alert alert-info mt-3">
+            <i class="bi bi-calendar-event"></i> 
+            <strong>{{ 'Opens:'|t }}</strong> {{ registration_schedule.formatted_open_date }}
+            {% if registration_schedule.formatted_close_date %}
+              <br>
+              <i class="bi bi-calendar-x"></i>
+              <strong>{{ 'Closes:'|t }}</strong> {{ registration_schedule.formatted_close_date }}
+            {% endif %}
+          </div>
+        {% endif %}
+        
         <div class="widget-actions">
           <a href="/participant/conference-dashboard" class="btn btn-secondary btn-lg">
             <i class="bi bi-speedometer2 me-2"></i>{{ 'My Dashboard'|t }}
@@ -123,8 +151,14 @@
             <i class="bi bi-search me-2"></i>{{ 'Browse Conferences'|t }}
           </a>
         </div>
-        <div class="closed-badge">
-          <i class="bi bi-lock-fill"></i> {{ 'Registration Closed'|t }}
+        
+        <div class="{% if registration_schedule.status == 'scheduled' %}scheduled-badge{% else %}closed-badge{% endif %}">
+          <i class="bi {% if registration_schedule.status == 'scheduled' %}bi-clock-fill{% else %}bi-lock-fill{% endif %}"></i> 
+          {% if registration_schedule.status == 'scheduled' %}
+            {{ 'Opens @date'|t({'@date': registration_schedule.formatted_open_date}) }}
+          {% else %}
+            {{ 'Registration Closed'|t }}
+          {% endif %}
         </div>
       </div>
     </div>

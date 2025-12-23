@@ -186,6 +186,33 @@ class ConferenceService {
   }
 
   /**
+   * Get registration form for a conference.
+   *
+   * @param \Drupal\node\Entity\Node $conference_node
+   *   The conference node.
+   *
+   * @return \Drupal\webform\Entity\Webform|null
+   *   The registration webform or NULL.
+   */
+  private function getRegistrationWebform($conference_node) {
+    $conference_id = $conference_node->id();
+    
+    // Check if conference has registration form assigned (SINGLE SOURCE)
+    $webform_storage = \Drupal::entityTypeManager()->getStorage('webform');
+    $all_webforms = $webform_storage->loadMultiple();
+    
+    foreach ($all_webforms as $webform) {
+      $assigned_conference = $webform->getThirdPartySetting('avt_conference', 'conference_id');
+      $form_type = $webform->getThirdPartySetting('avt_conference', 'form_type');
+      if ($assigned_conference == $conference_id && $form_type === 'registration') {
+        return $webform;
+      }
+    }
+    
+    return NULL;
+  }
+
+  /**
    * Check if registration is open for a conference.
    *
    * @param \Drupal\node\Entity\Node $conference_node
@@ -195,23 +222,14 @@ class ConferenceService {
    *   TRUE if registration is open.
    */
   private function isRegistrationOpen($conference_node) {
-    $conference_id = $conference_node->id();
+    $registration_webform = $this->getRegistrationWebform($conference_node);
     
-    // Check if conference has registration form assigned (SINGLE SOURCE)
-    $webform_storage = \Drupal::entityTypeManager()->getStorage('webform');
-    $all_webforms = $webform_storage->loadMultiple();
-    $has_registration_form = FALSE;
-    
-    foreach ($all_webforms as $webform) {
-      $assigned_conference = $webform->getThirdPartySetting('avt_conference', 'conference_id');
-      $form_type = $webform->getThirdPartySetting('avt_conference', 'form_type');
-      if ($assigned_conference == $conference_id && $form_type === 'registration') {
-        $has_registration_form = TRUE;
-        break;
-      }
+    if (!$registration_webform) {
+      return FALSE;
     }
     
-    if (!$has_registration_form) {
+    // Check if the webform itself is open (scheduled/open status)
+    if (!$registration_webform->isOpen()) {
       return FALSE;
     }
     
@@ -223,6 +241,118 @@ class ConferenceService {
     
     // Additional logic can be added here for date-based registration windows
     return TRUE;
+  }
+
+  /**
+   * Get registration schedule information.
+   *
+   * @param \Drupal\node\Entity\Node $conference_node
+   *   The conference node.
+   *
+   * @return array
+   *   Array with registration schedule details.
+   */
+  public function getRegistrationSchedule($conference_node) {
+    $schedule = [
+      'has_form' => FALSE,
+      'is_open' => FALSE,
+      'status' => 'closed',
+      'open_date' => NULL,
+      'close_date' => NULL,
+      'formatted_open_date' => NULL,
+      'formatted_close_date' => NULL,
+    ];
+    
+    $registration_webform = $this->getRegistrationWebform($conference_node);
+    
+    if (!$registration_webform) {
+      return $schedule;
+    }
+    
+    $schedule['has_form'] = TRUE;
+    
+    // Check conference status
+    $conf_status = $conference_node->get('field_conference_status')->value;
+    if ($conf_status && in_array($conf_status, ['cancelled', 'completed'])) {
+      $schedule['status'] = $conf_status;
+      return $schedule;
+    }
+    
+    // Get webform status
+    $schedule['is_open'] = $registration_webform->isOpen();
+    
+    // Get the raw webform data to access open/close dates directly
+    $webform_data = $registration_webform->toArray();
+    
+    // Get site timezone for proper date display - handle both array and string formats
+    $timezone_config = \Drupal::config('system.date')->get('timezone');
+    $site_timezone = is_array($timezone_config) ? ($timezone_config['default'] ?? 'UTC') : ($timezone_config ?: 'UTC');
+    
+    // Check for open date
+    if (!empty($webform_data['open'])) {
+      $schedule['open_date'] = $webform_data['open'];
+      try {
+        // Parse as UTC and convert to site timezone for display
+        $open_datetime = new \DateTime($webform_data['open'], new \DateTimeZone('UTC'));
+        $open_datetime->setTimezone(new \DateTimeZone($site_timezone));
+        $schedule['formatted_open_date'] = $open_datetime->format('M j, Y');
+      } catch (\Exception $e) {
+        \Drupal::logger('conference_service')->error('Error parsing open date: @message', ['@message' => $e->getMessage()]);
+      }
+    }
+    
+    // Check for close date
+    if (!empty($webform_data['close'])) {
+      $schedule['close_date'] = $webform_data['close'];
+      try {
+        // Parse as UTC and convert to site timezone for display
+        $close_datetime = new \DateTime($webform_data['close'], new \DateTimeZone('UTC'));
+        $close_datetime->setTimezone(new \DateTimeZone($site_timezone));
+        $schedule['formatted_close_date'] = $close_datetime->format('M j, Y');
+      } catch (\Exception $e) {
+        \Drupal::logger('conference_service')->error('Error parsing close date: @message', ['@message' => $e->getMessage()]);
+      }
+    }
+    
+    // Determine status based on dates first, then fallback to isOpen()
+    $current_time = time();
+    
+    if ($schedule['open_date'] || $schedule['close_date']) {
+      try {
+        $open_timestamp = $schedule['open_date'] ? strtotime($schedule['open_date']) : NULL;
+        $close_timestamp = $schedule['close_date'] ? strtotime($schedule['close_date']) : NULL;
+        
+        if ($open_timestamp && $current_time < $open_timestamp) {
+          // Registration opens in the future
+          $schedule['status'] = 'scheduled';
+        }
+        elseif ($close_timestamp && $current_time > $close_timestamp) {
+          // Registration has closed
+          $schedule['status'] = 'closed';
+        }
+        elseif ($schedule['is_open']) {
+          // Currently open
+          $schedule['status'] = 'open';
+        }
+        else {
+          // Default to closed if not explicitly open
+          $schedule['status'] = 'closed';
+        }
+      } catch (\Exception $e) {
+        // If date parsing fails, use isOpen() as fallback
+        $schedule['status'] = $schedule['is_open'] ? 'open' : 'closed';
+      }
+    }
+    elseif ($schedule['is_open']) {
+      // No dates set, but form is open
+      $schedule['status'] = 'open';
+    }
+    else {
+      // No dates and not open
+      $schedule['status'] = 'closed';
+    }
+    
+    return $schedule;
   }
 
   /**
@@ -266,6 +396,8 @@ class ConferenceService {
    *   Array of conference details.
    */
   public function getConferenceDetails($conference_node) {
+    $registration_schedule = $this->getRegistrationSchedule($conference_node);
+    
     $details = [
       'id' => $conference_node->id(),
       'title' => $conference_node->getTitle(),
@@ -275,7 +407,10 @@ class ConferenceService {
       'dates' => $this->formatConferenceDates($conference_node),
       'description' => '',
       'registration_open' => $this->isRegistrationOpen($conference_node),
+      'registration_schedule' => $registration_schedule,
     ];
+    echo '<pre>'; var_dump($details); echo '</pre>';
+    die();
     
     // Get description/body if available
     if (!$conference_node->get('body')->isEmpty()) {
@@ -318,6 +453,7 @@ class ConferenceService {
             'query' => ['source_entity_type' => 'node', 'source_entity_id' => $conference_id]
           ])->toString(),
           'required' => ($form_type === 'registration'),
+          'is_open' => $webform->isOpen(),
         ];
       }
     }
