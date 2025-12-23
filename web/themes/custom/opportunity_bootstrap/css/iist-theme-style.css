@@ -2879,6 +2879,14 @@ textarea {
   margin: 2px 0px !important;
 }
 
+.ui-widget.ui-widget-content {
+  padding: 12px;
+}
+.ui-widget.ui-widget-content .ui-menu-item a {
+  display: block;
+  padding: 0px;
+}
+
 .card-grid .view-content {
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(370px, 1fr));

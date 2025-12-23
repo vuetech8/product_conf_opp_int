@@ -671,3 +671,12 @@
 .webform-multiple-table td input[type="image"] {
     margin: 2px 0px !important;
 }
+.ui-widget.ui-widget-content {
+    padding: 12px;
+    .ui-menu-item {
+        a {
+            display: block;
+            padding: 0px;
+        }
+    }
+}
