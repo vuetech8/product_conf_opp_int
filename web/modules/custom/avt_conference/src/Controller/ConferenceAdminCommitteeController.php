@@ -39,7 +39,7 @@ class ConferenceAdminCommitteeController extends ControllerBase {
     $build['actions'] = [
       '#markup' => '<div class="dashboard-section">
         <div class="admin-links mb-3">
-          <a href="/conference-admin/committee/add" class="btn btn-primary">➕ Add New Committee Member</a>
+          <a href="/node/add/committee_member" class="btn btn-primary">➕ Add New Committee Member</a>
           <a href="/conference-admin/dashboard" class="btn btn-secondary">← Back to Dashboard</a>
         </div>
       </div>',
@@ -147,7 +147,7 @@ class ConferenceAdminCommitteeController extends ControllerBase {
     if (empty($nids)) {
       return '<div class="alert alert-info">
         <strong>No committee members found.</strong> 
-        <a href="/conference-admin/committee/add" class="btn btn-sm btn-primary ms-2">Add your first committee member</a>
+        <a href="/node/add/committee_member" class="btn btn-sm btn-primary ms-2">Add your first committee member</a>
       </div>';
     }
     

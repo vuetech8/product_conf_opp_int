@@ -217,7 +217,7 @@ class ConferenceAdminContentController extends ControllerBase {
       '#markup' => '<div class="dashboard-section">
         <div class="admin-links mb-3">
           <a href="/conference-admin/conference/' . $conference_id . '/abstracts" class="btn btn-primary">📋 Manage Abstracts</a>
-          <a href="/conference-admin/conference/' . $conference_id . '/edit" class="btn btn-outline-primary">✏️ Edit Conference</a>
+          <a href="/node/' . $conference_id . '/edit" class="btn btn-outline-primary">✏️ Edit Conference</a>
           <a href="/conference-admin/conferences" class="btn btn-secondary">← Back to List</a>
         </div>
       </div>',
@@ -833,8 +833,8 @@ class ConferenceAdminContentController extends ControllerBase {
     $build['actions'] = [
       '#markup' => '<div class="dashboard-section">
         <div class="admin-links mb-3">
-          <a href="/conference-admin/speaker/' . $node->id() . '/edit" class="btn btn-primary">✏️ Edit</a>
-          <a href="/conference-admin/speaker/' . $node->id() . '/delete" class="btn btn-danger">🗑️ Delete</a>
+          <a href="/node/' . $node->id() . '/edit" class="btn btn-primary">✏️ Edit</a>
+          <a href="/node/' . $node->id() . '/delete" class="btn btn-danger">🗑️ Delete</a>
           <a href="/conference-admin/speakers" class="btn btn-secondary">← Back to List</a>
         </div>
       </div>',
@@ -1158,8 +1158,8 @@ class ConferenceAdminContentController extends ControllerBase {
     // Action buttons
     $build['actions'] = [
       '#markup' => Markup::create('<div class="admin-actions mb-4">
-        <a href="/conference-admin/committee/' . $node->id() . '/edit" class="btn btn-primary">✏️ Edit</a>
-        <a href="/conference-admin/committee/' . $node->id() . '/delete" class="btn btn-danger">🗑️ Delete</a>
+        <a href="/node/' . $node->id() . '/edit" class="btn btn-primary">✏️ Edit</a>
+        <a href="/node/' . $node->id() . '/delete" class="btn btn-danger">🗑️ Delete</a>
         <a href="/conference-admin/committee" class="btn btn-secondary">← Back to List</a>
       </div>'),
     ];

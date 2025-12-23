@@ -217,7 +217,7 @@ class ConferenceAdminDashboardController extends ControllerBase {
     $build['actions'] = [
       '#markup' => '<div class="dashboard-section">
         <div class="admin-links mb-3">
-          <a href="/conference-admin/conference/add" class="btn btn-primary">➕ Create Conference</a>
+          <a href="/node/conference/add" class="btn btn-primary">➕ Create Conference</a>
           <a href="/conference-admin/dashboard" class="btn btn-secondary">← Back to Dashboard</a>
         </div>
       </div>',
@@ -245,7 +245,7 @@ class ConferenceAdminDashboardController extends ControllerBase {
     $nids = $query->execute();
     
     if (empty($nids)) {
-      return '<p>No conferences found. <a href="/conference-admin/conference/add" class="btn btn-primary">Create your first conference</a></p>';
+      return '<p>No conferences found. <a href="/node/add/conference" class="btn btn-primary">Create your first conference</a></p>';
     }
     
     $conferences = Node::loadMultiple($nids);
@@ -317,8 +317,8 @@ class ConferenceAdminDashboardController extends ControllerBase {
         <td>' . $status . '</td>
         <td>
           <a href="/conference-admin/conference/' . $conference->id() . '" class="btn btn-sm btn-info">View</a>
-          <a href="/conference-admin/conference/' . $conference->id() . '/edit" class="btn btn-sm btn-primary">Edit</a>
-          <a href="/conference-admin/conference/' . $conference->id() . '/delete" class="btn btn-sm btn-danger">Delete</a>
+          <a href="/node/' . $conference->id() . '/edit" class="btn btn-sm btn-primary">Edit</a>
+          <a href="/node/' . $conference->id() . '/delete" class="btn btn-sm btn-danger">Delete</a>
         </td>
       </tr>';
     }

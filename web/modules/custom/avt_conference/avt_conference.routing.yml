@@ -1,3 +1,20 @@
+# ==============================================================================
+# AVT Conference Module Routes
+# ==============================================================================
+#
+# IMPORTANT NOTE - Content Management:
+# Conference, Speaker, and Committee content is managed through standard Drupal
+# node forms. Use these URLs:
+#   - Create Conference: /node/add/conference
+#   - Create Speaker: /node/add/conference_speaker
+#   - Create Committee: /node/add/committee_member
+#   - Edit: /node/{nid}/edit
+#   - Delete: /node/{nid}/delete
+#
+# Custom routes below are only for specialized features like dashboards,
+# webform management, abstract review, etc.
+# ==============================================================================
+
 # Registration thank you page
 avt_conference.registration_thank_you:
   path: '/user/registration-complete'
@@ -7,6 +24,7 @@ avt_conference.registration_thank_you:
   requirements:
     _access: 'TRUE'
   methods: [GET]
+
 
 # Universal dashboard (multi-role)
 avt_conference.universal_dashboard:
@@ -153,43 +171,11 @@ avt_conference.conference_admin_conference_details:
     _role: 'conference_admin'
   methods: [GET]
 
-# Conference Admin - Create Conference
-avt_conference.conference_admin_create_conference:
-  path: '/conference-admin/conference/add'
-  defaults:
-    _controller: '\Drupal\avt_conference\Controller\ConferenceAdminContentController::addConference'
-    _title: 'Create Conference'
-  requirements:
-    _role: 'conference_admin'
-  methods: [GET, POST]
-
-# Conference Admin - Edit Conference
-avt_conference.conference_admin_edit_conference:
-  path: '/conference-admin/conference/{node}/edit'
-  defaults:
-    _controller: '\Drupal\avt_conference\Controller\ConferenceAdminContentController::editConference'
-    _title: 'Edit Conference'
-  requirements:
-    _role: 'conference_admin'
-  options:
-    parameters:
-      node:
-        type: entity:node
-  methods: [GET, POST]
-
-# Conference Admin - Delete Conference
-avt_conference.conference_admin_delete_conference:
-  path: '/conference-admin/conference/{node}/delete'
-  defaults:
-    _controller: '\Drupal\avt_conference\Controller\ConferenceAdminContentController::deleteConference'
-    _title: 'Delete Conference'
-  requirements:
-    _role: 'conference_admin'
-  options:
-    parameters:
-      node:
-        type: entity:node
-  methods: [GET, POST]
+# Conference Admin - Create/Edit/Delete Conference routes removed
+# Use standard Drupal node URLs:
+# - Create: /node/add/conference
+# - Edit: /node/{nid}/edit
+# - Delete: /node/{nid}/delete
 
 # Conference Admin - View Conference
 avt_conference.conference_admin_view_conference:
@@ -215,43 +201,11 @@ avt_conference.conference_admin_speakers_list:
     _role: 'conference_admin'
   methods: [GET]
 
-# Conference Admin - Add Speaker
-avt_conference.conference_admin_create_speaker:
-  path: '/conference-admin/speaker/add'
-  defaults:
-    _controller: '\Drupal\avt_conference\Controller\ConferenceAdminContentController::addSpeaker'
-    _title: 'Add Speaker'
-  requirements:
-    _role: 'conference_admin'
-  methods: [GET, POST]
-
-# Conference Admin - Edit Speaker
-avt_conference.conference_admin_edit_speaker:
-  path: '/conference-admin/speaker/{node}/edit'
-  defaults:
-    _controller: '\Drupal\avt_conference\Controller\ConferenceAdminContentController::editSpeaker'
-    _title: 'Edit Speaker'
-  requirements:
-    _role: 'conference_admin'
-  options:
-    parameters:
-      node:
-        type: entity:node
-  methods: [GET, POST]
-
-# Conference Admin - Delete Speaker
-avt_conference.conference_admin_delete_speaker:
-  path: '/conference-admin/speaker/{node}/delete'
-  defaults:
-    _controller: '\Drupal\avt_conference\Controller\ConferenceAdminContentController::deleteSpeaker'
-    _title: 'Delete Speaker'
-  requirements:
-    _role: 'conference_admin'
-  options:
-    parameters:
-      node:
-        type: entity:node
-  methods: [GET, POST]
+# Conference Admin - Add/Edit/Delete Speaker routes removed
+# Use standard Drupal node URLs:
+# - Create: /node/add/conference_speaker
+# - Edit: /node/{nid}/edit
+# - Delete: /node/{nid}/delete
 
 # Conference Admin - View Speaker
 avt_conference.conference_admin_view_speaker:
@@ -277,43 +231,11 @@ avt_conference.conference_admin_committee_list:
     _role: 'conference_admin'
   methods: [GET]
 
-# Conference Admin - Add Committee Member
-avt_conference.conference_admin_create_committee:
-  path: '/conference-admin/committee/add'
-  defaults:
-    _controller: '\Drupal\avt_conference\Controller\ConferenceAdminContentController::addCommittee'
-    _title: 'Add Committee Member'
-  requirements:
-    _role: 'conference_admin'
-  methods: [GET, POST]
-
-# Conference Admin - Edit Committee Member
-avt_conference.conference_admin_edit_committee:
-  path: '/conference-admin/committee/{node}/edit'
-  defaults:
-    _controller: '\Drupal\avt_conference\Controller\ConferenceAdminContentController::editCommittee'
-    _title: 'Edit Committee Member'
-  requirements:
-    _role: 'conference_admin'
-  options:
-    parameters:
-      node:
-        type: entity:node
-  methods: [GET, POST]
-
-# Conference Admin - Delete Committee Member
-avt_conference.conference_admin_delete_committee:
-  path: '/conference-admin/committee/{node}/delete'
-  defaults:
-    _controller: '\Drupal\avt_conference\Controller\ConferenceAdminContentController::deleteCommittee'
-    _title: 'Delete Committee Member'
-  requirements:
-    _role: 'conference_admin'
-  options:
-    parameters:
-      node:
-        type: entity:node
-  methods: [GET, POST]
+# Conference Admin - Add/Edit/Delete Committee routes removed
+# Use standard Drupal node URLs:
+# - Create: /node/add/committee_member
+# - Edit: /node/{nid}/edit
+# - Delete: /node/{nid}/delete
 
 # Conference Admin - View Committee Member
 avt_conference.conference_admin_view_committee:
