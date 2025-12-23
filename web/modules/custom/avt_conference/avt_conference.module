@@ -291,6 +291,7 @@ function avt_conference_theme() {
         'registration_url' => NULL,
         'registration_open' => FALSE,
         'conference_status' => NULL,
+        'registration_schedule' => [],
       ],
       'template' => 'conference-registration-widget',
     ],

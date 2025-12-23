@@ -645,119 +645,63 @@ class ParticipantDashboardController extends ControllerBase {
     $forms = [];
     $webform_ids_added = []; // Track which webforms we've already added to avoid duplicates
     
-    // Registration form (from legacy field)
-    $reg_webform = avt_conference_get_form_by_type($conference->id(), 'registration');
-    if ($reg_webform) {
-      $webform = $reg_webform;
-      if ($webform) {
-        $forms[] = [
-          'type' => 'registration',
-          'label' => 'Conference Registration',
-          'icon' => '🎫',
-          'webform' => $webform,
-          'required' => true,
-        ];
-        $webform_ids_added[] = $webform->id();
-      }
-    }
-    
-    // Abstract form (from legacy field)
-    $abs_webform = avt_conference_get_form_by_type($conference->id(), 'abstract');
-    if ($abs_webform) {
-      $webform = $abs_webform;
-      \Drupal::logger('avt_conference')->notice('Abstract form check: webform = @webform', [
-        '@webform' => $webform ? $webform->id() : 'NULL',
-      ]);
-      if ($webform) {
-        $forms[] = [
-          'type' => 'abstract',
-          'label' => 'Abstract Submission',
-          'icon' => '📝',
-          'webform' => $webform,
-          'required' => false,
-        ];
-        $webform_ids_added[] = $webform->id();
-      }
-    }
-    
-    // Travel form (from legacy field)
-    $travel_webform = avt_conference_get_form_by_type($conference->id(), 'other');
-    if ($travel_webform) {
-      $webform = $travel_webform;
-      if ($webform) {
-        $forms[] = [
-          'type' => 'travel',
-          'label' => 'Travel Request',
-          'icon' => '✈️',
-          'webform' => $webform,
-          'required' => false,
-        ];
-        $webform_ids_added[] = $webform->id();
-      }
-    }
-    
-    // Accommodations form - Check if field exists before accessing
-    if ($conference->hasField('field_accommodations_form')) {
-      try {
-        if (!$conference->get('field_accommodations_form')->isEmpty()) {
-          $webform = $conference->get('field_accommodations_form')->entity;
-          if ($webform) {
-            $forms[] = [
-              'type' => 'accommodations',
-              'label' => 'Accommodations',
-              'icon' => '🏨',
-              'webform' => $webform,
-              'required' => false,
-            ];
-            $webform_ids_added[] = $webform->id();
-          }
-        }
-      } catch (\Exception $e) {
-        // Field exists but there's an issue accessing it, skip silently
-        \Drupal::logger('avt_conference')->warning('Error accessing field_accommodations_form: @message', ['@message' => $e->getMessage()]);
-      }
-    }
-    
-    // Payment form
-    if ($conference->hasField('field_payment_form') && !$conference->get('field_payment_form')->isEmpty()) {
-      $webform = $conference->get('field_payment_form')->entity;
-      if ($webform) {
-        $forms[] = [
-          'type' => 'payment',
-          'label' => 'Payment Proof',
-          'icon' => '💳',
-          'webform' => $webform,
-          'required' => false,
-        ];
-        $webform_ids_added[] = $webform->id();
-      }
-    }
-    
-    // Get additional forms assigned via webform settings (third_party_settings)
+    // Get all forms assigned via webform third_party_settings (SINGLE SOURCE)
     $webform_storage = \Drupal::entityTypeManager()->getStorage('webform');
     $all_webforms = $webform_storage->loadMultiple();
     
     foreach ($all_webforms as $webform_id => $webform) {
-      // Skip if already added
-      if (in_array($webform_id, $webform_ids_added)) {
-        continue;
-      }
-      
       // Check if this webform is assigned to this conference via third_party_settings
       $webform_conference = $webform->getThirdPartySetting('avt_conference', 'conference_id');
       
       if ($webform_conference == $nid) {
-        // Use webform title as label and a generic icon
+        // Get form type from third_party_settings
+        $form_type = $webform->getThirdPartySetting('avt_conference', 'form_type', 'other');
+        
+        // Set icon based on form type
+        $icons = [
+          'registration' => '🎫',
+          'abstract' => '📝',
+          'payment' => '💳',
+          'other' => '✈️',
+        ];
+        $icon = $icons[$form_type] ?? '📋';
+        
+        // Get display priority from third_party_settings (default based on form type)
+        $priority = $webform->getThirdPartySetting('avt_conference', 'display_priority', 50);
+        
+        // Use webform title as label
         $forms[] = [
-          'type' => 'custom',
+          'type' => $form_type,
           'label' => $webform->label(),
-          'icon' => '📋',
+          'icon' => $icon,
           'webform' => $webform,
-          'required' => false,
+          'required' => ($form_type === 'registration'),
+          'priority' => $priority,
         ];
         $webform_ids_added[] = $webform_id;
       }
     }
+    
+    // Sort forms by type priority: registration -> abstract -> payment -> other
+    // Then by display_priority within each type
+    usort($forms, function($a, $b) {
+      $type_order = [
+        'registration' => 1,
+        'abstract' => 2,
+        'payment' => 3,
+        'other' => 4,
+      ];
+      
+      $a_order = $type_order[$a['type']] ?? 99;
+      $b_order = $type_order[$b['type']] ?? 99;
+      
+      if ($a_order != $b_order) {
+        return $a_order - $b_order;
+      }
+      
+      // If same type, sort by priority
+      return $a['priority'] - $b['priority'];
+    });
     
     // Render each form card
     foreach ($forms as $form_info) {
@@ -812,25 +756,21 @@ class ParticipantDashboardController extends ControllerBase {
         }
       }
       
-      // Define route map for forms with dedicated fields on conference node
-      // Note: accommodations removed - now uses generic custom form route
+      // Define route map for different form types
       $route_map = [
         'registration' => '/participant/conference/' . $nid . '/register',
         'abstract' => '/participant/conference/' . $nid . '/abstract',
-        'travel' => '/participant/conference/' . $nid . '/travel',
-        'payment' => '/participant/conference/' . $nid . '/payment',
+        'other' => '/participant/conference/' . $nid . '/form/' . $webform->id(),
       ];
       
       $action_button = '';
       if ($completed) {
-        // Only use specific routes for forms that were explicitly categorized (not 'custom' type)
-        // Custom forms should always use the generic route
         $form_type = $form_info['type'];
         
-        if ($form_type !== 'custom' && isset($route_map[$form_type])) {
+        if (isset($route_map[$form_type])) {
           $view_url = $route_map[$form_type];
         } else {
-          // For custom forms, use the generic conference form route which will show the submitted data
+          // For any other forms, use the generic conference form route
           $view_url = '/participant/conference/' . $nid . '/form/' . $webform->id();
         }
         
@@ -838,13 +778,12 @@ class ParticipantDashboardController extends ControllerBase {
           <i class="bi bi-eye"></i> View Submission
         </a>';
       } else {
-        // Only use specific routes for forms that were explicitly categorized (not 'custom' type)
         $form_type = $form_info['type'];
         
-        if ($form_type !== 'custom' && isset($route_map[$form_type])) {
+        if (isset($route_map[$form_type])) {
           $form_url = $route_map[$form_type];
         } else {
-          // For custom forms that don't match any type, use the generic conference form route
+          // For any other forms, use the generic conference form route
           $form_url = '/participant/conference/' . $nid . '/form/' . $webform->id();
         }
         

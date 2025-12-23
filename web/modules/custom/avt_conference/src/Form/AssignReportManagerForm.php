@@ -62,82 +62,154 @@ class AssignReportManagerForm extends FormBase {
 
     $form_state->set('conference_id', $conference_id);
 
-    $form['#prefix'] = '<div class="assign-report-manager-form">';
+    // Attach dashboard libraries for consistent styling
+    $form['#attached']['library'][] = 'avt_conference/admin_dashboard';
+    $form['#attached']['library'][] = 'avt_conference/dashboard-styles';
+    $form['#attached']['library'][] = 'core/drupal.dialog.ajax';
+
+    // Container wrapper
+    $form['#prefix'] = '<div class="container-fluid px-4 py-3">';
     $form['#suffix'] = '</div>';
 
-    $form['conference_info'] = [
-      '#markup' => '<div class="alert alert-info">
-        <h3>Assign Report Manager</h3>
-        <p><strong>Conference:</strong> ' . htmlspecialchars($conference->getTitle()) . '</p>
-        <p>Assign a user to manage reports and exports for this conference.</p>
+    // Dashboard header (matching Abstract Management style)
+    $form['header'] = [
+      '#markup' => '<div class="dashboard-header conference-admin-header mb-4">
+        <div class="title-block">
+          <h1>👤 Assign Report Manager</h1>
+          <p>' . htmlspecialchars($conference->getTitle()) . '</p>
+        </div>
+        <div class="dashboard-role-badge">
+          <span class="role-icon">🎯</span>
+          <span class="role-text">Conference Admin</span>
+        </div>
+      </div>',
+      '#weight' => -100,
+    ];
+
+    // Content container
+    $form['content_wrapper_open'] = [
+      '#markup' => '<div class="container" style="max-width: 960px;">',
+      '#weight' => -99,
+    ];
+
+    $form['description'] = [
+      '#markup' => '<p class="lead text-muted mb-4">Assign a user to manage reports and exports for this conference.</p>',
+      '#weight' => -98,
+    ];
+
+    // User selection card
+    $form['user_selection'] = [
+      '#type' => 'container',
+      '#attributes' => ['class' => ['card', 'border-0', 'shadow-sm', 'mb-4'], 'style' => 'overflow: visible;'],
+    ];
+
+    $form['user_selection']['header'] = [
+      '#markup' => '<div class="card-header bg-white border-bottom">
+        <h5 class="mb-0">Select User</h5>
       </div>',
     ];
 
-    // User selection
-    $form['user_id'] = [
+    $form['user_selection']['body'] = [
+      '#type' => 'container',
+      '#attributes' => ['class' => ['card-body'], 'style' => 'position: relative; overflow: visible;'],
+    ];
+
+    $form['user_selection']['body']['user_id'] = [
       '#type' => 'entity_autocomplete',
       '#title' => $this->t('Select User'),
+      '#title_display' => 'invisible',
       '#target_type' => 'user',
       '#selection_settings' => [
         'include_anonymous' => FALSE,
       ],
       '#required' => TRUE,
+      '#attributes' => ['class' => ['form-control'], 'placeholder' => 'Search and select a user to assign as report manager...'],
       '#description' => $this->t('Search and select a user to assign as report manager. The user will be automatically granted the Report Manager role if they don\'t have it.'),
+      '#prefix' => '<div style="position: relative; z-index: 1050;">',
+      '#suffix' => '</div>',
     ];
 
-    // Permissions checkboxes
-    $form['permissions'] = [
-      '#type' => 'fieldset',
-      '#title' => $this->t('Permissions'),
-      '#description' => $this->t('Select what the report manager can do for this conference.'),
+    // Permissions card (all auto-enabled)
+    $form['permissions_card'] = [
+      '#type' => 'container',
+      '#attributes' => ['class' => ['card', 'border-0', 'shadow-sm', 'mb-4']],
     ];
 
-    $form['permissions']['view_reports'] = [
-      '#type' => 'checkbox',
-      '#title' => $this->t('View Reports and Submissions'),
-      '#default_value' => TRUE,
-      '#disabled' => TRUE,
-      '#description' => $this->t('This permission is required and cannot be disabled.'),
+    $form['permissions_card']['header'] = [
+      '#markup' => '<div class="card-header bg-white border-bottom">
+        <h5 class="mb-0">Permissions</h5>
+      </div>',
     ];
 
-    $form['permissions']['export_csv'] = [
-      '#type' => 'checkbox',
-      '#title' => $this->t('Export Data as CSV'),
-      '#default_value' => TRUE,
-      '#description' => $this->t('Allow exporting webform submissions as CSV files.'),
+    $form['permissions_card']['body'] = [
+      '#type' => 'container',
+      '#attributes' => ['class' => ['card-body']],
     ];
 
-    $form['permissions']['export_pdf'] = [
-      '#type' => 'checkbox',
-      '#title' => $this->t('Export Submissions as PDF'),
-      '#default_value' => TRUE,
-      '#description' => $this->t('Allow exporting individual submissions as PDF documents.'),
+    $form['permissions_card']['body']['info'] = [
+      '#markup' => '<div class="alert alert-success mb-3">
+        <strong>All permissions will be automatically granted:</strong>
+      </div>
+      <ul class="list-unstyled mb-0">
+        <li class="mb-2"><i class="fas fa-check text-success me-2"></i> <strong>View Reports and Submissions</strong> <span class="text-muted">- This permission is required and cannot be disabled.</span></li>
+        <li class="mb-2"><i class="fas fa-check text-success me-2"></i> <strong>Export Data as CSV</strong> <span class="text-muted">- Allow exporting webform submissions as CSV files.</span></li>
+        <li class="mb-2"><i class="fas fa-check text-success me-2"></i> <strong>Export Submissions as PDF</strong> <span class="text-muted">- Allow exporting individual submissions as PDF documents.</span></li>
+      </ul>',
     ];
 
-    // Notes
-    $form['notes'] = [
+    // Notes card
+    $form['notes_card'] = [
+      '#type' => 'container',
+      '#attributes' => ['class' => ['card', 'border-0', 'shadow-sm', 'mb-4']],
+    ];
+
+    $form['notes_card']['header'] = [
+      '#markup' => '<div class="card-header bg-white border-bottom">
+        <h5 class="mb-0">Notes (Optional)</h5>
+      </div>',
+    ];
+
+    $form['notes_card']['body'] = [
+      '#type' => 'container',
+      '#attributes' => ['class' => ['card-body']],
+    ];
+
+    $form['notes_card']['body']['notes'] = [
       '#type' => 'textarea',
-      '#title' => $this->t('Notes (Optional)'),
+      '#title' => $this->t('Notes'),
+      '#title_display' => 'invisible',
       '#description' => $this->t('Add any notes about this assignment for reference.'),
       '#rows' => 3,
+      '#attributes' => ['class' => ['form-control'], 'placeholder' => 'Add any notes about this assignment for reference...'],
     ];
 
-    // Send notification
-    $form['send_notification'] = [
+    // Notification option
+    $form['notification_card'] = [
+      '#type' => 'container',
+      '#attributes' => ['class' => ['card', 'border-0', 'shadow-sm', 'mb-4']],
+    ];
+
+    $form['notification_card']['body'] = [
+      '#type' => 'container',
+      '#attributes' => ['class' => ['card-body', 'bg-light']],
+    ];
+
+    $form['notification_card']['body']['send_notification'] = [
       '#type' => 'checkbox',
-      '#title' => $this->t('Send email notification to user'),
+      '#title' => $this->t('<i class="fas fa-envelope me-2"></i> Send email notification to user'),
       '#default_value' => TRUE,
       '#description' => $this->t('The user will receive an email informing them of this assignment.'),
     ];
 
     $form['actions'] = [
       '#type' => 'actions',
+      '#attributes' => ['class' => ['d-flex', 'gap-2', 'justify-content-end']],
     ];
 
     $form['actions']['submit'] = [
       '#type' => 'submit',
       '#value' => $this->t('Assign Report Manager'),
-      '#button_type' => 'primary',
+      '#attributes' => ['class' => ['btn', 'btn-primary', 'btn-lg']],
     ];
 
     $form['actions']['cancel'] = [
@@ -147,8 +219,14 @@ class AssignReportManagerForm extends FormBase {
         'node' => $conference_id,
       ]),
       '#attributes' => [
-        'class' => ['btn', 'btn-secondary'],
+        'class' => ['btn', 'btn-outline-secondary', 'btn-lg'],
       ],
+    ];
+
+    // Close content wrapper
+    $form['content_wrapper_close'] = [
+      '#markup' => '</div>',
+      '#weight' => 100,
     ];
 
     return $form;
@@ -178,11 +256,11 @@ class AssignReportManagerForm extends FormBase {
     $notes = $form_state->getValue('notes');
     $send_notification = $form_state->getValue('send_notification');
 
-    // Build permissions array
+    // All permissions are automatically granted
     $permissions = [
-      'view' => TRUE, // Always enabled
-      'export_csv' => (bool) $form_state->getValue('export_csv'),
-      'export_pdf' => (bool) $form_state->getValue('export_pdf'),
+      'view' => TRUE,
+      'export_csv' => TRUE,
+      'export_pdf' => TRUE,
     ];
 
     // Assign report manager
@@ -196,7 +274,7 @@ class AssignReportManagerForm extends FormBase {
 
     if ($assignment_id) {
       $user = User::load($user_id);
-      $this->messenger()->addStatus($this->t('Report manager @name has been assigned successfully.', [
+      $this->messenger()->addStatus($this->t('Report manager @name has been assigned successfully with all permissions.', [
         '@name' => $user->getDisplayName(),
       ]));
 

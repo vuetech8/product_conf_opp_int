@@ -409,8 +409,6 @@ class ConferenceService {
       'registration_open' => $this->isRegistrationOpen($conference_node),
       'registration_schedule' => $registration_schedule,
     ];
-    echo '<pre>'; var_dump($details); echo '</pre>';
-    die();
     
     // Get description/body if available
     if (!$conference_node->get('body')->isEmpty()) {

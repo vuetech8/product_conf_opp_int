@@ -111,6 +111,34 @@
       </div>
     </div>
     
+  {% elseif registration_schedule.status == 'scheduled' %}
+    {# Registration Scheduled to Open in Future #}
+    <div class="widget-scheduled">
+      <div class="widget-card scheduled-card">
+        <div class="widget-icon scheduled">
+          <i class="bi bi-clock-fill"></i>
+        </div>
+        <h3 class="widget-title">{{ 'Hi @name!'|t({'@name': user_name}) }}</h3>
+        <p class="widget-description">
+          {{ 'Registration for this conference opens soon. Mark your calendar!'|t }}
+        </p>
+        
+        <div class="widget-actions">
+          <a href="/participant/conference-dashboard" class="btn btn-secondary btn-lg">
+            <i class="bi bi-speedometer2 me-2"></i>{{ 'My Dashboard'|t }}
+          </a>
+          <a href="/conferences" class="btn btn-outline-secondary btn-lg">
+            <i class="bi bi-search me-2"></i>{{ 'Browse Conferences'|t }}
+          </a>
+        </div>
+        
+        <div class="scheduled-badge">
+          <i class="bi bi-clock-fill"></i> 
+          {{ 'Registration Opens @date'|t({'@date': registration_schedule.formatted_open_date}) }}
+        </div>
+      </div>
+    </div>
+    
   {% else %}
     {# Registration Closed or Scheduled #}
     <div class="widget-closed">
