@@ -52,26 +52,13 @@ class AbstractPdfExportController extends ControllerBase {
    * Export abstract data to PDF.
    */
   public function exportPdf($abstract_id) {
-    $database = \Drupal::database();
-    
-    // Get submission data
-    $query = $database->select('avt_conference_abstract_submissions', 'a')
-      ->fields('a')
-      ->condition('a.id', $abstract_id)
-      ->execute();
-    $submission = $query->fetchObject();
-
-    if (!$submission) {
-      return new Response('Abstract not found', 404);
-    }
-
-    // Load webform submission
+    // Load webform submission directly (abstract_id is now webform_submission_id)
     $webform_submission = $this->entityTypeManager
       ->getStorage('webform_submission')
-      ->load($submission->webform_submission_id);
+      ->load($abstract_id);
 
     if (!$webform_submission) {
-      return new Response('Webform submission not found', 404);
+      return new Response('Abstract submission not found', 404);
     }
 
     $submission_data = $webform_submission->getData();
@@ -114,17 +101,11 @@ class AbstractPdfExportController extends ControllerBase {
       ];
     }
 
-    // Get all versions
-    $versions_query = $database->select('avt_conference_abstract_submissions', 's')
-      ->fields('s')
-      ->condition('s.conference_id', $submission->conference_id)
-      ->condition('s.author_uid', $submission->author_uid)
-      ->orderBy('s.version_number', 'ASC')
-      ->execute();
-    $versions = $versions_query->fetchAll();
+    // Version tracking has been removed - no longer showing version history
+    $versions = [];
 
-    // Generate HTML content
-    $html = $this->generatePdfHtml($submission, $submission_data, $conference, $author, $reviews_data, $versions);
+    // Generate HTML content (pass webform_submission instead of removed submission object)
+    $html = $this->generatePdfHtml($webform_submission, $submission_data, $conference, $author, $reviews_data, $versions);
 
     // Configure Dompdf
     $options = new Options();
@@ -139,7 +120,7 @@ class AbstractPdfExportController extends ControllerBase {
     $dompdf->render();
 
     // Generate filename
-    $filename = 'abstract_' . $abstract_id . '_v' . $submission->version_number . '_' . date('Ymd_His') . '.pdf';
+    $filename = 'abstract_' . $abstract_id . '_' . date('Ymd_His') . '.pdf';
 
     // Output PDF
     $response = new Response($dompdf->output());

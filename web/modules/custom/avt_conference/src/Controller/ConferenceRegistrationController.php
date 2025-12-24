@@ -489,15 +489,9 @@ class ConferenceRegistrationController extends ControllerBase {
       // Get submission data
       $data = $submission->getData();
       
-      // Get the LATEST abstract submission record from database (by is_latest_version flag)
-      $database = \Drupal::database();
-      $abstract_record = $database->select('avt_conference_abstract_submissions', 'a')
-        ->fields('a')
-        ->condition('a.conference_id', $node->id())
-        ->condition('a.author_uid', $this->currentUser()->id())
-        ->condition('a.is_latest_version', 1)
-        ->execute()
-        ->fetchObject();
+      // Abstract submissions are now managed directly through webform submissions
+      // No need to check custom table
+      $abstract_record = NULL;
       
       // Start two-column layout
       $build['layout_start'] = [
@@ -768,13 +762,8 @@ class ConferenceRegistrationController extends ControllerBase {
         ];
         
         // Get admin decision if exists
-        $decision = $database->select('avt_conference_admin_decisions', 'd')
-          ->fields('d')
-          ->condition('d.submission_id', $abstract_record->id)
-          ->orderBy('d.decided_at', 'DESC')
-          ->range(0, 1)
-          ->execute()
-          ->fetchObject();
+        // Admin decisions table has been removed
+        $decision = NULL;
         
         if ($decision) {
           $decision_badges = [

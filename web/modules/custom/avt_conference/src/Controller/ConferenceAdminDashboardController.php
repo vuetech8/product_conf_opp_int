@@ -178,7 +178,6 @@ class ConferenceAdminDashboardController extends ControllerBase {
           <a href="/admin/webform" class="action-btn info">📋 Manage Webforms</a>
           <a href="/conference-admin/speakers" class="action-btn success">🎤 Manage Speakers</a>
           <a href="/conference-admin/committee" class="action-btn primary">👥 Manage Committee</a>
-          <a href="/admin/conference/database" class="action-btn warning">🗄️ Database Management</a>
         </div>
         <div class="mt-3">
           <p class="text-muted">
@@ -896,7 +895,6 @@ class ConferenceAdminDashboardController extends ControllerBase {
     $status_badges = [
       'approved' => '<span class="badge bg-success">✅ Approved</span>',
       'rejected' => '<span class="badge bg-danger">❌ Rejected</span>',
-      'needs_revision' => '<span class="badge bg-warning">📝 Needs Revision</span>',
       'pending' => '<span class="badge bg-info">⏳ Pending Review</span>',
       'recommended' => '<span class="badge bg-success">👍 Recommended</span>',
       'not_recommended' => '<span class="badge bg-danger">👎 Not Recommended</span>',

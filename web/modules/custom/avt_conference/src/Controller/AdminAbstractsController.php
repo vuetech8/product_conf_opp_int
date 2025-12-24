@@ -165,8 +165,6 @@ class AdminAbstractsController extends ControllerBase {
       'reviewed' => [],
       'accepted' => [],
       'rejected' => [],
-      'revision_required' => [],
-      'major_revision_required' => [],
     ];
 
     foreach ($all_submissions as $submission) {
@@ -191,25 +189,22 @@ class AdminAbstractsController extends ControllerBase {
       'reviewed' => count($unique_authors['reviewed']),
       'accepted' => count($unique_authors['accepted']),
       'rejected' => count($unique_authors['rejected']),
-      'revision_required' => count($unique_authors['revision_required']),
-      'major_revision_required' => count($unique_authors['major_revision_required']),
     ];
 
     $tabs = '<ul class="nav nav-tabs mb-4">';
 
     $filters = [
       'all' => 'All',
-      'pending' => 'Pending',
+      'pending' => 'Pending Reviewer Assignment',
       'under_review' => 'Under Review',
       'reviewed' => 'Reviewed',
       'accepted' => 'Accepted',
       'rejected' => 'Rejected',
-      'revision_required' => 'Needs Revision',
     ];
 
     foreach ($filters as $key => $label) {
       $active = $current_filter === $key ? ' active' : '';
-      $count = $counts[$key] + ($key === 'revision_required' ? $counts['major_revision_required'] : 0);
+      $count = $counts[$key];
       $url = Url::fromRoute('avt_conference.admin_abstracts', ['node' => $conference_id], ['query' => ['status' => $key]])->toString();
       $tabs .= '<li class="nav-item">
         <a class="nav-link' . $active . '" href="' . $url . '">
@@ -217,7 +212,7 @@ class AdminAbstractsController extends ControllerBase {
         </a>
       </li>';
     }
-
+    
     $tabs .= '</ul>';
     return $tabs;
   }
@@ -234,7 +229,6 @@ class AdminAbstractsController extends ControllerBase {
       'reviewed' => [],
       'accepted' => [],
       'rejected' => [],
-      'revision_required' => [],
     ];
 
     foreach ($submissions as $submission) {
@@ -269,11 +263,6 @@ class AdminAbstractsController extends ControllerBase {
           $unique_authors['rejected'][] = $submission->author_uid;
         }
       }
-      elseif (in_array($submission->status, ['revision_required', 'major_revision_required'])) {
-        if (!in_array($submission->author_uid, $unique_authors['revision_required'])) {
-          $unique_authors['revision_required'][] = $submission->author_uid;
-        }
-      }
     }
 
     // Convert to counts
@@ -284,7 +273,6 @@ class AdminAbstractsController extends ControllerBase {
       'reviewed' => count($unique_authors['reviewed']),
       'accepted' => count($unique_authors['accepted']),
       'rejected' => count($unique_authors['rejected']),
-      'revision_required' => count($unique_authors['revision_required']),
     ];
 
     $html = '<div class="row mb-4">';
@@ -328,7 +316,6 @@ class AdminAbstractsController extends ControllerBase {
     $html .= '<th>ID</th>';
     $html .= '<th>Title</th>';
     $html .= '<th>Author</th>';
-    $html .= '<th>Version</th>';
     $html .= '<th>Status</th>';
     $html .= '<th>Review Progress</th>';
     $html .= '<th>Avg Rating</th>';
@@ -375,15 +362,13 @@ class AdminAbstractsController extends ControllerBase {
         </a>';
       }
 
-      // View Reviews (if any reviews exist)
-      if ($submission->total_reviewers_assigned > 0) {
-        $reviews_url = Url::fromRoute('avt_conference.abstract_versions', [
-          'submission_id' => $submission->webform_submission_id,
-        ])->toString();
-        $actions .= '<a href="' . $reviews_url . '" class="btn btn-sm btn-outline-success me-1" title="View Reviews">
-          📝 Reviews
-        </a>';
-      }
+      // View Submission
+      $view_url = Url::fromRoute('entity.webform_submission.canonical', [
+        'webform_submission' => $submission->webform_submission_id,
+      ])->toString();
+      $actions .= '<a href="' . $view_url . '" class="btn btn-sm btn-outline-info me-1" title="View Submission">
+        👁️ View
+      </a>';
 
       // Make decision (only if NOT accepted and has completed reviews)
       if (!$is_accepted && ($submission->status === 'reviewed' || ($submission->reviews_completed > 0 && $submission->reviews_completed == $submission->total_reviewers_assigned))) {
@@ -395,34 +380,11 @@ class AdminAbstractsController extends ControllerBase {
         </a>';
       }
 
-      // View versions
-      $versions_url = Url::fromRoute('avt_conference.abstract_versions', [
-        'submission_id' => $submission->webform_submission_id,
-      ])->toString();
-      $actions .= '<a href="' . $versions_url . '" class="btn btn-sm btn-outline-secondary me-1" title="View Versions">
-        📋
-      </a>';
-
-      // View status timeline
-      $timeline_url = Url::fromRoute('avt_conference.status_timeline', [
-        'abstract_id' => $submission->id,
-      ])->toString();
-      $actions .= '<a href="' . $timeline_url . '" class="btn btn-sm btn-outline-info" title="View Timeline">
-        ⏱️
-      </a>';
-
-      // Check if resubmitted
-      $resubmitted_badge = '';
-      if ($submission->version_number > 1 || $submission->status === 'resubmitted') {
-        $resubmitted_badge = ' <span class="badge bg-success" title="This abstract has been resubmitted"><i class="bi bi-arrow-clockwise"></i> Resubmitted</span>';
-      }
-      
       $html .= '<tr>';
       $html .= '<td><input type="checkbox" class="abstract-checkbox" data-abstract-id="' . $submission->id . '" data-submission-id="' . $submission->webform_submission_id . '" data-conference-id="' . $conference_id . '"></td>';
       $html .= '<td>' . $submission->id . '</td>';
-      $html .= '<td><strong>' . htmlspecialchars(substr($submission->abstract_title, 0, 50)) . '...</strong>' . $resubmitted_badge . '</td>';
+      $html .= '<td><strong>' . htmlspecialchars(substr($submission->abstract_title, 0, 50)) . '...</strong></td>';
       $html .= '<td>' . htmlspecialchars($author_name) . '</td>';
-      $html .= '<td><span class="badge bg-info">v' . $submission->version_number . '</span></td>';
       $html .= '<td>' . $this->abstractStatus->getStatusBadge($submission->status) . '</td>';
       $html .= '<td class="' . $progress_class . '"><strong>' . $review_progress . '</strong></td>';
       $html .= '<td>' . $avg_rating . '</td>';

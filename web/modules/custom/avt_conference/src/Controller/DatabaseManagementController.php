@@ -300,21 +300,6 @@ class DatabaseManagementController extends ControllerBase {
         'description' => 'Stores abstract review assignments and evaluations',
         'sort_field' => 'assigned_at',
       ],
-      'avt_conference_abstract_submissions' => [
-        'label' => 'Abstract Submissions',
-        'description' => 'Tracks abstract submission versions and status',
-        'sort_field' => 'submitted_at',
-      ],
-      'avt_conference_abstract_status_history' => [
-        'label' => 'Abstract Status History',
-        'description' => 'Tracks all status changes for abstract submissions',
-        'sort_field' => 'changed_at',
-      ],
-      'avt_conference_admin_decisions' => [
-        'label' => 'Admin Decisions',
-        'description' => 'Stores admin decisions on abstract submissions',
-        'sort_field' => 'decided_at',
-      ],
     ];
   }
 
@@ -326,9 +311,6 @@ class DatabaseManagementController extends ControllerBase {
       'avt_conference_payment_transactions' => 'id',
       'avt_conference_attendance' => 'id',
       'avt_conference_abstract_reviews' => 'id',
-      'avt_conference_abstract_submissions' => 'id',
-      'avt_conference_abstract_status_history' => 'id',
-      'avt_conference_admin_decisions' => 'id',
     ];
 
     return $primary_keys[$table] ?? 'id';

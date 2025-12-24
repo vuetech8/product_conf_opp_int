@@ -801,7 +801,7 @@ avt_conference.send_bulk_reminders:
   methods: [GET]
 
 # ============================================
-# Abstract Status Workflow & Version Management
+# Abstract Status Workflow
 # ============================================
 
 # Admin: View all abstracts for a conference
@@ -848,36 +848,6 @@ avt_conference.abstract_export_pdf:
     _title: 'Export to PDF'
   requirements:
     _permission: 'access admin dashboard'
-  methods: [GET]
-
-# View all versions of an abstract
-avt_conference.abstract_versions:
-  path: '/conference/abstract/{submission_id}/versions'
-  defaults:
-    _controller: '\Drupal\avt_conference\Controller\AbstractRevisionsController::viewVersions'
-    _title: 'Version History'
-  requirements:
-    _custom_access: '\Drupal\avt_conference\Controller\AbstractRevisionsController::accessViewVersions'
-  methods: [GET]
-
-# Compare two versions
-avt_conference.abstract_compare:
-  path: '/conference/abstract/{submission_id}/compare'
-  defaults:
-    _controller: '\Drupal\avt_conference\Controller\AbstractRevisionsController::compareVersions'
-    _title: 'Compare Versions'
-  requirements:
-    _custom_access: '\Drupal\avt_conference\Controller\AbstractRevisionsController::accessViewVersions'
-  methods: [GET]
-
-# View status timeline
-avt_conference.status_timeline:
-  path: '/conference/abstract/{abstract_id}/timeline'
-  defaults:
-    _controller: '\Drupal\avt_conference\Controller\AbstractRevisionsController::statusTimeline'
-    _title: 'Status History'
-  requirements:
-    _custom_access: '\Drupal\avt_conference\Controller\AbstractRevisionsController::accessStatusTimeline'
   methods: [GET]
 
 # Email verification routes

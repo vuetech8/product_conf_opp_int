@@ -86,12 +86,9 @@ class ReviewerDashboardController extends ControllerBase {
     $database = \Drupal::database();
     
     // Count reviews assigned to this reviewer with status 'pending'
-    // Join with submissions to ensure the abstract still exists
     $query = $database->select('avt_conference_abstract_reviews', 'r');
-    $query->join('avt_conference_abstract_submissions', 'a', 'r.submission_id = a.id');
     $query->condition('r.reviewer_uid', $uid)
-      ->condition('r.status', 'pending')
-      ->condition('a.is_latest_version', 1);
+      ->condition('r.status', 'pending');
     $count = $query->countQuery()
       ->execute()
       ->fetchField();
@@ -105,41 +102,33 @@ class ReviewerDashboardController extends ControllerBase {
   protected function getReviewerStatistics($uid) {
     $database = \Drupal::database();
     
-    // Total assignments - join with submissions to ensure abstract exists
+    // Total assignments
     $query = $database->select('avt_conference_abstract_reviews', 'r');
-    $query->join('avt_conference_abstract_submissions', 'a', 'r.submission_id = a.id');
-    $query->condition('r.reviewer_uid', $uid)
-      ->condition('a.is_latest_version', 1);
+    $query->condition('r.reviewer_uid', $uid);
     $total_assigned = $query->countQuery()
       ->execute()
       ->fetchField();
     
-    // Pending reviews - join with submissions
+    // Pending reviews
     $query = $database->select('avt_conference_abstract_reviews', 'r');
-    $query->join('avt_conference_abstract_submissions', 'a', 'r.submission_id = a.id');
     $query->condition('r.reviewer_uid', $uid)
-      ->condition('r.status', 'pending')
-      ->condition('a.is_latest_version', 1);
+      ->condition('r.status', 'pending');
     $pending = $query->countQuery()
       ->execute()
       ->fetchField();
     
-    // Completed reviews - join with submissions
+    // Completed reviews
     $query = $database->select('avt_conference_abstract_reviews', 'r');
-    $query->join('avt_conference_abstract_submissions', 'a', 'r.submission_id = a.id');
     $query->condition('r.reviewer_uid', $uid)
-      ->condition('r.status', 'completed')
-      ->condition('a.is_latest_version', 1);
+      ->condition('r.status', 'completed');
     $completed = $query->countQuery()
       ->execute()
       ->fetchField();
     
     // Average rating given (only count reviews that have overall_rating)
     $query = $database->select('avt_conference_abstract_reviews', 'r');
-    $query->join('avt_conference_abstract_submissions', 'a', 'r.submission_id = a.id');
     $query->condition('r.reviewer_uid', $uid)
       ->condition('r.status', 'completed')
-      ->condition('a.is_latest_version', 1)
       ->isNotNull('r.overall_rating')
       ->fields('r', ['overall_rating']);
     $ratings = $query->execute()->fetchCol();
@@ -802,7 +791,6 @@ class ReviewerDashboardController extends ControllerBase {
     $status_badges = [
       'approved' => '<span class="badge bg-success">✅ Approved</span>',
       'rejected' => '<span class="badge bg-danger">❌ Rejected</span>',
-      'needs_revision' => '<span class="badge bg-warning">📝 Needs Revision</span>',
       'pending' => '<span class="badge bg-info">⏳ Pending Review</span>',
       'recommended' => '<span class="badge bg-success">👍 Recommended</span>',
       'not_recommended' => '<span class="badge bg-danger">👎 Not Recommended</span>',

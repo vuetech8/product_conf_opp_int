@@ -440,25 +440,11 @@ class ConferenceAdminContentController extends ControllerBase {
   protected function getWebformSubmissionCount($webform_id, $conference_id, $type) {
     $submission_storage = \Drupal::entityTypeManager()->getStorage('webform_submission');
     
-    if ($type === 'abstract') {
-      // For abstract forms, count from custom table
-      $database = \Drupal::database();
-      $count = $database->select('avt_conference_abstract_submissions', 'a')
-        ->fields('a', ['author_uid'])
-        ->condition('conference_id', $conference_id)
-        ->condition('is_latest_version', 1)
-        ->distinct()
-        ->countQuery()
-        ->execute()
-        ->fetchField();
-      return $count ? $count : 0;
-    } else {
-      // For other webforms, count total submissions
-      $submission_query = $submission_storage->getQuery()
-        ->condition('webform_id', $webform_id)
-        ->accessCheck(FALSE);
-      return count($submission_query->execute());
-    }
+    // Count total submissions for all webform types
+    $submission_query = $submission_storage->getQuery()
+      ->condition('webform_id', $webform_id)
+      ->accessCheck(FALSE);
+    return count($submission_query->execute());
   }
   
   /**

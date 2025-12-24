@@ -387,25 +387,6 @@ function avt_conference_schema() {
         'not null' => FALSE,
         'description' => 'Last update timestamp.',
       ],
-      // Version tracking fields
-      'abstract_version_id' => [
-        'type' => 'int',
-        'not null' => FALSE,
-        'description' => 'Links to specific version in abstract_submissions table.',
-      ],
-      'is_final_review' => [
-        'type' => 'int',
-        'size' => 'tiny',
-        'not null' => TRUE,
-        'default' => 0,
-        'description' => 'Mark as final review for version (0 or 1).',
-      ],
-      'review_round' => [
-        'type' => 'int',
-        'not null' => TRUE,
-        'default' => 1,
-        'description' => 'Review round number (1, 2, 3, etc.).',
-      ],
     ],
     'primary key' => ['id'],
     'unique keys' => [
@@ -418,244 +399,6 @@ function avt_conference_schema() {
       'reviewer_email' => ['reviewer_email'],
       'status' => ['status'],
       'token' => ['review_token'],
-      'idx_version' => ['abstract_version_id'],
-    ],
-  ];
-
-  // Abstract submission tracking table
-  $schema['avt_conference_abstract_submissions'] = [
-    'description' => 'Tracks abstract submissions and versions',
-    'fields' => [
-      'id' => [
-        'type' => 'serial',
-        'not null' => TRUE,
-      ],
-      'webform_submission_id' => [
-        'type' => 'int',
-        'not null' => TRUE,
-      ],
-      'conference_id' => [
-        'type' => 'int',
-        'not null' => TRUE,
-      ],
-      'author_uid' => [
-        'type' => 'int',
-        'not null' => TRUE,
-      ],
-      'version_number' => [
-        'type' => 'int',
-        'not null' => TRUE,
-        'default' => 1,
-      ],
-      'is_latest_version' => [
-        'type' => 'int',
-        'size' => 'tiny',
-        'default' => 1,
-      ],
-      'parent_version_id' => [
-        'type' => 'int',
-        'default' => NULL,
-      ],
-      'status' => [
-        'type' => 'varchar',
-        'length' => 50,
-        'not null' => TRUE,
-        'default' => 'pending',
-      ],
-      'previous_status' => [
-        'type' => 'varchar',
-        'length' => 50,
-      ],
-      'status_changed_at' => [
-        'type' => 'int',
-      ],
-      'status_changed_by' => [
-        'type' => 'int',
-      ],
-      'abstract_title' => [
-        'type' => 'varchar',
-        'length' => 500,
-      ],
-      'abstract_text' => [
-        'type' => 'text',
-        'size' => 'big',
-      ],
-      'keywords' => [
-        'type' => 'text',
-      ],
-      'authors' => [
-        'type' => 'text',
-      ],
-      'total_reviewers_assigned' => [
-        'type' => 'int',
-        'default' => 0,
-      ],
-      'reviews_completed' => [
-        'type' => 'int',
-        'default' => 0,
-      ],
-      'average_rating' => [
-        'type' => 'numeric',
-        'precision' => 3,
-        'scale' => 2,
-      ],
-      'admin_decision' => [
-        'type' => 'varchar',
-        'length' => 50,
-      ],
-      'admin_decision_uid' => [
-        'type' => 'int',
-      ],
-      'admin_decision_at' => [
-        'type' => 'int',
-      ],
-      'admin_comments' => [
-        'type' => 'text',
-      ],
-      'revision_instructions' => [
-        'type' => 'text',
-      ],
-      'submitted_at' => [
-        'type' => 'int',
-        'not null' => TRUE,
-      ],
-      'updated_at' => [
-        'type' => 'int',
-      ],
-    ],
-    'primary key' => ['id'],
-    'indexes' => [
-      'idx_webform' => ['webform_submission_id'],
-      'idx_conference' => ['conference_id'],
-      'idx_author' => ['author_uid'],
-      'idx_status' => ['status'],
-      'idx_version' => ['version_number'],
-      'idx_latest' => ['is_latest_version'],
-    ],
-  ];
-
-  // Abstract status history table
-  $schema['avt_conference_abstract_status_history'] = [
-    'description' => 'Audit trail for status changes',
-    'fields' => [
-      'id' => [
-        'type' => 'serial',
-        'not null' => TRUE,
-      ],
-      'abstract_version_id' => [
-        'type' => 'int',
-        'not null' => TRUE,
-      ],
-      'submission_id' => [
-        'type' => 'int',
-        'not null' => TRUE,
-      ],
-      'old_status' => [
-        'type' => 'varchar',
-        'length' => 50,
-      ],
-      'new_status' => [
-        'type' => 'varchar',
-        'length' => 50,
-        'not null' => TRUE,
-      ],
-      'changed_by_uid' => [
-        'type' => 'int',
-        'not null' => TRUE,
-      ],
-      'changed_by_role' => [
-        'type' => 'varchar',
-        'length' => 50,
-      ],
-      'change_reason' => [
-        'type' => 'text',
-      ],
-      'changed_at' => [
-        'type' => 'int',
-        'not null' => TRUE,
-      ],
-    ],
-    'primary key' => ['id'],
-    'indexes' => [
-      'idx_abstract' => ['abstract_version_id'],
-      'idx_submission' => ['submission_id'],
-      'idx_status' => ['new_status'],
-    ],
-  ];
-
-  // Admin decisions table
-  $schema['avt_conference_admin_decisions'] = [
-    'description' => 'Admin decisions on abstracts',
-    'fields' => [
-      'id' => [
-        'type' => 'serial',
-        'not null' => TRUE,
-      ],
-      'abstract_version_id' => [
-        'type' => 'int',
-        'not null' => TRUE,
-      ],
-      'submission_id' => [
-        'type' => 'int',
-        'not null' => TRUE,
-      ],
-      'conference_id' => [
-        'type' => 'int',
-        'not null' => TRUE,
-      ],
-      'decision' => [
-        'type' => 'varchar',
-        'length' => 50,
-        'not null' => TRUE,
-      ],
-      'decision_comments' => [
-        'type' => 'text',
-      ],
-      'revision_instructions' => [
-        'type' => 'text',
-      ],
-      'revision_deadline' => [
-        'type' => 'int',
-      ],
-      'total_reviews' => [
-        'type' => 'int',
-      ],
-      'average_rating' => [
-        'type' => 'numeric',
-        'precision' => 3,
-        'scale' => 2,
-      ],
-      'accept_recommendations' => [
-        'type' => 'int',
-      ],
-      'reject_recommendations' => [
-        'type' => 'int',
-      ],
-      'revision_recommendations' => [
-        'type' => 'int',
-      ],
-      'decided_by_uid' => [
-        'type' => 'int',
-        'not null' => TRUE,
-      ],
-      'decided_at' => [
-        'type' => 'int',
-        'not null' => TRUE,
-      ],
-      'notify_author' => [
-        'type' => 'int',
-        'size' => 'tiny',
-        'default' => 1,
-      ],
-      'notification_sent_at' => [
-        'type' => 'int',
-      ],
-    ],
-    'primary key' => ['id'],
-    'indexes' => [
-      'idx_abstract' => ['abstract_version_id'],
-      'idx_decision' => ['decision'],
-      'idx_conference' => ['conference_id'],
     ],
   ];
 
@@ -736,9 +479,6 @@ function avt_conference_install() {
     'avt_conference_payment_transactions',
     'avt_conference_attendance',
     'avt_conference_abstract_reviews',
-    'avt_conference_abstract_submissions',
-    'avt_conference_abstract_status_history',
-    'avt_conference_admin_decisions',
     'avt_conference_report_assignments',
   ];
   
@@ -884,9 +624,6 @@ function avt_conference_uninstall() {
     'avt_conference_payment_transactions',
     'avt_conference_attendance',
     'avt_conference_abstract_reviews',
-    'avt_conference_abstract_submissions',
-    'avt_conference_abstract_status_history',
-    'avt_conference_admin_decisions',
     'avt_conference_report_assignments',
   ];
   
@@ -927,9 +664,6 @@ function avt_conference_update_9013() {
     'avt_conference_payment_transactions',
     'avt_conference_attendance',
     'avt_conference_abstract_reviews',
-    'avt_conference_abstract_submissions',
-    'avt_conference_abstract_status_history',
-    'avt_conference_admin_decisions',
     'avt_conference_report_assignments',
   ];
   
@@ -1135,5 +869,56 @@ function avt_conference_update_9015() {
 function avt_conference_update_9016() {
   module_set_weight('avt_conference', -10);
   return t('Set avt_conference module weight to -10 to ensure hook_mail_alter runs before other modules.');
+}
+
+/**
+ * Remove revision/version tracking system - Drop unnecessary tables and clean up database.
+ * This update removes the abstract_submissions, abstract_status_history, and admin_decisions tables
+ * along with version-related fields from abstract_reviews table.
+ */
+function avt_conference_update_9017() {
+  $database = \Drupal::database();
+  $schema_service = $database->schema();
+  $messages = [];
+  
+  // Drop obsolete tables
+  $tables_to_drop = [
+    'avt_conference_abstract_submissions',
+    'avt_conference_abstract_status_history',
+    'avt_conference_admin_decisions',
+  ];
+  
+  foreach ($tables_to_drop as $table) {
+    if ($schema_service->tableExists($table)) {
+      $schema_service->dropTable($table);
+      $messages[] = t('Dropped obsolete table: @table', ['@table' => $table]);
+    }
+  }
+  
+  // Remove version tracking fields from abstract_reviews table
+  $fields_to_drop = [
+    'abstract_version_id',
+    'is_final_review',
+    'review_round',
+  ];
+  
+  foreach ($fields_to_drop as $field) {
+    if ($schema_service->fieldExists('avt_conference_abstract_reviews', $field)) {
+      $schema_service->dropField('avt_conference_abstract_reviews', $field);
+      $messages[] = t('Removed field @field from abstract_reviews table', ['@field' => $field]);
+    }
+  }
+  
+  // Drop the version index if it exists
+  if ($schema_service->indexExists('avt_conference_abstract_reviews', 'idx_version')) {
+    $schema_service->dropIndex('avt_conference_abstract_reviews', 'idx_version');
+    $messages[] = t('Removed idx_version index from abstract_reviews table');
+  }
+  
+  if (empty($messages)) {
+    return t('All revision/version tracking components already removed.');
+  }
+  
+  return implode("\n", $messages);
 }
 
