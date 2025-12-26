@@ -12,8 +12,26 @@ use Drupal\Core\Render\Markup;
  * - Review progress calculation
  * - Token generation and validation
  * - Display formatting
+ * - Submission validation
  */
 class AbstractReviewHelper {
+
+  /**
+   * Check if an abstract submission exists.
+   * 
+   * @param int $submission_id
+   *   The abstract submission ID.
+   * 
+   * @return bool
+   *   TRUE if the submission exists, FALSE otherwise.
+   */
+  public static function submissionExists($submission_id) {
+    // Abstract submissions are now managed via webform submissions
+    // Check if webform submission exists
+    $submission_storage = \Drupal::entityTypeManager()->getStorage('webform_submission');
+    $submission = $submission_storage->load($submission_id);
+    return !empty($submission);
+  }
 
   /**
    * Generate a secure random token for review access.
@@ -375,8 +393,6 @@ class AbstractReviewHelper {
   public static function formatRecommendationBadge($recommendation) {
     $badges = [
       'accept' => '<span class="badge badge-success" style="background: #28a745; color: #fff; padding: 5px 10px; border-radius: 3px;">✓ Accept</span>',
-      'minor_revision' => '<span class="badge badge-info" style="background: #17a2b8; color: #fff; padding: 5px 10px; border-radius: 3px;">↻ Minor Revision</span>',
-      'major_revision' => '<span class="badge badge-warning" style="background: #ffc107; color: #000; padding: 5px 10px; border-radius: 3px;">⚠ Major Revision</span>',
       'reject' => '<span class="badge badge-danger" style="background: #dc3545; color: #fff; padding: 5px 10px; border-radius: 3px;">✗ Reject</span>',
     ];
     

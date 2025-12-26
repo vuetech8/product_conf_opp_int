@@ -97,6 +97,24 @@ class ParticipantDashboardController extends ControllerBase {
         </div>
       </div>',
     ];
+
+    // Dashboard switcher navigation
+    $build['dashboard_nav'] = [
+      '#type' => 'container',
+      '#attributes' => ['class' => ['dashboard-switcher-nav']],
+      '#markup' => '
+        <div class="dashboard-tabs">
+          <a href="/participant/conference-dashboard" class="dashboard-tab active">
+            <span class="tab-icon">👤</span>
+            <span class="tab-label">Participant Dashboard</span>
+          </a>
+          <a href="/report-manager/dashboard" class="dashboard-tab">
+            <span class="tab-icon">📊</span>
+            <span class="tab-label">Report Manager Dashboard</span>
+          </a>
+        </div>
+      ',
+    ];
     
     // Two column layout with Bootstrap
     $build['dashboard_layout'] = [
@@ -251,27 +269,100 @@ class ParticipantDashboardController extends ControllerBase {
       <div class="card-body">';
     
     try {
-      // Get current date for filtering
-      $current_date = new \DateTime('now');
-      $current_timestamp = $current_date->format('Y-m-d\TH:i:s');
+      // Get current timestamp
+      $current_time = time();
       
-      // Query all conferences where:
-      // 1. Conference is published
-      // 2. End date is today or in the future (conference hasn't ended yet)
-      // 3. NO status filter - show all (upcoming, registration_open, cancelled, etc.)
-      //    Users can see cancelled conferences but won't be able to register
+      // Get list of conferences user has already registered for
+      $registered_conference_ids = [];
+      $registered_conferences = $this->getUserRegisteredConferences($uid);
+      foreach ($registered_conferences as $conf) {
+        $registered_conference_ids[] = $conf->id();
+      }
+      
+      // Query ALL published conferences
       $query = \Drupal::entityQuery('node')
         ->condition('type', 'conference')
         ->condition('status', 1)
-        ->condition('field_conference_dates.end_value', $current_timestamp, '>=')
-        ->sort('field_conference_dates.value', 'ASC')
         ->accessCheck(FALSE);
       
-      // Use pager for pagination
-      $query->pager(21);
+      // Exclude conferences user has already registered for
+      if (!empty($registered_conference_ids)) {
+        $query->condition('nid', $registered_conference_ids, 'NOT IN');
+      }
+      
       $nids = $query->execute();
       
-      if (empty($nids)) {
+      // Now filter and sort by registration form open/close dates
+      $conferences_with_dates = [];
+      
+      if (!empty($nids)) {
+        $conferences = Node::loadMultiple($nids);
+        
+        foreach ($conferences as $conference) {
+          // Get registration form for this conference
+          $webform_storage = \Drupal::entityTypeManager()->getStorage('webform');
+          $all_webforms = $webform_storage->loadMultiple();
+          
+          $registration_webform = NULL;
+          foreach ($all_webforms as $webform) {
+            $assigned_conference = $webform->getThirdPartySetting('avt_conference', 'conference_id');
+            $form_type = $webform->getThirdPartySetting('avt_conference', 'form_type');
+            
+            if ($assigned_conference == $conference->id() && $form_type === 'registration') {
+              $registration_webform = $webform;
+              break;
+            }
+          }
+          
+          // Check if registration form exists and has open/close dates
+          if ($registration_webform) {
+            $open = $registration_webform->get('open');
+            $close = $registration_webform->get('close');
+            
+            $open_timestamp = $open ? strtotime($open) : NULL;
+            $close_timestamp = $close ? strtotime($close) : NULL;
+            
+            // Include if registration is currently open or will open in the future
+            // (open date is in future OR no close date OR close date is in future)
+            $is_upcoming = FALSE;
+            
+            if ($open_timestamp && $open_timestamp > $current_time) {
+              // Will open in the future
+              $is_upcoming = TRUE;
+            } elseif ((!$open_timestamp || $open_timestamp <= $current_time) && 
+                      (!$close_timestamp || $close_timestamp >= $current_time)) {
+              // Currently open (no open date or open date passed, AND no close date or close date not passed)
+              $is_upcoming = TRUE;
+            }
+            
+            if ($is_upcoming) {
+              $conferences_with_dates[] = [
+                'conference' => $conference,
+                'open_date' => $open_timestamp,
+                'close_date' => $close_timestamp,
+              ];
+            }
+          }
+        }
+        
+        // Sort by open date (conferences opening soon first)
+        usort($conferences_with_dates, function($a, $b) {
+          // If both have open dates, sort by open date
+          if ($a['open_date'] && $b['open_date']) {
+            return $a['open_date'] - $b['open_date'];
+          }
+          // If only one has open date, prioritize the one without (already open)
+          if (!$a['open_date'] && $b['open_date']) return -1;
+          if ($a['open_date'] && !$b['open_date']) return 1;
+          // If neither has open date, sort by close date
+          if ($a['close_date'] && $b['close_date']) {
+            return $a['close_date'] - $b['close_date'];
+          }
+          return 0;
+        });
+      }
+      
+      if (empty($conferences_with_dates)) {
         $output .= '<div class="text-center py-5">
           <div class="mb-3">
             <i class="bi bi-inbox" style="font-size: 4rem; color: #6c757d;"></i>
@@ -280,25 +371,21 @@ class ParticipantDashboardController extends ControllerBase {
           <p class="text-muted">Check back later for new conferences to register for.</p>
         </div>';
       } else {
-        $conferences = Node::loadMultiple($nids);
         $output .= '<div class="row g-4">';
         
-        foreach ($conferences as $conference) {
+        foreach ($conferences_with_dates as $conf_data) {
+          $conference = $conf_data['conference'];
           $output .= $this->renderConferenceCard($conference, $uid, false);
         }
         
         $output .= '</div>';
-        
-        // Add pagination
-        $pager = [
-          '#type' => 'pager',
-          '#quantity' => 5,
-        ];
-        $output .= \Drupal::service('renderer')->render($pager);
       }
       
     } catch (\Exception $e) {
-      $output .= '<div class="alert alert-danger">Unable to load conferences.</div>';
+      \Drupal::logger('avt_conference')->error('Error loading conferences: @message', [
+        '@message' => $e->getMessage(),
+      ]);
+      $output .= '<div class="alert alert-danger">Unable to load conferences. Error: ' . htmlspecialchars($e->getMessage()) . '</div>';
     }
     
     $output .= '</div></div>';
@@ -466,11 +553,17 @@ class ParticipantDashboardController extends ControllerBase {
       </div>';
     
     // Register button (if not registered and status allows)
-    if (!$has_registered && !in_array($status, ['cancelled', 'completed', 'postponed'])) {
+    if (!$has_registered && !in_array($status, ['cancelled', 'completed', 'postponed', 'registration_closed'])) {
       $output .= '<div class="d-grid gap-2 mt-4">
         <a href="/participant/conference/' . $node->id() . '/register" class="btn btn-primary btn-lg">
           <i class="bi bi-ticket-perforated"></i> Register Now
         </a>
+      </div>';
+    } elseif (!$has_registered && $status === 'registration_closed') {
+      $output .= '<div class="d-grid gap-2 mt-4">
+        <button class="btn btn-secondary btn-lg" disabled>
+          <i class="bi bi-lock-fill"></i> Registration Closed
+        </button>
       </div>';
     } elseif (!$has_registered) {
       $output .= '<div class="alert alert-secondary mt-4">
@@ -512,63 +605,19 @@ class ParticipantDashboardController extends ControllerBase {
     $total = 0;
     $completed = 0;
     $nid = $conference->id();
-    $webform_ids_counted = [];
     
-    // Check registration form (from legacy field)
-    if ($conference->hasField('field_registration_form') && !$conference->get('field_registration_form')->isEmpty()) {
-      $webform = $conference->get('field_registration_form')->entity;
-      if ($webform) {
-        $total++;
-        if ($this->hasUserSubmittedForm($webform->id(), $uid, $conference->id())) {
-          $completed++;
-        }
-        $webform_ids_counted[] = $webform->id();
-      }
-    }
-    
-    // Check abstract form (from legacy field)
-    if ($conference->hasField('field_abstract_submission_form') && !$conference->get('field_abstract_submission_form')->isEmpty()) {
-      $webform = $conference->get('field_abstract_submission_form')->entity;
-      if ($webform) {
-        $total++;
-        if ($this->hasUserSubmittedForm($webform->id(), $uid, $conference->id())) {
-          $completed++;
-        }
-        $webform_ids_counted[] = $webform->id();
-      }
-    }
-    
-    // Check travel form (from legacy field)
-    if ($conference->hasField('field_travel_form') && !$conference->get('field_travel_form')->isEmpty()) {
-      $webform = $conference->get('field_travel_form')->entity;
-      if ($webform) {
-        $total++;
-        if ($this->hasUserSubmittedForm($webform->id(), $uid, $conference->id())) {
-          $completed++;
-        }
-        $webform_ids_counted[] = $webform->id();
-      }
-    }
-    
-    // Check additional forms assigned via third_party_settings
+    // Check forms assigned via third_party_settings (SINGLE SOURCE)
     $webform_storage = \Drupal::entityTypeManager()->getStorage('webform');
     $all_webforms = $webform_storage->loadMultiple();
     
     foreach ($all_webforms as $webform_id => $webform) {
-      // Skip if already counted
-      if (in_array($webform_id, $webform_ids_counted)) {
-        continue;
-      }
-      
-      // Check if this webform is assigned to this conference
-      $webform_conference = $webform->getThirdPartySetting('avt_conference', 'conference_id');
-      
-      if ($webform_conference == $nid) {
+      // Check if assigned to this conference
+      $assigned_conference = $webform->getThirdPartySetting('avt_conference', 'conference_id');
+      if ($assigned_conference == $nid) {
         $total++;
-        if ($this->hasUserSubmittedForm($webform_id, $uid, $nid)) {
+        if ($this->hasUserSubmittedForm($webform_id, $uid, $conference->id())) {
           $completed++;
         }
-        $webform_ids_counted[] = $webform_id;
       }
     }
     
@@ -596,116 +645,63 @@ class ParticipantDashboardController extends ControllerBase {
     $forms = [];
     $webform_ids_added = []; // Track which webforms we've already added to avoid duplicates
     
-    // Registration form (from legacy field)
-    if ($conference->hasField('field_registration_form') && !$conference->get('field_registration_form')->isEmpty()) {
-      $webform = $conference->get('field_registration_form')->entity;
-      if ($webform) {
-        $forms[] = [
-          'type' => 'registration',
-          'label' => 'Conference Registration',
-          'icon' => '🎫',
-          'webform' => $webform,
-          'required' => true,
-        ];
-        $webform_ids_added[] = $webform->id();
-      }
-    }
-    
-    // Abstract form (from legacy field)
-    if ($conference->hasField('field_abstract_submission_form') && !$conference->get('field_abstract_submission_form')->isEmpty()) {
-      $webform = $conference->get('field_abstract_submission_form')->entity;
-      \Drupal::logger('avt_conference')->notice('Abstract form check: webform = @webform', [
-        '@webform' => $webform ? $webform->id() : 'NULL',
-      ]);
-      if ($webform) {
-        $forms[] = [
-          'type' => 'abstract',
-          'label' => 'Abstract Submission',
-          'icon' => '📝',
-          'webform' => $webform,
-          'required' => false,
-        ];
-        $webform_ids_added[] = $webform->id();
-      }
-    }
-    
-    // Travel form (from legacy field)
-    if ($conference->hasField('field_travel_form') && !$conference->get('field_travel_form')->isEmpty()) {
-      $webform = $conference->get('field_travel_form')->entity;
-      if ($webform) {
-        $forms[] = [
-          'type' => 'travel',
-          'label' => 'Travel Request',
-          'icon' => '✈️',
-          'webform' => $webform,
-          'required' => false,
-        ];
-        $webform_ids_added[] = $webform->id();
-      }
-    }
-    
-    // Accommodations form - Check if field exists before accessing
-    if ($conference->hasField('field_accommodations_form')) {
-      try {
-        if (!$conference->get('field_accommodations_form')->isEmpty()) {
-          $webform = $conference->get('field_accommodations_form')->entity;
-          if ($webform) {
-            $forms[] = [
-              'type' => 'accommodations',
-              'label' => 'Accommodations',
-              'icon' => '🏨',
-              'webform' => $webform,
-              'required' => false,
-            ];
-            $webform_ids_added[] = $webform->id();
-          }
-        }
-      } catch (\Exception $e) {
-        // Field exists but there's an issue accessing it, skip silently
-        \Drupal::logger('avt_conference')->warning('Error accessing field_accommodations_form: @message', ['@message' => $e->getMessage()]);
-      }
-    }
-    
-    // Payment form
-    if ($conference->hasField('field_payment_form') && !$conference->get('field_payment_form')->isEmpty()) {
-      $webform = $conference->get('field_payment_form')->entity;
-      if ($webform) {
-        $forms[] = [
-          'type' => 'payment',
-          'label' => 'Payment Proof',
-          'icon' => '💳',
-          'webform' => $webform,
-          'required' => false,
-        ];
-        $webform_ids_added[] = $webform->id();
-      }
-    }
-    
-    // Get additional forms assigned via webform settings (third_party_settings)
+    // Get all forms assigned via webform third_party_settings (SINGLE SOURCE)
     $webform_storage = \Drupal::entityTypeManager()->getStorage('webform');
     $all_webforms = $webform_storage->loadMultiple();
     
     foreach ($all_webforms as $webform_id => $webform) {
-      // Skip if already added
-      if (in_array($webform_id, $webform_ids_added)) {
-        continue;
-      }
-      
       // Check if this webform is assigned to this conference via third_party_settings
       $webform_conference = $webform->getThirdPartySetting('avt_conference', 'conference_id');
       
       if ($webform_conference == $nid) {
-        // Use webform title as label and a generic icon
+        // Get form type from third_party_settings
+        $form_type = $webform->getThirdPartySetting('avt_conference', 'form_type', 'other');
+        
+        // Set icon based on form type
+        $icons = [
+          'registration' => '🎫',
+          'abstract' => '📝',
+          'payment' => '💳',
+          'other' => '✈️',
+        ];
+        $icon = $icons[$form_type] ?? '📋';
+        
+        // Get display priority from third_party_settings (default based on form type)
+        $priority = $webform->getThirdPartySetting('avt_conference', 'display_priority', 50);
+        
+        // Use webform title as label
         $forms[] = [
-          'type' => 'custom',
+          'type' => $form_type,
           'label' => $webform->label(),
-          'icon' => '📋',
+          'icon' => $icon,
           'webform' => $webform,
-          'required' => false,
+          'required' => ($form_type === 'registration'),
+          'priority' => $priority,
         ];
         $webform_ids_added[] = $webform_id;
       }
     }
+    
+    // Sort forms by type priority: registration -> abstract -> payment -> other
+    // Then by display_priority within each type
+    usort($forms, function($a, $b) {
+      $type_order = [
+        'registration' => 1,
+        'abstract' => 2,
+        'payment' => 3,
+        'other' => 4,
+      ];
+      
+      $a_order = $type_order[$a['type']] ?? 99;
+      $b_order = $type_order[$b['type']] ?? 99;
+      
+      if ($a_order != $b_order) {
+        return $a_order - $b_order;
+      }
+      
+      // If same type, sort by priority
+      return $a['priority'] - $b['priority'];
+    });
     
     // Render each form card
     foreach ($forms as $form_info) {
@@ -722,7 +718,8 @@ class ParticipantDashboardController extends ControllerBase {
       $abstract_status_info = NULL;
       $can_edit_abstract = FALSE;
       $status_display = [];
-      $is_abstract = ($form_info['type'] === 'abstract' || strpos(strtolower($webform->id()), 'abstract') !== FALSE);
+      // Only treat as abstract if explicitly marked with type='abstract' (not detected from name)
+      $is_abstract = ($form_info['type'] === 'abstract');
       
       if ($is_abstract && $completed) {
         try {
@@ -759,41 +756,21 @@ class ParticipantDashboardController extends ControllerBase {
         }
       }
       
-      // Define route map for forms with dedicated fields on conference node
-      // Note: accommodations removed - now uses generic custom form route
+      // Define route map for different form types
       $route_map = [
         'registration' => '/participant/conference/' . $nid . '/register',
         'abstract' => '/participant/conference/' . $nid . '/abstract',
-        'travel' => '/participant/conference/' . $nid . '/travel',
-        'payment' => '/participant/conference/' . $nid . '/payment',
+        'other' => '/participant/conference/' . $nid . '/form/' . $webform->id(),
       ];
       
       $action_button = '';
       if ($completed) {
-        // Try to detect form type from webform ID for completed forms
-        $webform_id_lower = strtolower($webform->id());
-        $detected_type = null;
+        $form_type = $form_info['type'];
         
-        if (strpos($webform_id_lower, 'accommodat') !== false) {
-          $detected_type = 'accommodations';
-        } elseif (strpos($webform_id_lower, 'payment') !== false || strpos($webform_id_lower, 'proof') !== false) {
-          $detected_type = 'payment';
-        } elseif (strpos($webform_id_lower, 'travel') !== false) {
-          $detected_type = 'travel';
-        } elseif (strpos($webform_id_lower, 'abstract') !== false) {
-          $detected_type = 'abstract';
-        } elseif (strpos($webform_id_lower, 'registration') !== false || strpos($webform_id_lower, 'register') !== false) {
-          $detected_type = 'registration';
-        }
-        
-        // Use detected type or original type
-        $form_type = $detected_type ?? $form_info['type'];
-        
-        // Use conference route if available, otherwise use the generic conference form route
         if (isset($route_map[$form_type])) {
           $view_url = $route_map[$form_type];
         } else {
-          // For custom forms, use the generic conference form route which will show the submitted data
+          // For any other forms, use the generic conference form route
           $view_url = '/participant/conference/' . $nid . '/form/' . $webform->id();
         }
         
@@ -801,30 +778,12 @@ class ParticipantDashboardController extends ControllerBase {
           <i class="bi bi-eye"></i> View Submission
         </a>';
       } else {
-        
-        // Try to detect form type from webform ID for custom forms
-        $webform_id_lower = strtolower($webform->id());
-        $detected_type = null;
-        
-        if (strpos($webform_id_lower, 'accommodat') !== false) {
-          $detected_type = 'accommodations';
-        } elseif (strpos($webform_id_lower, 'payment') !== false || strpos($webform_id_lower, 'proof') !== false) {
-          $detected_type = 'payment';
-        } elseif (strpos($webform_id_lower, 'travel') !== false) {
-          $detected_type = 'travel';
-        } elseif (strpos($webform_id_lower, 'abstract') !== false) {
-          $detected_type = 'abstract';
-        } elseif (strpos($webform_id_lower, 'registration') !== false || strpos($webform_id_lower, 'register') !== false) {
-          $detected_type = 'registration';
-        }
-        
-        // Use detected type or original type, fallback to custom URL
-        $form_type = $detected_type ?? $form_info['type'];
+        $form_type = $form_info['type'];
         
         if (isset($route_map[$form_type])) {
           $form_url = $route_map[$form_type];
         } else {
-          // For custom forms that don't match any type, use the generic conference form route
+          // For any other forms, use the generic conference form route
           $form_url = '/participant/conference/' . $nid . '/form/' . $webform->id();
         }
         
@@ -1005,21 +964,77 @@ class ParticipantDashboardController extends ControllerBase {
       }
     }
     
-    // Status badge - include all possible statuses
+    // Get registration form to check open/close dates
+    $current_time = time();
+    $registration_status = 'unknown';
+    $registration_message = '';
+    
+    // Get site timezone for proper date display
+    $timezone_config = \Drupal::config('system.date')->get('timezone');
+    $site_timezone = is_array($timezone_config) ? ($timezone_config['default'] ?? 'UTC') : ($timezone_config ?: 'UTC');
+    
+    $webform_storage = \Drupal::entityTypeManager()->getStorage('webform');
+    $all_webforms = $webform_storage->loadMultiple();
+    
+    foreach ($all_webforms as $webform) {
+      $assigned_conference = $webform->getThirdPartySetting('avt_conference', 'conference_id');
+      $form_type = $webform->getThirdPartySetting('avt_conference', 'form_type');
+      
+      if ($assigned_conference == $conference->id() && $form_type === 'registration') {
+        $open = $webform->get('open');
+        $close = $webform->get('close');
+        
+        $open_timestamp = $open ? strtotime($open) : NULL;
+        $close_timestamp = $close ? strtotime($close) : NULL;
+        
+        // Determine registration status
+        if ($open_timestamp && $open_timestamp > $current_time) {
+          // Registration will open in the future
+          $registration_status = 'opens_soon';
+          try {
+            // Parse as UTC and convert to site timezone for display
+            $open_date = new \DateTime($open, new \DateTimeZone('UTC'));
+            $open_date->setTimezone(new \DateTimeZone($site_timezone));
+            $registration_message = 'Opens ' . $open_date->format('M j, Y');
+          } catch (\Exception $e) {
+            $open_date = \DateTime::createFromFormat('U', $open_timestamp);
+            $registration_message = 'Opens ' . $open_date->format('M j, Y');
+          }
+        } elseif ($close_timestamp && $close_timestamp < $current_time) {
+          // Registration has closed
+          $registration_status = 'closed';
+          $registration_message = 'Registration Closed';
+        } else {
+          // Registration is currently open
+          $registration_status = 'open';
+          if ($close_timestamp) {
+            try {
+              // Parse as UTC and convert to site timezone for display
+              $close_date = new \DateTime($close, new \DateTimeZone('UTC'));
+              $close_date->setTimezone(new \DateTimeZone($site_timezone));
+              $registration_message = 'Closes ' . $close_date->format('M j, Y');
+            } catch (\Exception $e) {
+              $close_date = \DateTime::createFromFormat('U', $close_timestamp);
+              $registration_message = 'Closes ' . $close_date->format('M j, Y');
+            }
+          } else {
+            $registration_message = 'Registration Open';
+          }
+        }
+        break;
+      }
+    }
+    
+    // Status badge based on registration form dates
     $status_badges = [
-      'active' => '<span class="badge bg-success">Active</span>',
-      'upcoming' => '<span class="badge bg-info">Upcoming</span>',
-      'registration_open' => '<span class="badge bg-success">Registration Open</span>',
-      'registration_closed' => '<span class="badge bg-warning text-dark">Registration Closed</span>',
-      'ongoing' => '<span class="badge bg-primary">Ongoing</span>',
-      'completed' => '<span class="badge bg-dark">Completed</span>',
-      'cancelled' => '<span class="badge bg-danger">Cancelled</span>',
-      'postponed' => '<span class="badge bg-secondary">Postponed</span>',
+      'open' => '<span class="badge bg-success"><i class="bi bi-unlock-fill"></i> Registration Open</span>',
+      'closed' => '<span class="badge bg-warning text-dark"><i class="bi bi-lock-fill"></i> Registration Closed</span>',
+      'opens_soon' => '<span class="badge bg-info"><i class="bi bi-clock-fill"></i> Opens Soon</span>',
     ];
-    $status_badge = $status_badges[$status] ?? '<span class="badge bg-secondary">' . htmlspecialchars(ucfirst(str_replace('_', ' ', $status))) . '</span>';
+    $status_badge = $status_badges[$registration_status] ?? '<span class="badge bg-secondary">' . htmlspecialchars(ucfirst(str_replace('_', ' ', $status))) . '</span>';
     
     $output = '<div class="col-md-6 mb-4">';
-    $output .= '<div class="card h-100 shadow-sm border-0">';
+    $output .= '<div class="card h-100 shadow-sm border-0 position-relative">';
     $output .= '<div class="card-header bg-primary text-white">';
     $output .= '<h5 class="card-title mb-0 text-white">' . htmlspecialchars($title) . '</h5>';
     $output .= '</div>';
@@ -1029,6 +1044,12 @@ class ParticipantDashboardController extends ControllerBase {
     $output .= '<ul class="list-unstyled">';
     $output .= '<li class="mb-2"><i class="bi bi-calendar3 text-primary"></i> <strong>Dates:</strong> ' . htmlspecialchars($dates_display) . '</li>';
     $output .= '<li class="mb-2"><i class="bi bi-geo-alt text-primary"></i> <strong>Venue:</strong> ' . htmlspecialchars($venue) . '</li>';
+    
+    // Add registration period information
+    if ($registration_message && $registration_status !== 'open') {
+      $output .= '<li class="mb-2"><i class="bi bi-calendar-check text-info"></i> <strong>Registration:</strong> ' . htmlspecialchars($registration_message) . '</li>';
+    }
+    
     $output .= '</ul>';
     
     // If registered, show form completion status
@@ -1068,35 +1089,25 @@ class ParticipantDashboardController extends ControllerBase {
         <i class="bi bi-info-circle"></i> View Details
       </a>';
     } else {
-      // Show register button only if registration is open
-      // For cancelled/completed conferences, only show details button
-      $has_reg_form = !$conference->get('field_registration_form')->isEmpty();
+      // Show register button based on registration form open/close status
+      $has_reg_form = avt_conference_has_form_type($conference->id(), 'registration');
       
-      if ($status === 'cancelled') {
-        // Cancelled conference - show disabled button with message
-        $output .= '<button class="btn btn-secondary" disabled>
-          <i class="bi bi-x-circle"></i> Registration Cancelled
-        </button>';
-      } elseif ($status === 'completed') {
-        // Completed conference - show disabled button
-        $output .= '<button class="btn btn-secondary" disabled>
-          <i class="bi bi-check-circle"></i> Conference Ended
-        </button>';
-      } elseif ($status === 'registration_closed') {
-        // Registration closed but conference upcoming
+      if ($registration_status === 'closed') {
+        // Registration closed
         $output .= '<button class="btn btn-warning" disabled>
-          <i class="bi bi-lock"></i> Registration Closed
+          <i class="bi bi-lock-fill"></i> Registration Closed
         </button>';
-      } elseif ($has_reg_form && ($status === 'registration_open' || $status === 'upcoming')) {
-        // Active registration - show register button
+      } elseif ($registration_status === 'opens_soon') {
+        // Registration will open soon
+        $output .= '<div class="btn btn-info text-nowrap" disabled><i class="bi bi-clock-fill"></i> ' . htmlspecialchars($registration_message) . '</div>';
+      } elseif ($registration_status === 'open' && $has_reg_form) {
+        // Registration is open - show register button
         $output .= '<a href="/participant/conference/' . $nid . '/register" class="btn btn-success">
           <i class="bi bi-ticket-perforated"></i> Register Now
         </a>';
-      } elseif ($has_reg_form && $status === 'ongoing') {
-        // Conference ongoing - check if late registration allowed
-        $output .= '<a href="/participant/conference/' . $nid . '/register" class="btn btn-warning">
-          <i class="bi bi-ticket-perforated"></i> Late Registration
-        </a>';
+        if ($registration_message) {
+          $output .= '<small class="text-muted mt-1 d-block text-center">' . htmlspecialchars($registration_message) . '</small>';
+        }
       }
       
       $output .= '<a href="/participant/conference/' . $nid . '" class="btn btn-outline-primary">
@@ -1163,15 +1174,12 @@ class ParticipantDashboardController extends ControllerBase {
   protected function hasUserRegistered($conference_id, $uid) {
     $conference = Node::load($conference_id);
     
-    if (!$conference || !$conference->hasField('field_registration_form')) {
+    if (!$conference) {
       return false;
     }
     
-    if ($conference->get('field_registration_form')->isEmpty()) {
-      return false;
-    }
-    
-    $webform = $conference->get('field_registration_form')->entity;
+    // Get registration webform for this conference
+    $webform = avt_conference_get_form_by_type($conference->id(), 'registration');
     if (!$webform) {
       return false;
     }
@@ -1202,8 +1210,9 @@ class ParticipantDashboardController extends ControllerBase {
     }
     
     // Check registration form
-    if ($conference->hasField('field_registration_form') && !$conference->get('field_registration_form')->isEmpty()) {
-      $webform = $conference->get('field_registration_form')->entity;
+    $reg_webform = avt_conference_get_form_by_type($conference->id(), 'registration');
+    if ($reg_webform) {
+      $webform = $reg_webform;
       if ($webform) {
         $forms_status[] = [
           'label' => 'Registration',
@@ -1214,8 +1223,9 @@ class ParticipantDashboardController extends ControllerBase {
     }
     
     // Check abstract form
-    if ($conference->hasField('field_abstract_submission_form') && !$conference->get('field_abstract_submission_form')->isEmpty()) {
-      $webform = $conference->get('field_abstract_submission_form')->entity;
+    $abs_webform = avt_conference_get_form_by_type($conference->id(), 'abstract');
+    if ($abs_webform) {
+      $webform = $abs_webform;
       if ($webform) {
         $forms_status[] = [
           'label' => 'Abstract Submission',
@@ -1226,8 +1236,9 @@ class ParticipantDashboardController extends ControllerBase {
     }
     
     // Check travel form
-    if ($conference->hasField('field_travel_form') && !$conference->get('field_travel_form')->isEmpty()) {
-      $webform = $conference->get('field_travel_form')->entity;
+    $travel_webform = avt_conference_get_form_by_type($conference->id(), 'other');
+    if ($travel_webform) {
+      $webform = $travel_webform;
       if ($webform) {
         $forms_status[] = [
           'label' => 'Travel Request',
@@ -1284,9 +1295,9 @@ class ParticipantDashboardController extends ControllerBase {
     try {
       // Map type to field name
       $field_map = [
-        'registration' => 'field_registration_form',
-        'abstract' => 'field_abstract_submission_form',
-        'travel' => 'field_travel_form',
+        'registration' => 'registration',
+        'abstract' => 'abstract',
+        'travel' => 'other',
       ];
       
       if (!isset($field_map[$type])) {

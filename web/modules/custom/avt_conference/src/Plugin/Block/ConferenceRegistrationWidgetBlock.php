@@ -127,15 +127,10 @@ class ConferenceRegistrationWidgetBlock extends BlockBase implements ContainerFa
     if ($is_authenticated) {
       $has_registered = $this->checkUserRegistration($user_id, $conference_id);
       
-      // Get registration form URL if available
-      if (!$conference_node->get('field_registration_form')->isEmpty()) {
-        $webform_id = $conference_node->get('field_registration_form')->target_id;
-        $registration_url = Url::fromRoute('entity.webform.canonical', [
-          'webform' => $webform_id,
-        ], [
-          'query' => ['source_entity_type' => 'node', 'source_entity_id' => $conference_id],
-        ])->toString();
-      }
+      // Use participant registration route instead of direct webform link
+      $registration_url = Url::fromRoute('avt_conference.conference_register', [
+        'node' => $conference_id,
+      ])->toString();
     }
     
     $build['#theme'] = 'conference_registration_widget';
@@ -147,6 +142,7 @@ class ConferenceRegistrationWidgetBlock extends BlockBase implements ContainerFa
     $build['#registration_url'] = $registration_url;
     $build['#registration_open'] = $conference_details['registration_open'];
     $build['#conference_status'] = $conference_details['status'];
+    $build['#registration_schedule'] = $conference_details['registration_schedule'];
     $build['#cache'] = [
       'contexts' => [
         'user',

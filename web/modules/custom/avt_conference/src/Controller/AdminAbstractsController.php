@@ -9,6 +9,7 @@ use Drupal\Core\Entity\EntityTypeManagerInterface;
 use Symfony\Component\HttpFoundation\Request;
 use Drupal\Core\Url;
 use Drupal\node\NodeInterface;
+use Drupal\Core\Render\Markup;
 
 /**
  * Controller for admin abstract management dashboard.
@@ -73,10 +74,17 @@ class AdminAbstractsController extends ControllerBase {
     $build = [];
     $build['#attached']['library'][] = 'avt_conference/admin_dashboard';
     $build['#attached']['library'][] = 'avt_conference/dashboard-styles';
+    $build['#attached']['library'][] = 'avt_conference/abstract-bulk-assign';
+
+    // Container wrapper
+    $build['container_open'] = [
+      '#markup' => '<div class="container-fluid px-4 py-3">',
+      '#weight' => -101,
+    ];
 
     // Header
     $build['header'] = [
-      '#markup' => '<div class="dashboard-header conference-admin-header">
+      '#markup' => '<div class="dashboard-header conference-admin-header mb-4">
         <div class="title-block">
           <h1>📄 Abstract Management</h1>
           <p>' . htmlspecialchars($node->getTitle()) . '</p>
@@ -92,7 +100,7 @@ class AdminAbstractsController extends ControllerBase {
     // Back button
     $back_url = Url::fromRoute('avt_conference.conference_admin_dashboard', ['node' => $conference_id])->toString();
     $build['back_button'] = [
-      '#markup' => '<div class="dashboard-section mb-3">
+      '#markup' => '<div class="mb-4">
         <a href="' . $back_url . '" class="btn btn-outline-secondary">
           <i class="bi bi-arrow-left"></i> ← Back to Conference Dashboard
         </a>
@@ -102,13 +110,25 @@ class AdminAbstractsController extends ControllerBase {
 
     // Filter tabs (always use all submissions for accurate counts)
     $build['filters'] = [
-      '#markup' => $this->renderFilterTabs($conference_id, $status_filter, $all_submissions),
+      '#markup' => Markup::create($this->renderFilterTabs($conference_id, $status_filter, $all_submissions)),
     ];
 
     // Statistics cards (always use all submissions for accurate totals)
     $build['stats'] = [
-      '#markup' => $this->renderStatistics($all_submissions),
+      '#markup' => Markup::create('<div class="mb-4">' . $this->renderStatistics($all_submissions) . '</div>'),
     ];
+
+    // Bulk assign button (only show when there are submissions)
+    if (!empty($filtered_submissions)) {
+      $build['bulk_actions'] = [
+        '#markup' => Markup::create('<div class="mb-3">
+          <button id="bulk-assign-btn" class="btn btn-primary" disabled>
+            <i class="bi bi-people-fill"></i> Assign Reviewers to Selected
+          </button>
+          <span id="selected-count" class="ms-3 text-muted">0 selected</span>
+        </div>'),
+      ];
+    }
 
     // Abstracts table (use filtered submissions)
     if (empty($filtered_submissions)) {
@@ -120,9 +140,15 @@ class AdminAbstractsController extends ControllerBase {
     }
     else {
       $build['table'] = [
-        '#markup' => $this->renderAbstractsTable($filtered_submissions),
+        '#markup' => Markup::create($this->renderAbstractsTable($filtered_submissions, $conference_id)),
       ];
     }
+
+    // Close container
+    $build['container_close'] = [
+      '#markup' => '</div>',
+      '#weight' => 100,
+    ];
 
     return $build;
   }
@@ -139,8 +165,6 @@ class AdminAbstractsController extends ControllerBase {
       'reviewed' => [],
       'accepted' => [],
       'rejected' => [],
-      'revision_required' => [],
-      'major_revision_required' => [],
     ];
 
     foreach ($all_submissions as $submission) {
@@ -165,25 +189,22 @@ class AdminAbstractsController extends ControllerBase {
       'reviewed' => count($unique_authors['reviewed']),
       'accepted' => count($unique_authors['accepted']),
       'rejected' => count($unique_authors['rejected']),
-      'revision_required' => count($unique_authors['revision_required']),
-      'major_revision_required' => count($unique_authors['major_revision_required']),
     ];
 
     $tabs = '<ul class="nav nav-tabs mb-4">';
 
     $filters = [
       'all' => 'All',
-      'pending' => 'Pending',
+      'pending' => 'Pending Reviewer Assignment',
       'under_review' => 'Under Review',
       'reviewed' => 'Reviewed',
       'accepted' => 'Accepted',
       'rejected' => 'Rejected',
-      'revision_required' => 'Needs Revision',
     ];
 
     foreach ($filters as $key => $label) {
       $active = $current_filter === $key ? ' active' : '';
-      $count = $counts[$key] + ($key === 'revision_required' ? $counts['major_revision_required'] : 0);
+      $count = $counts[$key];
       $url = Url::fromRoute('avt_conference.admin_abstracts', ['node' => $conference_id], ['query' => ['status' => $key]])->toString();
       $tabs .= '<li class="nav-item">
         <a class="nav-link' . $active . '" href="' . $url . '">
@@ -191,7 +212,7 @@ class AdminAbstractsController extends ControllerBase {
         </a>
       </li>';
     }
-
+    
     $tabs .= '</ul>';
     return $tabs;
   }
@@ -208,7 +229,6 @@ class AdminAbstractsController extends ControllerBase {
       'reviewed' => [],
       'accepted' => [],
       'rejected' => [],
-      'revision_required' => [],
     ];
 
     foreach ($submissions as $submission) {
@@ -243,11 +263,6 @@ class AdminAbstractsController extends ControllerBase {
           $unique_authors['rejected'][] = $submission->author_uid;
         }
       }
-      elseif (in_array($submission->status, ['revision_required', 'major_revision_required'])) {
-        if (!in_array($submission->author_uid, $unique_authors['revision_required'])) {
-          $unique_authors['revision_required'][] = $submission->author_uid;
-        }
-      }
     }
 
     // Convert to counts
@@ -258,7 +273,6 @@ class AdminAbstractsController extends ControllerBase {
       'reviewed' => count($unique_authors['reviewed']),
       'accepted' => count($unique_authors['accepted']),
       'rejected' => count($unique_authors['rejected']),
-      'revision_required' => count($unique_authors['revision_required']),
     ];
 
     $html = '<div class="row mb-4">';
@@ -293,15 +307,15 @@ class AdminAbstractsController extends ControllerBase {
   /**
    * Render abstracts table.
    */
-  protected function renderAbstractsTable($submissions) {
+  protected function renderAbstractsTable($submissions, $conference_id) {
     $html = '<div class="table-responsive">';
-    $html .= '<table class="table table-striped table-hover">';
+    $html .= '<table class="table table-striped table-hover" id="abstracts-table">';
     $html .= '<thead class="table-dark">';
     $html .= '<tr>';
+    $html .= '<th><input type="checkbox" id="select-all-abstracts" title="Select All"></th>';
     $html .= '<th>ID</th>';
     $html .= '<th>Title</th>';
     $html .= '<th>Author</th>';
-    $html .= '<th>Version</th>';
     $html .= '<th>Status</th>';
     $html .= '<th>Review Progress</th>';
     $html .= '<th>Avg Rating</th>';
@@ -348,15 +362,13 @@ class AdminAbstractsController extends ControllerBase {
         </a>';
       }
 
-      // View Reviews (if any reviews exist)
-      if ($submission->total_reviewers_assigned > 0) {
-        $reviews_url = Url::fromRoute('avt_conference.abstract_versions', [
-          'submission_id' => $submission->webform_submission_id,
-        ])->toString();
-        $actions .= '<a href="' . $reviews_url . '" class="btn btn-sm btn-outline-success me-1" title="View Reviews">
-          📝 Reviews
-        </a>';
-      }
+      // View Submission
+      $view_url = Url::fromRoute('entity.webform_submission.canonical', [
+        'webform_submission' => $submission->webform_submission_id,
+      ])->toString();
+      $actions .= '<a href="' . $view_url . '" class="btn btn-sm btn-outline-info me-1" title="View Submission">
+        👁️ View
+      </a>';
 
       // Make decision (only if NOT accepted and has completed reviews)
       if (!$is_accepted && ($submission->status === 'reviewed' || ($submission->reviews_completed > 0 && $submission->reviews_completed == $submission->total_reviewers_assigned))) {
@@ -368,33 +380,11 @@ class AdminAbstractsController extends ControllerBase {
         </a>';
       }
 
-      // View versions
-      $versions_url = Url::fromRoute('avt_conference.abstract_versions', [
-        'submission_id' => $submission->webform_submission_id,
-      ])->toString();
-      $actions .= '<a href="' . $versions_url . '" class="btn btn-sm btn-outline-secondary me-1" title="View Versions">
-        📋
-      </a>';
-
-      // View status timeline
-      $timeline_url = Url::fromRoute('avt_conference.status_timeline', [
-        'abstract_id' => $submission->id,
-      ])->toString();
-      $actions .= '<a href="' . $timeline_url . '" class="btn btn-sm btn-outline-info" title="View Timeline">
-        ⏱️
-      </a>';
-
-      // Check if resubmitted
-      $resubmitted_badge = '';
-      if ($submission->version_number > 1 || $submission->status === 'resubmitted') {
-        $resubmitted_badge = ' <span class="badge bg-success" title="This abstract has been resubmitted"><i class="bi bi-arrow-clockwise"></i> Resubmitted</span>';
-      }
-      
       $html .= '<tr>';
+      $html .= '<td><input type="checkbox" class="abstract-checkbox" data-abstract-id="' . $submission->id . '" data-submission-id="' . $submission->webform_submission_id . '" data-conference-id="' . $conference_id . '"></td>';
       $html .= '<td>' . $submission->id . '</td>';
-      $html .= '<td><strong>' . htmlspecialchars(substr($submission->abstract_title, 0, 50)) . '...</strong>' . $resubmitted_badge . '</td>';
+      $html .= '<td><strong>' . htmlspecialchars(substr($submission->abstract_title, 0, 50)) . '...</strong></td>';
       $html .= '<td>' . htmlspecialchars($author_name) . '</td>';
-      $html .= '<td><span class="badge bg-info">v' . $submission->version_number . '</span></td>';
       $html .= '<td>' . $this->abstractStatus->getStatusBadge($submission->status) . '</td>';
       $html .= '<td class="' . $progress_class . '"><strong>' . $review_progress . '</strong></td>';
       $html .= '<td>' . $avg_rating . '</td>';

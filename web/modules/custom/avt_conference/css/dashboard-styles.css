@@ -120,6 +120,70 @@ body.path-participant .page-breadcum {
   font-size: 1.3em;
 }
 
+/* Dashboard Switcher Navigation */
+.dashboard-switcher-nav {
+  background: #ffffff;
+  border-radius: 8px;
+  box-shadow: 0 2px 8px rgba(0,0,0,0.1);
+  margin-bottom: 30px;
+  overflow: hidden;
+}
+
+.dashboard-tabs {
+  display: flex;
+  gap: 0;
+  border-bottom: 3px solid #e9ecef;
+}
+
+.dashboard-tab {
+  flex: 1;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  padding: 20px 30px;
+  text-decoration: none;
+  color: #6c757d;
+  font-weight: 600;
+  font-size: 1rem;
+  transition: all 0.3s ease;
+  border-bottom: 3px solid transparent;
+  background: #f8f9fa;
+  position: relative;
+  margin-bottom: -3px;
+}
+
+.dashboard-tab:hover {
+  background: #e9ecef;
+  color: #495057;
+  text-decoration: none;
+}
+
+.dashboard-tab.active {
+  background: #ffffff;
+  color: #0066cc;
+  border-bottom-color: #0066cc;
+}
+
+.dashboard-tab .tab-icon {
+  font-size: 1.4em;
+}
+
+.dashboard-tab .tab-label {
+  font-size: 1rem;
+}
+
+@media (max-width: 768px) {
+  .dashboard-tabs {
+    flex-direction: column;
+  }
+  
+  .dashboard-tab {
+    justify-content: flex-start;
+    padding: 15px 20px;
+  }
+}
+
 /* Main content container for dashboards */
 body.path-conference-admin #main-content,
 body.path-reviewer #main-content,
@@ -466,7 +530,7 @@ body.path-participant #main-content {
 
 .conference-stats {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(100px, 1fr));
+  grid-template-columns: repeat(4, 1fr);
   gap: 15px;
 }
 
@@ -1212,8 +1276,87 @@ a {
   margin: 0;
 }
 
+/* Pulse animation for registration open badge */
+.pulse-badge {
+  animation: pulse 2s infinite;
+}
+
+@keyframes pulse {
+  0% {
+    box-shadow: 0 0 0 0 rgba(25, 135, 84, 0.7);
+  }
+  70% {
+    box-shadow: 0 0 0 10px rgba(25, 135, 84, 0);
+  }
+  100% {
+    box-shadow: 0 0 0 0 rgba(25, 135, 84, 0);
+  }
+}
+
 @media (max-width: 768px) {
   .settings-overview-grid { grid-template-columns: 1fr; }
   .stats-grid { grid-template-columns: repeat(2, 1fr); }
   .settings-header h1 { font-size: 1.8rem; }
+}
+
+/* Autocomplete Dropdown Styles */
+.ui-autocomplete,.ui-autocomplete.ui-front {
+  background-color: #ffffff;
+  border: 1px solid #dee2e6;
+  border-radius: 8px;
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.15);
+  max-height: 300px;
+  overflow-y: auto;
+  overflow-x: hidden;
+  z-index: 9999 !important;
+  padding: 8px 0;
+  margin-top: 4px;
+}
+
+.ui-autocomplete .ui-menu-item {
+  list-style: none;
+  padding: 0;
+  margin: 0;
+}
+
+.ui-autocomplete .ui-menu-item-wrapper {
+  display: block;
+  padding: 10px 16px;
+  color: #333;
+  text-decoration: none;
+  cursor: pointer;
+  transition: all 0.2s ease;
+  border-left: 3px solid transparent;
+  font-size: 14px;
+}
+
+.ui-autocomplete .ui-menu-item-wrapper:hover,
+.ui-autocomplete .ui-state-active,
+.ui-autocomplete .ui-state-focus {
+  background-color: #f0f7ff;
+  border-left-color: #0066cc;
+  color: #0066cc;
+}
+
+.ui-autocomplete .ui-menu-item-wrapper.ui-state-active {
+  background-color: #e3f2fd;
+  font-weight: 500;
+}
+
+/* Ensure autocomplete appears above other elements */
+.ui-autocomplete.ui-front {
+  z-index: 9999 !important;
+}
+
+/* Style for the input wrapper to ensure proper stacking context */
+.form-item-user-id {
+  position: relative;
+  z-index: 1050;
+}
+
+/* Add visual feedback when input is focused */
+.form-item-user-id input:focus {
+  border-color: #0066cc;
+  box-shadow: 0 0 0 0.2rem rgba(0, 102, 204, 0.25);
+  outline: none;
 }

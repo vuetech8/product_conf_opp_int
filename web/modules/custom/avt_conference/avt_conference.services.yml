@@ -59,3 +59,15 @@ services:
     class: Drupal\avt_conference\Helper\EmailTemplateHelper
     arguments: ['@config.factory']
 
+  avt_conference.report_assignment:
+    class: Drupal\avt_conference\Service\ReportAssignmentService
+    arguments: ['@database', '@current_user', '@plugin.manager.mail']
+
+  avt_conference.csv_export:
+    class: Drupal\avt_conference\Service\CsvExportService
+    arguments: ['@entity_type.manager']
+
+  avt_conference.pdf_export:
+    class: Drupal\avt_conference\Service\PdfExportService
+    arguments: ['@entity_type.manager']
+

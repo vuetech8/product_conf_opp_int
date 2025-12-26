@@ -1,0 +1,13 @@
+langcode: en
+status: true
+dependencies:
+  module:
+    - avt_conference
+id: reviewer
+label: 'Reviewer'
+weight: 4
+is_admin: false
+permissions:
+  - 'access reviewer dashboard'
+  - 'access content'
+  - 'use text format basic_html'

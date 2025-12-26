@@ -27,6 +27,13 @@ avt_conference.reviewer_menu:
   parent: system.admin
   weight: -13
 
+avt_conference.report_manager_menu:
+  title: '📊 Report Manager Dashboard'
+  description: 'Manage conference reports and exports'
+  route_name: avt_conference.report_manager_dashboard
+  parent: system.admin
+  weight: -12.5
+
 avt_conference.participant_menu:
   title: '🎓 Participant Dashboard'
   description: 'Manage your conference participation'

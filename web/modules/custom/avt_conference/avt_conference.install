@@ -402,6 +402,64 @@ function avt_conference_schema() {
     ],
   ];
 
+  // Report manager assignments table
+  $schema['avt_conference_report_assignments'] = [
+    'description' => 'Stores report manager assignments to conferences.',
+    'fields' => [
+      'id' => [
+        'type' => 'serial',
+        'not null' => TRUE,
+        'description' => 'Primary Key: Unique assignment ID.',
+      ],
+      'conference_id' => [
+        'type' => 'int',
+        'not null' => TRUE,
+        'description' => 'The conference node ID.',
+      ],
+      'user_id' => [
+        'type' => 'int',
+        'not null' => TRUE,
+        'description' => 'The report manager user ID.',
+      ],
+      'assigned_by_uid' => [
+        'type' => 'int',
+        'not null' => TRUE,
+        'description' => 'The user ID who made the assignment.',
+      ],
+      'assigned_at' => [
+        'type' => 'int',
+        'not null' => TRUE,
+        'description' => 'Unix timestamp of assignment.',
+      ],
+      'permissions' => [
+        'type' => 'text',
+        'size' => 'normal',
+        'description' => 'JSON encoded permissions (view, export_csv, export_pdf).',
+      ],
+      'notes' => [
+        'type' => 'text',
+        'size' => 'normal',
+        'description' => 'Assignment notes from conference admin.',
+      ],
+      'status' => [
+        'type' => 'varchar',
+        'length' => 20,
+        'not null' => TRUE,
+        'default' => 'active',
+        'description' => 'Assignment status (active, inactive).',
+      ],
+    ],
+    'primary key' => ['id'],
+    'indexes' => [
+      'idx_conference' => ['conference_id'],
+      'idx_user' => ['user_id'],
+      'idx_status' => ['status'],
+    ],
+    'unique keys' => [
+      'unique_assignment' => ['conference_id', 'user_id'],
+    ],
+  ];
+
   return $schema;
 }
 
@@ -421,6 +479,7 @@ function avt_conference_install() {
     'avt_conference_payment_transactions',
     'avt_conference_attendance',
     'avt_conference_abstract_reviews',
+    'avt_conference_report_assignments',
   ];
   
   foreach ($tables as $table) {
@@ -515,142 +574,164 @@ function avt_conference_install() {
   }
   $admin_role->save();
   
-  \Drupal::messenger()->addStatus(t('AVT Conference module installed successfully. Custom tables and roles (Participant, Conference Admin) have been created with appropriate permissions.'));
+  // Create Report Manager role with reporting permissions
+  $report_role = \Drupal\user\Entity\Role::load('report_manager');
+  if (!$report_role) {
+    $report_role = \Drupal\user\Entity\Role::create([
+      'id' => 'report_manager',
+      'label' => 'Report Manager',
+      'weight' => 5,
+    ]);
+    $report_role->save();
+  }
+  
+  // Define permissions for report managers
+  $report_permissions = [
+    // Basic access
+    'access content',
+    'access toolbar',
+    'access administration pages',
+    
+    // Report manager specific
+    'access report manager dashboard',
+    'view assigned conference reports',
+    'export conference submissions csv',
+    'export conference submissions pdf',
+    'view all webform data for assigned conferences',
+    
+    // Webform view permissions
+    'access webform submission user',
+    'view any webform submission',
+  ];
+  
+  foreach ($report_permissions as $permission) {
+    $report_role->grantPermission($permission);
+  }
+  $report_role->save();
+  
+  \Drupal::messenger()->addStatus(t('AVT Conference module installed successfully. Custom tables and roles (Participant, Conference Admin, Report Manager) have been created with appropriate permissions.'));
 }
 
 /**
  * Implements hook_uninstall().
  */
 function avt_conference_uninstall() {
-  \Drupal::messenger()->addStatus(__FUNCTION__);
-}
-
-/**
- * Create payment transactions and attendance tables.
- */
-function avt_conference_update_9001() {
-  $schema = avt_conference_schema();
+  // Drop all custom tables
+  $database = \Drupal::database();
+  $schema = $database->schema();
   
-  $database_schema = \Drupal::database()->schema();
-  
-  // Create payment transactions table
-  if (!$database_schema->tableExists('avt_conference_payment_transactions')) {
-    $database_schema->createTable('avt_conference_payment_transactions', $schema['avt_conference_payment_transactions']);
-  }
-  
-  // Create attendance table
-  if (!$database_schema->tableExists('avt_conference_attendance')) {
-    $database_schema->createTable('avt_conference_attendance', $schema['avt_conference_attendance']);
-  }
-  
-  return t('Created payment transactions and attendance tables.');
-}
-
-/**
- * Configure Conference Admin role with webform management permissions.
- */
-function avt_conference_update_9002() {
-  $role_id = 'conference_admin';
-  
-  // Load or create the conference admin role
-  $role = \Drupal\user\Entity\Role::load($role_id);
-  if (!$role) {
-    $role = \Drupal\user\Entity\Role::create([
-      'id' => $role_id,
-      'label' => 'Conference Admin',
-    ]);
-    $role->save();
-  }
-  
-  // Define permissions for conference admins
-  $permissions = [
-    // Admin access permissions
-    'access administration pages',
-    'access toolbar',
-    'view the administration theme',
-    
-    // Conference-specific permissions
-    'access conference admin dashboard',
-    'manage assigned conference webforms',
-    'view assigned conference submissions',
-    'edit assigned conference submissions',
-    'delete assigned conference submissions',
-    'access webform submissions',
-    'manage webform submissions',
-    
-    // Core Drupal Webform permissions (full administrative access)
-    'administer webform',
-    'administer webform element access',
-    'administer webform submission',
-    'access any webform configuration',
-    'access webform overview',
-    'access webform submission user',
-    'access webform help',
-    'create webform',
-    'edit own webform',
-    'edit any webform',
-    'delete own webform',
-    'delete any webform',
-    'view any webform submission',
-    'view own webform submission',
-    'edit any webform submission',
-    'edit own webform submission',
-    'delete any webform submission',
-    'delete own webform submission',
-    
-    // Content permissions for conference-related content types
-    'create conference content',
-    'edit own conference content',
-    'delete own conference content',
-    'create conference_speaker content',
-    'edit own conference_speaker content',
-    'delete own conference_speaker content',
-    'create conference_committee content',
-    'edit own conference_committee content',
-    'delete own conference_committee content',
-    
-    // Other useful permissions
-    'access content overview',
-    'access content',
-    'access user profiles',
+  $tables = [
+    'avt_conference_payment_transactions',
+    'avt_conference_attendance',
+    'avt_conference_abstract_reviews',
+    'avt_conference_report_assignments',
   ];
   
-  // Grant permissions to the role
-  foreach ($permissions as $permission) {
-    if (!\Drupal::service('user.permissions')->getPermissions()[$permission] ?? FALSE) {
-      // Skip if permission doesn't exist
-      continue;
+  foreach ($tables as $table) {
+    if ($schema->tableExists($table)) {
+      $schema->dropTable($table);
     }
-    $role->grantPermission($permission);
   }
   
-  $role->save();
-  
-  return t('Configured Conference Admin role with webform management permissions.');
+  \Drupal::messenger()->addStatus(t('AVT Conference module uninstalled. All custom tables have been removed.'));
 }
 
 /**
- * Create abstract review table for peer review system.
+ * ==============================================================================
+ * UPDATE HOOKS
+ * ==============================================================================
+ * These update hooks ensure all database tables and configurations are created
+ * or updated when running: drush updb -y
+ * 
+ * This allows the module to be deployed to any environment and automatically
+ * create all required database structures without manual intervention.
+ * ==============================================================================
  */
-function avt_conference_update_9003() {
+
+/**
+ * Update hook to create or update all conference database tables.
+ * Run with: drush updb -y
+ */
+function avt_conference_update_9013() {
+  $database = \Drupal::database();
+  $schema_service = $database->schema();
   $schema = avt_conference_schema();
-  $database_schema = \Drupal::database()->schema();
   
-  if (!$database_schema->tableExists('avt_conference_abstract_reviews')) {
-    $database_schema->createTable('avt_conference_abstract_reviews', $schema['avt_conference_abstract_reviews']);
-    return t('Created avt_conference_abstract_reviews table for abstract peer review system.');
-  }
-  
-  return t('Table avt_conference_abstract_reviews already exists.');
-}
-
-/**
- * Create Participant role and configure webform submission permissions.
- */
-function avt_conference_update_9004() {
   $messages = [];
   
-  // Create or update Participant role
+  // List of all tables to check and create/update
+  $tables = [
+    'avt_conference_payment_transactions',
+    'avt_conference_attendance',
+    'avt_conference_abstract_reviews',
+    'avt_conference_report_assignments',
+  ];
+  
+  foreach ($tables as $table) {
+    if (!$schema_service->tableExists($table)) {
+      // Create table if it doesn't exist
+      $schema_service->createTable($table, $schema[$table]);
+      $messages[] = t('Created table: @table', ['@table' => $table]);
+    }
+    else {
+      // Table exists, check and add missing fields
+      $table_schema = $schema[$table];
+      foreach ($table_schema['fields'] as $field_name => $field_spec) {
+        if (!$schema_service->fieldExists($table, $field_name)) {
+          $schema_service->addField($table, $field_name, $field_spec);
+          $messages[] = t('Added field @field to table @table', [
+            '@field' => $field_name,
+            '@table' => $table,
+          ]);
+        }
+      }
+      
+      // Add missing indexes
+      if (!empty($table_schema['indexes'])) {
+        foreach ($table_schema['indexes'] as $index_name => $index_fields) {
+          if (!$schema_service->indexExists($table, $index_name)) {
+            $schema_service->addIndex($table, $index_name, $index_fields, $table_schema);
+            $messages[] = t('Added index @index to table @table', [
+              '@index' => $index_name,
+              '@table' => $table,
+            ]);
+          }
+        }
+      }
+      
+      // Add missing unique keys
+      if (!empty($table_schema['unique keys'])) {
+        foreach ($table_schema['unique keys'] as $key_name => $key_fields) {
+          // Check if unique key exists by trying to add it (will fail silently if exists)
+          try {
+            $schema_service->addUniqueKey($table, $key_name, $key_fields);
+            $messages[] = t('Added unique key @key to table @table', [
+              '@key' => $key_name,
+              '@table' => $table,
+            ]);
+          }
+          catch (\Exception $e) {
+            // Unique key already exists, continue
+          }
+        }
+      }
+    }
+  }
+  
+  if (empty($messages)) {
+    return t('All conference database tables are up to date.');
+  }
+  
+  return implode("\n", $messages);
+}
+
+/**
+ * Ensure all roles have correct permissions.
+ */
+function avt_conference_update_9014() {
+  $messages = [];
+  
+  // Update Participant role
   $participant_role = \Drupal\user\Entity\Role::load('participant');
   if (!$participant_role) {
     $participant_role = \Drupal\user\Entity\Role::create([
@@ -659,474 +740,185 @@ function avt_conference_update_9004() {
       'weight' => 3,
     ]);
     $participant_role->save();
-    $messages[] = 'Created Participant role.';
+    $messages[] = t('Created Participant role');
   }
   
-  // Define permissions for participants
   $participant_permissions = [
-    // Basic content access
     'access content',
     'access user profiles',
     'access user contact forms',
-    
-    // Conference-specific permissions
     'access conference content',
     'access participant dashboard',
     'view own conference registrations',
     'submit conference forms',
     'view conference details',
-    
-    // Webform submission permissions
     'view own webform submission',
     'edit own webform submission',
     'delete own webform submission',
     'create webform submission',
-    
-    // Toolbar access (optional - for better UX)
     'access toolbar',
   ];
   
   foreach ($participant_permissions as $permission) {
-    if (!\Drupal::service('user.permissions')->getPermissions()[$permission] ?? FALSE) {
-      // Skip if permission doesn't exist
-      continue;
-    }
-    $participant_role->grantPermission($permission);
-  }
-  $participant_role->save();
-  $messages[] = 'Configured Participant role with enhanced webform and conference form submission permissions.';
-  
-  // Update Conference Admin role if it exists
-  $admin_role = \Drupal\user\Entity\Role::load('conference_admin');
-  if ($admin_role) {
-    $admin_additional_permissions = [
-      'access webform overview',
-      'access webform submission user',
-      'view any webform submission',
-      'edit any webform submission',
-      'delete any webform submission',
-    ];
-    
-    foreach ($admin_additional_permissions as $permission) {
-      if (!\Drupal::service('user.permissions')->getPermissions()[$permission] ?? FALSE) {
-        continue;
-      }
-      $admin_role->grantPermission($permission);
-    }
-    $admin_role->save();
-    $messages[] = 'Updated Conference Admin role with additional webform permissions.';
-  }
-  
-  return implode(' ', $messages);
-}
-
-/**
- * Add enhanced permissions for conference form submissions.
- */
-function avt_conference_update_9005() {
-  $messages = [];
-  
-  // Update Participant role with additional permissions
-  $participant_role = \Drupal\user\Entity\Role::load('participant');
-  if ($participant_role) {
-    $new_permissions = [
-      'access user contact forms',
-      'submit conference forms',
-      'view conference details',
-      'create webform submission',
-    ];
-    
-    foreach ($new_permissions as $permission) {
-      if (!\Drupal::service('user.permissions')->getPermissions()[$permission] ?? FALSE) {
-        continue;
-      }
+    if (!$participant_role->hasPermission($permission)) {
       $participant_role->grantPermission($permission);
     }
-    $participant_role->save();
-    $messages[] = 'Added enhanced conference form submission permissions to Participant role.';
+  }
+  $participant_role->save();
+  $messages[] = t('Updated Participant role permissions');
+  
+  // Update Conference Admin role
+  $admin_role = \Drupal\user\Entity\Role::load('conference_admin');
+  if (!$admin_role) {
+    $admin_role = \Drupal\user\Entity\Role::create([
+      'id' => 'conference_admin',
+      'label' => 'Conference Admin',
+      'weight' => 4,
+    ]);
+    $admin_role->save();
+    $messages[] = t('Created Conference Admin role');
   }
   
-  return implode(' ', $messages);
-}
-
-/**
- * Create abstract submission tracking tables for version control.
- */
-function avt_conference_update_9006() {
-  $schema = \Drupal::database()->schema();
-  $messages = [];
-  
-  // Create avt_conference_abstract_submissions table
-  if (!$schema->tableExists('avt_conference_abstract_submissions')) {
-    $table = [
-      'description' => 'Tracks abstract submissions and versions',
-      'fields' => [
-        'id' => [
-          'type' => 'serial',
-          'not null' => TRUE,
-        ],
-        'webform_submission_id' => [
-          'type' => 'int',
-          'not null' => TRUE,
-        ],
-        'conference_id' => [
-          'type' => 'int',
-          'not null' => TRUE,
-        ],
-        'author_uid' => [
-          'type' => 'int',
-          'not null' => TRUE,
-        ],
-        'version_number' => [
-          'type' => 'int',
-          'not null' => TRUE,
-          'default' => 1,
-        ],
-        'is_latest_version' => [
-          'type' => 'int',
-          'size' => 'tiny',
-          'default' => 1,
-        ],
-        'parent_version_id' => [
-          'type' => 'int',
-          'default' => NULL,
-        ],
-        'status' => [
-          'type' => 'varchar',
-          'length' => 50,
-          'not null' => TRUE,
-          'default' => 'pending',
-        ],
-        'previous_status' => [
-          'type' => 'varchar',
-          'length' => 50,
-        ],
-        'status_changed_at' => [
-          'type' => 'int',
-        ],
-        'status_changed_by' => [
-          'type' => 'int',
-        ],
-        'abstract_title' => [
-          'type' => 'varchar',
-          'length' => 500,
-        ],
-        'abstract_text' => [
-          'type' => 'text',
-          'size' => 'big',
-        ],
-        'keywords' => [
-          'type' => 'text',
-        ],
-        'authors' => [
-          'type' => 'text',
-        ],
-        'total_reviewers_assigned' => [
-          'type' => 'int',
-          'default' => 0,
-        ],
-        'reviews_completed' => [
-          'type' => 'int',
-          'default' => 0,
-        ],
-        'average_rating' => [
-          'type' => 'numeric',
-          'precision' => 3,
-          'scale' => 2,
-        ],
-        'admin_decision' => [
-          'type' => 'varchar',
-          'length' => 50,
-        ],
-        'admin_decision_uid' => [
-          'type' => 'int',
-        ],
-        'admin_decision_at' => [
-          'type' => 'int',
-        ],
-        'admin_comments' => [
-          'type' => 'text',
-        ],
-        'revision_instructions' => [
-          'type' => 'text',
-        ],
-        'submitted_at' => [
-          'type' => 'int',
-          'not null' => TRUE,
-        ],
-        'updated_at' => [
-          'type' => 'int',
-        ],
-      ],
-      'primary key' => ['id'],
-      'indexes' => [
-        'idx_webform' => ['webform_submission_id'],
-        'idx_conference' => ['conference_id'],
-        'idx_author' => ['author_uid'],
-        'idx_status' => ['status'],
-        'idx_version' => ['version_number'],
-        'idx_latest' => ['is_latest_version'],
-      ],
-    ];
-    $schema->createTable('avt_conference_abstract_submissions', $table);
-    $messages[] = 'Created avt_conference_abstract_submissions table.';
-  }
-  
-  // Create avt_conference_abstract_status_history table
-  if (!$schema->tableExists('avt_conference_abstract_status_history')) {
-    $table = [
-      'description' => 'Audit trail for status changes',
-      'fields' => [
-        'id' => [
-          'type' => 'serial',
-          'not null' => TRUE,
-        ],
-        'abstract_version_id' => [
-          'type' => 'int',
-          'not null' => TRUE,
-        ],
-        'submission_id' => [
-          'type' => 'int',
-          'not null' => TRUE,
-        ],
-        'old_status' => [
-          'type' => 'varchar',
-          'length' => 50,
-        ],
-        'new_status' => [
-          'type' => 'varchar',
-          'length' => 50,
-          'not null' => TRUE,
-        ],
-        'changed_by_uid' => [
-          'type' => 'int',
-          'not null' => TRUE,
-        ],
-        'changed_by_role' => [
-          'type' => 'varchar',
-          'length' => 50,
-        ],
-        'change_reason' => [
-          'type' => 'text',
-        ],
-        'changed_at' => [
-          'type' => 'int',
-          'not null' => TRUE,
-        ],
-      ],
-      'primary key' => ['id'],
-      'indexes' => [
-        'idx_abstract' => ['abstract_version_id'],
-        'idx_submission' => ['submission_id'],
-        'idx_status' => ['new_status'],
-      ],
-    ];
-    $schema->createTable('avt_conference_abstract_status_history', $table);
-    $messages[] = 'Created avt_conference_abstract_status_history table.';
-  }
-  
-  // Create avt_conference_admin_decisions table
-  if (!$schema->tableExists('avt_conference_admin_decisions')) {
-    $table = [
-      'description' => 'Admin decisions on abstracts',
-      'fields' => [
-        'id' => [
-          'type' => 'serial',
-          'not null' => TRUE,
-        ],
-        'abstract_version_id' => [
-          'type' => 'int',
-          'not null' => TRUE,
-        ],
-        'submission_id' => [
-          'type' => 'int',
-          'not null' => TRUE,
-        ],
-        'conference_id' => [
-          'type' => 'int',
-          'not null' => TRUE,
-        ],
-        'decision' => [
-          'type' => 'varchar',
-          'length' => 50,
-          'not null' => TRUE,
-        ],
-        'decision_comments' => [
-          'type' => 'text',
-        ],
-        'revision_instructions' => [
-          'type' => 'text',
-        ],
-        'revision_deadline' => [
-          'type' => 'int',
-        ],
-        'total_reviews' => [
-          'type' => 'int',
-        ],
-        'average_rating' => [
-          'type' => 'numeric',
-          'precision' => 3,
-          'scale' => 2,
-        ],
-        'accept_recommendations' => [
-          'type' => 'int',
-        ],
-        'reject_recommendations' => [
-          'type' => 'int',
-        ],
-        'revision_recommendations' => [
-          'type' => 'int',
-        ],
-        'decided_by_uid' => [
-          'type' => 'int',
-          'not null' => TRUE,
-        ],
-        'decided_at' => [
-          'type' => 'int',
-          'not null' => TRUE,
-        ],
-        'notify_author' => [
-          'type' => 'int',
-          'size' => 'tiny',
-          'default' => 1,
-        ],
-        'notification_sent_at' => [
-          'type' => 'int',
-        ],
-      ],
-      'primary key' => ['id'],
-      'indexes' => [
-        'idx_abstract' => ['abstract_version_id'],
-        'idx_decision' => ['decision'],
-        'idx_conference' => ['conference_id'],
-      ],
-    ];
-    $schema->createTable('avt_conference_admin_decisions', $table);
-    $messages[] = 'Created avt_conference_admin_decisions table.';
-  }
-  
-  return implode(' ', $messages);
-}
-
-/**
- * Enhance conference_abstract_reviews table with version tracking.
- */
-function avt_conference_update_9007() {
-  $schema = \Drupal::database()->schema();
-  $messages = [];
-  
-  if ($schema->tableExists('avt_conference_abstract_reviews')) {
-    // Add new columns
-    if (!$schema->fieldExists('avt_conference_abstract_reviews', 'abstract_version_id')) {
-      $spec = [
-        'type' => 'int',
-        'description' => 'Links to specific version',
-      ];
-      $schema->addField('avt_conference_abstract_reviews', 'abstract_version_id', $spec);
-      $messages[] = 'Added abstract_version_id to avt_conference_abstract_reviews.';
-      
-      // Add index on the new field
-      if (!$schema->indexExists('avt_conference_abstract_reviews', 'idx_version')) {
-        $schema->addIndex('avt_conference_abstract_reviews', 'idx_version', ['abstract_version_id']);
-        $messages[] = 'Added index on abstract_version_id.';
-      }
-    }
-    
-    if (!$schema->fieldExists('avt_conference_abstract_reviews', 'is_final_review')) {
-      $schema->addField('avt_conference_abstract_reviews', 'is_final_review', [
-        'type' => 'int',
-        'size' => 'tiny',
-        'default' => 0,
-        'description' => 'Mark as final review for version',
-      ]);
-      $messages[] = 'Added is_final_review to avt_conference_abstract_reviews.';
-    }
-    
-    if (!$schema->fieldExists('avt_conference_abstract_reviews', 'review_round')) {
-      $schema->addField('avt_conference_abstract_reviews', 'review_round', [
-        'type' => 'int',
-        'default' => 1,
-        'description' => 'Review round number',
-      ]);
-      $messages[] = 'Added review_round to avt_conference_abstract_reviews.';
-    }
-  }
-  
-  return implode(' ', $messages);
-}
-
-/**
- * Rename tables to add avt_ prefix.
- */
-function avt_conference_update_9008() {
-  $connection = \Drupal::database();
-  $messages = [];
-  
-  // Rename tables to add avt_ prefix
-  $tables_to_rename = [
-    'conference_abstract_submissions' => 'avt_conference_abstract_submissions',
-    'conference_abstract_status_history' => 'avt_conference_abstract_status_history',
-    'conference_admin_decisions' => 'avt_conference_admin_decisions',
+  $admin_permissions = [
+    'access administration pages',
+    'access toolbar',
+    'view the administration theme',
+    'access conference admin dashboard',
+    'manage assigned conference webforms',
+    'view assigned conference submissions',
+    'edit assigned conference submissions',
+    'delete assigned conference submissions',
+    'access webform overview',
+    'access webform submission user',
+    'view any webform submission',
+    'edit any webform submission',
+    'delete any webform submission',
+    'access content overview',
+    'access content',
+    'create conference content',
+    'edit own conference content',
+    'edit any conference content',
+    'delete own conference content',
   ];
   
-  foreach ($tables_to_rename as $old_name => $new_name) {
-    // Check if old table exists and new table doesn't
-    if ($connection->schema()->tableExists($old_name) && !$connection->schema()->tableExists($new_name)) {
-      $connection->query("RENAME TABLE `{$old_name}` TO `{$new_name}`");
-      $messages[] = "Renamed table {$old_name} to {$new_name}.";
-    }
-    elseif ($connection->schema()->tableExists($new_name)) {
-      $messages[] = "Table {$new_name} already exists, skipping.";
-    }
-    else {
-      $messages[] = "Table {$old_name} not found, skipping.";
+  foreach ($admin_permissions as $permission) {
+    if (!$admin_role->hasPermission($permission)) {
+      $admin_role->grantPermission($permission);
     }
   }
+  $admin_role->save();
+  $messages[] = t('Updated Conference Admin role permissions');
   
-  return implode(' ', $messages);
+  // Update Report Manager role
+  $report_role = \Drupal\user\Entity\Role::load('report_manager');
+  if (!$report_role) {
+    $report_role = \Drupal\user\Entity\Role::create([
+      'id' => 'report_manager',
+      'label' => 'Report Manager',
+      'weight' => 5,
+    ]);
+    $report_role->save();
+    $messages[] = t('Created Report Manager role');
+  }
+  
+  $report_permissions = [
+    'access content',
+    'access toolbar',
+    'access administration pages',
+    'access report manager dashboard',
+    'view assigned conference reports',
+    'export conference submissions csv',
+    'export conference submissions pdf',
+    'view all webform data for assigned conferences',
+    'access webform submission user',
+    'view any webform submission',
+  ];
+  
+  foreach ($report_permissions as $permission) {
+    if (!$report_role->hasPermission($permission)) {
+      $report_role->grantPermission($permission);
+    }
+  }
+  $report_role->save();
+  $messages[] = t('Updated Report Manager role permissions');
+  
+  return implode("\n", $messages);
 }
 
 /**
- * Set module weight to run hook_mail_alter before avt_communication.
+ * Fix report_assignments table if it's missing or has issues.
  */
-function avt_conference_update_9009() {
+function avt_conference_update_9015() {
+  $database = \Drupal::database();
+  $schema_service = $database->schema();
+  $schema = avt_conference_schema();
+  
+  $table = 'avt_conference_report_assignments';
+  
+  if (!$schema_service->tableExists($table)) {
+    $schema_service->createTable($table, $schema[$table]);
+    return t('Created missing report_assignments table.');
+  }
+  
+  return t('Report assignments table already exists.');
+}
+
+/**
+ * Ensure module weight is set correctly for email blocking.
+ */
+function avt_conference_update_9016() {
   module_set_weight('avt_conference', -10);
-  return 'Set avt_conference module weight to -10 to run before avt_communication.';
+  return t('Set avt_conference module weight to -10 to ensure hook_mail_alter runs before other modules.');
 }
 
 /**
- * Rename conference tables to add avt_ prefix for better organization.
+ * Remove revision/version tracking system - Drop unnecessary tables and clean up database.
+ * This update removes the abstract_submissions, abstract_status_history, and admin_decisions tables
+ * along with version-related fields from abstract_reviews table.
  */
-function avt_conference_update_9010() {
-  $connection = \Drupal::database();
-  $schema = $connection->schema();
+function avt_conference_update_9017() {
+  $database = \Drupal::database();
+  $schema_service = $database->schema();
   $messages = [];
   
-  // Tables to rename: old_name => new_name
-  $tables_to_rename = [
-    'conference_payment_transactions' => 'avt_conference_payment_transactions',
-    'conference_attendance' => 'avt_conference_attendance',
-    'conference_abstract_reviews' => 'avt_conference_abstract_reviews',
+  // Drop obsolete tables
+  $tables_to_drop = [
+    'avt_conference_abstract_submissions',
+    'avt_conference_abstract_status_history',
+    'avt_conference_admin_decisions',
   ];
   
-  foreach ($tables_to_rename as $old_name => $new_name) {
-    // Only rename if old table exists and new table doesn't
-    if ($schema->tableExists($old_name) && !$schema->tableExists($new_name)) {
-      try {
-        $connection->query("RENAME TABLE `{$old_name}` TO `{$new_name}`");
-        $messages[] = "Renamed table {$old_name} to {$new_name}.";
-      }
-      catch (\Exception $e) {
-        $messages[] = "Failed to rename {$old_name}: " . $e->getMessage();
-      }
-    }
-    elseif ($schema->tableExists($new_name)) {
-      $messages[] = "Table {$new_name} already exists, skipping.";
-    }
-    else {
-      $messages[] = "Table {$old_name} not found, skipping.";
+  foreach ($tables_to_drop as $table) {
+    if ($schema_service->tableExists($table)) {
+      $schema_service->dropTable($table);
+      $messages[] = t('Dropped obsolete table: @table', ['@table' => $table]);
     }
   }
   
-  return implode(' ', $messages);
+  // Remove version tracking fields from abstract_reviews table
+  $fields_to_drop = [
+    'abstract_version_id',
+    'is_final_review',
+    'review_round',
+  ];
+  
+  foreach ($fields_to_drop as $field) {
+    if ($schema_service->fieldExists('avt_conference_abstract_reviews', $field)) {
+      $schema_service->dropField('avt_conference_abstract_reviews', $field);
+      $messages[] = t('Removed field @field from abstract_reviews table', ['@field' => $field]);
+    }
+  }
+  
+  // Drop the version index if it exists
+  if ($schema_service->indexExists('avt_conference_abstract_reviews', 'idx_version')) {
+    $schema_service->dropIndex('avt_conference_abstract_reviews', 'idx_version');
+    $messages[] = t('Removed idx_version index from abstract_reviews table');
+  }
+  
+  if (empty($messages)) {
+    return t('All revision/version tracking components already removed.');
+  }
+  
+  return implode("\n", $messages);
 }
+

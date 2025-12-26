@@ -159,7 +159,8 @@
 
 .conference-registration-widget .registered-badge,
 .conference-registration-widget .registration-open-badge,
-.conference-registration-widget .closed-badge {
+.conference-registration-widget .closed-badge,
+.conference-registration-widget .scheduled-badge {
   display: inline-block;
   padding: 0.5rem 1.5rem;
   background: rgba(255,255,255,0.2);
@@ -168,6 +169,16 @@
   font-weight: 600;
   margin-top: 1rem;
   backdrop-filter: blur(10px);
+  white-space: nowrap;
+}
+
+/* Scheduled Card */
+.conference-registration-widget .scheduled-card {
+  background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+}
+
+.conference-registration-widget .scheduled-card .widget-icon.scheduled {
+  color: rgba(255,255,255,0.9);
 }
 
 /* Closed Card */

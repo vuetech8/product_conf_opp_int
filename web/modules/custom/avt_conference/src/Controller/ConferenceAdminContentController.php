@@ -217,7 +217,7 @@ class ConferenceAdminContentController extends ControllerBase {
       '#markup' => '<div class="dashboard-section">
         <div class="admin-links mb-3">
           <a href="/conference-admin/conference/' . $conference_id . '/abstracts" class="btn btn-primary">📋 Manage Abstracts</a>
-          <a href="/conference-admin/conference/' . $conference_id . '/edit" class="btn btn-outline-primary">✏️ Edit Conference</a>
+          <a href="/node/' . $conference_id . '/edit" class="btn btn-outline-primary">✏️ Edit Conference</a>
           <a href="/conference-admin/conferences" class="btn btn-secondary">← Back to List</a>
         </div>
       </div>',
@@ -279,7 +279,69 @@ class ConferenceAdminContentController extends ControllerBase {
       '#markup' => $this->renderConferenceWebforms($node, $stats['webform_details']),
     ];
     
+    // Report Management section
+    $build['report_management'] = [
+      '#markup' => $this->renderReportManagement($conference_id),
+    ];
+    
     return $build;
+  }
+  
+  /**
+   * Render report management section.
+   */
+  protected function renderReportManagement($conference_id) {
+    $report_service = \Drupal::service('avt_conference.report_assignment');
+    $managers = $report_service->getConferenceReportManagers($conference_id);
+    
+    $html = '<div class="dashboard-section" id="report-management">
+      <h2>📊 Report Management</h2>
+      <div class="card">
+        <div class="card-body">';
+    
+    if (empty($managers)) {
+      $html .= '<p>No report managers assigned to this conference yet.</p>
+        <p><a href="/conference-admin/conference/' . $conference_id . '/assign-report-manager" class="btn btn-primary">➕ Assign Report Manager</a></p>';
+    } else {
+      $html .= '<div class="mb-3">
+        <p><strong>Assigned Report Managers:</strong> ' . count($managers) . '</p>
+        <ul class="list-group mb-3">';
+      
+      foreach ($managers as $manager_data) {
+        $user = $manager_data['user'];
+        $permissions = $manager_data['permissions'];
+        
+        $permission_badges = '';
+        if (isset($permissions['export_csv']) && $permissions['export_csv']) {
+          $permission_badges .= '<span class="badge badge-success">📥 CSV</span> ';
+        }
+        if (isset($permissions['export_pdf']) && $permissions['export_pdf']) {
+          $permission_badges .= '<span class="badge badge-info">📄 PDF</span>';
+        }
+        
+        $html .= '<li class="list-group-item">
+          <div class="d-flex justify-content-between align-items-center">
+            <div>
+              <strong>' . htmlspecialchars($user->getDisplayName()) . '</strong><br>
+              <small>' . htmlspecialchars($user->getEmail()) . '</small><br>
+              ' . $permission_badges . '
+            </div>
+          </div>
+        </li>';
+      }
+      
+      $html .= '</ul>
+        <div class="btn-group">
+          <a href="/conference-admin/conference/' . $conference_id . '/assign-report-manager" class="btn btn-primary">➕ Assign Another</a>
+          <a href="/conference-admin/conference/' . $conference_id . '/report-managers" class="btn btn-outline-primary">👥 Manage All</a>
+        </div>';
+    }
+    
+    $html .= '</div>
+      </div>
+    </div>';
+    
+    return $html;
   }
   
   /**
@@ -309,74 +371,80 @@ class ConferenceAdminContentController extends ControllerBase {
       ->accessCheck(FALSE);
     $stats['committee'] = count($committee_query->execute());
     
-    // Get webforms linked to this conference
+    // Get webforms linked to this conference - IMPROVED LOGIC
     $webform_storage = \Drupal::entityTypeManager()->getStorage('webform');
-    $webforms = $webform_storage->loadMultiple();
-    
     $submission_storage = \Drupal::entityTypeManager()->getStorage('webform_submission');
     
-    foreach ($webforms as $webform_id => $webform) {
-      $is_linked = FALSE;
-      
-      // Check if webform has conference field with this conference ID
-      $elements = $webform->getElementsDecoded();
-      if (isset($elements['conference']) && isset($elements['conference']['#default_value'])) {
-        if ($elements['conference']['#default_value'] == $conference_id) {
-          $is_linked = TRUE;
-        }
-      }
-      
-      // Also check third party settings
-      if (!$is_linked) {
-        $webform_conference = $webform->getThirdPartySetting('avt_conference', 'conference_id');
-        if ($webform_conference == $conference_id) {
-          $is_linked = TRUE;
-        }
-      }
-      
-      if ($is_linked) {
-        // Check if this is an abstract form
-        $is_abstract = FALSE;
-        if (stripos($webform->label(), 'abstract') !== FALSE || stripos($webform_id, 'abstract') !== FALSE) {
-          $is_abstract = TRUE;
-        }
+    // Track which webforms we've already added (to avoid duplicates)
+    $processed_webforms = [];
+    $webform_details = [];
+    
+    // Get ALL webforms assigned to this conference via third-party settings (SINGLE SOURCE)
+    $all_webforms = $webform_storage->loadMultiple();
+    foreach ($all_webforms as $webform_id => $webform) {
+      // Check if this webform is assigned to this conference
+      $assigned_conference = $webform->getThirdPartySetting('avt_conference', 'conference_id');
+      if ($assigned_conference == $conference_id) {
+        // Get form type and priority from third-party settings
+        $form_type = $webform->getThirdPartySetting('avt_conference', 'form_type', 'other');
+        $priority = $webform->getThirdPartySetting('avt_conference', 'display_priority', 50);
         
-        // Count submissions based on form type
+        // Map form type to icon
+        $icon_map = [
+          'registration' => '📝',
+          'abstract' => '📄',
+          'travel' => '✈️',
+          'payment' => '💳',
+          'accommodation' => '🏨',
+          'feedback' => '💬',
+          'other' => '📋',
+        ];
+        $icon = $icon_map[$form_type] ?? '📋';
+        
+        $is_abstract = ($form_type === 'abstract');
+        
+        $submission_count = $this->getWebformSubmissionCount($webform_id, $conference_id, $form_type);
+        
         if ($is_abstract) {
-          // For abstract forms, count unique participants (not total submissions)
-          // Filter by conference_id to get only this conference's participants
-          $database = \Drupal::database();
-          $submission_count = $database->select('avt_conference_abstract_submissions', 'a')
-            ->fields('a', ['author_uid'])
-            ->condition('conference_id', $conference_id)
-            ->condition('is_latest_version', 1)
-            ->distinct()
-            ->countQuery()
-            ->execute()
-            ->fetchField();
-          
           $stats['abstracts'] += $submission_count;
-        } else {
-          // For other webforms, count total submissions
-          $submission_query = $submission_storage->getQuery()
-            ->condition('webform_id', $webform_id)
-            ->accessCheck(FALSE);
-          $submission_count = count($submission_query->execute());
         }
         
-        $stats['webforms']++;
-        $stats['total_submissions'] += $submission_count;
-        
-        $stats['webform_details'][] = [
+        $webform_details[] = [
           'id' => $webform_id,
           'label' => $webform->label(),
           'submissions' => $submission_count,
+          'type' => $form_type,
+          'icon' => $icon,
           'is_abstract' => $is_abstract,
+          'priority' => $priority,
         ];
+        
+        $stats['webforms']++;
+        $stats['total_submissions'] += $submission_count;
       }
     }
     
+    // Sort webforms by priority
+    usort($webform_details, function($a, $b) {
+      return $a['priority'] - $b['priority'];
+    });
+    
+    $stats['webform_details'] = $webform_details;
+    
     return $stats;
+  }
+  
+  /**
+   * Get submission count for a webform.
+   */
+  protected function getWebformSubmissionCount($webform_id, $conference_id, $type) {
+    $submission_storage = \Drupal::entityTypeManager()->getStorage('webform_submission');
+    
+    // Count total submissions for all webform types
+    $submission_query = $submission_storage->getQuery()
+      ->condition('webform_id', $webform_id)
+      ->accessCheck(FALSE);
+    return count($submission_query->execute());
   }
   
   /**
@@ -464,11 +532,31 @@ class ConferenceAdminContentController extends ControllerBase {
               <div class="display-1 mb-3">📋</div>
               <h3>No Forms Linked</h3>
               <p class="text-muted">No webforms are currently linked to this conference.</p>
-              <a href="/admin/webform" class="btn btn-primary">Create Webform</a>
+              <p class="text-muted mt-2">Link forms by:</p>
+              <ul class="text-muted text-start" style="max-width: 500px; margin: 0 auto;">
+                <li>Selecting forms in the conference edit page (Registration, Abstract, Travel fields)</li>
+                <li>Assigning forms to this conference in webform settings under "Assign to Conference"</li>
+              </ul>
+              <a href="/admin/webform" class="btn btn-primary mt-3">Browse Webforms</a>
             </div>
           </div>
         </div>
-      </div></div><!-- Close container -->';
+      </div>';
+    }
+    
+    // Separate forms by type for better organization
+    // Main forms: Registration (10) and Abstract (20)
+    // Other forms: Payment (30) and Other (50+)
+    $main_forms = [];
+    $other_forms = [];
+    
+    foreach ($webform_details as $webform) {
+      $type = $webform['type'] ?? 'other';
+      if (in_array($type, ['registration', 'abstract'])) {
+        $main_forms[] = $webform;
+      } else {
+        $other_forms[] = $webform;
+      }
     }
     
     $output = '<div class="row mb-4" id="conference-forms">
@@ -478,61 +566,104 @@ class ConferenceAdminContentController extends ControllerBase {
             <h3 class="mb-0">📋 Conference Forms & Submissions</h3>
             <p class="text-muted mb-0 mt-2">Click on any form to view and manage its submissions.</p>
           </div>
-          <div class="card-body">
-            <div class="row g-4">';
+          <div class="card-body">';
     
-    foreach ($webform_details as $webform) {
-      $icon = $webform['is_abstract'] ? '📄' : '📝';
-      $badge_color = $webform['is_abstract'] ? 'primary' : 'info';
-      $border_color = $webform['is_abstract'] ? 'border-primary' : 'border-info';
+    // Show Main forms (Registration & Abstract)
+    if (!empty($main_forms)) {
+      $output .= '<h4 class="mb-3 text-primary">🎯 Primary Forms</h4>
+            <p class="text-muted small mb-3">Essential conference forms - Registration and Abstract submissions.</p>
+            <div class="row g-3 mb-4">';
       
-      $output .= '<div class="col-md-6">
-        <div class="card h-100 shadow-sm ' . $border_color . ' border-2">
-          <div class="card-header bg-' . $badge_color . ' bg-opacity-10 border-bottom">
-            <h4 class="mb-0">' . $icon . ' ' . htmlspecialchars($webform['label']) . '</h4>
-          </div>
-          <div class="card-body">
-            <div class="text-center mb-3 p-4 bg-light rounded">
-              <div class="display-4 fw-bold text-' . $badge_color . '">' . $webform['submissions'] . '</div>
-              <div class="text-muted">Total Submissions</div>
-            </div>
-            <div class="d-grid gap-2">';
-      
-      // Different actions for abstract forms vs regular forms
-      if ($webform['is_abstract']) {
-        $output .= '
-              <a href="/conference-admin/conference/' . $conference_id . '/abstracts" class="btn btn-primary">
-                <i class="bi bi-card-checklist"></i> Manage Abstracts
-              </a>
-              <a href="/admin/webform/manage/' . $webform['id'] . '/results/submissions" class="btn btn-outline-secondary">
-                <i class="bi bi-download"></i> Export Data
-              </a>';
-      } else {
-        $output .= '
-              <a href="/conference-admin/webforms/' . $webform['id'] . '" class="btn btn-primary">
-                <i class="bi bi-eye"></i> View Submissions
-              </a>
-              <a href="/admin/webform/manage/' . $webform['id'] . '" class="btn btn-outline-info">
-                <i class="bi bi-gear"></i> Configure Form
-              </a>
-              <a href="/admin/webform/manage/' . $webform['id'] . '/results/submissions" class="btn btn-outline-secondary">
-                <i class="bi bi-download"></i> Export Data
-              </a>';
+      foreach ($main_forms as $webform) {
+        $output .= '<div class="col-md-4">' . $this->renderWebformCard($webform, $conference_id) . '</div>';
       }
       
-      $output .= '</div>
-          </div>
-        </div>
-      </div>';
+      $output .= '</div>';
+    }
+    
+    // Show Other forms (Payment, Travel, Accommodation, Feedback, etc.)
+    if (!empty($other_forms)) {
+      $output .= '<hr class="my-4">
+            <h4 class="mb-3 text-secondary">📑 Supporting Forms</h4>
+            <p class="text-muted small mb-3">Payment, travel, accommodation, feedback, and other conference services.</p>
+            <div class="row g-3">';
+      
+      foreach ($other_forms as $webform) {
+        $output .= '<div class="col-md-4">' . $this->renderWebformCard($webform, $conference_id) . '</div>';
+      }
+      
+      $output .= '</div>';
     }
     
     $output .= '</div>
-          </div>
         </div>
       </div>
-    </div></div><!-- Close container -->';
+    </div>';
     
     return $output;
+  }
+  
+  /**
+   * Render individual webform card.
+   */
+  protected function renderWebformCard($webform, $conference_id) {
+    $icon = isset($webform['icon']) ? $webform['icon'] : '📋';
+    $type = isset($webform['type']) ? $webform['type'] : 'other';
+    $is_abstract = isset($webform['is_abstract']) ? $webform['is_abstract'] : false;
+    
+    // Set card styling based on type
+    $badge_color = 'info';
+    $border_color = 'border-info';
+    
+    if ($is_abstract) {
+      $badge_color = 'primary';
+      $border_color = 'border-primary';
+    } elseif ($type === 'registration') {
+      $badge_color = 'success';
+      $border_color = 'border-success';
+    } elseif ($type === 'travel') {
+      $badge_color = 'warning';
+      $border_color = 'border-warning';
+    } elseif ($type === 'payment') {
+      $badge_color = 'danger';
+      $border_color = 'border-danger';
+    }
+    
+    $card = '<div class="card h-100 shadow-sm ' . $border_color . ' border-2">
+        <div class="card-header bg-' . $badge_color . ' bg-opacity-10 border-bottom">
+          <h4 class="mb-0">' . $icon . ' ' . htmlspecialchars($webform['label']) . '</h4>
+        </div>
+        <div class="card-body">
+          <div class="text-center mb-3 p-3 bg-light rounded">
+            <div class="display-4 fw-bold text-' . $badge_color . '">' . $webform['submissions'] . '</div>
+            <div class="text-muted">Total Submissions</div>
+          </div>
+          <div class="d-grid gap-2">';
+    
+    // Different actions for abstract forms vs regular forms
+    if ($is_abstract) {
+      $card .= '
+            <a href="/conference-admin/conference/' . $conference_id . '/abstracts" class="btn btn-primary">
+              <i class="bi bi-card-checklist"></i> Manage Abstracts
+            </a>
+            <a href="/admin/webform/manage/' . $webform['id'] . '/results/submissions" class="btn btn-outline-secondary">
+              <i class="bi bi-download"></i> Export Data
+            </a>';
+    } else {
+      $card .= '
+            <a href="/conference-admin/webforms/' . $webform['id'] . '" class="btn btn-primary">
+              <i class="bi bi-eye"></i> View Submissions
+            </a>
+            <a href="/admin/webform/manage/' . $webform['id'] . '/results/submissions" class="btn btn-outline-secondary">
+              <i class="bi bi-download"></i> Export Data
+            </a>';
+    }
+    
+    $card .= '</div>
+        </div>
+      </div>';
+    
+    return $card;
   }
 
   /**
@@ -688,8 +819,8 @@ class ConferenceAdminContentController extends ControllerBase {
     $build['actions'] = [
       '#markup' => '<div class="dashboard-section">
         <div class="admin-links mb-3">
-          <a href="/conference-admin/speaker/' . $node->id() . '/edit" class="btn btn-primary">✏️ Edit</a>
-          <a href="/conference-admin/speaker/' . $node->id() . '/delete" class="btn btn-danger">🗑️ Delete</a>
+          <a href="/node/' . $node->id() . '/edit" class="btn btn-primary">✏️ Edit</a>
+          <a href="/node/' . $node->id() . '/delete" class="btn btn-danger">🗑️ Delete</a>
           <a href="/conference-admin/speakers" class="btn btn-secondary">← Back to List</a>
         </div>
       </div>',
@@ -1013,8 +1144,8 @@ class ConferenceAdminContentController extends ControllerBase {
     // Action buttons
     $build['actions'] = [
       '#markup' => Markup::create('<div class="admin-actions mb-4">
-        <a href="/conference-admin/committee/' . $node->id() . '/edit" class="btn btn-primary">✏️ Edit</a>
-        <a href="/conference-admin/committee/' . $node->id() . '/delete" class="btn btn-danger">🗑️ Delete</a>
+        <a href="/node/' . $node->id() . '/edit" class="btn btn-primary">✏️ Edit</a>
+        <a href="/node/' . $node->id() . '/delete" class="btn btn-danger">🗑️ Delete</a>
         <a href="/conference-admin/committee" class="btn btn-secondary">← Back to List</a>
       </div>'),
     ];

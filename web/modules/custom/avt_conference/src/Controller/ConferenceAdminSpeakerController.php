@@ -39,7 +39,7 @@ class ConferenceAdminSpeakerController extends ControllerBase {
     $build['actions'] = [
       '#markup' => '<div class="dashboard-section">
         <div class="admin-links mb-3">
-          <a href="/conference-admin/speaker/add" class="btn btn-primary">➕ Add New Speaker</a>
+          <a href="/node/add/conference_speaker" class="btn btn-primary">➕ Add New Speaker</a>
           <a href="/conference-admin/dashboard" class="btn btn-secondary">← Back to Dashboard</a>
         </div>
       </div>',
@@ -147,7 +147,7 @@ class ConferenceAdminSpeakerController extends ControllerBase {
     if (empty($nids)) {
       return '<div class="alert alert-info">
         <strong>No speakers found.</strong> 
-        <a href="/conference-admin/speaker/add" class="btn btn-sm btn-primary ms-2">Add your first speaker</a>
+        <a href="/node/add/conference_speaker" class="btn btn-sm btn-primary ms-2">Add your first speaker</a>
       </div>';
     }
     

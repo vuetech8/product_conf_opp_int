@@ -4,7 +4,6 @@ status: true
 dependencies:
   config:
     - field.field.node.conference.body
-    - field.field.node.conference.field_abstract_submission_form
     - field.field.node.conference.field_additional_information
     - field.field.node.conference.field_assigned_conference_admins
     - field.field.node.conference.field_conference_dates
@@ -13,10 +12,7 @@ dependencies:
     - field.field.node.conference.field_contact_information
     - field.field.node.conference.field_important_dates
     - field.field.node.conference.field_program_schedule
-    - field.field.node.conference.field_registration_fee
-    - field.field.node.conference.field_registration_form
     - field.field.node.conference.field_thumbnail
-    - field.field.node.conference.field_travel_form
     - field.field.node.conference.field_venue
     - field.field.node.conference.layout_builder__layout
     - node.type.conference
@@ -26,7 +22,6 @@ dependencies:
     - media_library
     - path
     - text
-    - webform
 id: node.conference.default
 targetEntityType: node
 bundle: conference
@@ -47,14 +42,6 @@ content:
     weight: 10
     region: content
     settings: {  }
-    third_party_settings: {  }
-  field_abstract_submission_form:
-    type: webform_entity_reference_select
-    weight: 134
-    region: content
-    settings:
-      default_data: true
-      webforms: {  }
     third_party_settings: {  }
   field_additional_information:
     type: text_textarea_with_summary
@@ -122,35 +109,12 @@ content:
       rows: 5
       placeholder: ''
     third_party_settings: {  }
-  field_registration_fee:
-    type: number
-    weight: 128
-    region: content
-    settings:
-      placeholder: ''
-    third_party_settings: {  }
-  field_registration_form:
-    type: webform_entity_reference_select
-    weight: 133
-    region: content
-    settings:
-      default_data: true
-      webforms: {  }
-    third_party_settings: {  }
   field_thumbnail:
     type: media_library_widget
     weight: 8
     region: content
     settings:
       media_types: {  }
-    third_party_settings: {  }
-  field_travel_form:
-    type: webform_entity_reference_select
-    weight: 135
-    region: content
-    settings:
-      default_data: true
-      webforms: {  }
     third_party_settings: {  }
   field_venue:
     type: string_textfield

@@ -1,3 +1,20 @@
+# ==============================================================================
+# AVT Conference Module Routes
+# ==============================================================================
+#
+# IMPORTANT NOTE - Content Management:
+# Conference, Speaker, and Committee content is managed through standard Drupal
+# node forms. Use these URLs:
+#   - Create Conference: /node/add/conference
+#   - Create Speaker: /node/add/conference_speaker
+#   - Create Committee: /node/add/committee_member
+#   - Edit: /node/{nid}/edit
+#   - Delete: /node/{nid}/delete
+#
+# Custom routes below are only for specialized features like dashboards,
+# webform management, abstract review, etc.
+# ==============================================================================
+
 # Registration thank you page
 avt_conference.registration_thank_you:
   path: '/user/registration-complete'
@@ -6,6 +23,17 @@ avt_conference.registration_thank_you:
     _title: 'Registration Complete'
   requirements:
     _access: 'TRUE'
+  methods: [GET]
+
+
+# Universal dashboard (multi-role)
+avt_conference.universal_dashboard:
+  path: '/conference/dashboard'
+  defaults:
+    _controller: '\Drupal\avt_conference\Controller\UniversalDashboardController::dashboard'
+    _title: 'Conference Portal'
+  requirements:
+    _user_is_logged_in: 'TRUE'
   methods: [GET]
 
 # System overview page
@@ -143,43 +171,11 @@ avt_conference.conference_admin_conference_details:
     _role: 'conference_admin'
   methods: [GET]
 
-# Conference Admin - Create Conference
-avt_conference.conference_admin_create_conference:
-  path: '/conference-admin/conference/add'
-  defaults:
-    _controller: '\Drupal\avt_conference\Controller\ConferenceAdminContentController::addConference'
-    _title: 'Create Conference'
-  requirements:
-    _role: 'conference_admin'
-  methods: [GET, POST]
-
-# Conference Admin - Edit Conference
-avt_conference.conference_admin_edit_conference:
-  path: '/conference-admin/conference/{node}/edit'
-  defaults:
-    _controller: '\Drupal\avt_conference\Controller\ConferenceAdminContentController::editConference'
-    _title: 'Edit Conference'
-  requirements:
-    _role: 'conference_admin'
-  options:
-    parameters:
-      node:
-        type: entity:node
-  methods: [GET, POST]
-
-# Conference Admin - Delete Conference
-avt_conference.conference_admin_delete_conference:
-  path: '/conference-admin/conference/{node}/delete'
-  defaults:
-    _controller: '\Drupal\avt_conference\Controller\ConferenceAdminContentController::deleteConference'
-    _title: 'Delete Conference'
-  requirements:
-    _role: 'conference_admin'
-  options:
-    parameters:
-      node:
-        type: entity:node
-  methods: [GET, POST]
+# Conference Admin - Create/Edit/Delete Conference routes removed
+# Use standard Drupal node URLs:
+# - Create: /node/add/conference
+# - Edit: /node/{nid}/edit
+# - Delete: /node/{nid}/delete
 
 # Conference Admin - View Conference
 avt_conference.conference_admin_view_conference:
@@ -205,43 +201,11 @@ avt_conference.conference_admin_speakers_list:
     _role: 'conference_admin'
   methods: [GET]
 
-# Conference Admin - Add Speaker
-avt_conference.conference_admin_create_speaker:
-  path: '/conference-admin/speaker/add'
-  defaults:
-    _controller: '\Drupal\avt_conference\Controller\ConferenceAdminContentController::addSpeaker'
-    _title: 'Add Speaker'
-  requirements:
-    _role: 'conference_admin'
-  methods: [GET, POST]
-
-# Conference Admin - Edit Speaker
-avt_conference.conference_admin_edit_speaker:
-  path: '/conference-admin/speaker/{node}/edit'
-  defaults:
-    _controller: '\Drupal\avt_conference\Controller\ConferenceAdminContentController::editSpeaker'
-    _title: 'Edit Speaker'
-  requirements:
-    _role: 'conference_admin'
-  options:
-    parameters:
-      node:
-        type: entity:node
-  methods: [GET, POST]
-
-# Conference Admin - Delete Speaker
-avt_conference.conference_admin_delete_speaker:
-  path: '/conference-admin/speaker/{node}/delete'
-  defaults:
-    _controller: '\Drupal\avt_conference\Controller\ConferenceAdminContentController::deleteSpeaker'
-    _title: 'Delete Speaker'
-  requirements:
-    _role: 'conference_admin'
-  options:
-    parameters:
-      node:
-        type: entity:node
-  methods: [GET, POST]
+# Conference Admin - Add/Edit/Delete Speaker routes removed
+# Use standard Drupal node URLs:
+# - Create: /node/add/conference_speaker
+# - Edit: /node/{nid}/edit
+# - Delete: /node/{nid}/delete
 
 # Conference Admin - View Speaker
 avt_conference.conference_admin_view_speaker:
@@ -267,43 +231,11 @@ avt_conference.conference_admin_committee_list:
     _role: 'conference_admin'
   methods: [GET]
 
-# Conference Admin - Add Committee Member
-avt_conference.conference_admin_create_committee:
-  path: '/conference-admin/committee/add'
-  defaults:
-    _controller: '\Drupal\avt_conference\Controller\ConferenceAdminContentController::addCommittee'
-    _title: 'Add Committee Member'
-  requirements:
-    _role: 'conference_admin'
-  methods: [GET, POST]
-
-# Conference Admin - Edit Committee Member
-avt_conference.conference_admin_edit_committee:
-  path: '/conference-admin/committee/{node}/edit'
-  defaults:
-    _controller: '\Drupal\avt_conference\Controller\ConferenceAdminContentController::editCommittee'
-    _title: 'Edit Committee Member'
-  requirements:
-    _role: 'conference_admin'
-  options:
-    parameters:
-      node:
-        type: entity:node
-  methods: [GET, POST]
-
-# Conference Admin - Delete Committee Member
-avt_conference.conference_admin_delete_committee:
-  path: '/conference-admin/committee/{node}/delete'
-  defaults:
-    _controller: '\Drupal\avt_conference\Controller\ConferenceAdminContentController::deleteCommittee'
-    _title: 'Delete Committee Member'
-  requirements:
-    _role: 'conference_admin'
-  options:
-    parameters:
-      node:
-        type: entity:node
-  methods: [GET, POST]
+# Conference Admin - Add/Edit/Delete Committee routes removed
+# Use standard Drupal node URLs:
+# - Create: /node/add/committee_member
+# - Edit: /node/{nid}/edit
+# - Delete: /node/{nid}/delete
 
 # Conference Admin - View Committee Member
 avt_conference.conference_admin_view_committee:
@@ -327,6 +259,20 @@ avt_conference.conference_admin_webforms:
     _title: 'Manage Webforms'
   requirements:
     _permission: 'access conference admin dashboard'
+  methods: [GET]
+
+# Conference Admin - View Webform Submissions
+avt_conference.conference_admin_webform_view:
+  path: '/conference-admin/webforms/{webform}'
+  defaults:
+    _controller: '\Drupal\avt_conference\Controller\ConferenceAdminWebformController::viewWebformSubmissions'
+    _title_callback: '\Drupal\avt_conference\Controller\ConferenceAdminWebformController::getWebformTitle'
+  requirements:
+    _permission: 'access conference admin dashboard'
+  options:
+    parameters:
+      webform:
+        type: entity:webform
   methods: [GET]
 
 # Conference Admin - Webform Submission View
@@ -371,6 +317,25 @@ avt_conference.reviewer_dashboard:
     _permission: 'access reviewer dashboard'
   methods: [GET]
 
+# Reviewer: My assigned abstracts
+avt_conference.reviewer_my_abstracts:
+  path: '/reviewer/my-abstracts'
+  defaults:
+    _controller: '\Drupal\avt_conference\Controller\ReviewerAbstractListController::myAbstracts'
+    _title: 'My Assigned Abstracts'
+  requirements:
+    _role: 'reviewer'
+  methods: [GET]
+
+# Reviewer: Quick review submission
+avt_conference.reviewer_quick_review:
+  path: '/reviewer/quick-review/{review_id}'
+  defaults:
+    _controller: '\Drupal\avt_conference\Controller\ReviewerAbstractListController::quickReview'
+  requirements:
+    _role: 'reviewer'
+  methods: [POST]
+
 # Reviewer abstracts - shows abstracts to review
 avt_conference.reviewer_abstracts:
   path: '/reviewer/abstracts'
@@ -400,6 +365,16 @@ avt_conference.reviewer_abstract_review:
   requirements:
     _role: 'reviewer'
   methods: [GET]
+
+# Abstract review form (by abstract_id from custom table)
+avt_conference.abstract_review:
+  path: '/reviewer/abstract/{abstract_id}/review'
+  defaults:
+    _form: '\Drupal\avt_conference\Form\AbstractReviewForm'
+    _title: 'Review Abstract'
+  requirements:
+    _role: 'reviewer'
+  methods: [GET, POST]
 
 # Participant dashboard
 avt_conference.participant_dashboard:
@@ -826,7 +801,7 @@ avt_conference.send_bulk_reminders:
   methods: [GET]
 
 # ============================================
-# Abstract Status Workflow & Version Management
+# Abstract Status Workflow
 # ============================================
 
 # Admin: View all abstracts for a conference
@@ -842,6 +817,18 @@ avt_conference.admin_abstracts:
       node:
         type: entity:node
   methods: [GET]
+
+# Admin: Bulk assign reviewers
+avt_conference.bulk_assign_reviewer:
+  path: '/conference-admin/conference/{conference_id}/bulk-assign/{abstract_ids}'
+  defaults:
+    _form: '\Drupal\avt_conference\Form\BulkAssignReviewerForm'
+    _title: 'Assign Reviewers'
+  requirements:
+    _permission: 'access admin dashboard'
+  options:
+    _admin_route: TRUE
+  methods: [GET, POST]
 
 # Admin: Make decision on abstract
 avt_conference.admin_decision:
@@ -863,36 +850,6 @@ avt_conference.abstract_export_pdf:
     _permission: 'access admin dashboard'
   methods: [GET]
 
-# View all versions of an abstract
-avt_conference.abstract_versions:
-  path: '/conference/abstract/{submission_id}/versions'
-  defaults:
-    _controller: '\Drupal\avt_conference\Controller\AbstractRevisionsController::viewVersions'
-    _title: 'Version History'
-  requirements:
-    _custom_access: '\Drupal\avt_conference\Controller\AbstractRevisionsController::accessViewVersions'
-  methods: [GET]
-
-# Compare two versions
-avt_conference.abstract_compare:
-  path: '/conference/abstract/{submission_id}/compare'
-  defaults:
-    _controller: '\Drupal\avt_conference\Controller\AbstractRevisionsController::compareVersions'
-    _title: 'Compare Versions'
-  requirements:
-    _custom_access: '\Drupal\avt_conference\Controller\AbstractRevisionsController::accessViewVersions'
-  methods: [GET]
-
-# View status timeline
-avt_conference.status_timeline:
-  path: '/conference/abstract/{abstract_id}/timeline'
-  defaults:
-    _controller: '\Drupal\avt_conference\Controller\AbstractRevisionsController::statusTimeline'
-    _title: 'Status History'
-  requirements:
-    _custom_access: '\Drupal\avt_conference\Controller\AbstractRevisionsController::accessStatusTimeline'
-  methods: [GET]
-
 # Email verification routes
 avt_conference.verify_email:
   path: '/user/verify/{uid}/{token}'
@@ -910,4 +867,131 @@ avt_conference.resend_verification:
     _title: 'Resend Verification Email'
   requirements:
     _access: 'TRUE'
+  methods: [GET, POST]
+
+# Database Management Routes
+avt_conference.database.list:
+  path: '/admin/conference/database'
+  defaults:
+    _controller: '\Drupal\avt_conference\Controller\DatabaseManagementController::listTables'
+    _title: 'Database Management'
+  requirements:
+    _permission: 'administer site configuration'
+  methods: [GET]
+
+avt_conference.database.view_table:
+  path: '/admin/conference/database/{table}'
+  defaults:
+    _controller: '\Drupal\avt_conference\Controller\DatabaseManagementController::viewTable'
+    _title: 'View Table Data'
+  requirements:
+    _permission: 'administer site configuration'
+  methods: [GET]
+
+avt_conference.database.truncate_table:
+  path: '/admin/conference/database/{table}/truncate'
+  defaults:
+    _form: '\Drupal\avt_conference\Form\TruncateTableForm'
+    _title: 'Empty Table'
+  requirements:
+    _permission: 'administer site configuration'
+  methods: [GET, POST]
+
+avt_conference.database.delete_record:
+  path: '/admin/conference/database/{table}/{id}/delete'
+  defaults:
+    _form: '\Drupal\avt_conference\Form\DeleteRecordForm'
+    _title: 'Delete Record'
+  requirements:
+    _permission: 'administer site configuration'
+  methods: [GET, POST]
+
+# Report Manager Routes
+
+# Report Manager Dashboard
+avt_conference.report_manager_dashboard:
+  path: '/report-manager/dashboard'
+  defaults:
+    _controller: '\Drupal\avt_conference\Controller\ReportManagerDashboardController::dashboard'
+    _title: 'Report Manager Dashboard'
+  requirements:
+    _permission: 'access report manager dashboard'
+  methods: [GET]
+
+# Conference Reports View
+avt_conference.report_manager_conference:
+  path: '/report-manager/conference/{conference_id}/reports'
+  defaults:
+    _controller: '\Drupal\avt_conference\Controller\ConferenceReportsController::conferenceReports'
+    _title_callback: '\Drupal\avt_conference\Controller\ConferenceReportsController::getConferenceTitle'
+  requirements:
+    _permission: 'access report manager dashboard'
+  methods: [GET]
+
+# Webform Submissions List
+avt_conference.report_manager_webform:
+  path: '/report-manager/webform/{webform_id}/submissions'
+  defaults:
+    _controller: '\Drupal\avt_conference\Controller\ConferenceReportsController::webformSubmissions'
+    _title_callback: '\Drupal\avt_conference\Controller\ConferenceReportsController::getWebformTitle'
+  requirements:
+    _permission: 'access report manager dashboard'
+  methods: [GET]
+
+# Single Submission View
+avt_conference.report_manager_submission:
+  path: '/report-manager/submission/{submission_id}'
+  defaults:
+    _controller: '\Drupal\avt_conference\Controller\ConferenceReportsController::viewSubmission'
+    _title: 'Submission Details'
+  requirements:
+    _permission: 'access report manager dashboard'
+  methods: [GET]
+
+# Export Webform to CSV
+avt_conference.report_export_csv:
+  path: '/report-manager/export/csv/{webform_id}'
+  defaults:
+    _controller: '\Drupal\avt_conference\Controller\ConferenceReportsController::exportCsv'
+  requirements:
+    _permission: 'export conference submissions csv'
+  methods: [GET]
+
+# Export Submission to PDF
+avt_conference.report_export_pdf:
+  path: '/report-manager/export/pdf/{submission_id}'
+  defaults:
+    _controller: '\Drupal\avt_conference\Controller\ConferenceReportsController::exportPdf'
+  requirements:
+    _permission: 'export conference submissions pdf'
+  methods: [GET]
+
+# Conference Admin - Assign Report Manager
+avt_conference.assign_report_manager:
+  path: '/conference-admin/conference/{conference_id}/assign-report-manager'
+  defaults:
+    _form: '\Drupal\avt_conference\Form\AssignReportManagerForm'
+    _title: 'Assign Report Manager'
+  requirements:
+    _role: 'conference_admin'
+  methods: [GET, POST]
+
+# Conference Admin - Manage Report Managers
+avt_conference.manage_report_managers:
+  path: '/conference-admin/conference/{conference_id}/report-managers'
+  defaults:
+    _controller: '\Drupal\avt_conference\Form\ManageReportManagersForm::buildPage'
+    _title: 'Manage Report Managers'
+  requirements:
+    _role: 'conference_admin'
+  methods: [GET]
+
+# Conference Admin - Remove Report Manager
+avt_conference.remove_report_manager:
+  path: '/conference-admin/report-manager/{assignment_id}/remove'
+  defaults:
+    _form: '\Drupal\avt_conference\Form\RemoveReportManagerForm'
+    _title: 'Remove Report Manager'
+  requirements:
+    _role: 'conference_admin'
   methods: [GET, POST]

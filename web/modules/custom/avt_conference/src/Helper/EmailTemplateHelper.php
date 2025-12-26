@@ -31,7 +31,7 @@ class EmailTemplateHelper {
    *
    * @param string $template_type
    *   Template type: 'review_invitation', 'review_reminder', 'review_completed', 
-   *   'review_declined', 'decision_accept', 'decision_reject', 'decision_revision',
+   *   'review_declined', 'decision_accept', 'decision_reject',
    *   'payment_confirmation', 'payment_verified', 'payment_rejected', etc.
    * @param array $tokens
    *   Associative array of tokens to replace (without brackets).
@@ -250,51 +250,6 @@ class EmailTemplateHelper {
               </div>
               
               <p>We appreciate your interest in our conference and encourage you to submit again in future opportunities.</p>
-              
-              <p style="margin-top: 30px;">Best regards,<br><strong>Conference Committee</strong></p>
-            </div>
-          </div>
-        ',
-      ],
-      'decision_revision' => [
-        'subject' => '📝 Abstract Revision Required - [conference_name]',
-        'body' => '
-          <div style="font-family: Arial, sans-serif; max-width: 600px; margin: 0 auto; padding: 20px; background-color: #f8f9fa;">
-            <div style="background: linear-gradient(135deg, #f093fb 0%, #f5576c 100%); padding: 30px; border-radius: 10px; text-align: center;">
-              <h1 style="color: #ffffff; margin: 0; font-size: 28px;">📝 Revision Required</h1>
-              <p style="color: #ffffff; margin: 10px 0 0 0; font-size: 16px;">Your abstract needs revisions</p>
-            </div>
-            
-            <div style="background-color: #ffffff; padding: 30px; margin-top: 20px; border-radius: 10px; box-shadow: 0 2px 4px rgba(0,0,0,0.1);">
-              <p>Dear <strong>[author_name]</strong>,</p>
-              
-              <p>Thank you for submitting your abstract titled <strong>"[abstract_title]"</strong> to <strong>[conference_name]</strong>.</p>
-              
-              <p>After reviewing your submission, we would like to give you the opportunity to revise and resubmit your abstract. Your work shows promise, but requires some modifications before acceptance.</p>
-              
-              <div style="background-color: #e7f3ff; padding: 20px; border-left: 4px solid #f093fb; margin: 20px 0; border-radius: 5px;">
-                <p style="margin: 0;"><strong>📊 Review Summary:</strong></p>
-                <ul style="margin: 10px 0 0 0; padding-left: 20px;">
-                  <li>Decision: <strong>[decision]</strong></li>
-                  <li>Total Reviews: [total_reviews]</li>
-                  <li>Average Rating: [average_rating]/5</li>
-                  <li>Abstract ID: #[abstract_id]</li>
-                </ul>
-              </div>
-              
-              <div style="background-color: #fff3cd; padding: 20px; border-left: 4px solid #ffc107; margin: 20px 0; border-radius: 5px;">
-                <p style="margin: 0 0 10px 0;"><strong>📌 Revision Instructions:</strong></p>
-                <div style="margin: 0; color: #856404; white-space: pre-line;">[revision_instructions]</div>
-              </div>
-              
-              <div style="background-color: #f8f9fa; padding: 20px; margin: 20px 0; border-radius: 5px;">
-                <p style="margin: 0 0 10px 0;"><strong>💬 Additional Comments:</strong></p>
-                <p style="margin: 0; color: #495057;">[decision_comments]</p>
-              </div>
-              
-              <div style="background-color: #d1ecf1; padding: 15px; border-radius: 5px; margin: 20px 0;">
-                <p style="margin: 0; color: #0c5460;"><strong>ℹ️ Next Steps:</strong> Please make the requested revisions and resubmit your abstract through the conference portal.</p>
-              </div>
               
               <p style="margin-top: 30px;">Best regards,<br><strong>Conference Committee</strong></p>
             </div>

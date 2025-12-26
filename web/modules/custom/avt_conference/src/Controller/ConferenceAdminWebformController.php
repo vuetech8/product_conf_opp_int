@@ -137,53 +137,23 @@ class ConferenceAdminWebformController extends ControllerBase {
     
     $filtered_webforms = [];
     
-    // Build a map of webform_id => conference_id based on actual conference field references
+    // Build a map of webform_id => conference_id from single source (third-party settings)
     $webform_conference_map = [];
     
     if (!empty($accessible_conference_ids)) {
-      $conferences = Node::loadMultiple($accessible_conference_ids);
+      $all_webforms = $webform_storage->loadMultiple();
       
-      foreach ($conferences as $conference) {
-        $conf_id = $conference->id();
-        
-        // Check field_registration_form
-        if ($conference->hasField('field_registration_form') && !$conference->get('field_registration_form')->isEmpty()) {
-          $field_value = $conference->get('field_registration_form')->first();
-          if ($field_value) {
-            $webform_id = $field_value->get('target_id')->getValue();
-            if ($webform_id) {
-              $webform_conference_map[$webform_id] = $conf_id;
-            }
-          }
-        }
-        
-        // Check field_abstract_submission_form
-        if ($conference->hasField('field_abstract_submission_form') && !$conference->get('field_abstract_submission_form')->isEmpty()) {
-          $field_value = $conference->get('field_abstract_submission_form')->first();
-          if ($field_value) {
-            $webform_id = $field_value->get('target_id')->getValue();
-            if ($webform_id) {
-              $webform_conference_map[$webform_id] = $conf_id;
-            }
-          }
-        }
-        
-        // Check field_travel_form
-        if ($conference->hasField('field_travel_form') && !$conference->get('field_travel_form')->isEmpty()) {
-          $field_value = $conference->get('field_travel_form')->first();
-          if ($field_value) {
-            $webform_id = $field_value->get('target_id')->getValue();
-            if ($webform_id) {
-              $webform_conference_map[$webform_id] = $conf_id;
-            }
-          }
+      foreach ($all_webforms as $webform_id => $webform) {
+        $assigned_conference = $webform->getThirdPartySetting('avt_conference', 'conference_id');
+        if ($assigned_conference && in_array($assigned_conference, $accessible_conference_ids)) {
+          $webform_conference_map[$webform_id] = $assigned_conference;
         }
       }
     }
     
     // Filter webforms based on conference access and search criteria
     foreach ($webforms as $webform_id => $webform) {
-      // Check if webform is referenced by any accessible conference
+      // Check if webform is assigned to any accessible conference
       $webform_conference_id = isset($webform_conference_map[$webform_id]) ? $webform_conference_map[$webform_id] : NULL;
       
       if ($webform_conference_id) {
@@ -398,6 +368,115 @@ class ConferenceAdminWebformController extends ControllerBase {
     ];
     
     return $build;
+  }
+
+  /**
+   * View webform submissions list.
+   */
+  public function viewWebformSubmissions(Webform $webform) {
+    $build = [];
+    $build['#attached']['library'][] = 'avt_conference/dashboard-styles';
+    
+    $webform_id = $webform->id();
+    $webform_title = $webform->label();
+    
+    $build['header'] = [
+      '#markup' => '<div class="dashboard-header conference-admin-header">
+        <div class="title-block">
+          <h1>📋 ' . htmlspecialchars($webform_title) . '</h1>
+          <p>View and manage webform submissions</p>
+        </div>
+        <div class="dashboard-role-badge">
+          <span class="role-icon">🎯</span>
+          <span class="role-text">CONFERENCE ADMIN</span>
+        </div>
+      </div>',
+    ];
+    
+    // Get submissions count
+    $submission_storage = \Drupal::entityTypeManager()->getStorage('webform_submission');
+    $query = $submission_storage->getQuery()
+      ->condition('webform_id', $webform_id)
+      ->accessCheck(FALSE);
+    $submission_ids = $query->execute();
+    $submission_count = count($submission_ids);
+    
+    $build['stats'] = [
+      '#markup' => '<div class="dashboard-section">
+        <div class="stats-grid">
+          <div class="stat-card stat-card-primary">
+            <div class="stat-icon">📝</div>
+            <div class="stat-content">
+              <div class="stat-number">' . $submission_count . '</div>
+              <div class="stat-label">Total Submissions</div>
+            </div>
+          </div>
+        </div>
+      </div>',
+    ];
+    
+    $build['actions'] = [
+      '#markup' => '<div class="dashboard-section">
+        <div class="admin-links mb-3">
+          <a href="/admin/webform/manage/' . $webform_id . '/results/submissions" class="btn btn-primary">📊 View All Submissions</a>
+          <a href="/admin/webform/manage/' . $webform_id . '/results/download" class="btn btn-outline-primary">⬇️ Export Data</a>
+          <a href="/conference-admin/dashboard" class="btn btn-secondary">← Back to Dashboard</a>
+        </div>
+      </div>',
+    ];
+    
+    // Show recent submissions table
+    if ($submission_count > 0) {
+      $submissions = $submission_storage->loadMultiple(array_slice($submission_ids, 0, 20, true));
+      
+      $output = '<div class="dashboard-section">
+        <h2>Recent Submissions (Last 20)</h2>
+        <div class="table-responsive">
+          <table class="table table-striped">
+            <thead>
+              <tr>
+                <th>ID</th>
+                <th>Submitted</th>
+                <th>User</th>
+                <th>Actions</th>
+              </tr>
+            </thead>
+            <tbody>';
+      
+      foreach ($submissions as $submission) {
+        $created = date('M d, Y H:i', $submission->getCreatedTime());
+        $user = $submission->getOwner();
+        $user_name = $user ? $user->getDisplayName() : 'Anonymous';
+        
+        $output .= '<tr>
+          <td>#' . $submission->id() . '</td>
+          <td>' . $created . '</td>
+          <td>' . htmlspecialchars($user_name) . '</td>
+          <td>
+            <a href="/conference-admin/webforms/' . $webform_id . '/submission/' . $submission->id() . '" class="btn btn-sm btn-info">View</a>
+            <a href="/conference-admin/webforms/' . $webform_id . '/submission/' . $submission->id() . '/edit" class="btn btn-sm btn-primary">Edit</a>
+          </td>
+        </tr>';
+      }
+      
+      $output .= '</tbody>
+          </table>
+        </div>
+      </div>';
+      
+      $build['submissions'] = [
+        '#markup' => $output,
+      ];
+    }
+    
+    return $build;
+  }
+
+  /**
+   * Get webform title for route title callback.
+   */
+  public function getWebformTitle(Webform $webform) {
+    return $webform->label();
   }
 
 }

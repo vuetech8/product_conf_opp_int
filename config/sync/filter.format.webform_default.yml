@@ -10,10 +10,6 @@ dependencies:
 name: 'Webform (Default) - DO NOT EDIT'
 format: webform_default
 weight: 100
-roles:
-  administrator: administrator
-  conference_admin: conference_admin
-  authenticated: authenticated
 filters:
   slick_filter:
     id: slick_filter

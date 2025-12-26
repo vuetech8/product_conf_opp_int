@@ -63,6 +63,7 @@
         "drupal/block_list_override": "^1.0",
         "drupal/bootstrap_barrio": "^5.5",
         "drupal/bootstrap_layout_builder": "^2.2",
+        "drupal/cache_control_override": "^2.0",
         "drupal/calendar_link": "^3.0",
         "drupal/captcha": "^2.0",
         "drupal/ckeditor5_fullscreen": "^1.0@beta",

@@ -216,7 +216,7 @@ class ConferenceAdminDashboardController extends ControllerBase {
     $build['actions'] = [
       '#markup' => '<div class="dashboard-section">
         <div class="admin-links mb-3">
-          <a href="/conference-admin/conference/add" class="btn btn-primary">➕ Create Conference</a>
+          <a href="/node/conference/add" class="btn btn-primary">➕ Create Conference</a>
           <a href="/conference-admin/dashboard" class="btn btn-secondary">← Back to Dashboard</a>
         </div>
       </div>',
@@ -244,7 +244,7 @@ class ConferenceAdminDashboardController extends ControllerBase {
     $nids = $query->execute();
     
     if (empty($nids)) {
-      return '<p>No conferences found. <a href="/conference-admin/conference/add" class="btn btn-primary">Create your first conference</a></p>';
+      return '<p>No conferences found. <a href="/node/add/conference" class="btn btn-primary">Create your first conference</a></p>';
     }
     
     $conferences = Node::loadMultiple($nids);
@@ -316,8 +316,8 @@ class ConferenceAdminDashboardController extends ControllerBase {
         <td>' . $status . '</td>
         <td>
           <a href="/conference-admin/conference/' . $conference->id() . '" class="btn btn-sm btn-info">View</a>
-          <a href="/conference-admin/conference/' . $conference->id() . '/edit" class="btn btn-sm btn-primary">Edit</a>
-          <a href="/conference-admin/conference/' . $conference->id() . '/delete" class="btn btn-sm btn-danger">Delete</a>
+          <a href="/node/' . $conference->id() . '/edit" class="btn btn-sm btn-primary">Edit</a>
+          <a href="/node/' . $conference->id() . '/delete" class="btn btn-sm btn-danger">Delete</a>
         </td>
       </tr>';
     }
@@ -895,7 +895,6 @@ class ConferenceAdminDashboardController extends ControllerBase {
     $status_badges = [
       'approved' => '<span class="badge bg-success">✅ Approved</span>',
       'rejected' => '<span class="badge bg-danger">❌ Rejected</span>',
-      'needs_revision' => '<span class="badge bg-warning">📝 Needs Revision</span>',
       'pending' => '<span class="badge bg-info">⏳ Pending Review</span>',
       'recommended' => '<span class="badge bg-success">👍 Recommended</span>',
       'not_recommended' => '<span class="badge bg-danger">👎 Not Recommended</span>',
@@ -1046,25 +1045,14 @@ class ConferenceAdminDashboardController extends ControllerBase {
         ->accessCheck(FALSE);
       $conf_stats['committee'] = count($committee_query->execute());
       
-      // Check webforms linked to this conference
-      // Look for webforms with field_conference_selected = this conference
-      $webforms = $webform_storage->loadMultiple();
+      // Check webforms linked to this conference (SINGLE SOURCE from webform third-party settings)
       $conference_webforms = [];
-      foreach ($webforms as $webform_id => $webform) {
-        // Check if webform has third party setting or element for conference selection
-        $elements = $webform->getElementsDecoded();
-        
-        // Method 1: Check if there's a conference_selected element with default value
-        if (isset($elements['conference_selected'])) {
-          $default_value = $elements['conference_selected']['#default_value'] ?? null;
-          if ($default_value == $conf_id) {
-            $conference_webforms[] = $webform_id;
-          }
-        }
-        
-        // Method 2: Check webform third party settings
-        $webform_conference = $webform->getThirdPartySetting('avt_conference', 'conference_id');
-        if ($webform_conference == $conf_id) {
+      
+      // Load all webforms and check their third-party settings
+      $all_webforms = $webform_storage->loadMultiple();
+      foreach ($all_webforms as $webform_id => $webform) {
+        $assigned_conference = $webform->getThirdPartySetting('avt_conference', 'conference_id');
+        if ($assigned_conference == $conf_id) {
           $conference_webforms[] = $webform_id;
         }
       }

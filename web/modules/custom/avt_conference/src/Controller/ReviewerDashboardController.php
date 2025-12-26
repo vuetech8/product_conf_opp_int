@@ -38,42 +38,38 @@ class ReviewerDashboardController extends ControllerBase {
     $build['header'] = [
       '#markup' => '<div class="dashboard-header reviewer-header">
         <div class="title-block">
-          <h1>Welcome, ' . htmlspecialchars($user_name) . '</h1>
-          <p>Reviewer Dashboard - Review abstracts and evaluate conference submissions</p>
+          <h1>👩‍🏫 Reviewer Dashboard</h1>
+          <p>Welcome, ' . htmlspecialchars($user_name) . '</p>
         </div>
         <div class="dashboard-role-badge">
-          <span class="role-icon">👩‍🏫</span>
+          <span class="role-icon">🔍</span>
           <span class="role-text">Reviewer Portal</span>
         </div>
-        
       </div>',
     ];
     
-    $build['quick_actions'] = [
-      '#markup' => '<div class="dashboard-section quick-actions">
-        <h2>⚡ Quick Actions</h2>
-        <div class="action-buttons action-buttons-grid">
-          <a href="/reviewer/abstracts" class="action-btn primary">📋 Pending Reviews</a>
-          <a href="/reviewer/webforms" class="action-btn secondary">📄 My Webforms</a>
+    // Get pending review count
+    $pending_count = $this->getPendingReviewCount($uid);
+    
+    // Main dashboard card
+    $build['main_card'] = [
+      '#markup' => '<div class="dashboard-section">
+        <div class="card dashboard-card reviewer-card">
+          <div class="card-body text-center">
+            <h2 class="card-title">📝 Abstract Reviews</h2>
+            <div class="dashboard-stat">
+              <span class="stat-number">' . $pending_count . '</span>
+              <span class="stat-label">Pending Reviews</span>
+            </div>
+            <a href="/reviewer/my-abstracts" class="btn btn-primary btn-lg mt-3">
+              View My Assignments →
+            </a>
+          </div>
         </div>
       </div>',
     ];
     
-    $build['assigned_conferences'] = [
-      '#type' => 'container',
-      '#attributes' => ['class' => ['dashboard-section', 'reviewer-conferences']],
-      'title' => ['#markup' => '<h2>🎯 Assigned Conferences</h2>'],
-      'content' => ['#markup' => $this->getAssignedConferences($uid)],
-    ];
-    
-    $build['pending_reviews'] = [
-      '#type' => 'container',
-      '#attributes' => ['class' => ['dashboard-section', 'reviewer-pending']],
-      'title' => ['#markup' => '<h2>📝 Pending Reviews</h2>'],
-      'content' => ['#markup' => $this->getPendingReviews($uid)],
-    ];
-    
-    $build['statistics'] = [
+    $build['quick_stats'] = [
       '#type' => 'container',
       '#attributes' => ['class' => ['dashboard-section', 'reviewer-statistics']],
       'title' => ['#markup' => '<h2>📊 My Statistics</h2>'],
@@ -84,189 +80,115 @@ class ReviewerDashboardController extends ControllerBase {
   }
 
   /**
-   * Get conferences assigned to this reviewer.
+   * Get pending review count for reviewer.
    */
-  protected function getAssignedConferences($uid) {
-    // Get all active conferences with abstract submission forms
-    $query = \Drupal::entityQuery('node')
-      ->condition('type', 'conference')
-      ->condition('status', 1)
-      ->condition('field_conference_status', ['registration_open', 'ongoing', 'upcoming'], 'IN')
-      ->sort('field_conference_dates.value', 'DESC')
-      ->accessCheck(FALSE);
+  protected function getPendingReviewCount($uid) {
+    $database = \Drupal::database();
     
-    $nids = $query->execute();
+    // Count reviews assigned to this reviewer with status 'pending'
+    $query = $database->select('avt_conference_abstract_reviews', 'r');
+    $query->condition('r.reviewer_uid', $uid)
+      ->condition('r.status', 'pending');
+    $count = $query->countQuery()
+      ->execute()
+      ->fetchField();
     
-    if (empty($nids)) {
-      return '<p>No conferences are currently available for review.</p>';
-    }
-    
-    $conferences = Node::loadMultiple($nids);
-    $output = '<div class="reviewer-conferences-grid">';
-    
-    foreach ($conferences as $conference) {
-      // Get abstract submission form
-      $abstract_form = NULL;
-      $submission_count = 0;
-      
-      if ($conference->hasField('field_abstract_submission_form') && 
-          !$conference->get('field_abstract_submission_form')->isEmpty()) {
-        $abstract_form = $conference->get('field_abstract_submission_form')->target_id;
-        $submission_count = $this->getWebformSubmissionCount($abstract_form);
-      }
-      
-      $dates = 'Not specified';
-      if ($conference->hasField('field_conference_dates') && 
-          !$conference->get('field_conference_dates')->isEmpty()) {
-        $start = $conference->get('field_conference_dates')->value;
-        $end = $conference->get('field_conference_dates')->end_value;
-        $dates = date('M d, Y', strtotime($start)) . ' - ' . date('M d, Y', strtotime($end));
-      }
-      
-      $review_link = $abstract_form 
-        ? '<a href="/reviewer/webform/' . $abstract_form . '/submissions" class="action-btn">View Abstracts →</a>'
-        : '<span class="text-muted">No abstract form configured</span>';
-      
-      $output .= '
-      <div class="conference-card">
-        <h4>' . htmlspecialchars($conference->getTitle()) . '</h4>
-        <p><strong>📅 Dates:</strong> ' . $dates . '</p>
-        <p><strong>📄 Submissions:</strong> ' . $submission_count . ' abstract(s)</p>
-        ' . $review_link . '
-      </div>';
-    }
-    
-    $output .= '</div>';
-    return $output;
-  }
-
-  /**
-   * Get pending reviews for this reviewer.
-   */
-  protected function getPendingReviews($uid) {
-    $current_user = $this->currentUser();
-    $pending_count = 0;
-    $output = '<div class="pending-reviews-list">';
-    
-    // Get all webforms and check access for conference-related ones
-    $webforms = \Drupal::entityTypeManager()->getStorage('webform')->loadMultiple();
-    
-    foreach ($webforms as $webform_id => $webform) {
-      if (!$this->isConferenceRelatedWebform($webform_id, $webform)) {
-        continue;
-      }
-      
-      if (!$webform->access('submission_view_any', $current_user)) {
-        continue;
-      }
-      
-      // Get submissions for this webform
-      $submission_storage = \Drupal::entityTypeManager()->getStorage('webform_submission');
-      $query = $submission_storage->getQuery()
-        ->condition('webform_id', $webform_id)
-        ->sort('created', 'DESC')
-        ->range(0, 5)
-        ->accessCheck(FALSE);
-      
-      $submission_ids = $query->execute();
-      
-      if (!empty($submission_ids)) {
-        $submissions = $submission_storage->loadMultiple($submission_ids);
-        
-        foreach ($submissions as $submission) {
-          $data = $submission->getData();
-          
-          // Check if this submission has been reviewed
-          $is_reviewed = !empty($data['review_status']) && $data['review_status'] !== 'pending';
-          
-          if (!$is_reviewed) {
-            $pending_count++;
-            $title = $data['abstract_title'] ?? $data['title'] ?? 'Untitled';
-            $author = $data['author_name'] ?? $data['presenting_author_name'] ?? 'Unknown';
-            $date = date('M d, Y', $submission->getCreatedTime());
-            
-            $output .= '
-            <div class="pending-review-item">
-              <h4>📄 ' . htmlspecialchars($title) . '</h4>
-              <p><strong>Author:</strong> ' . htmlspecialchars($author) . '</p>
-              <p><strong>Submitted:</strong> ' . $date . '</p>
-              <a href="/reviewer/review/' . $submission->id() . '" class="action-btn">Review Now →</a>
-            </div>';
-          }
-        }
-      }
-    }
-    
-    $output .= '</div>';
-    
-    if ($pending_count === 0) {
-      return '<p>✅ No pending reviews at this time. All submissions have been reviewed!</p>
-      <p><a href="/reviewer/webforms">View all webforms →</a></p>';
-    }
-    
-    return '<p class="pending-count"><strong>' . $pending_count . '</strong> abstract(s) awaiting your review</p>' . $output;
+    return (int) $count;
   }
 
   /**
    * Get reviewer statistics.
    */
   protected function getReviewerStatistics($uid) {
-    $current_user = $this->currentUser();
-    $total_submissions = 0;
-    $pending_reviews = 0;
-    $completed_reviews = 0;
+    $database = \Drupal::database();
     
-    // Count submissions and reviews across all accessible webforms
-    $webforms = \Drupal::entityTypeManager()->getStorage('webform')->loadMultiple();
+    // Total assignments
+    $query = $database->select('avt_conference_abstract_reviews', 'r');
+    $query->condition('r.reviewer_uid', $uid);
+    $total_assigned = $query->countQuery()
+      ->execute()
+      ->fetchField();
     
-    foreach ($webforms as $webform_id => $webform) {
-      if (!$this->isConferenceRelatedWebform($webform_id, $webform)) {
-        continue;
-      }
-      
-      if (!$webform->access('submission_view_any', $current_user)) {
-        continue;
-      }
-      
-      $submission_storage = \Drupal::entityTypeManager()->getStorage('webform_submission');
-      $query = $submission_storage->getQuery()
-        ->condition('webform_id', $webform_id)
-        ->accessCheck(FALSE);
-      
-      $submission_ids = $query->execute();
-      $total_submissions += count($submission_ids);
-      
-      if (!empty($submission_ids)) {
-        $submissions = $submission_storage->loadMultiple($submission_ids);
-        
-        foreach ($submissions as $submission) {
-          $data = $submission->getData();
-          $review_status = $data['review_status'] ?? 'pending';
-          
-          if ($review_status === 'pending' || empty($review_status)) {
-            $pending_reviews++;
-          } else {
-            $completed_reviews++;
-          }
-        }
-      }
-    }
+    // Pending reviews
+    $query = $database->select('avt_conference_abstract_reviews', 'r');
+    $query->condition('r.reviewer_uid', $uid)
+      ->condition('r.status', 'pending');
+    $pending = $query->countQuery()
+      ->execute()
+      ->fetchField();
+    
+    // Completed reviews
+    $query = $database->select('avt_conference_abstract_reviews', 'r');
+    $query->condition('r.reviewer_uid', $uid)
+      ->condition('r.status', 'completed');
+    $completed = $query->countQuery()
+      ->execute()
+      ->fetchField();
+    
+    // Average rating given (only count reviews that have overall_rating)
+    $query = $database->select('avt_conference_abstract_reviews', 'r');
+    $query->condition('r.reviewer_uid', $uid)
+      ->condition('r.status', 'completed')
+      ->isNotNull('r.overall_rating')
+      ->fields('r', ['overall_rating']);
+    $ratings = $query->execute()->fetchCol();
+    $average = !empty($ratings) ? number_format(array_sum($ratings) / count($ratings), 1) : 'N/A';
     
     return '
-    <div class="reviewer-stats">
-      <div class="stat-item">
-        <span class="stat-number">' . $total_submissions . '</span>
-        <span class="stat-label">Total Submissions</span>
+    <div class="row">
+      <div class="col-md-3">
+        <div class="card text-white bg-primary mb-3">
+          <div class="card-body text-center">
+            <h1>📊</h1>
+            <h2 class="display-4">' . $total_assigned . '</h2>
+            <p class="card-text">Total Assigned</p>
+          </div>
+        </div>
       </div>
-      <div class="stat-item">
-        <span class="stat-number">' . $pending_reviews . '</span>
-        <span class="stat-label">Pending Reviews</span>
+      <div class="col-md-3">
+        <div class="card text-white bg-warning mb-3">
+          <div class="card-body text-center">
+            <h1>⏳</h1>
+            <h2 class="display-4">' . $pending . '</h2>
+            <p class="card-text">Pending</p>
+          </div>
+        </div>
       </div>
-      <div class="stat-item">
-        <span class="stat-number">' . $completed_reviews . '</span>
-        <span class="stat-label">Completed Reviews</span>
+      <div class="col-md-3">
+        <div class="card text-white bg-success mb-3">
+          <div class="card-body text-center">
+            <h1>✅</h1>
+            <h2 class="display-4">' . $completed . '</h2>
+            <p class="card-text">Completed</p>
+          </div>
+        </div>
+      </div>
+      <div class="col-md-3">
+        <div class="card text-white bg-info mb-3">
+          <div class="card-body text-center">
+            <h1>⭐</h1>
+            <h2 class="display-4">' . $average . '</h2>
+            <p class="card-text">Avg Rating</p>
+          </div>
+        </div>
       </div>
     </div>';
+  }
+
+  /**
+   * Get assigned conferences to this reviewer.
+   */
+  protected function getAssignedConferences($uid) {
+    // This method is deprecated - use custom table queries instead
+    return [];
+  }
+
+  /**
+   * Get pending reviews for this reviewer.
+   */
+  protected function getPendingReviews($uid) {
+    // This method is deprecated - use custom table queries instead  
+    return [];
   }
 
   /**
@@ -296,15 +218,8 @@ class ReviewerDashboardController extends ControllerBase {
     $build['webforms_list'] = [
       '#type' => 'container',
       '#attributes' => ['class' => ['dashboard-section', 'reviewer-webforms-list']],
-      'title' => ['#markup' => '<h2>� Available Webforms</h2>'],
+      'title' => ['#markup' => '<h2>📋 Available Webforms</h2>'],
       'content' => ['#markup' => $this->getReviewerAccessibleWebforms()],
-    ];
-    
-    $build['links'] = [
-      '#markup' => '
-      <div class="reviewer-links">
-        <a href="/reviewer/conference-dashboard" class="btn btn-secondary">← Back to Dashboard</a>
-      </div>',
     ];
 
     return $build;
@@ -876,7 +791,6 @@ class ReviewerDashboardController extends ControllerBase {
     $status_badges = [
       'approved' => '<span class="badge bg-success">✅ Approved</span>',
       'rejected' => '<span class="badge bg-danger">❌ Rejected</span>',
-      'needs_revision' => '<span class="badge bg-warning">📝 Needs Revision</span>',
       'pending' => '<span class="badge bg-info">⏳ Pending Review</span>',
       'recommended' => '<span class="badge bg-success">👍 Recommended</span>',
       'not_recommended' => '<span class="badge bg-danger">👎 Not Recommended</span>',

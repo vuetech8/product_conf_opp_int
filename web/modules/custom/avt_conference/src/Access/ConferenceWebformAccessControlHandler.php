@@ -79,11 +79,9 @@ class ConferenceWebformAccessControlHandler {
         }
       }
       
-      // Also check if webform is referenced in conference fields
-      $referenced_conferences = self::getWebformReferencedConferences($webform);
-      $accessible_conferences = self::getAccessibleConferenceIds($account);
-      
-      $has_access = !empty(array_intersect($referenced_conferences, $accessible_conferences));
+      // Legacy check removed - webforms now use third-party settings only
+      // If we reach here, no access via third-party settings
+      $has_access = FALSE;
       
       if ($has_access) {
         switch ($operation) {
@@ -162,37 +160,6 @@ class ConferenceWebformAccessControlHandler {
     }
 
     return $accessible_ids;
-  }
-
-  /**
-   * Get conferences that reference a webform.
-   *
-   * @param \Drupal\webform\Entity\Webform $webform
-   *   The webform entity.
-   *
-   * @return array
-   *   Array of conference node IDs.
-   */
-  protected static function getWebformReferencedConferences(Webform $webform) {
-    $conference_ids = [];
-    
-    $fields_to_check = [
-      'field_registration_form',
-      'field_abstract_submission_form',
-      'field_travel_form',
-    ];
-    
-    foreach ($fields_to_check as $field_name) {
-      $query = \Drupal::entityQuery('node')
-        ->condition('type', 'conference')
-        ->condition($field_name . '.target_id', $webform->id())
-        ->accessCheck(FALSE);
-      
-      $nids = $query->execute();
-      $conference_ids = array_merge($conference_ids, $nids);
-    }
-    
-    return array_unique($conference_ids);
   }
 
 }

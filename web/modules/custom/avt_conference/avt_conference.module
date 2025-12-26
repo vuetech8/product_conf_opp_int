@@ -15,7 +15,7 @@ use Drupal\user\Entity\User;
  * Set to TRUE to skip email sending (useful for local development).
  * Set to FALSE for production to enable email sending.
  */
-define('AVT_CONFERENCE_DEVELOPMENT_MODE', TRUE);
+define('AVT_CONFERENCE_DEVELOPMENT_MODE', FALSE);
 
 /**
  * Helper function to check if we're in development mode.
@@ -33,6 +33,40 @@ function avt_conference_is_development_mode() {
   
   // Default to FALSE (production mode) if constant is not defined
   return FALSE;
+}
+
+/**
+ * Get webforms assigned to a conference by form type.
+ *
+ * This replaces the old field-based system (field_registration_form, etc.)
+ * with the new webform third-party settings approach.
+ *
+ * @param int $conference_id
+ *   The conference node ID.
+ * @param string $form_type
+ *   The form type: 'registration', 'abstract', 'payment', or 'other'.
+ *
+ * @return \Drupal\webform\Entity\Webform|null
+ *   The webform entity or NULL if not found.
+ */
+function avt_conference_get_form_by_type($conference_id, $form_type) {
+  $conference_service = \Drupal::service('avt_conference.conference_service');
+  return $conference_service->getConferenceFormByType($conference_id, $form_type);
+}
+
+/**
+ * Check if a conference has a specific form type configured.
+ *
+ * @param int $conference_id
+ *   The conference node ID.
+ * @param string $form_type
+ *   The form type to check.
+ *
+ * @return bool
+ *   TRUE if the conference has this form type, FALSE otherwise.
+ */
+function avt_conference_has_form_type($conference_id, $form_type) {
+  return avt_conference_get_form_by_type($conference_id, $form_type) !== NULL;
 }
 
 /**
@@ -257,8 +291,18 @@ function avt_conference_theme() {
         'registration_url' => NULL,
         'registration_open' => FALSE,
         'conference_status' => NULL,
+        'registration_schedule' => [],
       ],
       'template' => 'conference-registration-widget',
+    ],
+    'user_dashboard_simple' => [
+      'variables' => [
+        'user' => NULL,
+        'recent_applications' => [],
+        'available_jobs' => [],
+        'base_url' => NULL,
+      ],
+      'template' => 'user-dashboard-simple',
     ],
   ];
 }
@@ -389,10 +433,15 @@ function avt_conference_form_alter(&$form, FormStateInterface $form_state, $form
       }
     }
     
+    // Get current form type assignment
+    $current_form_type = $webform->getThirdPartySetting('avt_conference', 'form_type', 'other');
+    $current_priority = $webform->getThirdPartySetting('avt_conference', 'display_priority', 50);
+    
     // Add conference selection field
     $form['conference_assignment'] = [
       '#type' => 'details',
       '#title' => t('Conference Assignment'),
+      '#description' => t('<strong>Single Source Configuration:</strong> All conference form settings are managed here. This eliminates conflicts with conference node fields.'),
       '#open' => TRUE,
       '#weight' => -10,
     ];
@@ -400,9 +449,63 @@ function avt_conference_form_alter(&$form, FormStateInterface $form_state, $form
     $form['conference_assignment']['conference_id'] = [
       '#type' => 'select',
       '#title' => t('Assign to Conference'),
-      '#description' => t('Select which conference this webform belongs to. Each webform can only be assigned to one conference. This determines which conference admins can manage this form.'),
+      '#description' => t('<strong>ONE-TO-ONE:</strong> Each webform can ONLY be assigned to ONE conference. Once assigned, this form cannot be used by any other conference. This ensures clean data management.'),
       '#options' => $conference_options,
       '#default_value' => $current_conference_id,
+      '#required' => FALSE,
+    ];
+    
+    $form['conference_assignment']['form_type'] = [
+      '#type' => 'select',
+      '#title' => t('Form Type'),
+      '#description' => t('Categorize this form by its purpose. Registration and Abstract forms have special logic. Payment forms handle fees. All others are categorized as "Other".'),
+      '#options' => [
+        'registration' => t('📝 Registration Form - Required first, blocks other submissions until completed'),
+        'abstract' => t('📄 Abstract Submission - Enables review workflow and version control'),
+        'payment' => t('💳 Payment/Registration Fees - Handles payment verification and approval'),
+        'other' => t('📋 Other - General forms (travel, accommodation, feedback, etc.)'),
+      ],
+      '#default_value' => $current_form_type,
+      '#required' => FALSE,
+      '#states' => [
+        'visible' => [
+          ':input[name="conference_id"]' => ['!value' => ''],
+        ],
+      ],
+    ];
+    
+    $form['conference_assignment']['display_priority'] = [
+      '#type' => 'number',
+      '#title' => t('Display Priority'),
+      '#description' => t('Lower numbers appear first. Main forms (registration=10, abstract=20, travel=30). Use 50+ for additional forms.'),
+      '#default_value' => $current_priority,
+      '#min' => 1,
+      '#max' => 100,
+      '#step' => 1,
+      '#states' => [
+        'visible' => [
+          ':input[name="conference_id"]' => ['!value' => ''],
+        ],
+      ],
+    ];
+    
+    $form['conference_assignment']['info'] = [
+      '#type' => 'markup',
+      '#markup' => '<div class="messages messages--warning"><strong>⚠️ IMPORTANT: One Form = One Conference</strong><ul>
+        <li>Each webform can ONLY be assigned to ONE conference</li>
+        <li>Once assigned, you cannot use this form for another conference</li>
+        <li>Clone the webform if you need the same form for multiple conferences</li>
+        </ul></div><div class="messages messages--info"><strong>📌 Form Type Logic:</strong><ul>
+        <li><strong>Registration (Priority 10):</strong> Must be completed first. Other forms blocked until user registers.</li>
+        <li><strong>Abstract (Priority 20):</strong> Enables peer review system, status tracking, and version control.</li>
+        <li><strong>Payment (Priority 30):</strong> Handles payment verification, approval/rejection by admin.</li>
+        <li><strong>Other (Priority 50+):</strong> General forms like travel, accommodation, feedback - no special logic.</li>
+        </ul></div>',
+      '#states' => [
+        'visible' => [
+          ':input[name="conference_id"]' => ['!value' => ''],
+        ],
+      ],
     ];
     
     // Add validation and submit handlers
@@ -411,21 +514,7 @@ function avt_conference_form_alter(&$form, FormStateInterface $form_state, $form
     $form['#entity_builders'][] = 'avt_conference_webform_settings_entity_builder';
   }
   
-  // Add unique webform validation for conference forms (legacy 3-field system)
-  if (in_array($form_id, ['node_conference_form', 'node_conference_edit_form'])) {
-    $form['#validate'][] = 'avt_conference_validate_unique_webforms';
-    
-    // Add helpful descriptions to webform fields
-    if (isset($form['field_registration_form'])) {
-      $form['field_registration_form']['widget']['#description'] = t('<strong>Important:</strong> Each webform can only be assigned to one conference. If a webform is already in use by another conference, you will see an error when trying to save.');
-    }
-    if (isset($form['field_abstract_submission_form'])) {
-      $form['field_abstract_submission_form']['widget']['#description'] = t('<strong>Important:</strong> Each webform can only be assigned to one conference. If a webform is already in use by another conference, you will see an error when trying to save.');
-    }
-    if (isset($form['field_travel_form'])) {
-      $form['field_travel_form']['widget']['#description'] = t('<strong>Important:</strong> Each webform can only be assigned to one conference. If a webform is already in use by another conference, you will see an error when trying to save.');
-    }
-  }
+  // Legacy field system removed - all webform assignment now handled in webform settings
   
   // Enhance conference forms with custom validation and submission handling.
   if (in_array($form_id, [
@@ -713,31 +802,34 @@ function avt_conference_validate_conference_access($form, FormStateInterface $fo
 function avt_conference_webform_settings_validate($form, FormStateInterface $form_state) {
   $conference_id = $form_state->getValue('conference_id');
   
-  // If a conference is selected, validate it's not used in the old 3-field system
+  // If a conference is selected, validate this webform isn't already assigned elsewhere
   if (!empty($conference_id)) {
     $webform = $form_state->getFormObject()->getEntity();
     $webform_id = $webform->id();
     
-    // Check if this webform is referenced in any conference's 3 fields
-    $query = \Drupal::entityQuery('node')
-      ->condition('type', 'conference')
-      ->accessCheck(FALSE);
+    // Check if this webform is already assigned to a DIFFERENT conference
+    $webform_storage = \Drupal::entityTypeManager()->getStorage('webform');
+    $all_webforms = $webform_storage->loadMultiple();
     
-    $or_group = $query->orConditionGroup()
-      ->condition('field_registration_form.target_id', $webform_id)
-      ->condition('field_abstract_submission_form.target_id', $webform_id)
-      ->condition('field_travel_form.target_id', $webform_id);
-    
-    $query->condition($or_group);
-    $conference_ids = $query->execute();
-    
-    if (!empty($conference_ids)) {
-      $conflicting_conference = Node::load(reset($conference_ids));
-      if ($conflicting_conference && $conflicting_conference->id() != $conference_id) {
-        $form_state->setErrorByName('conference_id', t('This webform is already assigned to "@conference" through the legacy field system. Please remove it from that conference first.', [
-          '@conference' => $conflicting_conference->getTitle(),
-        ]));
+    foreach ($all_webforms as $check_webform_id => $check_webform) {
+      // Skip the current webform being edited
+      if ($check_webform_id === $webform_id) {
+        continue;
       }
+      
+      $assigned_conference = $check_webform->getThirdPartySetting('avt_conference', 'conference_id');
+      
+      // If this webform is already assigned to another conference
+      if ($assigned_conference && $assigned_conference == $conference_id) {
+        // This conference already has this form assigned - no conflict
+        continue;
+      }
+    }
+    
+    // Validate form type is selected when conference is selected
+    $form_type = $form_state->getValue('form_type');
+    if (empty($form_type)) {
+      $form_state->setErrorByName('form_type', t('Please select a Form Type when assigning to a conference.'));
     }
   }
 }
@@ -749,72 +841,32 @@ function avt_conference_webform_settings_validate($form, FormStateInterface $for
  */
 function avt_conference_webform_settings_entity_builder($entity_type, $webform, &$form, FormStateInterface $form_state) {
   $conference_id = $form_state->getValue('conference_id');
+  $form_type = $form_state->getValue('form_type');
+  $display_priority = $form_state->getValue('display_priority');
   
   if (!empty($conference_id)) {
     $webform->setThirdPartySetting('avt_conference', 'conference_id', $conference_id);
-  } else {
-    $webform->unsetThirdPartySetting('avt_conference', 'conference_id');
-  }
-}
-
-/**
- * Validate that webforms are not already assigned to other conferences.
- */
-function avt_conference_validate_unique_webforms($form, FormStateInterface $form_state) {
-  // Get the current conference ID (if editing)
-  $current_conference_id = NULL;
-  if ($form_state->getFormObject()->getEntity()->id()) {
-    $current_conference_id = $form_state->getFormObject()->getEntity()->id();
-  }
-  
-  // Fields to check
-  $webform_fields = [
-    'field_registration_form' => 'Registration Form',
-    'field_abstract_submission_form' => 'Abstract Submission Form',
-    'field_travel_form' => 'Travel Form',
-  ];
-  
-  $errors = [];
-  
-  foreach ($webform_fields as $field_name => $field_label) {
-    $field_value = $form_state->getValue($field_name);
     
-    if (!empty($field_value[0]['target_id'])) {
-      $selected_webform_id = $field_value[0]['target_id'];
-      
-      // Check if this webform is already used by another conference
-      $query = \Drupal::entityQuery('node')
-        ->condition('type', 'conference')
-        ->accessCheck(FALSE);
-      
-      // Exclude current conference if editing
-      if ($current_conference_id) {
-        $query->condition('nid', $current_conference_id, '<>');
-      }
-      
-      $or_group = $query->orConditionGroup()
-        ->condition('field_registration_form.target_id', $selected_webform_id)
-        ->condition('field_abstract_submission_form.target_id', $selected_webform_id)
-        ->condition('field_travel_form.target_id', $selected_webform_id);
-      
-      $query->condition($or_group);
-      $conference_ids = $query->execute();
-      
-      if (!empty($conference_ids)) {
-        // Load the conference to get its title
-        $conflicting_conference = Node::load(reset($conference_ids));
-        if ($conflicting_conference) {
-          $errors[] = t('The @field_label is already being used by another conference: @conference_title. Please select a different webform or remove it from the other conference first.', [
-            '@field_label' => $field_label,
-            '@conference_title' => $conflicting_conference->getTitle(),
-          ]);
-          
-          $form_state->setErrorByName($field_name, t('This webform is already assigned to "@conference". Each webform can only be used by one conference at a time.', [
-            '@conference' => $conflicting_conference->getTitle(),
-          ]));
-        }
-      }
+    // Set form type (default to 'other' if not specified)
+    $form_type = $form_type ?: 'other';
+    $webform->setThirdPartySetting('avt_conference', 'form_type', $form_type);
+    
+    // Set display priority based on form type if not manually set
+    if (empty($display_priority)) {
+      $priority_map = [
+        'registration' => 10,
+        'abstract' => 20,
+        'payment' => 30,
+        'other' => 50,
+      ];
+      $display_priority = $priority_map[$form_type] ?? 50;
     }
+    $webform->setThirdPartySetting('avt_conference', 'display_priority', $display_priority);
+  } else {
+    // Unset all conference settings if no conference is selected
+    $webform->unsetThirdPartySetting('avt_conference', 'conference_id');
+    $webform->unsetThirdPartySetting('avt_conference', 'form_type');
+    $webform->unsetThirdPartySetting('avt_conference', 'display_priority');
   }
 }
 
@@ -971,6 +1023,49 @@ function avt_conference_mail($key, &$message, $params) {
   $site_mail = \Drupal::config('system.site')->get('mail');
   
   switch ($key) {
+    case 'reviewer_assignment':
+      $reviewer_name = $params['reviewer_name'];
+      $conference_title = $params['conference_title'];
+      $abstract_title = $params['abstract_title'];
+      $abstract_id = $params['abstract_id'];
+      
+      $message['subject'] = t('New Review Assignment: @title', [
+        '@title' => $abstract_title,
+      ]);
+      
+      // Build review URL
+      $review_url = \Drupal\Core\Url::fromRoute('avt_conference.abstract_review', 
+        ['abstract_id' => $abstract_id], 
+        ['absolute' => TRUE]
+      )->toString();
+      
+      $dashboard_url = \Drupal\Core\Url::fromRoute('avt_conference.reviewer_my_abstracts', 
+        [], 
+        ['absolute' => TRUE]
+      )->toString();
+      
+      $message['body'][] = t('Dear @name,', ['@name' => $reviewer_name]);
+      $message['body'][] = '';
+      $message['body'][] = t('You have been assigned to review a new abstract submission for @conference.', [
+        '@conference' => $conference_title,
+      ]);
+      $message['body'][] = '';
+      $message['body'][] = t('Abstract Title: @title', ['@title' => $abstract_title]);
+      $message['body'][] = '';
+      $message['body'][] = t('To review this abstract, please click the link below:');
+      $message['body'][] = $review_url;
+      $message['body'][] = '';
+      $message['body'][] = t('You can also view all your assigned abstracts at:');
+      $message['body'][] = $dashboard_url;
+      $message['body'][] = '';
+      $message['body'][] = t('Thank you for your contribution to @conference!', [
+        '@conference' => $conference_title,
+      ]);
+      $message['body'][] = '';
+      $message['body'][] = t('Best regards,');
+      $message['body'][] = $site_name;
+      break;
+
     case 'abstract_review_invitation':
       $review = $params['review'];
       $abstract_title = $params['abstract_title'];
@@ -1279,6 +1374,75 @@ function avt_conference_mail($key, &$message, $params) {
       $message['body'][] = t('Best regards,');
       $message['body'][] = $conference_title . ' Organizing Committee';
       break;
+      
+    case 'report_manager_assigned':
+      // Check if custom template exists in configuration
+      $config_templates = \Drupal::config('avt_conference.email_templates');
+      $subject_template = $config_templates->get('report_manager_assigned_subject');
+      $body_template = $config_templates->get('report_manager_assigned_body');
+      
+      // Set subject (use custom template or default)
+      if (!empty($subject_template)) {
+        $message['subject'] = strtr($subject_template, [
+          '[conference_name]' => $params['conference_name'],
+          '[site_name]' => $site_name,
+        ]);
+      }
+      else {
+        $message['subject'] = $params['subject'];
+      }
+      
+      // Set body (use custom template or default)
+      if (!empty($body_template)) {
+        $message['body'][] = strtr($body_template, [
+          '[user_name]' => $params['user_name'],
+          '[conference_name]' => $params['conference_name'],
+          '[conference_url]' => $params['conference_url'],
+          '[dashboard_url]' => $params['dashboard_url'],
+          '[assigned_by_name]' => $params['assigned_by_name'],
+          '[site_name]' => $site_name,
+        ]);
+      }
+      else {
+        // Default template
+        $message['body'][] = avt_conference_get_default_assignment_email($params, $site_name);
+      }
+      
+      $message['headers']['Content-Type'] = 'text/html; charset=UTF-8';
+      break;
+      
+    case 'report_manager_removed':
+      // Check if custom template exists
+      $config_templates = \Drupal::config('avt_conference.email_templates');
+      $subject_template = $config_templates->get('report_manager_removed_subject');
+      $body_template = $config_templates->get('report_manager_removed_body');
+      
+      // Set subject
+      if (!empty($subject_template)) {
+        $message['subject'] = strtr($subject_template, [
+          '[conference_name]' => $params['conference_name'],
+          '[site_name]' => $site_name,
+        ]);
+      }
+      else {
+        $message['subject'] = $params['subject'];
+      }
+      
+      // Set body
+      if (!empty($body_template)) {
+        $message['body'][] = strtr($body_template, [
+          '[user_name]' => $params['user_name'],
+          '[conference_name]' => $params['conference_name'],
+          '[site_name]' => $site_name,
+        ]);
+      }
+      else {
+        // Default template
+        $message['body'][] = avt_conference_get_default_removal_email($params, $site_name);
+      }
+      
+      $message['headers']['Content-Type'] = 'text/html; charset=UTF-8';
+      break;
   }
   
   $message['headers']['Content-Type'] = 'text/plain; charset=UTF-8';
@@ -1426,4 +1590,93 @@ function avt_conference_send_verification_email($account) {
       ]);
     }
   }
+}
+
+/**
+ * Get default assignment email template.
+ */
+function avt_conference_get_default_assignment_email($params, $site_name) {
+  return '
+    <div style="font-family: Arial, sans-serif; max-width: 600px; margin: 0 auto; padding: 20px; border: 1px solid #ddd; border-radius: 8px;">
+      <div style="background: linear-gradient(135deg, #0066cc 0%, #004499 100%); color: white; padding: 20px; text-align: center; border-radius: 5px;">
+        <h2 style="margin: 0;">👤 Report Manager Assignment</h2>
+      </div>
+      
+      <div style="padding: 30px 20px;">
+        <p style="font-size: 16px;">Dear <strong>' . htmlspecialchars($params['user_name']) . '</strong>,</p>
+        
+        <p>You have been assigned as a <strong>Report Manager</strong> for the conference:</p>
+        
+        <div style="background: #f0f7ff; padding: 20px; border-left: 4px solid #0066cc; margin: 20px 0;">
+          <h3 style="margin: 0 0 10px 0; color: #0066cc;">' . htmlspecialchars($params['conference_name']) . '</h3>
+          <p style="margin: 0; font-size: 14px; color: #666;">Assigned by: ' . htmlspecialchars($params['assigned_by_name']) . '</p>
+        </div>
+        
+        <h4 style="color: #333; margin-top: 30px;">Your Permissions:</h4>
+        <ul style="line-height: 1.8;">
+          <li><strong>View Reports and Submissions</strong> - Access all webform submissions for this conference</li>
+          <li><strong>Export Data as CSV</strong> - Download submission data in CSV format for analysis</li>
+          <li><strong>Export Submissions as PDF</strong> - Generate PDF documents of individual submissions</li>
+        </ul>
+        
+        <div style="text-align: center; margin: 30px 0;">
+          <a href="' . $params['dashboard_url'] . '" style="display: inline-block; padding: 15px 40px; background: #0066cc; color: white; text-decoration: none; border-radius: 5px; font-weight: bold; font-size: 16px;">Access Your Dashboard</a>
+        </div>
+        
+        <div style="text-align: center; margin: 20px 0;">
+          <a href="' . $params['conference_url'] . '" style="color: #0066cc; text-decoration: none; font-size: 14px;">View Conference Details</a>
+        </div>
+        
+        <hr style="border: none; border-top: 1px solid #ddd; margin: 30px 0;">
+        
+        <p style="font-size: 13px; color: #666;">If you have any questions about your role or responsibilities, please contact the conference administrator.</p>
+        
+        <p style="margin-top: 30px;">Best regards,<br><strong>' . htmlspecialchars($site_name) . ' Team</strong></p>
+      </div>
+      
+      <div style="background: #f8f9fa; padding: 15px; text-align: center; border-radius: 5px; margin-top: 20px;">
+        <p style="margin: 0; font-size: 12px; color: #999;">This is an automated email. Please do not reply to this message.</p>
+      </div>
+    </div>
+  ';
+}
+
+/**
+ * Get default removal email template.
+ */
+function avt_conference_get_default_removal_email($params, $site_name) {
+  return '
+    <div style="font-family: Arial, sans-serif; max-width: 600px; margin: 0 auto; padding: 20px; border: 1px solid #ddd; border-radius: 8px;">
+      <div style="background: linear-gradient(135deg, #dc3545 0%, #c82333 100%); color: white; padding: 20px; text-align: center; border-radius: 5px;">
+        <h2 style="margin: 0;">🔔 Report Manager Assignment Removed</h2>
+      </div>
+      
+      <div style="padding: 30px 20px;">
+        <p style="font-size: 16px;">Dear <strong>' . htmlspecialchars($params['user_name']) . '</strong>,</p>
+        
+        <p>Your assignment as Report Manager has been removed for the following conference:</p>
+        
+        <div style="background: #f8d7da; padding: 20px; border-left: 4px solid #dc3545; margin: 20px 0;">
+          <h3 style="margin: 0; color: #721c24;">' . htmlspecialchars($params['conference_name']) . '</h3>
+        </div>
+        
+        <p>You no longer have access to:</p>
+        <ul style="line-height: 1.8;">
+          <li>View conference submissions and reports</li>
+          <li>Export data as CSV</li>
+          <li>Export submissions as PDF</li>
+        </ul>
+        
+        <hr style="border: none; border-top: 1px solid #ddd; margin: 30px 0;">
+        
+        <p style="font-size: 13px; color: #666;">If you believe this was done in error or have questions, please contact the conference administrator.</p>
+        
+        <p style="margin-top: 30px;">Best regards,<br><strong>' . htmlspecialchars($site_name) . ' Team</strong></p>
+      </div>
+      
+      <div style="background: #f8f9fa; padding: 15px; text-align: center; border-radius: 5px; margin-top: 20px;">
+        <p style="margin: 0; font-size: 12px; color: #999;">This is an automated email. Please do not reply to this message.</p>
+      </div>
+    </div>
+  ';
 }

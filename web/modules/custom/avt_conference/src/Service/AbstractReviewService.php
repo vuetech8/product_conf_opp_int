@@ -91,6 +91,14 @@ class AbstractReviewService {
       $assigned_by_uid = $this->currentUser->id();
     }
 
+    // Validate that the submission exists
+    if (!AbstractReviewHelper::submissionExists($submission_id)) {
+      \Drupal::messenger()->addError($this->t('Cannot assign reviewer: Abstract submission #@id does not exist.', [
+        '@id' => $submission_id,
+      ]));
+      return FALSE;
+    }
+
     // Check if reviewer already assigned
     if (AbstractReviewHelper::isReviewerAssigned($submission_id, $reviewer_data['reviewer_email'])) {
       \Drupal::messenger()->addWarning($this->t('Reviewer @email is already assigned to this abstract.', [
@@ -251,23 +259,27 @@ class AbstractReviewService {
    *   TRUE on success, FALSE on failure.
    */
   public function submitReview($review_id, array $review_data) {
-    // Auto-calculate overall rating if not provided
+    // Auto-calculate overall rating only if at least one criteria rating is provided
     if (empty($review_data['overall_rating'])) {
-      $ratings = [
-        $review_data['quality_rating'] ?? 0,
-        $review_data['originality_rating'] ?? 0,
-        $review_data['relevance_rating'] ?? 0,
-        $review_data['clarity_rating'] ?? 0,
-      ];
-      $review_data['overall_rating'] = round(array_sum($ratings) / count($ratings));
+      $ratings = array_filter([
+        $review_data['quality_rating'] ?? NULL,
+        $review_data['originality_rating'] ?? NULL,
+        $review_data['relevance_rating'] ?? NULL,
+        $review_data['clarity_rating'] ?? NULL,
+      ], function($val) { return $val !== NULL && $val !== ''; });
+      
+      if (!empty($ratings)) {
+        $review_data['overall_rating'] = round(array_sum($ratings) / count($ratings));
+      }
     }
 
+    // Only include ratings that have values (not NULL or empty string)
     $fields = [
-      'quality_rating' => $review_data['quality_rating'] ?? NULL,
-      'originality_rating' => $review_data['originality_rating'] ?? NULL,
-      'relevance_rating' => $review_data['relevance_rating'] ?? NULL,
-      'clarity_rating' => $review_data['clarity_rating'] ?? NULL,
-      'overall_rating' => $review_data['overall_rating'] ?? NULL,
+      'quality_rating' => !empty($review_data['quality_rating']) ? $review_data['quality_rating'] : NULL,
+      'originality_rating' => !empty($review_data['originality_rating']) ? $review_data['originality_rating'] : NULL,
+      'relevance_rating' => !empty($review_data['relevance_rating']) ? $review_data['relevance_rating'] : NULL,
+      'clarity_rating' => !empty($review_data['clarity_rating']) ? $review_data['clarity_rating'] : NULL,
+      'overall_rating' => !empty($review_data['overall_rating']) ? $review_data['overall_rating'] : NULL,
       'recommendation' => $review_data['recommendation'] ?? NULL,
       'reviewer_comments' => $review_data['reviewer_comments'] ?? NULL,
       'confidential_comments' => $review_data['confidential_comments'] ?? NULL,

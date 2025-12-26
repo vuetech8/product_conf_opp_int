@@ -110,6 +110,7 @@ permissions:
   - 'edit any article content'
   - 'edit any banner block content'
   - 'edit any basic block content'
+  - 'edit any conference content'
   - 'edit any document media'
   - 'edit any image media'
   - 'edit any webform'

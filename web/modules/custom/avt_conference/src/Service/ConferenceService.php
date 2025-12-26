@@ -62,7 +62,6 @@ class ConferenceService {
             'title' => $node->getTitle(),
             'url' => $node->toUrl()->toString(),
             'status' => $node->get('field_conference_status')->value ?: 'active',
-            'registration_fee' => $node->get('field_registration_fee')->value ?: '0.00',
             'venue' => $node->get('field_venue')->value ?: 'TBA',
             'dates' => $this->formatConferenceDates($node),
             'registration_open' => $this->isRegistrationOpen($node),
@@ -150,7 +149,8 @@ class ConferenceService {
       'pending_submissions' => 0,
       'completed_registrations' => 0,
       'abstract_submissions' => 0,
-      'travel_requests' => 0,
+      'payment_submissions' => 0,
+      'other_submissions' => 0,
     ];
     
     try {
@@ -166,8 +166,11 @@ class ConferenceService {
         elseif ($submission['submission_type'] === 'abstract') {
           $stats['abstract_submissions']++;
         }
-        elseif ($submission['submission_type'] === 'travel') {
-          $stats['travel_requests']++;
+        elseif ($submission['submission_type'] === 'payment') {
+          $stats['payment_submissions']++;
+        }
+        else {
+          $stats['other_submissions']++;
         }
         
         if ($submission['status'] === 'draft') {
@@ -183,6 +186,33 @@ class ConferenceService {
   }
 
   /**
+   * Get registration form for a conference.
+   *
+   * @param \Drupal\node\Entity\Node $conference_node
+   *   The conference node.
+   *
+   * @return \Drupal\webform\Entity\Webform|null
+   *   The registration webform or NULL.
+   */
+  private function getRegistrationWebform($conference_node) {
+    $conference_id = $conference_node->id();
+    
+    // Check if conference has registration form assigned (SINGLE SOURCE)
+    $webform_storage = \Drupal::entityTypeManager()->getStorage('webform');
+    $all_webforms = $webform_storage->loadMultiple();
+    
+    foreach ($all_webforms as $webform) {
+      $assigned_conference = $webform->getThirdPartySetting('avt_conference', 'conference_id');
+      $form_type = $webform->getThirdPartySetting('avt_conference', 'form_type');
+      if ($assigned_conference == $conference_id && $form_type === 'registration') {
+        return $webform;
+      }
+    }
+    
+    return NULL;
+  }
+
+  /**
    * Check if registration is open for a conference.
    *
    * @param \Drupal\node\Entity\Node $conference_node
@@ -192,8 +222,14 @@ class ConferenceService {
    *   TRUE if registration is open.
    */
   private function isRegistrationOpen($conference_node) {
-    // Check if conference has registration form
-    if ($conference_node->get('field_registration_form')->isEmpty()) {
+    $registration_webform = $this->getRegistrationWebform($conference_node);
+    
+    if (!$registration_webform) {
+      return FALSE;
+    }
+    
+    // Check if the webform itself is open (scheduled/open status)
+    if (!$registration_webform->isOpen()) {
       return FALSE;
     }
     
@@ -205,6 +241,118 @@ class ConferenceService {
     
     // Additional logic can be added here for date-based registration windows
     return TRUE;
+  }
+
+  /**
+   * Get registration schedule information.
+   *
+   * @param \Drupal\node\Entity\Node $conference_node
+   *   The conference node.
+   *
+   * @return array
+   *   Array with registration schedule details.
+   */
+  public function getRegistrationSchedule($conference_node) {
+    $schedule = [
+      'has_form' => FALSE,
+      'is_open' => FALSE,
+      'status' => 'closed',
+      'open_date' => NULL,
+      'close_date' => NULL,
+      'formatted_open_date' => NULL,
+      'formatted_close_date' => NULL,
+    ];
+    
+    $registration_webform = $this->getRegistrationWebform($conference_node);
+    
+    if (!$registration_webform) {
+      return $schedule;
+    }
+    
+    $schedule['has_form'] = TRUE;
+    
+    // Check conference status
+    $conf_status = $conference_node->get('field_conference_status')->value;
+    if ($conf_status && in_array($conf_status, ['cancelled', 'completed'])) {
+      $schedule['status'] = $conf_status;
+      return $schedule;
+    }
+    
+    // Get webform status
+    $schedule['is_open'] = $registration_webform->isOpen();
+    
+    // Get the raw webform data to access open/close dates directly
+    $webform_data = $registration_webform->toArray();
+    
+    // Get site timezone for proper date display - handle both array and string formats
+    $timezone_config = \Drupal::config('system.date')->get('timezone');
+    $site_timezone = is_array($timezone_config) ? ($timezone_config['default'] ?? 'UTC') : ($timezone_config ?: 'UTC');
+    
+    // Check for open date
+    if (!empty($webform_data['open'])) {
+      $schedule['open_date'] = $webform_data['open'];
+      try {
+        // Parse as UTC and convert to site timezone for display
+        $open_datetime = new \DateTime($webform_data['open'], new \DateTimeZone('UTC'));
+        $open_datetime->setTimezone(new \DateTimeZone($site_timezone));
+        $schedule['formatted_open_date'] = $open_datetime->format('M j, Y');
+      } catch (\Exception $e) {
+        \Drupal::logger('conference_service')->error('Error parsing open date: @message', ['@message' => $e->getMessage()]);
+      }
+    }
+    
+    // Check for close date
+    if (!empty($webform_data['close'])) {
+      $schedule['close_date'] = $webform_data['close'];
+      try {
+        // Parse as UTC and convert to site timezone for display
+        $close_datetime = new \DateTime($webform_data['close'], new \DateTimeZone('UTC'));
+        $close_datetime->setTimezone(new \DateTimeZone($site_timezone));
+        $schedule['formatted_close_date'] = $close_datetime->format('M j, Y');
+      } catch (\Exception $e) {
+        \Drupal::logger('conference_service')->error('Error parsing close date: @message', ['@message' => $e->getMessage()]);
+      }
+    }
+    
+    // Determine status based on dates first, then fallback to isOpen()
+    $current_time = time();
+    
+    if ($schedule['open_date'] || $schedule['close_date']) {
+      try {
+        $open_timestamp = $schedule['open_date'] ? strtotime($schedule['open_date']) : NULL;
+        $close_timestamp = $schedule['close_date'] ? strtotime($schedule['close_date']) : NULL;
+        
+        if ($open_timestamp && $current_time < $open_timestamp) {
+          // Registration opens in the future
+          $schedule['status'] = 'scheduled';
+        }
+        elseif ($close_timestamp && $current_time > $close_timestamp) {
+          // Registration has closed
+          $schedule['status'] = 'closed';
+        }
+        elseif ($schedule['is_open']) {
+          // Currently open
+          $schedule['status'] = 'open';
+        }
+        else {
+          // Default to closed if not explicitly open
+          $schedule['status'] = 'closed';
+        }
+      } catch (\Exception $e) {
+        // If date parsing fails, use isOpen() as fallback
+        $schedule['status'] = $schedule['is_open'] ? 'open' : 'closed';
+      }
+    }
+    elseif ($schedule['is_open']) {
+      // No dates set, but form is open
+      $schedule['status'] = 'open';
+    }
+    else {
+      // No dates and not open
+      $schedule['status'] = 'closed';
+    }
+    
+    return $schedule;
   }
 
   /**
@@ -248,16 +396,18 @@ class ConferenceService {
    *   Array of conference details.
    */
   public function getConferenceDetails($conference_node) {
+    $registration_schedule = $this->getRegistrationSchedule($conference_node);
+    
     $details = [
       'id' => $conference_node->id(),
       'title' => $conference_node->getTitle(),
       'url' => $conference_node->toUrl()->toString(),
       'status' => $conference_node->get('field_conference_status')->value ?: 'active',
-      'registration_fee' => $conference_node->get('field_registration_fee')->value ?: '0.00',
       'venue' => $conference_node->get('field_venue')->value ?: 'TBA',
       'dates' => $this->formatConferenceDates($conference_node),
       'description' => '',
       'registration_open' => $this->isRegistrationOpen($conference_node),
+      'registration_schedule' => $registration_schedule,
     ];
     
     // Get description/body if available
@@ -279,57 +429,37 @@ class ConferenceService {
    */
   public function getConferenceForms($conference_node) {
     $forms = [];
+    $conference_id = $conference_node->id();
     
-    // Registration form
-    if (!$conference_node->get('field_registration_form')->isEmpty()) {
-      $webform = $conference_node->get('field_registration_form')->entity;
-      if ($webform) {
-        $forms['registration'] = [
+    // Load all webforms assigned to this conference (SINGLE SOURCE)
+    $webform_storage = \Drupal::entityTypeManager()->getStorage('webform');
+    $all_webforms = $webform_storage->loadMultiple();
+    
+    foreach ($all_webforms as $webform_id => $webform) {
+      $assigned_conference = $webform->getThirdPartySetting('avt_conference', 'conference_id');
+      if ($assigned_conference == $conference_id) {
+        $form_type = $webform->getThirdPartySetting('avt_conference', 'form_type', 'other');
+        $priority = $webform->getThirdPartySetting('avt_conference', 'display_priority', 50);
+        
+        $forms[$form_type] = [
           'id' => $webform->id(),
           'title' => $webform->label(),
           'description' => $webform->getDescription(),
-          'type' => 'registration',
+          'type' => $form_type,
+          'priority' => $priority,
           'url' => Url::fromRoute('entity.webform.canonical', ['webform' => $webform->id()], [
-            'query' => ['source_entity_type' => 'node', 'source_entity_id' => $conference_node->id()]
+            'query' => ['source_entity_type' => 'node', 'source_entity_id' => $conference_id]
           ])->toString(),
-          'required' => TRUE,
+          'required' => ($form_type === 'registration'),
+          'is_open' => $webform->isOpen(),
         ];
       }
     }
     
-    // Abstract submission form
-    if (!$conference_node->get('field_abstract_submission_form')->isEmpty()) {
-      $webform = $conference_node->get('field_abstract_submission_form')->entity;
-      if ($webform) {
-        $forms['abstract'] = [
-          'id' => $webform->id(),
-          'title' => $webform->label(),
-          'description' => $webform->getDescription(),
-          'type' => 'abstract',
-          'url' => Url::fromRoute('entity.webform.canonical', ['webform' => $webform->id()], [
-            'query' => ['source_entity_type' => 'node', 'source_entity_id' => $conference_node->id()]
-          ])->toString(),
-          'required' => FALSE,
-        ];
-      }
-    }
-    
-    // Travel form
-    if (!$conference_node->get('field_travel_form')->isEmpty()) {
-      $webform = $conference_node->get('field_travel_form')->entity;
-      if ($webform) {
-        $forms['travel'] = [
-          'id' => $webform->id(),
-          'title' => $webform->label(),
-          'description' => $webform->getDescription(),
-          'type' => 'travel',
-          'url' => Url::fromRoute('entity.webform.canonical', ['webform' => $webform->id()], [
-            'query' => ['source_entity_type' => 'node', 'source_entity_id' => $conference_node->id()]
-          ])->toString(),
-          'required' => FALSE,
-        ];
-      }
-    }
+    // Sort by priority
+    uasort($forms, function($a, $b) {
+      return $a['priority'] - $b['priority'];
+    });
     
     return $forms;
   }
@@ -402,26 +532,96 @@ class ConferenceService {
   }
 
   /**
-   * Determine submission type based on webform ID.
+   * Determine submission type based on webform third-party settings.
    *
    * @param string $webform_id
    *   The webform ID.
    *
    * @return string
-   *   The submission type.
+   *   The submission type (registration, abstract, payment, or other).
    */
   private function getSubmissionType($webform_id) {
+    // Load webform and get form_type from third-party settings
+    $webform_storage = \Drupal::entityTypeManager()->getStorage('webform');
+    $webform = $webform_storage->load($webform_id);
+    
+    if ($webform) {
+      $form_type = $webform->getThirdPartySetting('avt_conference', 'form_type');
+      if ($form_type) {
+        return $form_type;
+      }
+    }
+    
+    // Fallback: guess from webform ID for backwards compatibility
     if (strpos($webform_id, 'registration') !== FALSE) {
       return 'registration';
     }
     elseif (strpos($webform_id, 'abstract') !== FALSE) {
       return 'abstract';
     }
-    elseif (strpos($webform_id, 'travel') !== FALSE) {
-      return 'travel';
+    elseif (strpos($webform_id, 'payment') !== FALSE || strpos($webform_id, 'fee') !== FALSE) {
+      return 'payment';
     }
     
     return 'other';
+  }
+
+  /**
+   * Get webforms assigned to a specific conference.
+   *
+   * @param int $conference_id
+   *   The conference node ID.
+   * @param string $form_type
+   *   Optional. Filter by form type (registration, abstract, payment, other).
+   *
+   * @return array
+   *   Array of webform entities assigned to this conference.
+   */
+  public function getWebformsForConference($conference_id, $form_type = NULL) {
+    $webforms = [];
+    
+    try {
+      $webform_storage = $this->entityTypeManager->getStorage('webform');
+      $all_webforms = $webform_storage->loadMultiple();
+      
+      foreach ($all_webforms as $webform_id => $webform) {
+        // Check if assigned to this conference
+        $assigned_conference = $webform->getThirdPartySetting('avt_conference', 'conference_id');
+        
+        if ($assigned_conference == $conference_id) {
+          // If form_type filter is specified, check it
+          if ($form_type) {
+            $webform_type = $webform->getThirdPartySetting('avt_conference', 'form_type');
+            if ($webform_type !== $form_type) {
+              continue;
+            }
+          }
+          
+          $webforms[$webform_id] = $webform;
+        }
+      }
+    }
+    catch (\Exception $e) {
+      \Drupal::logger('conference_service')->error('Error loading webforms for conference: @message', ['@message' => $e->getMessage()]);
+    }
+    
+    return $webforms;
+  }
+
+  /**
+   * Get a specific form type for a conference.
+   *
+   * @param int $conference_id
+   *   The conference node ID.
+   * @param string $form_type
+   *   The form type (registration, abstract, payment, other).
+   *
+   * @return \Drupal\webform\Entity\Webform|null
+   *   The webform entity or NULL if not found.
+   */
+  public function getConferenceFormByType($conference_id, $form_type) {
+    $webforms = $this->getWebformsForConference($conference_id, $form_type);
+    return !empty($webforms) ? reset($webforms) : NULL;
   }
 
 }
