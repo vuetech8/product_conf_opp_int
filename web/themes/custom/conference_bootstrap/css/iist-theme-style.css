@@ -2830,6 +2830,15 @@ textarea {
   color: #fff;
 }
 
+.conference-contact-section .block-field-blocknodeconferencefield-important-dates {
+  background: rgba(254, 158, 38, 0.2901960784);
+  padding: 40px;
+  border-radius: 15px;
+}
+.conference-contact-section .block-field-blocknodeconferencefield-important-dates h2.header-section {
+  font-family: "Lato-Bold";
+}
+
 .card-grid .view-content {
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(370px, 1fr));
