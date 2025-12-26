@@ -129,6 +129,11 @@
             font-size: 1.3rem;
             font-family: f.$lato-bold;
         }
+
+        .content {
+            height: 250px;
+            overflow: auto;
+        }
     }
 }
 .speaker-section {

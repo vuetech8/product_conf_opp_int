@@ -2372,6 +2372,10 @@ textarea {
   font-size: 1.3rem;
   font-family: "Lato-Bold";
 }
+.three-block .block .content {
+  height: 250px;
+  overflow: auto;
+}
 
 .speaker-section {
   padding-top: 20px;
