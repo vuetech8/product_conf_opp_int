@@ -54,13 +54,27 @@ class PostApplyingConfigService {
     $results = $query->execute()->fetchAll();
     
     $posts = [];
+    $now = \Drupal::time()->getRequestTime();
     foreach ($results as $row) {
+      // Respect date window if defined.
+      if (!empty($row->start_date) && $now < $row->start_date) {
+        continue;
+      }
+      if (!empty($row->end_date) && $now > $row->end_date) {
+        continue;
+      }
+
       $posts[$row->id] = [
         'id' => $row->id,
         'post_code' => $row->post_code,
         'post_title' => $row->post_title,
-        'post_mode' => $row->post_mode,
+        'post_type' => $row->post_type ?? $this->derivePostTypeFromCategory($row->category_tid),
+        'post_mode' => $row->post_mode ?? $this->derivePostModeFromCategory($row->category_tid),
         'status' => $row->status,
+        'batch_name' => $row->batch_name ?? NULL,
+        'start_date' => $row->start_date ?? NULL,
+        'end_date' => $row->end_date ?? NULL,
+        'category_tid' => $row->category_tid ?? NULL,
         'department_filter' => $row->department_filter ? json_decode($row->department_filter, TRUE) : NULL,
         'faculty_filter' => $row->faculty_filter ? json_decode($row->faculty_filter, TRUE) : NULL,
         'webform_id' => $row->webform_id,
@@ -89,8 +103,13 @@ class PostApplyingConfigService {
         'id' => $row->id,
         'post_code' => $row->post_code,
         'post_title' => $row->post_title,
-        'post_mode' => $row->post_mode,
+        'post_type' => $row->post_type ?? $this->derivePostTypeFromCategory($row->category_tid),
+        'post_mode' => $row->post_mode ?? $this->derivePostModeFromCategory($row->category_tid),
         'status' => $row->status,
+        'batch_name' => $row->batch_name ?? NULL,
+        'start_date' => $row->start_date ?? NULL,
+        'end_date' => $row->end_date ?? NULL,
+        'category_tid' => $row->category_tid ?? NULL,
         'department_filter' => $row->department_filter ? json_decode($row->department_filter, TRUE) : NULL,
         'faculty_filter' => $row->faculty_filter ? json_decode($row->faculty_filter, TRUE) : NULL,
         'webform_id' => $row->webform_id,
@@ -127,14 +146,33 @@ class PostApplyingConfigService {
       'id' => $row->id,
       'post_code' => $row->post_code,
       'post_title' => $row->post_title,
-      'post_mode' => $row->post_mode,
+      'post_type' => $row->post_type ?? $this->derivePostTypeFromCategory($row->category_tid),
+      'post_mode' => $row->post_mode ?? $this->derivePostModeFromCategory($row->category_tid),
       'status' => $row->status,
+      'batch_name' => $row->batch_name ?? NULL,
+      'start_date' => $row->start_date ?? NULL,
+      'end_date' => $row->end_date ?? NULL,
+      'category_tid' => $row->category_tid ?? NULL,
       'department_filter' => $row->department_filter ? json_decode($row->department_filter, TRUE) : NULL,
       'faculty_filter' => $row->faculty_filter ? json_decode($row->faculty_filter, TRUE) : NULL,
       'webform_id' => $row->webform_id,
       'created_at' => $row->created_at,
       'updated_at' => $row->updated_at,
     ];
+  }
+
+  /**
+   * Get post title by ID.
+   *
+   * @param int $post_id
+   *   The post configuration ID.
+   *
+   * @return string|null
+   *   Post title or NULL if not found.
+   */
+  public function getPostTitle($post_id) {
+    $config = $this->getPostConfig($post_id);
+    return $config ? $config['post_title'] : NULL;
   }
 
   /**
@@ -260,31 +298,15 @@ class PostApplyingConfigService {
     }
     
     // For batch mode: check if candidate has pending application for this post
-    if ($post_config['post_mode'] === 'batch') {
-      $query = $this->database->select('avt_post_candidate_applications', 'pca')
-        ->fields('pca')
-        ->condition('candidate_uid', $candidate_uid)
-        ->condition('post_config_id', $post_config_id)
-        ->condition('application_status', ['submitted', 'under_review'], 'IN')
-        ->range(0, 1);
-      
-      $existing = $query->execute()->fetchObject();
-      return empty($existing);
-    }
+    $query = $this->database->select('avt_post_candidate_applications', 'pca')
+      ->fields('pca')
+      ->condition('candidate_uid', $candidate_uid)
+      ->condition('post_config_id', $post_config_id)
+      ->condition('application_status', ['submitted', 'under_review'], 'IN')
+      ->range(0, 1);
     
-    // For continuous mode: check if candidate has applied in current cycle
-    if ($post_config['post_mode'] === 'continuous' && $review_cycle_id) {
-      $query = $this->database->select('avt_post_candidate_applications', 'pca')
-        ->fields('pca')
-        ->condition('candidate_uid', $candidate_uid)
-        ->condition('review_cycle_id', $review_cycle_id)
-        ->range(0, 1);
-      
-      $existing = $query->execute()->fetchObject();
-      return empty($existing);
-    }
-    
-    return TRUE;
+    $existing = $query->execute()->fetchObject();
+    return empty($existing);
   }
 
   /**
@@ -298,11 +320,17 @@ class PostApplyingConfigService {
    *   The webform submission ID.
    * @param int $review_cycle_id
    *   The review cycle ID.
+   * @param int $department_tid
+   *   Selected department term ID.
+   * @param int $faculty_uid
+   *   Selected faculty UID.
+   * @param string $batch_label
+   *   Optional batch/cycle label to override post batch.
    *
    * @return int
    *   The new application ID.
    */
-  public function recordApplication($candidate_uid, $post_config_id, $submission_id, $review_cycle_id = NULL) {
+  public function recordApplication($candidate_uid, $post_config_id, $submission_id, $review_cycle_id = NULL, $department_tid = NULL, $faculty_uid = NULL, $batch_label = NULL) {
     $post_config = $this->getPostConfig($post_config_id);
     
     if (!$post_config) {
@@ -319,6 +347,10 @@ class PostApplyingConfigService {
         'submission_id' => $submission_id,
         'application_status' => 'submitted',
         'can_reapply' => 0,
+        'batch_name' => $batch_label ?? ($post_config['batch_name'] ?? NULL),
+        'department_tid' => $department_tid,
+        'faculty_uid' => $faculty_uid,
+        'webform_id' => $post_config['webform_id'] ?? NULL,
         'applied_at' => $current_time,
       ])
       ->execute();
@@ -460,6 +492,10 @@ class PostApplyingConfigService {
   public function savePostConfig(array $data) {
     $current_time = \Drupal::time()->getRequestTime();
     
+    // Defaults.
+    $data['post_mode'] = $data['post_mode'] ?? $this->derivePostModeFromCategory($data['category_tid'] ?? NULL);
+    $data['post_type'] = $data['post_type'] ?? $this->derivePostTypeFromCategory($data['category_tid'] ?? NULL);
+
     // Prepare department and faculty filters as JSON
     $department_filter = !empty($data['department_filter']) ? json_encode($data['department_filter']) : NULL;
     $faculty_filter = !empty($data['faculty_filter']) ? json_encode($data['faculty_filter']) : NULL;
@@ -470,6 +506,11 @@ class PostApplyingConfigService {
         ->fields([
           'post_title' => $data['post_title'],
           'post_mode' => $data['post_mode'],
+          'post_type' => $data['post_type'],
+          'batch_name' => $data['batch_name'] ?? NULL,
+          'start_date' => $data['start_date'] ?? NULL,
+          'end_date' => $data['end_date'] ?? NULL,
+          'category_tid' => $data['category_tid'] ?? NULL,
           'department_filter' => $department_filter,
           'faculty_filter' => $faculty_filter,
           'status' => $data['status'],
@@ -487,7 +528,12 @@ class PostApplyingConfigService {
         ->fields([
           'post_code' => $data['post_code'],
           'post_title' => $data['post_title'],
-          'post_mode' => $data['post_mode'] ?? 'batch',
+          'post_mode' => $data['post_mode'] ?? $this->derivePostModeFromCategory($data['category_tid'] ?? NULL),
+          'post_type' => $data['post_type'] ?? $this->derivePostTypeFromCategory($data['category_tid'] ?? NULL),
+          'batch_name' => $data['batch_name'] ?? NULL,
+          'start_date' => $data['start_date'] ?? NULL,
+          'end_date' => $data['end_date'] ?? NULL,
+          'category_tid' => $data['category_tid'] ?? NULL,
           'department_filter' => $department_filter,
           'faculty_filter' => $faculty_filter,
           'status' => $data['status'] ?? 'active',
@@ -620,5 +666,48 @@ class PostApplyingConfigService {
     return $results ?: [];
   }
 
-}
+  /**
+   * Derive post mode from category (field_review_mode) or default batch.
+   *
+   * @param int|null $category_tid
+   * @return string
+   *   'batch' or 'period'
+   */
+  protected function derivePostModeFromCategory($category_tid) {
+    if (!$category_tid) {
+      return 'batch';
+    }
+    $term = \Drupal::entityTypeManager()->getStorage('taxonomy_term')->load($category_tid);
+    if ($term && $term->hasField('field_review_mode') && !$term->get('field_review_mode')->isEmpty()) {
+      $value = $term->get('field_review_mode')->value;
+      if (in_array($value, ['batch', 'period'])) {
+        return $value;
+      }
+    }
+    return 'batch';
+  }
 
+  /**
+   * Derive post type based on category term name (simple heuristic).
+   *
+   * @param int|null $category_tid
+   *   The category term ID.
+   *
+   * @return string
+   *   'pdf' if category name contains PDF/Fellowship, otherwise 'normal'.
+   */
+  protected function derivePostTypeFromCategory($category_tid) {
+    if (!$category_tid) {
+      return 'normal';
+    }
+    $term = \Drupal::entityTypeManager()->getStorage('taxonomy_term')->load($category_tid);
+    if ($term) {
+      $name = strtolower($term->getName());
+      if (strpos($name, 'pdf') !== FALSE || strpos($name, 'fellowship') !== FALSE) {
+        return 'pdf';
+      }
+    }
+    return 'normal';
+  }
+
+}

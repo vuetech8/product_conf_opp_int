@@ -225,6 +225,23 @@ function page_title_change(array &$variables): void
   $variables['head_title'] = $variables['title'] ?? '';
   $content_types_for_banner = ['news', 'events', 'tender', 'announcements', 'laboratory'];
 
+  // Check if this is a webform page
+  $webform = $route_match->getParameter('webform');
+  if ($webform instanceof \Drupal\webform\WebformInterface) {
+    $variables['banner_title'] = $webform->label();
+    $variables['head_title'] = $webform->label() . ' | ' . \Drupal::config('system.site')->get('name');
+    
+    // Set default banner image for webform pages
+    if (empty($variables['banner_image_url'])) {
+      $default_banner = _opportunity_bootstrap_get_default_banner();
+      if ($default_banner) {
+        $variables['banner_image_url'] = $default_banner;
+        $variables['is_default_banner'] = TRUE;
+      }
+    }
+    return;
+  }
+
   if ($node instanceof \Drupal\node\NodeInterface) {
     // Check Show Heading field (default: show heading if field not present)
     $show_heading = TRUE;
@@ -829,4 +846,48 @@ function _opportunity_bootstrap_process_menu_items_recursive(&$items) {
     }
   }
 }
+
+/**
+ * Implements hook_theme_suggestions_page_alter().
+ * 
+ * Add page template suggestions for admin dashboard pages
+ * to use templates without the hero banner.
+ */
+function opportunity_bootstrap_theme_suggestions_page_alter(array &$suggestions, array $variables) {
+  // Get the current route name
+  $route_name = \Drupal::routeMatch()->getRouteName();
+  
+  // Get the current path
+  $current_path = \Drupal::service('path.current')->getPath();
+  
+  // Add suggestions for admin opportunity pages (no banner)
+  $admin_paths = [
+    '/opportunity-admin/dashboard',
+    '/admin/content/opportunity',
+  ];
+  
+  foreach ($admin_paths as $admin_path) {
+    if (strpos($current_path, $admin_path) === 0) {
+      // Add specific suggestion for admin pages
+      $suggestions[] = 'page__opportunity_admin__dashboard';
+      break;
+    }
+  }
+  
+  // Also check route name for more specific targeting
+  if ($route_name) {
+    $admin_routes = [
+      'avt_opportunity.admin_dashboard',
+      'avt_opportunity.lifecycle.overview',
+      'avt_opportunity.lifecycle.by_post',
+      'avt_opportunity.post_config_list',
+      'avt_opportunity.database.list',
+    ];
+    
+    if (in_array($route_name, $admin_routes)) {
+      $suggestions[] = 'page__opportunity_admin__dashboard';
+    }
+  }
+}
+
 

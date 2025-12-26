@@ -8,6 +8,16 @@ avt_opportunity.candidate_dashboard:
     _permission: 'access candidate dashboard'
   methods: [GET]
 
+# Candidate Opportunity Posts Page
+avt_opportunity.candidate_opportunity_posts:
+  path: '/candidate/opportunity/{webform_id}'
+  defaults:
+    _controller: '\Drupal\avt_opportunity\Controller\CandidateDashboardController::opportunityPosts'
+    _title: 'Available Positions'
+  requirements:
+    _permission: 'access candidate dashboard'
+  methods: [GET]
+
 # Opportunity Admin Dashboard
 avt_opportunity.opportunity_admin_dashboard:
   path: '/opportunity-admin/dashboard'
@@ -16,7 +26,70 @@ avt_opportunity.opportunity_admin_dashboard:
     _title: 'Opportunity Admin Dashboard'
   requirements:
     _permission: 'access opportunity admin dashboard'
+
+avt_opportunity.review_cycles_overview:
+  path: '/admin/content/opportunity/review-cycles'
+  defaults:
+    _controller: '\Drupal\avt_opportunity\Controller\ReviewCycleAdminController::overview'
+    _title: 'Review Cycles'
+  requirements:
+    _permission: 'access opportunity admin dashboard'
+
+avt_opportunity.review_cycle_generate:
+  path: '/admin/content/opportunity/review-cycles/{post_id}/generate'
+  defaults:
+    _controller: '\Drupal\avt_opportunity\Controller\ReviewCycleAdminController::generate'
+    _title: 'Generate Quarterly Cycles'
+  requirements:
+    _permission: 'access opportunity admin dashboard'
   options:
+    parameters:
+      post_id:
+        type: integer
+
+avt_opportunity.review_cycle_add:
+  path: '/admin/content/opportunity/review-cycles/add'
+  defaults:
+    _form: '\Drupal\avt_opportunity\Form\ReviewCycleForm'
+    _title: 'Add Review Cycle'
+  requirements:
+    _permission: 'access opportunity admin dashboard'
+
+avt_opportunity.review_cycle_edit:
+  path: '/admin/content/opportunity/review-cycles/{cycle_id}/edit'
+  defaults:
+    _form: '\Drupal\avt_opportunity\Form\ReviewCycleForm'
+    _title: 'Edit Review Cycle'
+  requirements:
+    _permission: 'access opportunity admin dashboard'
+  options:
+    parameters:
+      cycle_id:
+        type: integer
+
+avt_opportunity.review_cycle_delete:
+  path: '/admin/content/opportunity/review-cycles/{cycle_id}/delete'
+  defaults:
+    _form: '\Drupal\avt_opportunity\Form\ReviewCycleDeleteForm'
+    _title: 'Delete Review Cycle'
+  requirements:
+    _permission: 'access opportunity admin dashboard'
+  options:
+    parameters:
+      cycle_id:
+        type: integer
+
+avt_opportunity.review_cycle_view:
+  path: '/admin/content/opportunity/review-cycles/{cycle_id}'
+  defaults:
+    _controller: '\Drupal\avt_opportunity\Controller\ReviewCycleAdminController::viewCycle'
+    _title: 'Review Cycle'
+  requirements:
+    _permission: 'access opportunity admin dashboard'
+  options:
+    parameters:
+      cycle_id:
+        type: integer
     _admin_route: TRUE
   methods: [GET]
 
@@ -136,7 +209,7 @@ avt_opportunity.post_config_list:
     _controller: '\Drupal\avt_opportunity\Controller\PostApplyingAdminController::listPosts'
     _title: 'Post Applying Configurations'
   requirements:
-    _permission: 'administer content'
+    _permission: 'access opportunity admin dashboard'
   options:
     _admin_route: TRUE
   methods: [GET]
@@ -147,7 +220,7 @@ avt_opportunity.post_config_add:
     _form: '\Drupal\avt_opportunity\Form\PostApplyingConfigForm'
     _title: 'Add Post Configuration'
   requirements:
-    _permission: 'administer content'
+    _permission: 'access opportunity admin dashboard'
   options:
     _admin_route: TRUE
 
@@ -157,7 +230,7 @@ avt_opportunity.post_config_edit:
     _form: '\Drupal\avt_opportunity\Form\PostApplyingConfigForm'
     _title: 'Edit Post Configuration'
   requirements:
-    _permission: 'administer content'
+    _permission: 'access opportunity admin dashboard'
   options:
     _admin_route: TRUE
 
@@ -167,7 +240,7 @@ avt_opportunity.post_config_delete:
     _form: '\Drupal\avt_opportunity\Form\PostApplyingDeleteForm'
     _title: 'Delete Post Configuration'
   requirements:
-    _permission: 'administer content'
+    _permission: 'access opportunity admin dashboard'
   options:
     _admin_route: TRUE
 
@@ -178,7 +251,7 @@ avt_opportunity.applications_report:
     _title: 'Applications Report'
     post_id: NULL
   requirements:
-    _permission: 'administer content'
+    _permission: 'access opportunity admin dashboard'
   options:
     _admin_route: TRUE
   methods: [GET]
@@ -189,7 +262,138 @@ avt_opportunity.applications_export:
     _controller: '\Drupal\avt_opportunity\Controller\PostApplyingAdminController::exportApplications'
     post_id: NULL
   requirements:
-    _permission: 'administer content'
+    _permission: 'access opportunity admin dashboard'
   options:
     _admin_route: TRUE
+  methods: [GET]
+
+# Database Management Routes (Administrator Only)
+avt_opportunity.database.list:
+  path: '/admin/content/opportunity/database'
+  defaults:
+    _controller: '\Drupal\avt_opportunity\Controller\DatabaseManagementController::listTables'
+    _title: 'Database Management'
+  requirements:
+    _role: 'administrator'
+  options:
+    _admin_route: TRUE
+
+avt_opportunity.database.view_table:
+  path: '/admin/content/opportunity/database/{table}'
+  defaults:
+    _controller: '\Drupal\avt_opportunity\Controller\DatabaseManagementController::viewTable'
+    _title: 'View Table Data'
+  requirements:
+    _role: 'administrator'
+  options:
+    _admin_route: TRUE
+
+avt_opportunity.database.truncate_table:
+  path: '/admin/content/opportunity/database/{table}/truncate'
+  defaults:
+    _controller: '\Drupal\avt_opportunity\Controller\DatabaseManagementController::truncateTable'
+    _title: 'Empty Table'
+  requirements:
+    _role: 'administrator'
+  options:
+    _admin_route: TRUE
+
+avt_opportunity.database.delete_record:
+  path: '/admin/content/opportunity/database/{table}/delete/{id}'
+  defaults:
+    _controller: '\Drupal\avt_opportunity\Controller\DatabaseManagementController::deleteRecord'
+    _title: 'Delete Record'
+  requirements:
+    _role: 'administrator'
+    id: \d+
+  options:
+    _admin_route: TRUE
+
+# Lifecycle Management Routes
+avt_opportunity.lifecycle_management:
+  path: '/admin/content/opportunity/lifecycle'
+  defaults:
+    _controller: '\Drupal\avt_opportunity\Controller\LifecycleManagementController::overview'
+    _title: 'Lifecycle Management'
+  requirements:
+    _permission: 'access opportunity admin dashboard'
+  options:
+    _admin_route: TRUE
+  methods: [GET]
+
+avt_opportunity.lifecycle_by_post:
+  path: '/admin/content/opportunity/lifecycle/{post_id}'
+  defaults:
+    _controller: '\Drupal\avt_opportunity\Controller\LifecycleManagementController::byPost'
+    _title: 'Lifecycle Management'
+  requirements:
+    _permission: 'access opportunity admin dashboard'
+  options:
+    _admin_route: TRUE
+  methods: [GET]
+
+avt_opportunity.lifecycle_update_status:
+  path: '/admin/content/opportunity/lifecycle/update/{application_id}'
+  defaults:
+    _form: '\Drupal\avt_opportunity\Form\LifecycleStatusUpdateForm'
+    _title: 'Update Status'
+  requirements:
+    _permission: 'access opportunity admin dashboard'
+  options:
+    _admin_route: TRUE
+
+avt_opportunity.lifecycle_history:
+  path: '/admin/content/opportunity/lifecycle/history/{application_id}'
+  defaults:
+    _controller: '\Drupal\avt_opportunity\Controller\LifecycleManagementController::viewHistory'
+    _title: 'Status History'
+  requirements:
+    _permission: 'access opportunity admin dashboard'
+  options:
+    _admin_route: TRUE
+  methods: [GET]
+
+avt_opportunity.lifecycle_send_offer:
+  path: '/admin/content/opportunity/lifecycle/send-offer/{application_id}'
+  defaults:
+    _form: '\Drupal\avt_opportunity\Form\SendOfferForm'
+    _title: 'Send Offer Letter'
+  requirements:
+    _permission: 'access opportunity admin dashboard'
+  options:
+    _admin_route: TRUE
+
+# Public Offer Response Routes
+avt_opportunity.offer_response:
+  path: '/opportunity/offer/{token}/{action}'
+  defaults:
+    _controller: '\Drupal\avt_opportunity\Controller\OfferResponseController::handleResponse'
+    _title: 'Offer Response'
+  requirements:
+    _access: 'TRUE'
+  methods: [GET, POST]
+
+avt_opportunity.offer_response_confirm:
+  path: '/opportunity/offer/confirm/{token}/{action}'
+  defaults:
+    _form: '\Drupal\avt_opportunity\Form\OfferResponseConfirmForm'
+    _title: 'Confirm Response'
+  requirements:
+    _access: 'TRUE'
+
+# AJAX callbacks for webform cascading dropdowns
+avt_opportunity.ajax_departments:
+  path: '/avt-opportunity/ajax/departments'
+  defaults:
+    _controller: '\Drupal\avt_opportunity\Controller\WebformAjaxController::getDepartments'
+  requirements:
+    _access: 'TRUE'
+  methods: [GET]
+
+avt_opportunity.ajax_faculty:
+  path: '/avt-opportunity/ajax/faculty'
+  defaults:
+    _controller: '\Drupal\avt_opportunity\Controller\WebformAjaxController::getFaculty'
+  requirements:
+    _access: 'TRUE'
   methods: [GET]

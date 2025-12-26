@@ -1,0 +1,6 @@
+name: 'AVT User Performance'
+type: module
+description: 'Logs timing for admin user create POST requests.'
+core_version_requirement: '^10 || ^11'
+package: 'AVT'
+version: 1.0.0

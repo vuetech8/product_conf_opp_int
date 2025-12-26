@@ -121,8 +121,7 @@ class OpportunityAdminController extends ControllerBase {
     ];
 
     // Left Column - Quick Actions
-    $build['quick_actions'] = [
-      '#markup' => '<div class="govt-dashboard-section">
+    $quick_actions_html = '<div class="govt-dashboard-section">
         <div class="govt-section-header">
           <h2 class="govt-section-title">⚡ Quick Actions</h2>
         </div>
@@ -143,10 +142,25 @@ class OpportunityAdminController extends ControllerBase {
             <div class="govt-action-card">
               <div class="govt-action-icon">⚙️</div>
               ' . Link::createFromRoute('System Settings', 'avt_opportunity.settings')->toString() . '
-            </div>
+            </div>';
+    
+    // Add Database Management for administrators only
+    $current_user = \Drupal::currentUser();
+    if ($current_user->hasRole('administrator')) {
+      $quick_actions_html .= '
+            <div class="govt-action-card">
+              <div class="govt-action-icon">🗄️</div>
+              ' . Link::createFromRoute('Database Management', 'avt_opportunity.database.list')->toString() . '
+            </div>';
+    }
+    
+    $quick_actions_html .= '
           </div>
         </div>
-      </div>',
+      </div>';
+    
+    $build['quick_actions'] = [
+      '#markup' => $quick_actions_html,
     ];
 
     // Right Column - System Status

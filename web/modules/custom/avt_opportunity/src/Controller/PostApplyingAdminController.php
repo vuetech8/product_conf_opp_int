@@ -37,14 +37,30 @@ class PostApplyingAdminController extends ControllerBase {
     // Add action links
     $build['actions'] = [
       '#type' => 'container',
-      '#attributes' => ['class' => ['mb-3']],
+      '#attributes' => [
+        'class' => ['action-links-wrapper'],
+        'style' => 'display: flex; gap: 12px; margin-bottom: 20px; flex-wrap: wrap;',
+      ],
     ];
 
     $build['actions']['add'] = [
       '#type' => 'link',
       '#title' => $this->t('Add Post Configuration'),
       '#url' => Url::fromRoute('avt_opportunity.post_config_add'),
-      '#attributes' => ['class' => ['btn', 'btn-primary', 'btn-sm']],
+      '#attributes' => [
+        'class' => ['button', 'button--primary'],
+        'style' => 'padding: 8px 16px; background: #0073aa; color: white; text-decoration: none; border-radius: 4px; font-weight: 500;',
+      ],
+    ];
+
+    $build['actions']['cycles'] = [
+      '#type' => 'link',
+      '#title' => $this->t('Manage Review Cycles'),
+      '#url' => Url::fromRoute('avt_opportunity.review_cycles_overview'),
+      '#attributes' => [
+        'class' => ['button', 'button--secondary'],
+        'style' => 'padding: 8px 16px; background: #f1f1f1; color: #333; text-decoration: none; border-radius: 4px; font-weight: 500; border: 1px solid #ccc;',
+      ],
     ];
 
     // Get all posts
@@ -63,29 +79,100 @@ class PostApplyingAdminController extends ControllerBase {
     $header = [
       $this->t('Post Code'),
       $this->t('Post Title'),
-      $this->t('Batch'),
-      $this->t('Start Date'),
-      $this->t('End Date'),
+      $this->t('Mode'),
+      $this->t('Category'),
+      $this->t('Application Period'),
       $this->t('Status'),
       $this->t('Applications'),
       $this->t('Operations'),
     ];
 
     $rows = [];
+    $now = time();
+    
     foreach ($all_posts as $post) {
       // Get application count
       $app_count = $this->postConfigService->getApplicationCount($post['id']);
       
-      // Format dates
-      $start_date = date('M j, Y', $post['start_date']);
-      $end_date = date('M j, Y', $post['end_date']);
+      // Get category and its review mode
+      $category_name = $this->t('N/A');
+      $review_mode = 'batch'; // default
+      if (!empty($post['category_tid'])) {
+        $term = \Drupal::entityTypeManager()->getStorage('taxonomy_term')->load($post['category_tid']);
+        if ($term) {
+          $category_name = $term->getName();
+          if ($term->hasField('field_review_mode') && !$term->get('field_review_mode')->isEmpty()) {
+            $review_mode = $term->get('field_review_mode')->value;
+          }
+        }
+      }
       
-      // Check if active
-      $now = time();
-      $is_active = ($post['status'] === 'active' && $now >= $post['start_date'] && $now <= $post['end_date']);
+      // Format mode display
+      $mode_label = ($review_mode === 'period') ? 'Period' : 'Batch';
+      $mode_class = ($review_mode === 'period') ? 'background: #dbeafe; color: #1e40af;' : 'background: #f0fdf4; color: #166534;';
       
-      $status_class = $is_active ? 'badge-success' : 'badge-secondary';
-      $status_label = $is_active ? $this->t('Active') : $this->t('Inactive');
+      // Format dates and period display
+      $has_start = !empty($post['start_date']);
+      $has_end = !empty($post['end_date']);
+      
+      if ($has_start && $has_end) {
+        $start_date = date('M j, Y', $post['start_date']);
+        $end_date = date('M j, Y', $post['end_date']);
+        $period_display = $start_date . ' → ' . $end_date;
+      }
+      elseif ($has_start) {
+        $start_date = date('M j, Y', $post['start_date']);
+        $period_display = 'From ' . $start_date;
+      }
+      elseif ($has_end) {
+        $end_date = date('M j, Y', $post['end_date']);
+        $period_display = 'Until ' . $end_date;
+      }
+      else {
+        $period_display = '<em style="color: #6b7280;">Always Open</em>';
+      }
+      
+      // Add batch name if available (for batch mode)
+      if ($review_mode === 'batch' && !empty($post['batch_name'])) {
+        $period_display = '<strong>' . $post['batch_name'] . '</strong><br><small style="color: #6b7280;">' . $period_display . '</small>';
+      }
+      
+      // Determine status
+      $status_label = '';
+      $status_style = '';
+      
+      if ($post['status'] !== 'active') {
+        // Manually set to inactive
+        $status_label = '⏸️ Inactive';
+        $status_style = 'background: #f3f4f6; color: #6b7280; padding: 4px 10px; border-radius: 4px; font-size: 0.85rem;';
+      }
+      elseif (!$has_start && !$has_end) {
+        // No dates = always open
+        $status_label = '🟢 Open (Always)';
+        $status_style = 'background: #d1fae5; color: #065f46; padding: 4px 10px; border-radius: 4px; font-size: 0.85rem;';
+      }
+      elseif ($has_start && $now < $post['start_date']) {
+        // Not started yet
+        $days_until = ceil(($post['start_date'] - $now) / 86400);
+        $status_label = '🕐 Upcoming (' . $days_until . 'd)';
+        $status_style = 'background: #fef3c7; color: #92400e; padding: 4px 10px; border-radius: 4px; font-size: 0.85rem;';
+      }
+      elseif ($has_end && $now > $post['end_date']) {
+        // Ended
+        $status_label = '🔴 Closed';
+        $status_style = 'background: #fee2e2; color: #991b1b; padding: 4px 10px; border-radius: 4px; font-size: 0.85rem;';
+      }
+      else {
+        // Currently active
+        if ($has_end) {
+          $days_left = ceil(($post['end_date'] - $now) / 86400);
+          $status_label = '🟢 Open (' . $days_left . 'd left)';
+        }
+        else {
+          $status_label = '🟢 Open';
+        }
+        $status_style = 'background: #d1fae5; color: #065f46; padding: 4px 10px; border-radius: 4px; font-size: 0.85rem;';
+      }
 
       // Operations
       $operations = [
@@ -97,11 +184,11 @@ class PostApplyingAdminController extends ControllerBase {
       $rows[] = [
         ['data' => ['#markup' => '<strong>' . $post['post_code'] . '</strong>']],
         $post['post_title'],
-        $post['batch_name'],
-        $start_date,
-        $end_date,
-        ['data' => ['#markup' => '<span class="badge ' . $status_class . '">' . $status_label . '</span>']],
-        ['data' => ['#markup' => '<a href="' . Url::fromRoute('avt_opportunity.applications_report', ['post_id' => $post['id']])->toString() . '">' . $app_count . '</a>']],
+        ['data' => ['#markup' => '<span style="' . $mode_class . ' padding: 3px 8px; border-radius: 4px; font-size: 0.85rem; font-weight: 500;">' . $mode_label . '</span>']],
+        $category_name,
+        ['data' => ['#markup' => $period_display]],
+        ['data' => ['#markup' => '<span style="' . $status_style . '">' . $status_label . '</span>']],
+        ['data' => ['#markup' => '<a href="' . Url::fromRoute('avt_opportunity.applications_report', ['post_id' => $post['id']])->toString() . '" style="color: #3b82f6; font-weight: 600;">' . $app_count . '</a>']],
         ['data' => ['#markup' => implode(' | ', $operations)]],
       ];
     }
@@ -166,7 +253,7 @@ class PostApplyingAdminController extends ControllerBase {
       $this->t('Candidate'),
       $this->t('Email'),
       $this->t('Post Applied'),
-      $this->t('Batch'),
+      $this->t('Batch/Cycle'),
       $this->t('Department'),
       $this->t('Faculty Mentor'),
       $this->t('Applied On'),
@@ -194,19 +281,20 @@ class PostApplyingAdminController extends ControllerBase {
       }
 
       // Get post details
-      $post = $this->postConfigService->getPostConfig($app['post_id']);
+      $post = $this->postConfigService->getPostConfig($app['post_config_id']);
+      $batch_label = $app['batch_name'] ?: ($post['batch_name'] ?? '');
       
-      $applied_date = date('M j, Y g:i A', $app['applied_date']);
+      $applied_date = date('M j, Y g:i A', $app['applied_at']);
 
       $rows[] = [
         $candidate_name,
         $candidate_email,
         $post['post_title'],
-        $post['batch_name'],
+        $batch_label,
         $dept_name,
         $faculty_name,
         $applied_date,
-        $app['webform_submission_id'],
+        $app['submission_id'],
       ];
     }
 

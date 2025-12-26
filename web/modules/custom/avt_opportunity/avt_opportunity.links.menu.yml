@@ -48,9 +48,30 @@ avt_opportunity.post_config:
   route_name: avt_opportunity.post_config_list
   weight: -1
 
+avt_opportunity.review_cycles_overview:
+  title: 'Review Cycles'
+  description: 'Manage review cycles for rolling/continuous posts'
+  parent: avt_opportunity.admin
+  route_name: avt_opportunity.review_cycles_overview
+  weight: 0
+
 avt_opportunity.settings:
   title: 'Settings'
   description: 'Configure opportunity system settings'
   parent: avt_opportunity.admin
   route_name: avt_opportunity.settings
   weight: 10
+
+avt_opportunity.lifecycle_management:
+  title: '🔄 Lifecycle Management'
+  description: 'Manage candidate lifecycle status (joined, completed, etc.)'
+  parent: avt_opportunity.admin
+  route_name: avt_opportunity.lifecycle_management
+  weight: 5
+
+avt_opportunity.database_management:
+  title: '🗄️ Database Management'
+  description: 'View and manage custom database tables'
+  parent: avt_opportunity.admin
+  route_name: avt_opportunity.database.list
+  weight: 15

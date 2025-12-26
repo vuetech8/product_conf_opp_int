@@ -13,3 +13,14 @@ services:
   avt_opportunity.review_cycle:
     class: Drupal\avt_opportunity\Service\ReviewCycleService
     arguments: ['@database']
+
+  avt_opportunity.lifecycle:
+    class: Drupal\avt_opportunity\Service\LifecycleManagementService
+    arguments: ['@database', '@current_user', '@request_stack']
+
+  avt_opportunity.offer_letter:
+    class: Drupal\avt_opportunity\Service\OfferLetterService
+    arguments: ['@database', '@current_user', '@avt_opportunity.lifecycle', '@file_system']
+
+  avt_opportunity.field_mapping:
+    class: Drupal\avt_opportunity\Service\FieldMappingService

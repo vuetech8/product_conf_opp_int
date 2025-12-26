@@ -53,4 +53,42 @@ post-applying-ajax:
   dependencies:
     - core/drupal
     - core/jquery
+    - core/once
     - core/drupal.ajax
+
+category-field-visibility:
+  js:
+    js/category-field-visibility.js: {}
+  dependencies:
+    - core/drupal
+    - core/jquery
+    - core/once
+    - core/drupalSettings
+
+cascading-dropdowns:
+  js:
+    js/cascading-dropdowns.js: {}
+  dependencies:
+    - core/drupal
+    - core/jquery
+    - core/once
+    - core/drupalSettings
+
+database-management:
+  css:
+    theme:
+      css/database-management.css: {}
+  dependencies:
+    - core/drupal
+    - core/drupal.dialog.ajax
+
+post-config-form:
+  css:
+    theme:
+      css/post-config-form.css: {}
+  js:
+    js/post-config-form.js: {}
+  dependencies:
+    - core/drupal
+    - core/jquery
+    - core/once

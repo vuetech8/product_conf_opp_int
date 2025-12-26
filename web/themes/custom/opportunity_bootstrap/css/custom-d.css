@@ -556,3 +556,324 @@ body.no-scroll {
         border-bottom-color: #3498db;
     }
 }
+
+/* ========================================
+   Webform Submission View Styling
+   ======================================== */
+
+.webform-submission-data {
+    background: #fff;
+    border-radius: 8px;
+    box-shadow: 0 2px 10px rgba(0,0,0,0.08);
+    padding: 0;
+    margin-bottom: 20px;
+}
+
+/* Section headers (wizard pages/fieldsets) */
+.webform-submission-data > .webform-container,
+.webform-submission-data > details {
+    border: none;
+    margin-bottom: 0;
+    border-bottom: 1px solid #e9ecef;
+}
+
+.webform-submission-data > .webform-container:last-child,
+.webform-submission-data > details:last-child {
+    border-bottom: none;
+}
+
+.webform-submission-data summary,
+.webform-submission-data .webform-container > summary {
+    background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+    color: #fff;
+    padding: 12px 20px;
+    font-size: 16px;
+    font-weight: 600;
+    cursor: pointer;
+    border: none;
+    margin: 0;
+}
+
+.webform-submission-data summary:hover {
+    background: linear-gradient(135deg, #5a6fd6 0%, #6a4190 100%);
+}
+
+.webform-submission-data .details-wrapper {
+    padding: 20px;
+    background: #fff;
+}
+
+/* Individual field items - form elements wrapper */
+.webform-submission-data .js-form-item,
+.webform-submission-data .form-item,
+.webform-submission-data .webform-element {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: flex-start;
+    padding: 12px 15px;
+    border-bottom: 1px solid #f0f0f0;
+    margin: 0;
+    background: #fff;
+}
+
+.webform-submission-data .js-form-item:nth-child(odd),
+.webform-submission-data .form-item:nth-child(odd),
+.webform-submission-data .webform-element:nth-child(odd) {
+    background: #f9fafb;
+}
+
+.webform-submission-data .js-form-item:last-child,
+.webform-submission-data .form-item:last-child,
+.webform-submission-data .webform-element:last-child {
+    border-bottom: none;
+}
+
+/* Field labels - MAKE BOLD AND PROMINENT */
+.webform-submission-data label {
+    flex: 0 0 35%;
+    max-width: 35%;
+    font-weight: 700 !important;
+    color: #2c3e50 !important;
+    font-size: 14px;
+    padding-right: 15px;
+    margin-bottom: 0;
+    text-transform: none;
+    background: transparent;
+    display: inline-block;
+}
+
+.webform-submission-data label::after {
+    content: ":";
+    margin-left: 2px;
+}
+
+/* Field values */
+.webform-submission-data .js-form-item > span,
+.webform-submission-data .js-form-item > div:not(.description),
+.webform-submission-data .form-item > span,
+.webform-submission-data .webform-element > span {
+    flex: 0 0 65%;
+    max-width: 65%;
+    color: #212529;
+    font-size: 14px;
+}
+
+/* Hide unnecessary elements */
+.webform-submission-data .description {
+    display: none;
+}
+
+/* Section title styling */
+.webform-submission-data details > summary {
+    background: linear-gradient(135deg, #667eea 0%, #764ba2 100%) !important;
+    color: #fff !important;
+    padding: 14px 20px !important;
+    font-size: 15px !important;
+    font-weight: 600 !important;
+    border-radius: 0;
+    margin: 0 !important;
+}
+
+.webform-submission-data details[open] > summary {
+    border-bottom: 2px solid #5a4f9d;
+}
+
+/* Details wrapper content */
+.webform-submission-data details .details-wrapper {
+    padding: 0;
+    margin: 0;
+}
+
+/* Table-like display for submission data */
+.webform-submission-data table {
+    width: 100%;
+    margin-bottom: 0;
+}
+
+.webform-submission-data table th {
+    background: #f8f9fa;
+    font-weight: 700;
+    color: #2c3e50;
+    padding: 12px 15px;
+    border-bottom: 2px solid #dee2e6;
+    width: 35%;
+    text-align: left;
+}
+
+.webform-submission-data table td {
+    padding: 12px 15px;
+    border-bottom: 1px solid #f0f0f0;
+    color: #212529;
+}
+
+.webform-submission-data table tr:nth-child(odd) {
+    background: #f9fafb;
+}
+
+.webform-submission-data table tr:last-child td {
+    border-bottom: none;
+}
+
+/* Submission info header */
+.webform-submission-information {
+    background: #f8f9fa;
+    padding: 15px 20px;
+    border-radius: 8px;
+    border-left: 4px solid #667eea;
+    margin-bottom: 20px;
+}
+
+.webform-submission-information dt {
+    font-weight: 700;
+    color: #2c3e50;
+    display: inline-block;
+    margin-right: 5px;
+}
+
+.webform-submission-information dd {
+    display: inline-block;
+    margin-right: 20px;
+    margin-bottom: 5px;
+    color: #212529;
+}
+
+/* Navigation links */
+.webform-submission-navigation {
+    display: flex;
+    justify-content: space-between;
+    margin-bottom: 20px;
+}
+
+.webform-submission-navigation a {
+    color: #667eea;
+    text-decoration: none;
+    font-weight: 600;
+    padding: 8px 16px;
+    border: 1px solid #667eea;
+    border-radius: 4px;
+    transition: all 0.2s;
+}
+
+.webform-submission-navigation a:hover {
+    background: #667eea;
+    color: #fff;
+}
+
+/* Webform submission pager - Previous/Next links */
+.webform-submission-pager {
+    display: flex;
+    gap: 15px;
+    list-style: none;
+    padding: 0;
+    margin: 0 0 20px 0;
+}
+
+.webform-submission-pager li {
+    margin: 0;
+    padding: 0;
+}
+
+.webform-submission-pager li a {
+    display: inline-block;
+    color: #667eea;
+    text-decoration: none;
+    font-weight: 600;
+    padding: 8px 16px;
+    border: 1px solid #667eea;
+    border-radius: 4px;
+    transition: all 0.2s;
+    background: #fff;
+}
+
+.webform-submission-pager li a:hover {
+    background: #667eea;
+    color: #fff;
+}
+
+/* Fix navigation container */
+nav.webform-submission-navigation {
+    margin-bottom: 20px;
+}
+
+nav.webform-submission-navigation h2 {
+    display: none;
+}
+
+nav.webform-submission-navigation ul {
+    display: flex;
+    gap: 15px;
+    list-style: none;
+    padding: 0;
+    margin: 0;
+}
+
+nav.webform-submission-navigation ul li {
+    margin: 0;
+    padding: 0;
+}
+
+nav.webform-submission-navigation ul li a {
+    display: inline-block;
+    color: #667eea;
+    text-decoration: none;
+    font-weight: 600;
+    padding: 8px 16px;
+    border: 1px solid #667eea;
+    border-radius: 4px;
+    transition: all 0.2s;
+    background: #fff;
+}
+
+nav.webform-submission-navigation ul li a:hover {
+    background: #667eea;
+    color: #fff;
+}
+
+/* File attachments */
+.webform-submission-data .file {
+    display: inline-flex;
+    align-items: center;
+    background: #e8f4fc;
+    padding: 8px 12px;
+    border-radius: 4px;
+    margin: 2px 0;
+    border: 1px solid #b8daff;
+}
+
+.webform-submission-data .file a {
+    color: #0056b3;
+    font-weight: 500;
+}
+
+.webform-submission-data .file .file-icon {
+    margin-right: 8px;
+}
+
+/* Hidden field styling - make it look better if shown */
+.webform-submission-data .webform-element--type-hidden label,
+.webform-submission-data [data-drupal-selector*="hidden"] label {
+    color: #6c757d !important;
+    font-style: italic;
+}
+
+/* Responsive */
+@media (max-width: 768px) {
+    .webform-submission-data label {
+        flex: 0 0 100%;
+        max-width: 100%;
+        margin-bottom: 5px;
+        padding-right: 0;
+    }
+    
+    .webform-submission-data .js-form-item > span,
+    .webform-submission-data .js-form-item > div:not(.description),
+    .webform-submission-data .form-item > span {
+        flex: 0 0 100%;
+        max-width: 100%;
+    }
+    
+    .webform-submission-data table th {
+        width: 40%;
+    }
+}
+

@@ -49,6 +49,7 @@ function avt_opportunity_user_presave(User $account) {
  * Implements hook_user_insert().
  * 
  * Automatically assigns candidate role and handles email verification for new users.
+ * When admin creates user, no verification email is sent and user remains active.
  */
 function avt_opportunity_user_insert($account) {
   // Skip for admin or existing roles
@@ -56,28 +57,35 @@ function avt_opportunity_user_insert($account) {
     return;
   }
   
+  // Check if this is an admin creating the user (from /admin/people/create)
+  $current_user = \Drupal::currentUser();
+  $is_admin_creating = $current_user->hasPermission('administer users');
+  
   $uid = $account->id();
   $account = User::load($uid);
   
   if ($account) {
-    // Block user until email verification
-    $account->block();
-    $account->save();
-    
-    // Restore correct password from tempstore
-    $tempstore = \Drupal::service('tempstore.private')->get('avt_opportunity');
-    $stored_password_data = $tempstore->get('raw_password_' . $account->getAccountName());
-    
-    if ($stored_password_data && isset($stored_password_data['password'])) {
-      $raw_password = $stored_password_data['password'];
-      
-      // Set the password properly using Drupal's method
-      $account = User::load($uid);
-      $account->setPassword($raw_password);
+    // Only block user if this is self-registration (not admin-created)
+    if (!$is_admin_creating) {
+      // Block user until email verification
+      $account->block();
       $account->save();
       
-      // Clean up tempstore
-      $tempstore->delete('raw_password_' . $account->getAccountName());
+      // Restore correct password from tempstore
+      $tempstore = \Drupal::service('tempstore.private')->get('avt_opportunity');
+      $stored_password_data = $tempstore->get('raw_password_' . $account->getAccountName());
+      
+      if ($stored_password_data && isset($stored_password_data['password'])) {
+        $raw_password = $stored_password_data['password'];
+        
+        // Set the password properly using Drupal's method
+        $account = User::load($uid);
+        $account->setPassword($raw_password);
+        $account->save();
+        
+        // Clean up tempstore
+        $tempstore->delete('raw_password_' . $account->getAccountName());
+      }
     }
     
     // Assign candidate role if user has no roles
@@ -100,13 +108,22 @@ function avt_opportunity_user_insert($account) {
       }
     }
     
-    // Send our custom verification email instead
-    avt_opportunity_send_verification_email($account);
-    
-    \Drupal::logger('avt_opportunity')->info('User @username (@uid) created and blocked until email verification', [
-      '@username' => $account->getAccountName(),
-      '@uid' => $account->id(),
-    ]);
+    // Only send verification email for self-registration (not admin-created users)
+    if (!$is_admin_creating) {
+      // Send our custom verification email
+      avt_opportunity_send_verification_email($account);
+      
+      \Drupal::logger('avt_opportunity')->info('User @username (@uid) created and blocked until email verification', [
+        '@username' => $account->getAccountName(),
+        '@uid' => $account->id(),
+      ]);
+    }
+    else {
+      \Drupal::logger('avt_opportunity')->info('User @username (@uid) created by admin - no verification email sent, user is active', [
+        '@username' => $account->getAccountName(),
+        '@uid' => $account->id(),
+      ]);
+    }
   }
 }
 
@@ -177,12 +194,29 @@ function avt_opportunity_form_alter(&$form, FormStateInterface $form_state, $for
       ];
     }
     
-    // Hide roles field from regular users
+    // Customize roles field based on current user
     if (isset($form['account']['roles'])) {
       $current_user = \Drupal::currentUser();
-      if (!$current_user->hasPermission('administer users')) {
+      
+      // For opportunity_admin role - show only candidate and faculty options
+      if ($current_user->hasRole('opportunity_admin') && !$current_user->hasRole('administrator')) {
+        // Ensure roles field is visible
+        $form['account']['roles']['#access'] = TRUE;
+        
+        // Limit to only candidate and faculty roles
+        $allowed_roles = ['candidate', 'faculty'];
+        if (isset($form['account']['roles']['#options'])) {
+          $form['account']['roles']['#options'] = array_intersect_key(
+            $form['account']['roles']['#options'],
+            array_flip($allowed_roles)
+          );
+        }
+      }
+      // Hide roles completely from regular users (no admin permissions and not opportunity_admin)
+      elseif (!$current_user->hasPermission('administer users')) {
         $form['account']['roles']['#access'] = FALSE;
       }
+      // Administrator can see all roles (no changes needed)
     }
     
     // Disable Drupal's default account notification emails
@@ -204,7 +238,9 @@ function avt_opportunity_form_alter(&$form, FormStateInterface $form_state, $for
   // POST APPLYING FOR WEBFORM ENHANCEMENTS
   // ============================================
   
-  // Only process webform submission forms
+  // Only process webform submission forms (including test forms)
+  // Test forms use: webform_submission_WEBFORM_ID_test_form
+  // Regular forms use: webform_submission_WEBFORM_ID_add_form
   if (strpos($form_id, 'webform_submission_') !== 0) {
     return;
   }
@@ -223,29 +259,95 @@ function avt_opportunity_form_alter(&$form, FormStateInterface $form_state, $for
 
   if (!$behavior_service->needsPostApplyingValidation($webform)) {
     // Simple form - no modifications needed
+    \Drupal::logger('avt_opportunity')->notice('Form @id skipped - not opportunity form', ['@id' => $form_id]);
     return;
   }
 
+  // DEBUG: We're processing an opportunity form
+  \Drupal::logger('avt_opportunity')->notice('Processing opportunity form: @wf', ['@wf' => $webform->id()]);
+
   // ✅ COMPLEX FORM - Add dynamic behaviors
 
-  // Attach library for AJAX
+  // Get field mapping service first
+  $field_mapping_service = \Drupal::service('avt_opportunity.field_mapping');
+  
+  // Get configured field names
+  $post_field_name = $field_mapping_service->getPostField($webform) ?: 'post_applying_for';
+  $dept_field_name = $field_mapping_service->getDepartmentField($webform) ?: 'department_applying_to';
+  $faculty_field_name = $field_mapping_service->getFacultyField($webform) ?: 'proposed_faculty_mentor';
+  
+  // Get category field from settings
+  $avt_settings = $webform->getThirdPartySetting('avt_opportunity', 'settings', []);
+  $category_field_name = $avt_settings['category_field'] ?? '';
+  $enable_category_field = $avt_settings['enable_category_field'] ?? FALSE;
+
+  // Attach library for AJAX and cascading dropdowns
   $form['#attached']['library'][] = 'avt_opportunity/post-applying-ajax';
+  $form['#attached']['library'][] = 'avt_opportunity/category-field-visibility';
+  $form['#attached']['library'][] = 'avt_opportunity/cascading-dropdowns';
 
-  // Find and modify fields
+  // Attach configuration for JavaScript - including mapped field names
+  $form['#attached']['drupalSettings']['avtOpportunity']['postCategoryMap'] = avt_opportunity_get_post_category_map();
+  $form['#attached']['drupalSettings']['avtOpportunity']['categoryFieldConfig'] = avt_opportunity_get_category_field_config();
+  $form['#attached']['drupalSettings']['avtOpportunity']['fieldMapping'] = [
+    'postField' => $post_field_name,
+    'departmentField' => $dept_field_name,
+    'facultyField' => $faculty_field_name,
+    'categoryField' => $category_field_name,
+    'enableCategoryField' => $enable_category_field,
+  ];
+
+  // Find and modify fields using FieldMappingService
   $elements = $webform->getElementsDecoded();
+  
+  // Get configured field names
+  $post_field_name = $field_mapping_service->getPostField($webform) ?: 'post_applying_for';
+  $dept_field_name = $field_mapping_service->getDepartmentField($webform) ?: 'department_applying_to';
+  $faculty_field_name = $field_mapping_service->getFacultyField($webform) ?: 'proposed_faculty_mentor';
 
-  // Add AJAX to post_applying_for field
-  $post_field_path = $behavior_service->findFieldPath($elements, 'post_applying_for');
+  // Add AJAX to post field
+  $post_field_path = $behavior_service->findFieldPath($elements, $post_field_name);
+  
+  // DEBUG: Log what we're finding
+  \Drupal::logger('avt_opportunity')->notice('Looking for field @name, path=@path, form_keys=@keys', [
+    '@name' => $post_field_name,
+    '@path' => json_encode($post_field_path),
+    '@keys' => json_encode(array_keys($form)),
+  ]);
+  
   if ($post_field_path) {
+    // In webform render array, elements are inside 'elements' key
     $field_ref = &$form;
+    
+    // Check if we need to go through 'elements' first
+    if (isset($form['elements'])) {
+      $field_ref = &$form['elements'];
+    }
+    
     foreach ($post_field_path as $key) {
       if (!isset($field_ref[$key])) {
+        \Drupal::logger('avt_opportunity')->warning('Key @key not found in form. Available: @avail', [
+          '@key' => $key,
+          '@avail' => json_encode(array_keys($field_ref)),
+        ]);
         break;
       }
       $field_ref = &$field_ref[$key];
     }
 
     if (isset($field_ref['#type'])) {
+      // POPULATE POST OPTIONS with active posts
+      $post_service = \Drupal::service('avt_opportunity.post_config');
+      $active_posts = $post_service->getActivePosts();
+      
+      if (!empty($active_posts)) {
+        $options = ['' => t('- Select -')];
+        foreach ($active_posts as $post) {
+          $options[$post['id']] = $post['post_title'];
+        }
+        $field_ref['#options'] = $options;
+      }
+      
       $field_ref['#ajax'] = [
         'callback' => 'avt_opportunity_ajax_update_department',
         'event' => 'change',
@@ -259,7 +361,7 @@ function avt_opportunity_form_alter(&$form, FormStateInterface $form_state, $for
   }
 
   // Add wrapper and AJAX to department field
-  $dept_field_path = $behavior_service->findFieldPath($elements, 'department_applying_to');
+  $dept_field_path = $behavior_service->findFieldPath($elements, $dept_field_name);
   if ($dept_field_path) {
     $field_ref = &$form;
     foreach ($dept_field_path as $key) {
@@ -284,7 +386,7 @@ function avt_opportunity_form_alter(&$form, FormStateInterface $form_state, $for
       ];
 
       // Update department options based on selected post
-      $post_id = $form_state->getValue('post_applying_for');
+      $post_id = $form_state->getValue($post_field_name);
       if ($post_id) {
         $post_service = \Drupal::service('avt_opportunity.post_config');
         $departments = $post_service->getDepartmentsForPost($post_id);
@@ -296,7 +398,7 @@ function avt_opportunity_form_alter(&$form, FormStateInterface $form_state, $for
   }
 
   // Add wrapper to faculty field
-  $faculty_field_path = $behavior_service->findFieldPath($elements, 'proposed_faculty_mentor');
+  $faculty_field_path = $behavior_service->findFieldPath($elements, $faculty_field_name);
   if ($faculty_field_path) {
     $field_ref = &$form;
     foreach ($faculty_field_path as $key) {
@@ -311,8 +413,8 @@ function avt_opportunity_form_alter(&$form, FormStateInterface $form_state, $for
       $field_ref['#suffix'] = '</div>';
 
       // Update faculty options based on selected department
-      $post_id = $form_state->getValue('post_applying_for');
-      $dept_id = $form_state->getValue('department_applying_to');
+      $post_id = $form_state->getValue($post_field_name);
+      $dept_id = $form_state->getValue($dept_field_name);
       if ($post_id && $dept_id) {
         $post_service = \Drupal::service('avt_opportunity.post_config');
         $faculty = $post_service->getFacultyForPost($post_id, $dept_id);
@@ -359,16 +461,30 @@ function avt_opportunity_user_register_form_validate($form, FormStateInterface $
  * Custom submit handler for user registration form.
  */
 function avt_opportunity_user_register_form_submit($form, FormStateInterface $form_state) {
-  // Get the email address from form values
-  $email = $form_state->getValue('mail');
+  // Check if admin is creating user
+  $current_user = \Drupal::currentUser();
+  $is_admin_creating = $current_user->hasPermission('administer users') || $current_user->hasRole('opportunity_admin');
   
-  // Store email in session to display on thank you page
-  $request = \Drupal::request();
-  $session = $request->getSession();
-  $session->set('registration_email', $email);
-  
-  // Redirect to thank you page
-  $form_state->setRedirect('avt_opportunity.registration_thank_you', [], ['query' => ['email' => $email]]);
+  if ($is_admin_creating) {
+    // Admin created user - show success message and redirect to people list
+    $username = $form_state->getValue('name');
+    \Drupal::messenger()->addStatus(t('User %username has been created successfully.', ['%username' => $username]));
+    
+    // Redirect to people list
+    $form_state->setRedirect('entity.user.collection');
+  }
+  else {
+    // Self-registration - redirect to thank you page
+    $email = $form_state->getValue('mail');
+    
+    // Store email in session to display on thank you page
+    $request = \Drupal::request();
+    $session = $request->getSession();
+    $session->set('registration_email', $email);
+    
+    // Redirect to thank you page
+    $form_state->setRedirect('avt_opportunity.registration_thank_you', [], ['query' => ['email' => $email]]);
+  }
 }
 
 /**
@@ -547,19 +663,25 @@ function avt_opportunity_get_candidate_email(array $data) {
  * AJAX callback to update department options.
  */
 function avt_opportunity_ajax_update_department(array &$form, FormStateInterface $form_state) {
-  $post_id = $form_state->getValue('post_applying_for');
+  // Get the webform and find configured field names
+  $webform_submission = $form_state->getFormObject()->getEntity();
+  $webform = $webform_submission->getWebform();
+  
+  $field_mapping_service = \Drupal::service('avt_opportunity.field_mapping');
+  $behavior_service = \Drupal::service('avt_opportunity.form_behavior');
+  
+  $post_field_name = $field_mapping_service->getPostField($webform) ?: 'post_applying_for';
+  $dept_field_name = $field_mapping_service->getDepartmentField($webform) ?: 'department_applying_to';
+  
+  $post_id = $form_state->getValue($post_field_name);
 
   if (!$post_id) {
     return $form;
   }
 
-  // Get the webform and find the department field
-  $webform_submission = $form_state->getFormObject()->getEntity();
-  $webform = $webform_submission->getWebform();
-  $behavior_service = \Drupal::service('avt_opportunity.form_behavior');
   $elements = $webform->getElementsDecoded();
 
-  $dept_field_path = $behavior_service->findFieldPath($elements, 'department_applying_to');
+  $dept_field_path = $behavior_service->findFieldPath($elements, $dept_field_name);
   if ($dept_field_path) {
     $field_ref = &$form;
     foreach ($dept_field_path as $key) {
@@ -587,20 +709,27 @@ function avt_opportunity_ajax_update_department(array &$form, FormStateInterface
  * AJAX callback to update faculty options.
  */
 function avt_opportunity_ajax_update_faculty(array &$form, FormStateInterface $form_state) {
-  $post_id = $form_state->getValue('post_applying_for');
-  $dept_id = $form_state->getValue('department_applying_to');
+  // Get the webform and find configured field names
+  $webform_submission = $form_state->getFormObject()->getEntity();
+  $webform = $webform_submission->getWebform();
+  
+  $field_mapping_service = \Drupal::service('avt_opportunity.field_mapping');
+  $behavior_service = \Drupal::service('avt_opportunity.form_behavior');
+  
+  $post_field_name = $field_mapping_service->getPostField($webform) ?: 'post_applying_for';
+  $dept_field_name = $field_mapping_service->getDepartmentField($webform) ?: 'department_applying_to';
+  $faculty_field_name = $field_mapping_service->getFacultyField($webform) ?: 'proposed_faculty_mentor';
+  
+  $post_id = $form_state->getValue($post_field_name);
+  $dept_id = $form_state->getValue($dept_field_name);
 
   if (!$post_id || !$dept_id) {
     return $form;
   }
 
-  // Get the webform and find the faculty field
-  $webform_submission = $form_state->getFormObject()->getEntity();
-  $webform = $webform_submission->getWebform();
-  $behavior_service = \Drupal::service('avt_opportunity.form_behavior');
   $elements = $webform->getElementsDecoded();
 
-  $faculty_field_path = $behavior_service->findFieldPath($elements, 'proposed_faculty_mentor');
+  $faculty_field_path = $behavior_service->findFieldPath($elements, $faculty_field_name);
   if ($faculty_field_path) {
     $field_ref = &$form;
     foreach ($faculty_field_path as $key) {
@@ -625,9 +754,104 @@ function avt_opportunity_ajax_update_faculty(array &$form, FormStateInterface $f
 }
 
 /**
+ * Get category field visibility configuration.
+ * 
+ * Define which fields should be visible for each category.
+ * Note: Field names are now configurable via webform settings.
+ * 
+ * @return array
+ *   Array keyed by category_tid with array of visible field machine names.
+ */
+function avt_opportunity_get_category_field_config() {
+  // Load all opportunity categories and their configured fields
+  $config = [];
+  
+  $terms = \Drupal::entityTypeManager()
+    ->getStorage('taxonomy_term')
+    ->loadByProperties(['vid' => 'opportunity_categories']);
+  
+  foreach ($terms as $term) {
+    $tid = $term->id();
+    $name = strtolower($term->getName());
+    
+    // Default: include generic field patterns that may match configured names
+    // The actual field names are configured per-webform in AVT Opportunity Settings
+    $visible_fields = [
+      // These are common patterns - actual names come from webform settings
+      'applicant_name',
+      'applicant_email',
+      'phone_number',
+      'address',
+    ];
+    
+    // Category-specific field visibility
+    // Check for "externally funded" - may not need faculty mentor initially
+    if (strpos($name, 'externally') !== FALSE) {
+      $visible_fields = array_merge($visible_fields, [
+        'funding_agency',
+        'project_title',
+        'funding_amount',
+        'funding_period',
+      ]);
+    }
+    
+    // Check for "abdul kalam" - special fellowship fields
+    if (strpos($name, 'abdul kalam') !== FALSE || strpos($name, 'kalam') !== FALSE) {
+      $visible_fields = array_merge($visible_fields, [
+        'research_area',
+        'phd_details',
+        'publication_list',
+      ]);
+    }
+    
+    // Check for "faculty project" - project-specific fields
+    if (strpos($name, 'faculty project') !== FALSE) {
+      $visible_fields = array_merge($visible_fields, [
+        'project_code',
+        'project_duration',
+        'funding_source',
+      ]);
+    }
+    
+    // Store third-party settings if configured on term
+    if ($term->hasField('field_visible_webform_fields') && !$term->get('field_visible_webform_fields')->isEmpty()) {
+      $configured_fields = $term->get('field_visible_webform_fields')->value;
+      if ($configured_fields) {
+        $visible_fields = array_filter(array_map('trim', explode(',', $configured_fields)));
+      }
+    }
+    
+    $config[$tid] = $visible_fields;
+  }
+  
+  return $config;
+}
+
+/**
+ * Get post to category mapping for JavaScript.
+ * 
+ * @return array
+ *   Array mapping post_id => category_tid.
+ */
+function avt_opportunity_get_post_category_map() {
+  $post_service = \Drupal::service('avt_opportunity.post_config');
+  $active_posts = $post_service->getActivePosts();
+  
+  $map = [];
+  foreach ($active_posts as $post) {
+    $map[$post['id']] = $post['category_tid'] ?? 0;
+  }
+  
+  return $map;
+}
+
+/**
  * Implements hook_webform_element_alter().
  * 
- * Dynamically populate post_applying_for field with active posts.
+ * Dynamically populate post selection field with active posts.
+ * Uses FieldMappingService to determine which field should be populated.
+ * 
+ * NOTE: Options are also populated in hook_form_alter for better reliability.
  */
 function avt_opportunity_webform_element_alter(array &$element, FormStateInterface $form_state, array $context) {
   if (!isset($context['element']['#webform_key'])) {
@@ -636,15 +860,58 @@ function avt_opportunity_webform_element_alter(array &$element, FormStateInterfa
 
   $field_key = $context['element']['#webform_key'];
 
-  // Populate post_applying_for with active posts
-  if ($field_key === 'post_applying_for') {
+  // Try multiple ways to get the webform
+  $webform = NULL;
+  
+  // Method 1: From context element #webform property (string ID)
+  if (!empty($context['element']['#webform'])) {
+    $webform_id = $context['element']['#webform'];
+    if (is_string($webform_id)) {
+      $webform = \Drupal\webform\Entity\Webform::load($webform_id);
+    }
+    elseif ($webform_id instanceof \Drupal\webform\Entity\Webform) {
+      $webform = $webform_id;
+    }
+  }
+  
+  // Method 2: From form state form object
+  if (!$webform) {
+    $form_object = $form_state->getFormObject();
+    if ($form_object && method_exists($form_object, 'getWebform')) {
+      $webform = $form_object->getWebform();
+    }
+    elseif ($form_object && method_exists($form_object, 'getEntity')) {
+      $entity = $form_object->getEntity();
+      if ($entity && method_exists($entity, 'getWebform')) {
+        $webform = $entity->getWebform();
+      }
+    }
+  }
+  
+  if (!$webform) {
+    return;
+  }
+
+  // Use FieldMappingService to get configured field names
+  $field_mapping_service = \Drupal::service('avt_opportunity.field_mapping');
+  
+  // Check if this webform is an opportunity form
+  if (!$field_mapping_service->isOpportunityForm($webform)) {
+    return;
+  }
+
+  // Get the configured post field name
+  $post_field = $field_mapping_service->getPostField($webform);
+
+  // Populate the post field with active posts
+  if ($post_field && $field_key === $post_field) {
     $post_service = \Drupal::service('avt_opportunity.post_config');
     $active_posts = $post_service->getActivePosts();
 
     if (!empty($active_posts)) {
       $options = [];
       foreach ($active_posts as $post) {
-        $options[$post['id']] = $post['post_title'] . ' (' . $post['batch_name'] . ')';
+        $options[$post['id']] = $post['post_title'];
       }
 
       $element['#options'] = $options;
@@ -713,3 +980,932 @@ function avt_opportunity_toolbar() {
   return $items;
 }
 
+/**
+ * Implements hook_form_FORM_ID_alter() for webform settings form.
+ * 
+ * Adds AVT Opportunity Settings to webform settings.
+ */
+function avt_opportunity_form_webform_settings_form_alter(&$form, FormStateInterface $form_state, $form_id) {
+  // Get the webform entity
+  $webform = $form_state->getFormObject()->getEntity();
+  
+  // Get existing third-party settings
+  $avt_settings = $webform->getThirdPartySetting('avt_opportunity', 'settings', []);
+  
+  // Get all select/dropdown fields from the webform
+  $field_options = avt_opportunity_get_webform_field_options($webform);
+  
+  // Add AVT Opportunity Settings section
+  $form['avt_opportunity_settings'] = [
+    '#type' => 'details',
+    '#title' => t('AVT Opportunity Settings'),
+    '#description' => t('Configure this webform for the AVT Opportunity system. Map form fields to enable dynamic filtering of departments and faculty based on selected post.'),
+    '#open' => TRUE,
+    '#weight' => -10,
+  ];
+  
+  $form['avt_opportunity_settings']['avt_opportunity_form_type'] = [
+    '#type' => 'select',
+    '#title' => t('Form Type'),
+    '#description' => t('Select "PDF Form" for Post-Doctoral Fellowship application forms. Select "Normal Form" for general applications. Select "Other" to disable all opportunity features.'),
+    '#options' => [
+      'other' => t('Other (No opportunity features)'),
+      'pdf' => t('PDF Form (Post-Doctoral Fellowship)'),
+      'normal' => t('Normal Form (General Applications)'),
+    ],
+    '#default_value' => $avt_settings['form_type'] ?? 'other',
+  ];
+  
+  // --- Field Mapping Section ---
+  $form['avt_opportunity_settings']['field_mapping'] = [
+    '#type' => 'fieldset',
+    '#title' => t('Field Mappings'),
+    '#description' => t('Map your webform fields to opportunity system features. Enable each feature and select the corresponding field from your form.'),
+    '#states' => [
+      'visible' => [
+        ':input[name="avt_opportunity_form_type"]' => [
+          ['value' => 'pdf'],
+          ['value' => 'normal'],
+        ],
+      ],
+    ],
+  ];
+  
+  // Post Selection Field
+  $form['avt_opportunity_settings']['field_mapping']['enable_post_selection'] = [
+    '#type' => 'checkbox',
+    '#title' => t('Enable Post/Opportunity Selection'),
+    '#description' => t('Allow candidates to select which post/opportunity they are applying for. This enables duplicate prevention and batch tracking.'),
+    '#default_value' => $avt_settings['enable_post_selection'] ?? FALSE,
+  ];
+  
+  $form['avt_opportunity_settings']['field_mapping']['post_field'] = [
+    '#type' => 'select',
+    '#title' => t('Post Selection Field'),
+    '#description' => t('Select the field that will contain the post/opportunity dropdown. This field will be populated with active posts.'),
+    '#options' => ['' => t('- Select field -')] + $field_options,
+    '#default_value' => $avt_settings['post_field'] ?? '',
+    '#states' => [
+      'visible' => [
+        ':input[name="enable_post_selection"]' => ['checked' => TRUE],
+      ],
+      'required' => [
+        ':input[name="enable_post_selection"]' => ['checked' => TRUE],
+      ],
+    ],
+  ];
+  
+  // Department Selection Field
+  $form['avt_opportunity_settings']['field_mapping']['enable_department_selection'] = [
+    '#type' => 'checkbox',
+    '#title' => t('Enable Department Selection'),
+    '#description' => t('Allow candidates to select a department. Departments can be filtered based on post configuration.'),
+    '#default_value' => $avt_settings['enable_department_selection'] ?? FALSE,
+  ];
+  
+  $form['avt_opportunity_settings']['field_mapping']['department_field'] = [
+    '#type' => 'select',
+    '#title' => t('Department Selection Field'),
+    '#description' => t('Select the field that will contain the department dropdown.'),
+    '#options' => ['' => t('- Select field -')] + $field_options,
+    '#default_value' => $avt_settings['department_field'] ?? '',
+    '#states' => [
+      'visible' => [
+        ':input[name="enable_department_selection"]' => ['checked' => TRUE],
+      ],
+      'required' => [
+        ':input[name="enable_department_selection"]' => ['checked' => TRUE],
+      ],
+    ],
+  ];
+  
+  // Faculty Selection Field
+  $form['avt_opportunity_settings']['field_mapping']['enable_faculty_selection'] = [
+    '#type' => 'checkbox',
+    '#title' => t('Enable Faculty Mentor Selection'),
+    '#description' => t('Allow candidates to select a faculty mentor. Faculty can be filtered by department and post configuration.'),
+    '#default_value' => $avt_settings['enable_faculty_selection'] ?? FALSE,
+  ];
+  
+  $form['avt_opportunity_settings']['field_mapping']['faculty_field'] = [
+    '#type' => 'select',
+    '#title' => t('Faculty Mentor Field'),
+    '#description' => t('Select the field that will contain the faculty mentor dropdown.'),
+    '#options' => ['' => t('- Select field -')] + $field_options,
+    '#default_value' => $avt_settings['faculty_field'] ?? '',
+    '#states' => [
+      'visible' => [
+        ':input[name="enable_faculty_selection"]' => ['checked' => TRUE],
+      ],
+      'required' => [
+        ':input[name="enable_faculty_selection"]' => ['checked' => TRUE],
+      ],
+    ],
+  ];
+
+  // Category Field for conditional visibility
+  $form['avt_opportunity_settings']['field_mapping']['enable_category_field'] = [
+    '#type' => 'checkbox',
+    '#title' => t('Enable Category-based Field Visibility'),
+    '#description' => t('Use a hidden field to store post category ID for conditional field visibility in webform.'),
+    '#default_value' => $avt_settings['enable_category_field'] ?? FALSE,
+  ];
+
+  // Get all hidden fields from webform for category field selection
+  $hidden_field_options = _avt_opportunity_get_hidden_fields($webform);
+  
+  $form['avt_opportunity_settings']['field_mapping']['category_field'] = [
+    '#type' => 'select',
+    '#title' => t('Category ID Field'),
+    '#description' => t('Select a hidden field that will store the post category ID. Use this for webform conditional visibility.'),
+    '#options' => ['' => t('- Select field -')] + $hidden_field_options,
+    '#default_value' => $avt_settings['category_field'] ?? '',
+    '#states' => [
+      'visible' => [
+        ':input[name="enable_category_field"]' => ['checked' => TRUE],
+      ],
+    ],
+  ];
+
+  $form['avt_opportunity_settings']['field_mapping']['category_field_manual'] = [
+    '#type' => 'textfield',
+    '#title' => t('Or enter field machine name'),
+    '#description' => t('If the hidden field is not listed above, enter its machine name here (e.g., pdf_post_category_id).'),
+    '#default_value' => $avt_settings['category_field_manual'] ?? '',
+    '#states' => [
+      'visible' => [
+        ':input[name="enable_category_field"]' => ['checked' => TRUE],
+      ],
+    ],
+  ];
+  
+  // --- Behavior Settings Section ---
+  $form['avt_opportunity_settings']['behavior_settings'] = [
+    '#type' => 'fieldset',
+    '#title' => t('Behavior Settings'),
+    '#description' => t('Configure how the opportunity system behaves for this form.'),
+    '#states' => [
+      'visible' => [
+        ':input[name="avt_opportunity_form_type"]' => [
+          ['value' => 'pdf'],
+          ['value' => 'normal'],
+        ],
+      ],
+    ],
+  ];
+  
+  $form['avt_opportunity_settings']['behavior_settings']['filter_departments_by_post'] = [
+    '#type' => 'checkbox',
+    '#title' => t('Filter departments by post configuration'),
+    '#description' => t('Only show departments that are allowed for the selected post.'),
+    '#default_value' => $avt_settings['filter_departments_by_post'] ?? TRUE,
+    '#states' => [
+      'visible' => [
+        ':input[name="enable_department_selection"]' => ['checked' => TRUE],
+      ],
+    ],
+  ];
+  
+  $form['avt_opportunity_settings']['behavior_settings']['filter_faculty_by_department'] = [
+    '#type' => 'checkbox',
+    '#title' => t('Filter faculty by selected department'),
+    '#description' => t('Only show faculty members who belong to the selected department.'),
+    '#default_value' => $avt_settings['filter_faculty_by_department'] ?? TRUE,
+    '#states' => [
+      'visible' => [
+        ':input[name="enable_faculty_selection"]' => ['checked' => TRUE],
+      ],
+    ],
+  ];
+  
+  $form['avt_opportunity_settings']['behavior_settings']['filter_faculty_by_post'] = [
+    '#type' => 'checkbox',
+    '#title' => t('Filter faculty by post configuration'),
+    '#description' => t('Only show faculty members that are allowed for the selected post.'),
+    '#default_value' => $avt_settings['filter_faculty_by_post'] ?? TRUE,
+    '#states' => [
+      'visible' => [
+        ':input[name="enable_faculty_selection"]' => ['checked' => TRUE],
+      ],
+    ],
+  ];
+  
+  $form['avt_opportunity_settings']['behavior_settings']['prevent_duplicate_applications'] = [
+    '#type' => 'checkbox',
+    '#title' => t('Prevent duplicate applications'),
+    '#description' => t('Block candidates from submitting multiple applications for the same post (while their application is pending or under review).'),
+    '#default_value' => $avt_settings['prevent_duplicate_applications'] ?? TRUE,
+    '#states' => [
+      'visible' => [
+        ':input[name="enable_post_selection"]' => ['checked' => TRUE],
+      ],
+    ],
+  ];
+  
+  $form['avt_opportunity_settings']['behavior_settings']['track_applications'] = [
+    '#type' => 'checkbox',
+    '#title' => t('Track applications in database'),
+    '#description' => t('Record application details (candidate, post, department, faculty) for reporting and lifecycle management.'),
+    '#default_value' => $avt_settings['track_applications'] ?? TRUE,
+    '#states' => [
+      'visible' => [
+        ':input[name="enable_post_selection"]' => ['checked' => TRUE],
+      ],
+    ],
+  ];
+  
+  // Add submit handler to save our settings
+  $form['actions']['submit']['#submit'][] = 'avt_opportunity_webform_settings_submit';
+}
+
+/**
+ * Helper function to get all select/dropdown fields from a webform.
+ *
+ * @param \Drupal\webform\Entity\Webform $webform
+ *   The webform entity.
+ *
+ * @return array
+ *   Array of field options keyed by machine name.
+ */
+function avt_opportunity_get_webform_field_options($webform) {
+  $elements = $webform->getElementsDecoded();
+  $options = [];
+  
+  // Recursively find all select-type fields
+  _avt_opportunity_extract_select_fields($elements, $options);
+  
+  return $options;
+}
+
+/**
+ * Recursively extracts select-type fields from webform elements.
+ *
+ * @param array $elements
+ *   The webform elements array.
+ * @param array &$options
+ *   Reference to the options array to populate.
+ * @param string $prefix
+ *   Optional prefix for nested elements.
+ */
+function _avt_opportunity_extract_select_fields(array $elements, array &$options, $prefix = '') {
+  $select_types = [
+    'select',
+    'webform_select_other',
+    'radios',
+    'checkboxes',
+    'entity_autocomplete',
+    'webform_entity_select',
+  ];
+  
+  foreach ($elements as $key => $element) {
+    // Skip non-element keys (those starting with #)
+    if (strpos($key, '#') === 0) {
+      continue;
+    }
+    
+    if (!is_array($element)) {
+      continue;
+    }
+    
+    // Check if this is a select-type element
+    if (isset($element['#type']) && in_array($element['#type'], $select_types)) {
+      $title = $element['#title'] ?? $key;
+      $options[$key] = $title . ' (' . $key . ')';
+    }
+    
+    // Recursively check nested elements (e.g., inside flexbox, wizard pages)
+    foreach ($element as $subkey => $subelement) {
+      if (strpos($subkey, '#') !== 0 && is_array($subelement)) {
+        _avt_opportunity_extract_select_fields([$subkey => $subelement], $options, $prefix . $key . '.');
+      }
+    }
+  }
+}
+
+/**
+ * Get hidden fields from a webform for category field selection.
+ *
+ * @param \Drupal\webform\WebformInterface $webform
+ *   The webform entity.
+ *
+ * @return array
+ *   Array of hidden field options.
+ */
+function _avt_opportunity_get_hidden_fields($webform) {
+  $options = [];
+  $elements = $webform->getElementsDecoded();
+  _avt_opportunity_extract_hidden_fields($elements, $options);
+  return $options;
+}
+
+/**
+ * Recursively extract hidden fields from webform elements.
+ */
+function _avt_opportunity_extract_hidden_fields(array $elements, array &$options, $prefix = '') {
+  $hidden_types = ['hidden', 'value'];
+  
+  foreach ($elements as $key => $element) {
+    if (strpos($key, '#') === 0) {
+      continue;
+    }
+    
+    if (!is_array($element)) {
+      continue;
+    }
+    
+    if (isset($element['#type']) && in_array($element['#type'], $hidden_types)) {
+      $title = $element['#title'] ?? $key;
+      $options[$key] = $title . ' (' . $key . ')';
+    }
+    
+    // Recursively check nested elements
+    foreach ($element as $subkey => $subelement) {
+      if (strpos($subkey, '#') !== 0 && is_array($subelement)) {
+        _avt_opportunity_extract_hidden_fields([$subkey => $subelement], $options, $prefix . $key . '.');
+      }
+    }
+  }
+}
+
+/**
+ * Submit handler for webform settings form.
+ */
+function avt_opportunity_webform_settings_submit($form, FormStateInterface $form_state) {
+  $webform = $form_state->getFormObject()->getEntity();
+  
+  // Determine category field - use manual entry if provided, otherwise use dropdown
+  $category_field = $form_state->getValue('category_field_manual');
+  if (empty($category_field)) {
+    $category_field = $form_state->getValue('category_field');
+  }
+  
+  $settings = [
+    'form_type' => $form_state->getValue('avt_opportunity_form_type'),
+    // Field mappings
+    'enable_post_selection' => (bool) $form_state->getValue('enable_post_selection'),
+    'post_field' => $form_state->getValue('post_field'),
+    'enable_department_selection' => (bool) $form_state->getValue('enable_department_selection'),
+    'department_field' => $form_state->getValue('department_field'),
+    'enable_faculty_selection' => (bool) $form_state->getValue('enable_faculty_selection'),
+    'faculty_field' => $form_state->getValue('faculty_field'),
+    // Category field for conditional visibility
+    'enable_category_field' => (bool) $form_state->getValue('enable_category_field'),
+    'category_field' => $category_field,
+    'category_field_manual' => $form_state->getValue('category_field_manual'),
+    // Behavior settings
+    'filter_departments_by_post' => (bool) $form_state->getValue('filter_departments_by_post'),
+    'filter_faculty_by_department' => (bool) $form_state->getValue('filter_faculty_by_department'),
+    'filter_faculty_by_post' => (bool) $form_state->getValue('filter_faculty_by_post'),
+    'prevent_duplicate_applications' => (bool) $form_state->getValue('prevent_duplicate_applications'),
+    'track_applications' => (bool) $form_state->getValue('track_applications'),
+  ];
+  
+  $webform->setThirdPartySetting('avt_opportunity', 'settings', $settings);
+  $webform->save();
+  
+  \Drupal::messenger()->addStatus(t('AVT Opportunity settings saved.'));
+}
+
+/**
+ * Helper function to get webforms filtered by form type.
+ *
+ * @param string|null $form_type
+ *   The form type to filter by ('pdf' or 'other'), or NULL for all forms.
+ *
+ * @return array
+ *   Array of webform options keyed by webform ID.
+ */
+function avt_opportunity_get_webforms_by_form_type($form_type = NULL) {
+  $webforms = \Drupal::entityTypeManager()
+    ->getStorage('webform')
+    ->loadMultiple();
+  
+  $options = [];
+  
+  foreach ($webforms as $webform) {
+    $avt_settings = $webform->getThirdPartySetting('avt_opportunity', 'settings', []);
+    $webform_type = $avt_settings['form_type'] ?? 'other';
+    
+    // If form type filter is provided, only include matching forms
+    if ($form_type !== NULL && $webform_type !== $form_type) {
+      continue;
+    }
+    
+    $options[$webform->id()] = $webform->label();
+  }
+  
+  return $options;
+}
+
+/**
+ * Implements hook_webform_options_WEBFORM_OPTIONS_ID_alter().
+ *
+ * Provides dynamic options for the "avt_active_posts" options ID.
+ * This populates select elements that have #options = 'avt_active_posts'.
+ */
+function avt_opportunity_webform_options_avt_active_posts_alter(array &$options, array &$element) {
+  try {
+    /** @var \Drupal\avt_opportunity\Service\PostApplyingConfigService $post_service */
+    $post_service = \Drupal::service('avt_opportunity.post_config');
+    $active_posts = $post_service->getActivePosts();
+    
+    if (!empty($active_posts)) {
+      // Add a "Select" placeholder
+      $options[''] = t('- Select -');
+      
+      foreach ($active_posts as $post) {
+        // Only show the post title
+        $options[$post['id']] = $post['post_title'];
+      }
+    }
+    else {
+      $options[''] = t('- No posts available -');
+    }
+  }
+  catch (\Exception $e) {
+    \Drupal::logger('avt_opportunity')->error('Error loading active posts options: @error', ['@error' => $e->getMessage()]);
+    $options[''] = t('- Error loading posts -');
+  }
+}
+
+/**
+ * Implements hook_webform_options_WEBFORM_OPTIONS_ID_alter().
+ *
+ * Provides dynamic options for the "avt_departments" options ID.
+ * Loads departments from the 'department' taxonomy vocabulary.
+ */
+function avt_opportunity_webform_options_avt_departments_alter(array &$options, array &$element) {
+  try {
+    $terms = \Drupal::entityTypeManager()
+      ->getStorage('taxonomy_term')
+      ->loadTree('department', 0, NULL, TRUE);
+    
+    if (!empty($terms)) {
+      $options[''] = t('- Select Department -');
+      
+      foreach ($terms as $term) {
+        $options[$term->id()] = $term->getName();
+      }
+    }
+    else {
+      $options[''] = t('- No departments available -');
+    }
+  }
+  catch (\Exception $e) {
+    \Drupal::logger('avt_opportunity')->error('Error loading departments: @error', ['@error' => $e->getMessage()]);
+    $options[''] = t('- Error loading departments -');
+  }
+}
+
+/**
+ * Implements hook_webform_options_WEBFORM_OPTIONS_ID_alter().
+ *
+ * Provides dynamic options for the "avt_faculty" options ID.
+ * Loads users with the 'faculty' role.
+ */
+function avt_opportunity_webform_options_avt_faculty_alter(array &$options, array &$element) {
+  try {
+    $users = \Drupal::entityTypeManager()
+      ->getStorage('user')
+      ->loadByProperties(['roles' => 'faculty', 'status' => 1]);
+    
+    if (!empty($users)) {
+      $options[''] = t('- Select Faculty Mentor -');
+      
+      foreach ($users as $user) {
+        // Try to get full name from field, fallback to display name
+        $name = $user->getDisplayName();
+        if ($user->hasField('field_full_name') && !$user->get('field_full_name')->isEmpty()) {
+          $name = $user->get('field_full_name')->value;
+        }
+        elseif ($user->hasField('field_name') && !$user->get('field_name')->isEmpty()) {
+          $name = $user->get('field_name')->value;
+        }
+        $options[$user->id()] = $name;
+      }
+    }
+    else {
+      $options[''] = t('- No faculty available -');
+    }
+  }
+  catch (\Exception $e) {
+    \Drupal::logger('avt_opportunity')->error('Error loading faculty: @error', ['@error' => $e->getMessage()]);
+    $options[''] = t('- Error loading faculty -');
+  }
+}
+
+/**
+ * Implements hook_form_FORM_ID_alter() for webform submission forms.
+ *
+ * Adds custom validation to PDF webform to check for duplicate post submissions.
+ * Also removes the "already submitted" message since PDF allows multiple submissions per post.
+ */
+function avt_opportunity_form_webform_submission_post_doctoral_fellowship_pdf_ext_add_form_alter(&$form, FormStateInterface $form_state, $form_id) {
+  // Add custom validation handler for PDF form duplicate check
+  $form['#validate'][] = '_avt_opportunity_pdf_duplicate_post_validate';
+  
+  // Remove the "You have already submitted this webform" message for PDF form
+  // since it allows multiple submissions (one per post)
+  $messenger = \Drupal::messenger();
+  $messages = $messenger->messagesByType('warning');
+  $messenger->deleteByType('warning');
+  
+  // Re-add any warning messages that are NOT about previous submissions
+  foreach ($messages as $message) {
+    $message_string = (string) $message;
+    if (strpos($message_string, 'already submitted') === FALSE && 
+        strpos($message_string, 'previous submission') === FALSE) {
+      $messenger->addWarning($message);
+    }
+  }
+}
+
+/**
+ * Custom validation handler to check for duplicate PDF post submissions.
+ *
+ * Prevents users from submitting to the same post multiple times.
+ */
+function _avt_opportunity_pdf_duplicate_post_validate(&$form, FormStateInterface $form_state) {
+  $current_user = \Drupal::currentUser();
+  $uid = $current_user->id();
+  
+  // Skip for anonymous users
+  if ($current_user->isAnonymous()) {
+    return;
+  }
+  
+  // Get the current wizard page
+  $current_page = $form_state->get('current_page');
+  
+  // Only validate when moving from the first page (where post is selected)
+  // The first page key is usually 'post_doctoral_fellowship' or similar
+  $first_pages = ['post_doctoral_fellowship', 'externally_funded_pdf_ra', 'webform_start'];
+  if (!in_array($current_page, $first_pages) && $current_page !== NULL) {
+    // Check if we're on a page that has the post field
+    $values = $form_state->getValues();
+    if (empty($values['pdf_post_apply_for'])) {
+      return;
+    }
+  }
+  
+  // Get the selected post value
+  $values = $form_state->getValues();
+  $selected_post = $values['pdf_post_apply_for'] ?? NULL;
+  
+  // Skip if no post selected or placeholder selected
+  if (empty($selected_post) || $selected_post === '' || $selected_post === '_none') {
+    return;
+  }
+  
+  // Check if user already has a submission for this post
+  $existing_submission = _avt_opportunity_get_existing_pdf_submission($uid, $selected_post);
+  
+  if ($existing_submission) {
+    // Get the submission URL for viewing
+    $submission_url = '/webform/post_doctoral_fellowship_pdf_ext/submissions/' . $existing_submission->id();
+    
+    // Get the post title for the error message
+    $post_config_service = \Drupal::service('avt_opportunity.post_config');
+    $post_title = $post_config_service->getPostTitle($selected_post);
+    if (empty($post_title)) {
+      $post_title = 'this post';
+    }
+    
+    // Set form error on the post field
+    $form_state->setErrorByName('pdf_post_apply_for', t(
+      'You have already applied for <strong>@post</strong>. <a href="@url" class="btn btn-sm btn-outline-primary ms-2">View your previous submission</a>',
+      [
+        '@post' => $post_title,
+        '@url' => $submission_url,
+      ]
+    ));
+  }
+}
+
+/**
+ * Helper function to check if user has existing submission for a specific post.
+ *
+ * @param int $uid
+ *   The user ID.
+ * @param string $post_id
+ *   The post ID value.
+ *
+ * @return \Drupal\webform\WebformSubmissionInterface|null
+ *   The existing submission or NULL if none found.
+ */
+function _avt_opportunity_get_existing_pdf_submission($uid, $post_id) {
+  try {
+    $database = \Drupal::database();
+    
+    // Query webform_submission_data to find submissions for this user and post
+    $query = $database->select('webform_submission', 'ws');
+    $query->join('webform_submission_data', 'wsd', 'ws.sid = wsd.sid');
+    $query->fields('ws', ['sid']);
+    $query->condition('ws.webform_id', 'post_doctoral_fellowship_pdf_ext');
+    $query->condition('ws.uid', $uid);
+    $query->condition('wsd.name', 'pdf_post_apply_for');
+    $query->condition('wsd.value', $post_id);
+    $query->range(0, 1);
+    
+    $result = $query->execute()->fetchField();
+    
+    if ($result) {
+      return \Drupal::entityTypeManager()
+        ->getStorage('webform_submission')
+        ->load($result);
+    }
+  }
+  catch (\Exception $e) {
+    \Drupal::logger('avt_opportunity')->error('Error checking for existing PDF submission: @error', ['@error' => $e->getMessage()]);
+  }
+  
+  return NULL;
+}
+
+/**
+ * Implements hook_preprocess_webform_submission_data().
+ *
+ * Dynamically enhances webform submission display based on configured field mappings.
+ */
+function avt_opportunity_preprocess_webform_submission_data(&$variables) {
+  // Check if webform submission exists
+  if (isset($variables['webform_submission'])) {
+    _avt_opportunity_enhance_submission_display($variables);
+  }
+}
+
+/**
+ * Implements hook_preprocess_webform_element_base_html().
+ *
+ * Dynamically enhances webform element display in submission view based on configured field mappings.
+ */
+function avt_opportunity_preprocess_webform_element_base_html(&$variables) {
+  if (!isset($variables['element']) || !isset($variables['value'])) {
+    return;
+  }
+  
+  $element = $variables['element'];
+  $webform_key = $element['#webform_key'] ?? '';
+  
+  // Get webform from submission (more reliable than #webform property)
+  $webform = NULL;
+  if (isset($variables['webform_submission']) && $variables['webform_submission']) {
+    $webform = $variables['webform_submission']->getWebform();
+  }
+  elseif (isset($element['#webform'])) {
+    $webform = \Drupal::entityTypeManager()->getStorage('webform')->load($element['#webform']);
+  }
+  
+  if (!$webform) {
+    return;
+  }
+  
+  // Get AVT Opportunity settings
+  $avt_settings = $webform->getThirdPartySetting('avt_opportunity', 'settings', []);
+  if (empty($avt_settings) || ($avt_settings['form_type'] ?? 'other') === 'other') {
+    return;
+  }
+  
+  // Extract raw value
+  $value = $variables['value'];
+  $raw_value = NULL;
+  if (is_array($value) && isset($value['#markup'])) {
+    $raw_value = trim(strip_tags((string) $value['#markup']));
+  }
+  elseif (is_array($value) && isset($value['#plain_text'])) {
+    $raw_value = trim((string) $value['#plain_text']);
+  }
+  elseif (is_string($value) || is_numeric($value)) {
+    $raw_value = trim(strip_tags((string) $value));
+  }
+  
+  if (!$raw_value || !is_numeric($raw_value)) {
+    return;
+  }
+  
+  // Helper function to update both value and item
+  $update_value = function($new_value) use (&$variables) {
+    // Use #plain_text to match the original format
+    $variables['value'] = ['#plain_text' => $new_value];
+    // Update item - this is what actually gets rendered
+    if (isset($variables['item'])) {
+      unset($variables['item']['value']);
+      unset($variables['item']['#markup']);
+      $variables['item']['#plain_text'] = $new_value;
+    }
+  };
+  
+  // Check if this field is the Post field
+  if (!empty($avt_settings['enable_post_selection']) && 
+      !empty($avt_settings['post_field']) && 
+      $webform_key === $avt_settings['post_field']) {
+    $post_config_service = \Drupal::service('avt_opportunity.post_config');
+    $post_config = $post_config_service->getPostConfig($raw_value);
+    if ($post_config) {
+      $update_value($post_config['post_title']);
+    }
+    return;
+  }
+  
+  // Check if this field is the Category field
+  if (!empty($avt_settings['enable_category_field'])) {
+    $category_field = $avt_settings['category_field'] ?: ($avt_settings['category_field_manual'] ?? '');
+    if ($category_field && $webform_key === $category_field) {
+      $term = \Drupal\taxonomy\Entity\Term::load($raw_value);
+      if ($term) {
+        $update_value($term->getName());
+      }
+      return;
+    }
+  }
+  
+  // Check if this field is the Department field
+  if (!empty($avt_settings['enable_department_selection']) && 
+      !empty($avt_settings['department_field']) && 
+      $webform_key === $avt_settings['department_field']) {
+    $term = \Drupal\taxonomy\Entity\Term::load($raw_value);
+    if ($term) {
+      $update_value($term->getName());
+    }
+    return;
+  }
+  
+  // Check if this field is the Faculty field
+  if (!empty($avt_settings['enable_faculty_selection']) && 
+      !empty($avt_settings['faculty_field']) && 
+      $webform_key === $avt_settings['faculty_field']) {
+    $user = \Drupal\user\Entity\User::load($raw_value);
+    if ($user) {
+      $name = $user->getDisplayName();
+      if ($user->hasField('field_full_name') && !$user->get('field_full_name')->isEmpty()) {
+        $name = $user->get('field_full_name')->value;
+      }
+      $update_value($name);
+    }
+    return;
+  }
+}
+
+/**
+ * Implements hook_webform_submission_render_alter().
+ *
+ * Dynamically enhances webform submission display based on configured field mappings.
+ */
+function avt_opportunity_webform_submission_render_alter(&$build, $submission, $source_entity, array $options, $mode) {
+  $webform = $submission->getWebform();
+  
+  // Get AVT Opportunity settings from webform
+  $avt_settings = $webform->getThirdPartySetting('avt_opportunity', 'settings', []);
+  
+  // Skip if no opportunity settings configured
+  if (empty($avt_settings) || ($avt_settings['form_type'] ?? 'other') === 'other') {
+    return;
+  }
+  
+  // Get submission data
+  $data = $submission->getData();
+  
+  // Process Post field (shows post title from config)
+  if (!empty($avt_settings['enable_post_selection']) && !empty($avt_settings['post_field'])) {
+    $post_field = $avt_settings['post_field'];
+    if (!empty($data[$post_field]) && is_numeric($data[$post_field])) {
+      $post_id = $data[$post_field];
+      $post_config_service = \Drupal::service('avt_opportunity.post_config');
+      $post_config = $post_config_service->getPostConfig($post_id);
+      
+      if ($post_config && isset($build['#data'][$post_field])) {
+        $build['#data'][$post_field] = $post_config['post_title'];
+      }
+    }
+  }
+  
+  // Process Category field (shows taxonomy term name)
+  if (!empty($avt_settings['enable_category_field'])) {
+    $category_field = $avt_settings['category_field'] ?: ($avt_settings['category_field_manual'] ?? '');
+    if (!empty($category_field) && !empty($data[$category_field]) && is_numeric($data[$category_field])) {
+      $term = \Drupal\taxonomy\Entity\Term::load($data[$category_field]);
+      if ($term && isset($build['#data'][$category_field])) {
+        $build['#data'][$category_field] = $term->getName();
+      }
+    }
+  }
+  
+  // Process Department field (shows taxonomy term name)
+  if (!empty($avt_settings['enable_department_selection']) && !empty($avt_settings['department_field'])) {
+    $dept_field = $avt_settings['department_field'];
+    if (!empty($data[$dept_field]) && is_numeric($data[$dept_field])) {
+      $term = \Drupal\taxonomy\Entity\Term::load($data[$dept_field]);
+      if ($term && isset($build['#data'][$dept_field])) {
+        $build['#data'][$dept_field] = $term->getName();
+      }
+    }
+  }
+  
+  // Process Faculty Mentor field (shows user display name)
+  if (!empty($avt_settings['enable_faculty_selection']) && !empty($avt_settings['faculty_field'])) {
+    $faculty_field = $avt_settings['faculty_field'];
+    if (!empty($data[$faculty_field]) && is_numeric($data[$faculty_field])) {
+      $user = \Drupal\user\Entity\User::load($data[$faculty_field]);
+      if ($user && isset($build['#data'][$faculty_field])) {
+        $name = $user->getDisplayName();
+        if ($user->hasField('field_full_name') && !$user->get('field_full_name')->isEmpty()) {
+          $name = $user->get('field_full_name')->value;
+        }
+        $build['#data'][$faculty_field] = $name;
+      }
+    }
+  }
+}
+
+/**
+ * Helper to enhance submission display dynamically based on webform settings.
+ *
+ * @param array $variables
+ *   The preprocess variables containing webform submission data.
+ */
+function _avt_opportunity_enhance_submission_display(&$variables) {
+  if (!isset($variables['data']) || !isset($variables['webform_submission'])) {
+    return;
+  }
+  
+  $submission = $variables['webform_submission'];
+  $webform = $submission->getWebform();
+  
+  // Get AVT Opportunity settings from webform
+  $avt_settings = $webform->getThirdPartySetting('avt_opportunity', 'settings', []);
+  
+  // Skip if no opportunity settings configured
+  if (empty($avt_settings) || ($avt_settings['form_type'] ?? 'other') === 'other') {
+    return;
+  }
+  
+  // Build a map of field keys to their type and handler
+  $field_handlers = [];
+  
+  // Post field
+  if (!empty($avt_settings['enable_post_selection']) && !empty($avt_settings['post_field'])) {
+    $field_handlers[$avt_settings['post_field']] = 'post';
+  }
+  
+  // Category field
+  if (!empty($avt_settings['enable_category_field'])) {
+    $category_field = $avt_settings['category_field'] ?: ($avt_settings['category_field_manual'] ?? '');
+    if ($category_field) {
+      $field_handlers[$category_field] = 'taxonomy';
+    }
+  }
+  
+  // Department field
+  if (!empty($avt_settings['enable_department_selection']) && !empty($avt_settings['department_field'])) {
+    $field_handlers[$avt_settings['department_field']] = 'taxonomy';
+  }
+  
+  // Faculty field
+  if (!empty($avt_settings['enable_faculty_selection']) && !empty($avt_settings['faculty_field'])) {
+    $field_handlers[$avt_settings['faculty_field']] = 'user';
+  }
+  
+  // Process each data item
+  foreach ($variables['data'] as $key => &$item) {
+    if (!is_array($item) || !isset($item['#value'])) {
+      continue;
+    }
+    
+    $value = $item['#value'];
+    
+    // Skip if not a mapped field or not numeric
+    if (!isset($field_handlers[$key]) || !is_numeric($value)) {
+      continue;
+    }
+    
+    $handler_type = $field_handlers[$key];
+    
+    switch ($handler_type) {
+      case 'post':
+        $post_config_service = \Drupal::service('avt_opportunity.post_config');
+        $post_config = $post_config_service->getPostConfig($value);
+        if ($post_config) {
+          $item['#value'] = $post_config['post_title'];
+        }
+        break;
+        
+      case 'taxonomy':
+        $term = \Drupal\taxonomy\Entity\Term::load($value);
+        if ($term) {
+          $item['#value'] = $term->getName();
+        }
+        break;
+        
+      case 'user':
+        $user = \Drupal\user\Entity\User::load($value);
+        if ($user) {
+          $name = $user->getDisplayName();
+          if ($user->hasField('field_full_name') && !$user->get('field_full_name')->isEmpty()) {
+            $name = $user->get('field_full_name')->value;
+          }
+          $item['#value'] = $name;
+        }
+        break;
+    }
+  }
+}

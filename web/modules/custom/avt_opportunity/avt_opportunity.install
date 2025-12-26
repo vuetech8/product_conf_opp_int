@@ -6,6 +6,8 @@
  */
 
 use Drupal\user\Entity\Role;
+use Drupal\field\Entity\FieldConfig;
+use Drupal\field\Entity\FieldStorageConfig;
 
 /**
  * Implements hook_install().
@@ -198,12 +200,40 @@ function avt_opportunity_schema() {
         'not null' => TRUE,
         'description' => 'Title of the post (e.g., Post-Doctoral Fellowship)',
       ],
+      'post_type' => [
+        'type' => 'varchar',
+        'length' => 20,
+        'not null' => TRUE,
+        'default' => 'normal',
+        'description' => 'Post type: pdf or normal',
+      ],
       'post_mode' => [
         'type' => 'varchar',
         'length' => 20,
         'not null' => TRUE,
         'default' => 'batch',
         'description' => 'Post mode: continuous or batch',
+      ],
+      'batch_name' => [
+        'type' => 'varchar',
+        'length' => 100,
+        'not null' => FALSE,
+        'description' => 'Identifier for a period batch or cycle label (e.g., Jan-Mar 2025)',
+      ],
+      'start_date' => [
+        'type' => 'int',
+        'not null' => FALSE,
+        'description' => 'Unix timestamp when applications open.',
+      ],
+      'end_date' => [
+        'type' => 'int',
+        'not null' => FALSE,
+        'description' => 'Unix timestamp when applications close.',
+      ],
+      'category_tid' => [
+        'type' => 'int',
+        'not null' => FALSE,
+        'description' => 'Taxonomy term ID for opportunity category.',
       ],
       'department_filter' => [
         'type' => 'text',
@@ -246,6 +276,10 @@ function avt_opportunity_schema() {
     'indexes' => [
       'status' => ['status'],
       'post_mode' => ['post_mode'],
+      'post_type' => ['post_type'],
+      'start_date' => ['start_date'],
+      'end_date' => ['end_date'],
+      'category_tid' => ['category_tid'],
     ],
   ];
 
@@ -292,6 +326,28 @@ function avt_opportunity_schema() {
         'default' => 0,
         'description' => 'Boolean: 1 if candidate can apply again, 0 if blocked',
       ],
+      'batch_name' => [
+        'type' => 'varchar',
+        'length' => 100,
+        'not null' => FALSE,
+        'description' => 'Batch or cycle label at time of application.',
+      ],
+      'department_tid' => [
+        'type' => 'int',
+        'not null' => FALSE,
+        'description' => 'Selected department taxonomy term ID.',
+      ],
+      'faculty_uid' => [
+        'type' => 'int',
+        'not null' => FALSE,
+        'description' => 'Selected faculty mentor UID.',
+      ],
+      'webform_id' => [
+        'type' => 'varchar',
+        'length' => 255,
+        'not null' => FALSE,
+        'description' => 'Webform machine name used for this submission.',
+      ],
       'applied_at' => [
         'type' => 'int',
         'not null' => TRUE,
@@ -304,6 +360,9 @@ function avt_opportunity_schema() {
       'post_config_id' => ['post_config_id'],
       'review_cycle_id' => ['review_cycle_id'],
       'application_status' => ['application_status'],
+      'batch_name' => ['batch_name'],
+      'department_tid' => ['department_tid'],
+      'faculty_uid' => ['faculty_uid'],
     ],
   ];
 
@@ -1224,4 +1283,715 @@ function avt_opportunity_update_9008() {
   }
   
   return t('Added additional admin interface and display management permissions to opportunity_admin role.');
+}
+
+/**
+ * Add post type/timeline/category and application enrichment fields.
+ */
+function avt_opportunity_update_9009() {
+  $database = \Drupal::database();
+  $schema = $database->schema();
+
+  // Add new columns to avt_post_applying_config.
+  if ($schema->tableExists('avt_post_applying_config')) {
+    if (!$schema->fieldExists('avt_post_applying_config', 'post_type')) {
+      $schema->addField('avt_post_applying_config', 'post_type', [
+        'type' => 'varchar',
+        'length' => 20,
+        'not null' => TRUE,
+        'default' => 'normal',
+        'description' => 'Post type: pdf or normal',
+      ]);
+      $schema->addIndex('avt_post_applying_config', 'post_type', ['post_type'], [
+        'fields' => [
+          'post_type' => [
+            'type' => 'varchar',
+            'length' => 20,
+            'not null' => TRUE,
+          ],
+        ],
+      ]);
+    }
+
+    if (!$schema->fieldExists('avt_post_applying_config', 'batch_name')) {
+      $schema->addField('avt_post_applying_config', 'batch_name', [
+        'type' => 'varchar',
+        'length' => 100,
+        'not null' => FALSE,
+        'description' => 'Identifier for a period batch or cycle label (e.g., Jan-Mar 2025)',
+      ]);
+    }
+
+    if (!$schema->fieldExists('avt_post_applying_config', 'start_date')) {
+      $schema->addField('avt_post_applying_config', 'start_date', [
+        'type' => 'int',
+        'not null' => FALSE,
+        'description' => 'Unix timestamp when applications open.',
+      ]);
+      $schema->addIndex('avt_post_applying_config', 'start_date', ['start_date'], [
+        'fields' => [
+          'start_date' => [
+            'type' => 'int',
+            'not null' => FALSE,
+          ],
+        ],
+      ]);
+    }
+
+    if (!$schema->fieldExists('avt_post_applying_config', 'end_date')) {
+      $schema->addField('avt_post_applying_config', 'end_date', [
+        'type' => 'int',
+        'not null' => FALSE,
+        'description' => 'Unix timestamp when applications close.',
+      ]);
+      $schema->addIndex('avt_post_applying_config', 'end_date', ['end_date'], [
+        'fields' => [
+          'end_date' => [
+            'type' => 'int',
+            'not null' => FALSE,
+          ],
+        ],
+      ]);
+    }
+
+    if (!$schema->fieldExists('avt_post_applying_config', 'category_tid')) {
+      $schema->addField('avt_post_applying_config', 'category_tid', [
+        'type' => 'int',
+        'not null' => FALSE,
+        'description' => 'Taxonomy term ID for opportunity category.',
+      ]);
+      $schema->addIndex('avt_post_applying_config', 'category_tid', ['category_tid'], [
+        'fields' => [
+          'category_tid' => [
+            'type' => 'int',
+            'not null' => FALSE,
+          ],
+        ],
+      ]);
+    }
+  }
+
+  // Add enrichment columns to applications table.
+  if ($schema->tableExists('avt_post_candidate_applications')) {
+    if (!$schema->fieldExists('avt_post_candidate_applications', 'batch_name')) {
+      $schema->addField('avt_post_candidate_applications', 'batch_name', [
+        'type' => 'varchar',
+        'length' => 100,
+        'not null' => FALSE,
+        'description' => 'Batch or cycle label at time of application.',
+      ]);
+      $schema->addIndex('avt_post_candidate_applications', 'batch_name', ['batch_name'], [
+        'fields' => [
+          'batch_name' => [
+            'type' => 'varchar',
+            'length' => 100,
+            'not null' => FALSE,
+          ],
+        ],
+      ]);
+    }
+
+    if (!$schema->fieldExists('avt_post_candidate_applications', 'department_tid')) {
+      $schema->addField('avt_post_candidate_applications', 'department_tid', [
+        'type' => 'int',
+        'not null' => FALSE,
+        'description' => 'Selected department taxonomy term ID.',
+      ]);
+      $schema->addIndex('avt_post_candidate_applications', 'department_tid', ['department_tid'], [
+        'fields' => [
+          'department_tid' => [
+            'type' => 'int',
+            'not null' => FALSE,
+          ],
+        ],
+      ]);
+    }
+
+    if (!$schema->fieldExists('avt_post_candidate_applications', 'faculty_uid')) {
+      $schema->addField('avt_post_candidate_applications', 'faculty_uid', [
+        'type' => 'int',
+        'not null' => FALSE,
+        'description' => 'Selected faculty mentor UID.',
+      ]);
+      $schema->addIndex('avt_post_candidate_applications', 'faculty_uid', ['faculty_uid'], [
+        'fields' => [
+          'faculty_uid' => [
+            'type' => 'int',
+            'not null' => FALSE,
+          ],
+        ],
+      ]);
+    }
+
+    if (!$schema->fieldExists('avt_post_candidate_applications', 'webform_id')) {
+      $schema->addField('avt_post_candidate_applications', 'webform_id', [
+        'type' => 'varchar',
+        'length' => 255,
+        'not null' => FALSE,
+        'description' => 'Webform machine name used for this submission.',
+      ]);
+    }
+  }
+
+  return t('Added post type/timeline/category fields and enriched application tracking.');
+}
+
+/**
+ * Ensure opportunity_admin role has permissions for quick actions/links.
+ */
+function avt_opportunity_update_9010() {
+  $admin_role = Role::load('opportunity_admin');
+  if (!$admin_role) {
+    return t('opportunity_admin role not found.');
+  }
+
+  $perms = [
+    'access opportunity admin dashboard',
+    'access content',
+    'administer taxonomy',
+    'administer webform',
+    'access webform overview',
+    'access administration pages',
+    'access toolbar',
+  ];
+
+  foreach ($perms as $perm) {
+    if (!$admin_role->hasPermission($perm)) {
+      $admin_role->grantPermission($perm);
+    }
+  }
+  $admin_role->save();
+
+  return t('Updated opportunity_admin permissions for post, form, and taxonomy management.');
+}
+
+/**
+ * Add review mode field to opportunity_categories vocabulary (batch/period).
+ */
+function avt_opportunity_update_9011() {
+  $vocabulary = 'opportunity_categories';
+  $field_name = 'field_review_mode';
+
+  // Create or fix field storage.
+  $storage = FieldStorageConfig::loadByName('taxonomy_term', $field_name);
+  $allowed_values = [
+    'batch' => 'Batch (date-bounded)',
+    'period' => 'Period (date-bounded, period review)',
+  ];
+
+  if (!$storage) {
+    $storage = FieldStorageConfig::create([
+      'field_name' => $field_name,
+      'entity_type' => 'taxonomy_term',
+      'type' => 'list_string',
+      'settings' => [
+        'allowed_values' => $allowed_values,
+      ],
+      'cardinality' => 1,
+      'translatable' => FALSE,
+    ]);
+    $storage->save();
+  }
+  else {
+    $storage->setSetting('allowed_values', $allowed_values);
+    $storage->save();
+  }
+
+  // Attach to vocabulary if missing.
+  if (!FieldConfig::loadByName('taxonomy_term', $vocabulary, $field_name)) {
+    FieldConfig::create([
+      'field_name' => $field_name,
+      'entity_type' => 'taxonomy_term',
+      'bundle' => $vocabulary,
+      'label' => 'Review Mode',
+      'required' => FALSE,
+      'default_value' => [
+        ['value' => 'batch'],
+      ],
+    ])->save();
+  }
+
+  // Set default value for existing terms.
+  $terms = \Drupal::entityTypeManager()->getStorage('taxonomy_term')->loadByProperties(['vid' => $vocabulary]);
+  foreach ($terms as $term) {
+    if ($term->hasField($field_name) && $term->get($field_name)->isEmpty()) {
+      $term->set($field_name, 'batch');
+      $term->save();
+    }
+  }
+
+  return t('Added review mode field to opportunity categories.');
+}
+
+/**
+ * Ensure review mode field is visible on category form display.
+ */
+function avt_opportunity_update_9012() {
+  $form_display = \Drupal::entityTypeManager()
+    ->getStorage('entity_form_display')
+    ->load('taxonomy_term.opportunity_categories.default');
+
+  if (!$form_display) {
+    $form_display = \Drupal::entityTypeManager()
+      ->getStorage('entity_form_display')
+      ->create([
+        'targetEntityType' => 'taxonomy_term',
+        'bundle' => 'opportunity_categories',
+        'mode' => 'default',
+        'status' => TRUE,
+      ]);
+  }
+
+  // Add field to form display if missing.
+  if (!$form_display->getComponent('field_review_mode')) {
+    $form_display->setComponent('field_review_mode', [
+      'type' => 'options_select',
+      'weight' => 5,
+      'region' => 'content',
+      'settings' => [],
+    ]);
+    $form_display->save();
+  }
+
+  // Set sensible label/description on the field config if needed.
+  if ($field = FieldConfig::loadByName('taxonomy_term', 'opportunity_categories', 'field_review_mode')) {
+    if ($field->getLabel() !== 'Review Mode') {
+      $field->setLabel('Review Mode');
+      $field->setDescription('Select Batch (date-bounded) or Period (date-bounded, period review) for posts in this category.');
+      $field->save();
+    }
+  }
+
+  return t('Ensured review mode field is visible on opportunity category form.');
+}
+/**
+ * Add visible webform fields configuration to opportunity categories.
+ */
+function avt_opportunity_update_9013() {
+  $vocabulary = 'opportunity_categories';
+  $field_name = 'field_visible_webform_fields';
+
+  // Create field storage if it doesn't exist.
+  $storage = FieldStorageConfig::loadByName('taxonomy_term', $field_name);
+  if (!$storage) {
+    $storage = FieldStorageConfig::create([
+      'field_name' => $field_name,
+      'entity_type' => 'taxonomy_term',
+      'type' => 'string_long',
+      'cardinality' => 1,
+      'translatable' => FALSE,
+    ]);
+    $storage->save();
+  }
+
+  // Attach to vocabulary if missing.
+  if (!FieldConfig::loadByName('taxonomy_term', $vocabulary, $field_name)) {
+    FieldConfig::create([
+      'field_name' => $field_name,
+      'entity_type' => 'taxonomy_term',
+      'bundle' => $vocabulary,
+      'label' => 'Visible Webform Fields',
+      'description' => 'Enter comma-separated list of webform field machine names that should be visible for this category. Leave empty to show all fields. Example: applicant_name,applicant_email,phone_number,funding_agency',
+      'required' => FALSE,
+    ])->save();
+  }
+
+  // Add to form display.
+  $form_display = \Drupal::entityTypeManager()
+    ->getStorage('entity_form_display')
+    ->load('taxonomy_term.opportunity_categories.default');
+
+  if ($form_display && !$form_display->getComponent($field_name)) {
+    $form_display->setComponent($field_name, [
+      'type' => 'string_textarea',
+      'weight' => 10,
+      'region' => 'content',
+      'settings' => [
+        'rows' => 3,
+      ],
+    ]);
+    $form_display->save();
+  }
+
+  return t('Added visible webform fields configuration to opportunity categories.');
+}
+
+/**
+ * Add lifecycle_status column to avt_post_candidate_applications table.
+ */
+function avt_opportunity_update_9014() {
+  $schema = \Drupal::database()->schema();
+  $table = 'avt_post_candidate_applications';
+
+  // Add lifecycle_status column
+  if (!$schema->fieldExists($table, 'lifecycle_status')) {
+    $schema->addField($table, 'lifecycle_status', [
+      'type' => 'varchar',
+      'length' => 30,
+      'not null' => TRUE,
+      'default' => 'not_applicable',
+      'description' => 'Lifecycle status: not_applicable, offer_sent, offer_accepted, offer_rejected, joined, in_progress, completed, discontinued',
+    ]);
+
+    // Add index
+    $schema->addIndex($table, 'lifecycle_status', ['lifecycle_status'], [
+      'fields' => [
+        'lifecycle_status' => ['type' => 'varchar', 'length' => 30],
+      ],
+    ]);
+  }
+
+  // Add offer_letter_sent column
+  if (!$schema->fieldExists($table, 'offer_letter_sent')) {
+    $schema->addField($table, 'offer_letter_sent', [
+      'type' => 'int',
+      'size' => 'tiny',
+      'not null' => TRUE,
+      'default' => 0,
+      'description' => 'Boolean: 1 if offer letter was sent',
+    ]);
+  }
+
+  // Add joining_date column
+  if (!$schema->fieldExists($table, 'joining_date')) {
+    $schema->addField($table, 'joining_date', [
+      'type' => 'int',
+      'not null' => FALSE,
+      'description' => 'Unix timestamp when candidate joined',
+    ]);
+  }
+
+  // Add completion_date column
+  if (!$schema->fieldExists($table, 'completion_date')) {
+    $schema->addField($table, 'completion_date', [
+      'type' => 'int',
+      'not null' => FALSE,
+      'description' => 'Unix timestamp when candidate completed',
+    ]);
+  }
+
+  // Add discontinuation_date column
+  if (!$schema->fieldExists($table, 'discontinuation_date')) {
+    $schema->addField($table, 'discontinuation_date', [
+      'type' => 'int',
+      'not null' => FALSE,
+      'description' => 'Unix timestamp when candidate discontinued',
+    ]);
+  }
+
+  // Add discontinuation_reason column
+  if (!$schema->fieldExists($table, 'discontinuation_reason')) {
+    $schema->addField($table, 'discontinuation_reason', [
+      'type' => 'text',
+      'not null' => FALSE,
+      'description' => 'Reason for discontinuation',
+    ]);
+  }
+
+  // Add admin_notes column
+  if (!$schema->fieldExists($table, 'admin_notes')) {
+    $schema->addField($table, 'admin_notes', [
+      'type' => 'text',
+      'size' => 'big',
+      'not null' => FALSE,
+      'description' => 'Admin notes about the application',
+    ]);
+  }
+
+  return t('Added lifecycle tracking columns to applications table.');
+}
+
+/**
+ * Create avt_opportunity_offer_tracking table for offer letter workflow.
+ */
+function avt_opportunity_update_9015() {
+  $schema = \Drupal::database()->schema();
+  $table_name = 'avt_opportunity_offer_tracking';
+
+  if (!$schema->tableExists($table_name)) {
+    $schema->createTable($table_name, [
+      'description' => 'Tracks offer letter acceptance/rejection with secure tokens.',
+      'fields' => [
+        'id' => [
+          'type' => 'serial',
+          'unsigned' => TRUE,
+          'not null' => TRUE,
+          'description' => 'Primary Key.',
+        ],
+        'application_id' => [
+          'type' => 'int',
+          'unsigned' => TRUE,
+          'not null' => TRUE,
+          'description' => 'Reference to avt_post_candidate_applications.id',
+        ],
+        'submission_id' => [
+          'type' => 'int',
+          'unsigned' => TRUE,
+          'not null' => TRUE,
+          'description' => 'Webform submission ID.',
+        ],
+        'document_id' => [
+          'type' => 'int',
+          'unsigned' => TRUE,
+          'not null' => FALSE,
+          'description' => 'Reference to avt_opportunity_documents table.',
+        ],
+        'offer_token' => [
+          'type' => 'varchar',
+          'length' => 255,
+          'not null' => TRUE,
+          'description' => 'Secure token for acceptance link.',
+        ],
+        'status' => [
+          'type' => 'varchar',
+          'length' => 20,
+          'not null' => TRUE,
+          'default' => 'pending',
+          'description' => 'Status: pending, sent, accepted, rejected, expired, cancelled.',
+        ],
+        'sent_at' => [
+          'type' => 'int',
+          'unsigned' => TRUE,
+          'not null' => FALSE,
+          'description' => 'Unix timestamp when offer email was sent.',
+        ],
+        'expires_at' => [
+          'type' => 'int',
+          'unsigned' => TRUE,
+          'not null' => TRUE,
+          'description' => 'Unix timestamp when token expires.',
+        ],
+        'responded_at' => [
+          'type' => 'int',
+          'unsigned' => TRUE,
+          'not null' => FALSE,
+          'description' => 'Unix timestamp when candidate responded.',
+        ],
+        'response_type' => [
+          'type' => 'varchar',
+          'length' => 20,
+          'not null' => FALSE,
+          'description' => 'Response type: accept, reject.',
+        ],
+        'rejection_reason' => [
+          'type' => 'text',
+          'not null' => FALSE,
+          'description' => 'Optional reason for rejection.',
+        ],
+        'acceptance_ip' => [
+          'type' => 'varchar',
+          'length' => 45,
+          'not null' => FALSE,
+          'description' => 'IP address of response.',
+        ],
+        'reminder_count' => [
+          'type' => 'int',
+          'size' => 'tiny',
+          'not null' => TRUE,
+          'default' => 0,
+          'description' => 'Number of reminder emails sent.',
+        ],
+        'last_reminder_at' => [
+          'type' => 'int',
+          'unsigned' => TRUE,
+          'not null' => FALSE,
+          'description' => 'Unix timestamp of last reminder.',
+        ],
+        'created_at' => [
+          'type' => 'int',
+          'unsigned' => TRUE,
+          'not null' => TRUE,
+          'description' => 'Unix timestamp when created.',
+        ],
+      ],
+      'primary key' => ['id'],
+      'unique keys' => [
+        'token' => ['offer_token'],
+      ],
+      'indexes' => [
+        'application' => ['application_id'],
+        'submission' => ['submission_id'],
+        'status' => ['status'],
+        'expires' => ['expires_at'],
+      ],
+    ]);
+  }
+
+  return t('Created offer tracking table.');
+}
+
+/**
+ * Create avt_opportunity_documents table for offer letters and certificates.
+ */
+function avt_opportunity_update_9016() {
+  $schema = \Drupal::database()->schema();
+  $table_name = 'avt_opportunity_documents';
+
+  if (!$schema->tableExists($table_name)) {
+    $schema->createTable($table_name, [
+      'description' => 'Stores generated documents (offer letters, certificates).',
+      'fields' => [
+        'id' => [
+          'type' => 'serial',
+          'unsigned' => TRUE,
+          'not null' => TRUE,
+          'description' => 'Primary Key.',
+        ],
+        'application_id' => [
+          'type' => 'int',
+          'unsigned' => TRUE,
+          'not null' => TRUE,
+          'description' => 'Reference to avt_post_candidate_applications.id',
+        ],
+        'submission_id' => [
+          'type' => 'int',
+          'unsigned' => TRUE,
+          'not null' => TRUE,
+          'description' => 'Webform submission ID.',
+        ],
+        'document_type' => [
+          'type' => 'varchar',
+          'length' => 50,
+          'not null' => TRUE,
+          'description' => 'Type: offer_letter, appointment_letter, certificate, extension_letter.',
+        ],
+        'file_id' => [
+          'type' => 'int',
+          'unsigned' => TRUE,
+          'not null' => FALSE,
+          'description' => 'Reference to file_managed table.',
+        ],
+        'document_number' => [
+          'type' => 'varchar',
+          'length' => 100,
+          'not null' => FALSE,
+          'description' => 'Unique document number (IIST/OPP/2025/001).',
+        ],
+        'generated_by' => [
+          'type' => 'int',
+          'unsigned' => TRUE,
+          'not null' => TRUE,
+          'description' => 'User ID who generated the document.',
+        ],
+        'generated_at' => [
+          'type' => 'int',
+          'unsigned' => TRUE,
+          'not null' => TRUE,
+          'description' => 'Unix timestamp when document was generated.',
+        ],
+        'sent_at' => [
+          'type' => 'int',
+          'unsigned' => TRUE,
+          'not null' => FALSE,
+          'description' => 'Unix timestamp when email was sent.',
+        ],
+        'metadata' => [
+          'type' => 'text',
+          'size' => 'big',
+          'not null' => FALSE,
+          'description' => 'JSON metadata for the document.',
+        ],
+      ],
+      'primary key' => ['id'],
+      'indexes' => [
+        'application' => ['application_id'],
+        'submission' => ['submission_id'],
+        'type' => ['document_type'],
+        'document_number' => ['document_number'],
+      ],
+    ]);
+  }
+
+  return t('Created documents table.');
+}
+
+/**
+ * Create avt_opportunity_status_history table for audit trail.
+ */
+function avt_opportunity_update_9017() {
+  $schema = \Drupal::database()->schema();
+  $table_name = 'avt_opportunity_status_history';
+
+  if (!$schema->tableExists($table_name)) {
+    $schema->createTable($table_name, [
+      'description' => 'Audit trail for all status changes.',
+      'fields' => [
+        'id' => [
+          'type' => 'serial',
+          'unsigned' => TRUE,
+          'not null' => TRUE,
+          'description' => 'Primary Key.',
+        ],
+        'application_id' => [
+          'type' => 'int',
+          'unsigned' => TRUE,
+          'not null' => TRUE,
+          'description' => 'Reference to avt_post_candidate_applications.id',
+        ],
+        'submission_id' => [
+          'type' => 'int',
+          'unsigned' => TRUE,
+          'not null' => TRUE,
+          'description' => 'Webform submission ID.',
+        ],
+        'status_type' => [
+          'type' => 'varchar',
+          'length' => 30,
+          'not null' => TRUE,
+          'description' => 'Type: application_status or lifecycle_status.',
+        ],
+        'old_status' => [
+          'type' => 'varchar',
+          'length' => 30,
+          'not null' => FALSE,
+          'description' => 'Previous status value.',
+        ],
+        'new_status' => [
+          'type' => 'varchar',
+          'length' => 30,
+          'not null' => TRUE,
+          'description' => 'New status value.',
+        ],
+        'changed_by_uid' => [
+          'type' => 'int',
+          'unsigned' => TRUE,
+          'not null' => TRUE,
+          'description' => 'User ID who made the change.',
+        ],
+        'changed_by_name' => [
+          'type' => 'varchar',
+          'length' => 255,
+          'not null' => FALSE,
+          'description' => 'Username who made the change.',
+        ],
+        'comments' => [
+          'type' => 'text',
+          'not null' => FALSE,
+          'description' => 'Optional comments about the change.',
+        ],
+        'ip_address' => [
+          'type' => 'varchar',
+          'length' => 45,
+          'not null' => FALSE,
+          'description' => 'IP address when change was made.',
+        ],
+        'created_at' => [
+          'type' => 'int',
+          'unsigned' => TRUE,
+          'not null' => TRUE,
+          'description' => 'Unix timestamp when change occurred.',
+        ],
+      ],
+      'primary key' => ['id'],
+      'indexes' => [
+        'application' => ['application_id'],
+        'submission' => ['submission_id'],
+        'status_type' => ['status_type'],
+        'changed_by' => ['changed_by_uid'],
+        'created' => ['created_at'],
+      ],
+    ]);
+  }
+
+  return t('Created status history table for audit trail.');
 }

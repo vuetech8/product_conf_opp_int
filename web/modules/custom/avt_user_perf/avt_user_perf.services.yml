@@ -1,0 +1,6 @@
+services:
+  avt_user_perf.admin_create_timing_subscriber:
+    class: Drupal\avt_user_perf\EventSubscriber\AdminCreateTimingSubscriber
+    arguments: ['@logger.factory']
+    tags:
+      - { name: event_subscriber }

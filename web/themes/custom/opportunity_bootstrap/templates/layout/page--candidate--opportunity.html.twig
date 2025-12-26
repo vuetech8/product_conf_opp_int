@@ -1,0 +1,45 @@
+{#
+/**
+* @file
+* Template for candidate opportunity posts page - without hero slider.
+*/
+#}
+<div id="page-wrapper">
+  <div id="page">
+    {% include '@opportunity_bootstrap/partials/header.html.twig' %}
+    
+    {# Breadcrumb only, no hero banner/slider #}
+    <div class="breadcrumb-section">
+      <div class="container-fluid">
+        <nav aria-label="breadcrumb">
+          {{ page.breadcrumb }}
+        </nav>
+      </div>
+    </div>
+    
+    {% if page.highlighted %}
+    <div class="highlighted">
+      <aside class="{{ container }} section clearfix" role="complementary">
+        {{ page.highlighted }}
+      </aside>
+    </div>
+    {% endif %}
+    
+    <div id="main-wrapper" class="layout-main-wrapper">
+      {% block content %}
+      <div id="main">
+        <div class="row-offcanvas row-offcanvas-left clearfix">
+          <main class="container-fluid">
+            <section class="section">
+              <a id="main-content" tabindex="-1"></a>
+              {{ page.content }}
+            </section>
+          </main>
+        </div>
+      </div>
+      {% endblock %}
+    </div>
+    
+    {% include '@opportunity_bootstrap/partials/footer.html.twig' %}
+  </div>
+</div>

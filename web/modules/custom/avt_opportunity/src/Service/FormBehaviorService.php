@@ -6,11 +6,16 @@ use Drupal\webform\Entity\Webform;
 
 /**
  * Service to determine and handle form behavior (complex vs simple).
+ * 
+ * This service now integrates with FieldMappingService to use the new
+ * checkbox-based field mapping configuration instead of hardcoded field names.
  */
 class FormBehaviorService {
 
   /**
-   * Signature fields that indicate a complex post-applying form.
+   * Legacy signature fields (kept for backward compatibility).
+   * 
+   * @deprecated Use FieldMappingService instead.
    */
   const SIGNATURE_FIELDS = [
     'post_applying_for',
@@ -28,13 +33,24 @@ class FormBehaviorService {
    *   'post_applying' or 'simple'.
    */
   public function getFormBehavior(Webform $webform) {
-    // Method 1: Check third party settings (manual configuration)
+    // NEW: Check field mapping configuration first
+    $fieldMappingService = \Drupal::service('avt_opportunity.field_mapping');
+    
+    // If field mapping is configured, use it
+    if ($fieldMappingService->isOpportunityForm($webform)) {
+      // Check if any opportunity features are enabled
+      if ($fieldMappingService->hasPostSelection($webform)) {
+        return 'post_applying';
+      }
+    }
+    
+    // LEGACY: Fall back to third party settings
     $settings = $webform->getThirdPartySetting('avt_opportunity', 'form_behavior');
     if ($settings) {
       return $settings;
     }
 
-    // Method 2: Auto-detect by field names
+    // LEGACY: Auto-detect by field names (backward compatibility)
     $elements = $webform->getElementsDecoded();
 
     foreach (self::SIGNATURE_FIELDS as $field) {
@@ -85,6 +101,14 @@ class FormBehaviorService {
    *   TRUE if needs validation.
    */
   public function needsPostApplyingValidation(Webform $webform) {
+    // NEW: Use FieldMappingService if configured
+    $fieldMappingService = \Drupal::service('avt_opportunity.field_mapping');
+    
+    if ($fieldMappingService->isOpportunityForm($webform)) {
+      return $fieldMappingService->shouldPreventDuplicates($webform);
+    }
+    
+    // LEGACY: Fall back to old behavior detection
     return $this->getFormBehavior($webform) === 'post_applying';
   }
 
@@ -98,6 +122,14 @@ class FormBehaviorService {
    *   TRUE if needs batch tracking.
    */
   public function needsBatchTracking(Webform $webform) {
+    // NEW: Use FieldMappingService if configured
+    $fieldMappingService = \Drupal::service('avt_opportunity.field_mapping');
+    
+    if ($fieldMappingService->isOpportunityForm($webform)) {
+      return $fieldMappingService->shouldTrackApplications($webform);
+    }
+    
+    // LEGACY: Fall back to old behavior detection
     return $this->getFormBehavior($webform) === 'post_applying';
   }
 

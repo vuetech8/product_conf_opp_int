@@ -31,6 +31,8 @@ This comprehensive guide covers:
 - ✅ Reference management system
 - ✅ AJAX-enabled filtering
 - ✅ Admin reporting and CSV export
+- ✅ Review cycle UI (generate quarterly, add/edit/delete cycles)
+- ✅ Candidate dashboard cards for active posts (batch/date/rolling labels)
 
 ## 📊 Module Structure
 
@@ -65,6 +67,7 @@ drush pm:list | grep avt_opportunity
 ## 📝 Key URLs
 
 - Admin Interface: `/admin/content/opportunity/post-config`
+- Review Cycles: `/admin/content/opportunity/review-cycles`
 - Add New Post: `/admin/content/opportunity/post-config/add`
 - Candidate Dashboard: `/candidate/dashboard`
 
