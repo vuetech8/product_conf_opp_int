@@ -2846,9 +2846,13 @@ textarea {
 .address-block .item .block {
   background-color: #b6dbf2;
   height: 100%;
+  padding: 15px;
 }
 .address-block .item .block h2 {
   font-size: 1.3rem;
+}
+.address-block .item .block ul {
+  padding-left: 0px;
 }
 
 .card-grid .view-content {
