@@ -2845,6 +2845,7 @@ textarea {
 
 .address-block .item .block {
   background-color: #b6dbf2;
+  height: 100%;
 }
 .address-block .item .block h2 {
   font-size: 1.3rem;
