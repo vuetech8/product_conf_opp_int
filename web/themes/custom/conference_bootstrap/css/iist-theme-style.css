@@ -2843,6 +2843,13 @@ textarea {
   font-family: "Lato-Bold";
 }
 
+.address-block .item {
+  background-color: #000;
+}
+.address-block .item h2 {
+  font-size: 1.3rem;
+}
+
 .card-grid .view-content {
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(370px, 1fr));
