@@ -2843,10 +2843,10 @@ textarea {
   font-family: "Lato-Bold";
 }
 
-.address-block .item {
+.address-block .item .block {
   background-color: #000;
 }
-.address-block .item h2 {
+.address-block .item .block h2 {
   font-size: 1.3rem;
 }
 
