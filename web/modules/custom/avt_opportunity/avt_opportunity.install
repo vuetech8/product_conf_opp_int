@@ -1472,6 +1472,20 @@ function avt_opportunity_update_9011() {
   $vocabulary = 'opportunity_categories';
   $field_name = 'field_review_mode';
 
+  // First, check if the vocabulary exists, create if it doesn't.
+  $vocab_storage = \Drupal::entityTypeManager()->getStorage('taxonomy_vocabulary');
+  $vocab = $vocab_storage->load($vocabulary);
+  if (!$vocab) {
+    // Create the vocabulary.
+    $vocab = $vocab_storage->create([
+      'vid' => $vocabulary,
+      'name' => 'Opportunity Categories',
+      'description' => 'Categories for opportunity posts (PDF, General, etc.)',
+    ]);
+    $vocab->save();
+    \Drupal::messenger()->addStatus(t('Created opportunity_categories vocabulary.'));
+  }
+
   // Create or fix field storage.
   $storage = FieldStorageConfig::loadByName('taxonomy_term', $field_name);
   $allowed_values = [
@@ -1527,6 +1541,14 @@ function avt_opportunity_update_9011() {
  * Ensure review mode field is visible on category form display.
  */
 function avt_opportunity_update_9012() {
+  $vocabulary = 'opportunity_categories';
+  
+  // Check if vocabulary exists, skip if not (should be created by 9011).
+  $vocab_storage = \Drupal::entityTypeManager()->getStorage('taxonomy_vocabulary');
+  if (!$vocab_storage->load($vocabulary)) {
+    return t('Skipped: opportunity_categories vocabulary does not exist.');
+  }
+
   $form_display = \Drupal::entityTypeManager()
     ->getStorage('entity_form_display')
     ->load('taxonomy_term.opportunity_categories.default');
@@ -1564,12 +1586,19 @@ function avt_opportunity_update_9012() {
 
   return t('Ensured review mode field is visible on opportunity category form.');
 }
+
 /**
  * Add visible webform fields configuration to opportunity categories.
  */
 function avt_opportunity_update_9013() {
   $vocabulary = 'opportunity_categories';
   $field_name = 'field_visible_webform_fields';
+
+  // Check if vocabulary exists, skip if not (should be created by 9011).
+  $vocab_storage = \Drupal::entityTypeManager()->getStorage('taxonomy_vocabulary');
+  if (!$vocab_storage->load($vocabulary)) {
+    return t('Skipped: opportunity_categories vocabulary does not exist.');
+  }
 
   // Create field storage if it doesn't exist.
   $storage = FieldStorageConfig::loadByName('taxonomy_term', $field_name);
