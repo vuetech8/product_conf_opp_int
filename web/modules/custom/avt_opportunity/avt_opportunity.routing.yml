@@ -448,7 +448,7 @@ avt_opportunity.database.list:
     _controller: '\Drupal\avt_opportunity\Controller\DatabaseManagementController::listTables'
     _title: 'Database Management'
   requirements:
-    _role: 'administrator'
+    _permission: 'administer site configuration'
   options:
     _admin_route: TRUE
 
@@ -458,7 +458,7 @@ avt_opportunity.database.view_table:
     _controller: '\Drupal\avt_opportunity\Controller\DatabaseManagementController::viewTable'
     _title: 'View Table Data'
   requirements:
-    _role: 'administrator'
+    _permission: 'administer site configuration'
   options:
     _admin_route: TRUE
 
@@ -468,7 +468,7 @@ avt_opportunity.database.truncate_table:
     _controller: '\Drupal\avt_opportunity\Controller\DatabaseManagementController::truncateTable'
     _title: 'Empty Table'
   requirements:
-    _role: 'administrator'
+    _permission: 'administer site configuration'
   options:
     _admin_route: TRUE
 
@@ -478,7 +478,7 @@ avt_opportunity.database.delete_record:
     _controller: '\Drupal\avt_opportunity\Controller\DatabaseManagementController::deleteRecord'
     _title: 'Delete Record'
   requirements:
-    _role: 'administrator'
+    _permission: 'administer site configuration'
     id: \d+
   options:
     _admin_route: TRUE
