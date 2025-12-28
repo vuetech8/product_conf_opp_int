@@ -481,15 +481,16 @@ class FacultySyncService {
         }
       }
       
-      // Check for similar names (ignoring extra spaces, special characters)
-      $normalized_api_name = $this->normalizeDepartmentName($department_name);
+      // Check for similar names using fuzzy matching
+      // This handles cases like:
+      // - "Earth & Space Sciences" vs "Earth and Space Sciences"
+      // - "Aerospace Engineering" vs "Aerospace"
       foreach ($terms as $term) {
-        $normalized_term_name = $this->normalizeDepartmentName($term->getName());
-        if ($normalized_api_name === $normalized_term_name) {
+        if ($this->departmentNamesMatch($department_name, $term->getName())) {
           return [
             'tid' => $term->id(),
             'created' => FALSE,
-            'message' => 'Similar match found (normalized)',
+            'message' => 'Fuzzy match found: "' . $department_name . '" matched to "' . $term->getName() . '"',
             'available_departments' => $available_departments,
           ];
         }
@@ -539,6 +540,9 @@ class FacultySyncService {
     // Convert to lowercase
     $normalized = strtolower($name);
     
+    // Replace & with 'and' before removing special chars
+    $normalized = str_replace('&', 'and', $normalized);
+    
     // Remove extra spaces
     $normalized = preg_replace('/\s+/', ' ', $normalized);
     
@@ -549,6 +553,56 @@ class FacultySyncService {
     $normalized = trim($normalized);
     
     return $normalized;
+  }
+
+  /**
+   * Check if API department name matches a taxonomy term using fuzzy logic.
+   *
+   * @param string $api_name
+   *   The department name from API.
+   * @param string $term_name
+   *   The department name from taxonomy.
+   *
+   * @return bool
+   *   TRUE if names match, FALSE otherwise.
+   */
+  protected function departmentNamesMatch($api_name, $term_name) {
+    // First try exact normalized match
+    $normalized_api = $this->normalizeDepartmentName($api_name);
+    $normalized_term = $this->normalizeDepartmentName($term_name);
+    
+    if ($normalized_api === $normalized_term) {
+      return TRUE;
+    }
+    
+    // Check if one contains the other (for cases like "Aerospace Engineering" vs "Aerospace")
+    // The API name might be longer/more specific than our taxonomy term
+    if (strpos($normalized_api, $normalized_term) === 0) {
+      // API name starts with our term name (e.g., "aerospace engineering" starts with "aerospace")
+      return TRUE;
+    }
+    
+    if (strpos($normalized_term, $normalized_api) === 0) {
+      // Our term starts with API name
+      return TRUE;
+    }
+    
+    // Check for common word matching (at least first word should match)
+    $api_words = explode(' ', $normalized_api);
+    $term_words = explode(' ', $normalized_term);
+    
+    // If first words match and there's significant overlap, consider it a match
+    if (!empty($api_words[0]) && !empty($term_words[0]) && $api_words[0] === $term_words[0]) {
+      // First word matches - check if it's a significant word (not just "and", "of", etc.)
+      $significant_words = ['aerospace', 'avionics', 'chemistry', 'earth', 'humanities', 
+                           'mathematics', 'physics', 'space', 'sciences', 'engineering',
+                           'social', 'computer', 'electrical', 'mechanical'];
+      if (in_array($api_words[0], $significant_words)) {
+        return TRUE;
+      }
+    }
+    
+    return FALSE;
   }
 
 }
