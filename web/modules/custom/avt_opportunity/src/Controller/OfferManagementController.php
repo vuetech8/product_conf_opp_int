@@ -1388,8 +1388,10 @@ class OfferManagementController extends ControllerBase {
     // 8 statuses: waiting, offer_sent, offer_accept, offer_reject, joined, completed, not_joined, discontinued
     // offer_accept/offer_reject = by student via email link
     // not_joined = admin marks when student doesn't join after accepting or no response
+    // joined = admin can mark directly if candidate shows up without email response
     $transitions = [
       'offer_sent' => [
+        'joined' => '🎓 Mark as Joined (Direct Visit)',
         'not_joined' => '🚫 Not Joined (Admin - No Response/Cancelled)',
       ],
       'offer_accept' => [
