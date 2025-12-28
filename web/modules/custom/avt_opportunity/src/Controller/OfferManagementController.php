@@ -1391,7 +1391,7 @@ class OfferManagementController extends ControllerBase {
     // joined = admin can mark directly if candidate shows up without email response
     $transitions = [
       'offer_sent' => [
-        'joined' => '🎓 Mark as Joined (Direct Visit)',
+        'joined' => '🎓 Mark as Joined',
         'not_joined' => '🚫 Not Joined (Admin - No Response/Cancelled)',
       ],
       'offer_accept' => [
