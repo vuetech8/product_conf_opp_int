@@ -242,7 +242,7 @@ class OpportunityAdminDashboardController extends ControllerBase {
     
     // Add Database Management for administrators only
     $current_user = \Drupal::currentUser();
-    if ($current_user->hasRole('administrator')) {
+    if ($current_user->hasPermission('administer site configuration')) {
       $actions_html .= '
           <a href="/admin/content/opportunity/database" class="btn btn-outline-dark">
             <i class="bi bi-database"></i> Database Management
@@ -432,7 +432,7 @@ class OpportunityAdminDashboardController extends ControllerBase {
     $current_user = \Drupal::currentUser();
     $buttons = '';
     
-    if ($current_user->hasRole('administrator')) {
+    if ($current_user->hasPermission('administer site configuration')) {
       $buttons .= '<div class="col-lg-3 col-md-6">
                 <a href="/admin/config" class="btn btn-dark w-100 py-3">
                   <i class="bi bi-tools d-block mb-1" style="font-size: 1.5rem;"></i>
@@ -898,7 +898,7 @@ class OpportunityAdminDashboardController extends ControllerBase {
     
     // Database Management Card (Admin only)
     $current_user = \Drupal::currentUser();
-    if ($current_user->hasRole('administrator')) {
+    if ($current_user->hasPermission('administer site configuration')) {
       $cards .= '<div class="settings-card">
         <div class="settings-card-header">
           <div class="settings-card-icon" style="background: #fee2e2; color: #dc2626;">
@@ -920,7 +920,7 @@ class OpportunityAdminDashboardController extends ControllerBase {
     }
     
     // System Configuration Card (Admin only)
-    if ($current_user->hasRole('administrator')) {
+    if ($current_user->hasPermission('administer site configuration')) {
       $cards .= '<div class="settings-card">
         <div class="settings-card-header">
           <div class="settings-card-icon" style="background: #f1f5f9; color: #475569;">

@@ -147,7 +147,7 @@ class OpportunityAdminController extends ControllerBase {
     
     // Add Database Management for administrators only
     $current_user = \Drupal::currentUser();
-    if ($current_user->hasRole('administrator')) {
+    if ($current_user->hasPermission('administer site configuration')) {
       $quick_actions_html .= '
             <div class="govt-action-card">
               <div class="govt-action-icon">🗄️</div>
