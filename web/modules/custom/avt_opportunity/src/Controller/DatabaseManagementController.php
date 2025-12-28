@@ -60,7 +60,11 @@ class DatabaseManagementController extends ControllerBase {
       $rows[] = [
         'name' => $table_info['label'],
         'table' => $table_name,
-        'description' => $table_info['description'],
+        'description' => [
+          'data' => [
+            '#markup' => $table_info['description'],
+          ],
+        ],
         'count' => $count,
         'operations' => [
           'data' => [
@@ -295,49 +299,121 @@ class DatabaseManagementController extends ControllerBase {
   }
 
   /**
-   * Get list of custom tables.
+   * Get list of custom tables with comprehensive documentation.
    */
   protected function getCustomTables() {
     return [
       'avt_post_applying_config' => [
         'label' => 'Post Applying Configuration',
-        'description' => 'INSERT: When admin creates a new post/opportunity from Post Config form. UPDATE: When admin edits post settings (dates, filters, status). Used by candidate dashboard to show available opportunities.',
+        'description' => '<strong>PURPOSE:</strong> Stores opportunity/post configurations that candidates can apply for.<br><br>
+          <strong>INSERT:</strong> Admin creates from Opportunity Admin → Post Configurations → Add Post. Auto-generates post_code and batch_name (e.g., Q1-2025 Jan-Mar) based on category and dates.<br><br>
+          <strong>UPDATE:</strong> Admin edits post title, dates, status (active/inactive), department/faculty filters, or associated webform.<br><br>
+          <strong>USED BY:</strong><br>
+          • Candidate dashboard shows only active posts matching current date range<br>
+          • Webform dropdown "avt_active_posts" pulls from this table<br>
+          • Post filters restrict which departments/faculty appear in webform<br><br>
+          <strong>KEY FIELDS:</strong> post_title, post_code, batch_name, post_mode (batch/period), post_type (pdf/normal), start_date, end_date, status, webform_id, category_tid',
         'sort_field' => 'id',
       ],
       'avt_post_candidate_applications' => [
         'label' => 'Candidate Applications',
-        'description' => 'INSERT: When candidate submits webform application (via PostApplyingHandler). UPDATE: When admin changes application_status (submitted→under_review→approved/rejected) or lifecycle_status (offer_sent→offer_accepted→joined→completed). Also updated when offer is sent, accepted, or candidate joins/completes.',
+        'description' => '<strong>PURPOSE:</strong> Central tracking table for all submitted applications and their lifecycle.<br><br>
+          <strong>INSERT:</strong> Automatically via hook_webform_submission_insert when candidate submits webform AND "Track Applications" is enabled in webform AVT settings. Links submission_id, calculates batch_name from submission quarter.<br><br>
+          <strong>UPDATE:</strong><br>
+          • Admin changes application_status (submitted→accepted/rejected) from Submissions Review page<br>
+          • Admin updates lifecycle_status (offer_sent→joined→completed/discontinued)<br>
+          • Admin toggles can_reapply flag to allow candidate to resubmit<br>
+          • Admin adds admin_notes for internal remarks<br><br>
+          <strong>USED BY:</strong><br>
+          • Submissions Review Dashboard - lists all applications with filters<br>
+          • Duplicate prevention - blocks resubmission for same post<br>
+          • Lifecycle management - tracks offer to completion<br>
+          • Reference section links via tracking_id<br><br>
+          <strong>KEY FIELDS:</strong> candidate_uid, submission_id, post_config_id, batch_name, application_status, lifecycle_status, can_reapply, applied_at',
         'sort_field' => 'applied_at',
       ],
       'avt_post_department_faculty' => [
         'label' => 'Department Faculty Mapping',
-        'description' => 'INSERT: When admin saves post config with department/faculty filters. DELETE & RE-INSERT: When admin updates filters on existing post. Used to filter department/faculty dropdowns in webform.',
+        'description' => '<strong>PURPOSE:</strong> Maps which departments and faculty members are available for each post.<br><br>
+          <strong>INSERT:</strong> When admin saves post with department/faculty filter checkboxes selected. Creates one row per department OR faculty allowed for that post.<br><br>
+          <strong>DELETE + RE-INSERT:</strong> When admin updates filters, all existing mappings for post are deleted and new ones inserted.<br><br>
+          <strong>USED BY:</strong><br>
+          • Webform AJAX - filters department dropdown based on selected post<br>
+          • Webform AJAX - filters faculty dropdown based on post AND selected department<br>
+          • Empty table means "show all" (no restrictions)<br><br>
+          <strong>KEY FIELDS:</strong> post_config_id, entity_type (department/faculty), entity_id (term_id or user_id)',
         'sort_field' => 'id',
       ],
       'avt_post_review_cycles' => [
         'label' => 'Review Cycles',
-        'description' => 'INSERT: When admin creates review cycle for a post (currently unused in batch/period mode). UPDATE: When cycle dates or status change. Was designed for continuous/rolling admissions.',
+        'description' => '<strong>PURPOSE:</strong> For continuous/rolling admissions with custom review periods (currently not actively used).<br><br>
+          <strong>INSERT:</strong> Admin creates custom review cycle with name, dates, and status.<br><br>
+          <strong>UPDATE:</strong> Cycle dates or status change.<br><br>
+          <strong>DESIGNED FOR:</strong> Rolling admissions where applications are reviewed in custom-named cycles rather than automatic quarterly batches. Standard batch/period mode calculates quarters dynamically without needing this table.<br><br>
+          <strong>KEY FIELDS:</strong> post_config_id, cycle_name, review_start_date, review_end_date, status',
         'sort_field' => 'id',
       ],
       'avt_opportunity_reference_approvals' => [
         'label' => 'Reference Approvals',
-        'description' => 'INSERT: When candidate submits PDF application with reference emails. UPDATE: When referee clicks approval link and submits response. Stores approval_status, referee details, and response timestamps.',
-        'sort_field' => 'id',
+        'description' => '<strong>PURPOSE:</strong> Tracks reference/recommendation requests and feedback for PDF applications.<br><br>
+          <strong>WORKFLOW:</strong><br>
+          1. Admin enables "Reference Approval System" in webform settings, selects composite field containing references<br>
+          2. Candidate submits application with reference names/emails in composite field<br>
+          3. Admin views submission → sees Reference section → clicks "Create Reference Records"<br>
+          4. Admin clicks "Send Email" or "Send All Pending Emails" - emails sent with secure tokens<br>
+          5. Reference clicks link → fills feedback form (Recommend/Don\'t Recommend + Comments + Optional File)<br>
+          6. Status updates from pending → approved/rejected<br><br>
+          <strong>INSERT:</strong> Admin clicks "Create Reference Records" on submission detail page. Extracts references from composite field, generates unique tokens.<br><br>
+          <strong>UPDATE:</strong><br>
+          • email_sent_at + email_sent_count when admin sends/resends email<br>
+          • status, comments, file_id, submitted_at when reference submits feedback<br>
+          • token_expires_at when admin regenerates expired link<br><br>
+          <strong>KEY FIELDS:</strong> submission_id, tracking_id, approver_name, approver_email, approval_token, status (pending/approved/rejected), comments, file_id, email_sent_count, token_expires_at',
+        'sort_field' => 'created_at',
       ],
       'avt_opportunity_offer_tracking' => [
         'label' => 'Offer Letter Tracking',
-        'description' => 'INSERT: When admin sends offer letter to approved candidate (via Send Offer form). UPDATE: When candidate clicks Accept/Reject link (status→accepted/rejected, responded_at set). Also updated for reminder emails and token expiry.',
-        'sort_field' => 'id',
+        'description' => '<strong>PURPOSE:</strong> Tracks offer letters sent to accepted candidates and their responses.<br><br>
+          <strong>WORKFLOW:</strong><br>
+          1. Admin accepts application (application_status = accepted)<br>
+          2. Admin clicks "Send Offer Letter" from candidate detail page<br>
+          3. System generates PDF offer letter with unique accept/reject tokens<br>
+          4. Email sent to candidate with links to accept or reject<br>
+          5. Candidate clicks Accept/Reject → status updates<br>
+          6. If accepted, lifecycle moves to offer_accepted, then joined when candidate joins<br><br>
+          <strong>INSERT:</strong> Admin generates and sends offer letter. Creates record with tokens, PDF reference, expiry date.<br><br>
+          <strong>UPDATE:</strong><br>
+          • status (pending→accepted/rejected) when candidate responds<br>
+          • responded_at timestamp on response<br>
+          • reminder_sent_at when admin sends reminder<br><br>
+          <strong>KEY FIELDS:</strong> application_id, offer_token, accept_token, reject_token, document_id, status, sent_at, expires_at, responded_at',
+        'sort_field' => 'sent_at',
       ],
       'avt_opportunity_documents' => [
         'label' => 'Generated Documents',
-        'description' => 'INSERT: When system generates offer letter PDF or other documents. Stores document type (offer_letter, certificate), file path, and generation metadata. Referenced by offer_tracking table.',
-        'sort_field' => 'id',
+        'description' => '<strong>PURPOSE:</strong> Stores metadata for system-generated documents (offer letters, certificates, etc.).<br><br>
+          <strong>INSERT:</strong> System generates document (PDF) and stores in private:// filesystem. Record links file to application.<br><br>
+          <strong>DOCUMENT TYPES:</strong><br>
+          • offer_letter - Generated when admin sends offer<br>
+          • joining_letter - Generated when candidate joins<br>
+          • completion_certificate - Generated on successful completion<br><br>
+          <strong>KEY FIELDS:</strong> application_id, document_type, file_path, file_id (managed file), generated_at, generated_by',
+        'sort_field' => 'generated_at',
       ],
       'avt_opportunity_status_history' => [
-        'label' => 'Status History',
-        'description' => 'INSERT: Every time application_status or lifecycle_status changes. Records old_status, new_status, changed_by user, timestamp, IP address, and comments. Used for audit trail - never updated, only inserted.',
-        'sort_field' => 'id',
+        'label' => 'Status History (Audit Log)',
+        'description' => '<strong>PURPOSE:</strong> Append-only audit trail of all status changes. NEVER updated or deleted - complete history preserved.<br><br>
+          <strong>INSERT:</strong> Automatically when any status changes:<br>
+          • application_status change (submitted→accepted, submitted→rejected)<br>
+          • lifecycle_status change (offer_sent→joined→completed→discontinued)<br>
+          • can_reapply toggle<br><br>
+          <strong>RECORDS:</strong> Who changed what, when, from what value to what value, IP address, admin comments.<br><br>
+          <strong>USED BY:</strong><br>
+          • Submission detail page shows timeline of all changes<br>
+          • Audit/compliance reporting<br>
+          • Dispute resolution - shows exact sequence of events<br><br>
+          <strong>KEY FIELDS:</strong> application_id, submission_id, status_type, old_value, new_value, changed_by_uid, changed_by_name, changed_at, ip_address, comment',
+        'sort_field' => 'changed_at',
       ],
     ];
   }

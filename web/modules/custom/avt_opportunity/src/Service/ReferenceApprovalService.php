@@ -3,7 +3,11 @@
 namespace Drupal\avt_opportunity\Service;
 
 use Drupal\Core\Database\Connection;
+use Drupal\Core\Mail\MailManagerInterface;
+use Drupal\Core\Config\ConfigFactoryInterface;
+use Drupal\Core\Url;
 use Drupal\webform\Entity\Webform;
+use Drupal\webform\Entity\WebformSubmission;
 use Drupal\file\Entity\File;
 
 /**
@@ -19,13 +23,79 @@ class ReferenceApprovalService {
   protected $database;
 
   /**
+   * The mail manager.
+   *
+   * @var \Drupal\Core\Mail\MailManagerInterface
+   */
+  protected $mailManager;
+
+  /**
+   * The config factory.
+   *
+   * @var \Drupal\Core\Config\ConfigFactoryInterface
+   */
+  protected $configFactory;
+
+  /**
    * Constructs a ReferenceApprovalService object.
    *
    * @param \Drupal\Core\Database\Connection $database
    *   The database connection.
+   * @param \Drupal\Core\Mail\MailManagerInterface $mail_manager
+   *   The mail manager.
+   * @param \Drupal\Core\Config\ConfigFactoryInterface $config_factory
+   *   The config factory.
    */
-  public function __construct(Connection $database) {
+  public function __construct(Connection $database, MailManagerInterface $mail_manager = NULL, ConfigFactoryInterface $config_factory = NULL) {
     $this->database = $database;
+    $this->mailManager = $mail_manager ?: \Drupal::service('plugin.manager.mail');
+    $this->configFactory = $config_factory ?: \Drupal::configFactory();
+  }
+
+  /**
+   * Get reference field settings for a webform.
+   *
+   * @param string $webform_id
+   *   The webform ID.
+   *
+   * @return array
+   *   Array with reference settings.
+   */
+  public function getReferenceSettings($webform_id) {
+    $webform = Webform::load($webform_id);
+    if (!$webform) {
+      return ['enabled' => FALSE];
+    }
+
+    return [
+      'enabled' => (bool) $webform->getThirdPartySetting('avt_opportunity', 'reference_enabled', FALSE),
+      'reference_field' => $webform->getThirdPartySetting('avt_opportunity', 'reference_field', ''),
+      'name_subfield' => $webform->getThirdPartySetting('avt_opportunity', 'reference_name_subfield', 'name'),
+      'email_subfield' => $webform->getThirdPartySetting('avt_opportunity', 'reference_email_subfield', 'email'),
+      'link_expiry_days' => $webform->getThirdPartySetting('avt_opportunity', 'reference_link_expiry_days', 14),
+    ];
+  }
+
+  /**
+   * Save reference field settings for a webform.
+   *
+   * @param string $webform_id
+   *   The webform ID.
+   * @param array $settings
+   *   The settings to save.
+   */
+  public function saveReferenceSettings($webform_id, array $settings) {
+    $webform = Webform::load($webform_id);
+    if (!$webform) {
+      return;
+    }
+
+    $webform->setThirdPartySetting('avt_opportunity', 'reference_enabled', !empty($settings['enabled']));
+    $webform->setThirdPartySetting('avt_opportunity', 'reference_field', $settings['reference_field'] ?? '');
+    $webform->setThirdPartySetting('avt_opportunity', 'reference_name_subfield', $settings['name_subfield'] ?? 'name');
+    $webform->setThirdPartySetting('avt_opportunity', 'reference_email_subfield', $settings['email_subfield'] ?? 'email');
+    $webform->setThirdPartySetting('avt_opportunity', 'reference_link_expiry_days', $settings['link_expiry_days'] ?? 14);
+    $webform->save();
   }
 
   /**
@@ -35,123 +105,362 @@ class ReferenceApprovalService {
    *   The webform ID.
    *
    * @return bool
-   *   TRUE if reference approval is enabled, FALSE otherwise.
+   *   TRUE if reference approval is enabled.
    */
   public function webformHasReferenceApproval($webform_id) {
-    $webform = Webform::load($webform_id);
-    if (!$webform) {
-      return FALSE;
-    }
-
-    $elements = $webform->getElementsDecoded();
-    return $this->hasReferenceApprovalFields($elements);
+    $settings = $this->getReferenceSettings($webform_id);
+    return $settings['enabled'] && !empty($settings['reference_field']);
   }
 
   /**
-   * Recursively check if elements have reference approval enabled.
+   * Extract references from a submission based on settings.
    *
-   * @param array $elements
-   *   The webform elements.
+   * @param int $submission_id
+   *   The webform submission ID.
    *
-   * @return bool
-   *   TRUE if any element has reference approval enabled.
+   * @return array
+   *   Array of references, each with 'name' and 'email'.
    */
-  protected function hasReferenceApprovalFields(array $elements) {
-    foreach ($elements as $key => $element) {
-      // Skip property keys
-      if (strpos($key, '#') === 0) {
-        continue;
-      }
+  public function extractReferencesFromSubmission($submission_id) {
+    $submission = WebformSubmission::load($submission_id);
+    if (!$submission) {
+      return [];
+    }
 
-      // Check if this element has reference approval enabled
-      if ((isset($element['#send_reference_approval_email']) && $element['#send_reference_approval_email']) ||
-          (isset($element['#send_reference_approval']) && $element['#send_reference_approval'])) {
-        return TRUE;
-      }
+    $webform_id = $submission->getWebform()->id();
+    $settings = $this->getReferenceSettings($webform_id);
 
-      // Check nested elements
-      if (is_array($element)) {
-        if ($this->hasReferenceApprovalFields($element)) {
-          return TRUE;
+    if (!$settings['enabled'] || empty($settings['reference_field'])) {
+      return [];
+    }
+
+    $data = $submission->getData();
+    $references = [];
+
+    // Get the reference field data
+    $field_data = $data[$settings['reference_field']] ?? [];
+
+    // Handle multi-value composite field
+    if (is_array($field_data)) {
+      foreach ($field_data as $index => $item) {
+        if (is_array($item)) {
+          $name = $item[$settings['name_subfield']] ?? '';
+          $email = $item[$settings['email_subfield']] ?? '';
+
+          if (!empty($name) && !empty($email) && filter_var($email, FILTER_VALIDATE_EMAIL)) {
+            $references[] = [
+              'name' => trim($name),
+              'email' => trim(strtolower($email)),
+              'index' => $index,
+            ];
+          }
         }
       }
+    }
+
+    return $references;
+  }
+
+  /**
+   * Create reference approval records for a submission.
+   *
+   * @param int $submission_id
+   *   The webform submission ID.
+   * @param int $tracking_id
+   *   The tracking ID from avt_post_candidate_applications.
+   *
+   * @return array
+   *   Array of created approval IDs.
+   */
+  public function createReferenceRecords($submission_id, $tracking_id = NULL) {
+    $references = $this->extractReferencesFromSubmission($submission_id);
+    $created_ids = [];
+
+    $submission = WebformSubmission::load($submission_id);
+    if (!$submission) {
+      return $created_ids;
+    }
+
+    $settings = $this->getReferenceSettings($submission->getWebform()->id());
+    $expiry_days = $settings['link_expiry_days'] ?? 14;
+
+    foreach ($references as $ref) {
+      // Check if record already exists for this email and submission
+      $existing = $this->database->select('avt_opportunity_reference_approvals', 'r')
+        ->fields('r', ['id'])
+        ->condition('submission_id', $submission_id)
+        ->condition('approver_email', $ref['email'])
+        ->execute()
+        ->fetchField();
+
+      if ($existing) {
+        continue; // Skip duplicate
+      }
+
+      // Generate unique token
+      $token = $this->generateToken();
+
+      // Build fields array - handle both old and new schema
+      $fields = [
+        'submission_id' => $submission_id,
+        'approver_name' => $ref['name'],
+        'approver_email' => $ref['email'],
+        'approval_token' => $token,
+        'status' => 'pending',
+        'created_at' => time(),
+        'token_expires_at' => time() + ($expiry_days * 86400),
+      ];
+      
+      // Add optional fields if columns exist
+      try {
+        $fields['tracking_id'] = $tracking_id;
+        $fields['email_sent_count'] = 0;
+        // For backward compatibility with old schema
+        $fields['field_name'] = $settings['reference_field'] ?? 'references';
+        $fields['approver_type'] = 'reference';
+      } catch (\Exception $e) {
+        // Ignore if columns don't exist
+      }
+
+      $id = $this->database->insert('avt_opportunity_reference_approvals')
+        ->fields($fields)
+        ->execute();
+
+      $created_ids[] = $id;
+    }
+
+    return $created_ids;
+  }
+
+  /**
+   * Generate a unique secure token.
+   *
+   * @return string
+   *   The generated token.
+   */
+  protected function generateToken() {
+    return bin2hex(random_bytes(32));
+  }
+
+  /**
+   * Send reference approval email.
+   *
+   * @param int $approval_id
+   *   The approval record ID.
+   *
+   * @return bool
+   *   TRUE if email was sent.
+   */
+  public function sendReferenceEmail($approval_id) {
+    $approval = $this->getApprovalById($approval_id);
+    if (!$approval) {
+      return FALSE;
+    }
+
+    $submission = WebformSubmission::load($approval->submission_id);
+    if (!$submission) {
+      return FALSE;
+    }
+
+    // Get candidate info
+    $data = $submission->getData();
+    $candidate_name = $data['name'] ?? ($data['applicant_name'] ?? ($data['full_name'] ?? 'Applicant'));
+    $candidate_email = $data['email'] ?? ($data['applicant_email'] ?? '');
+
+    // Get post and department info
+    $post_title = $data['post_applying_for_label'] ?? ($data['post_applying_for'] ?? 'Opportunity Position');
+    $department_name = $data['department_applying_to_label'] ?? ($data['department_applying_to'] ?? '');
+
+    // Generate feedback URL
+    $feedback_url = Url::fromRoute('avt_opportunity.reference_feedback', [
+      'token' => $approval->approval_token,
+    ], ['absolute' => TRUE])->toString();
+
+    // Get expiry days from email templates config
+    /** @var \Drupal\avt_opportunity\Helper\EmailTemplateHelper $email_helper */
+    $email_helper = \Drupal::service('avt_opportunity.email_template_helper');
+    $expiry_days = $email_helper->getEmailSetting('reference_link_expiry_days', 14);
+
+    // Prepare tokens for template
+    $tokens = [
+      'referee_name' => $approval->approver_name,
+      'candidate_name' => $candidate_name,
+      'candidate_email' => $candidate_email,
+      'post_title' => $post_title,
+      'department_name' => $department_name,
+      'feedback_url' => $feedback_url,
+      'expiry_days' => $expiry_days,
+    ];
+
+    // Check for development mode - skip email sending but simulate success
+    if (function_exists('avt_opportunity_is_development_mode') && avt_opportunity_is_development_mode()) {
+      \Drupal::logger('avt_opportunity')->notice('DEV MODE: Skipped reference email to @email. Feedback URL: @url', [
+        '@email' => $approval->approver_email,
+        '@url' => $feedback_url,
+      ]);
+      
+      // Update sent count and timestamp even in dev mode
+      $this->database->update('avt_opportunity_reference_approvals')
+        ->fields([
+          'email_sent_at' => time(),
+          'email_sent_count' => $approval->email_sent_count + 1,
+        ])
+        ->condition('id', $approval_id)
+        ->execute();
+
+      return TRUE;
+    }
+
+    // Send templated email
+    $result = $email_helper->sendTemplatedEmail('reference', $approval->approver_email, $tokens, $approval->approver_name);
+
+    if ($result) {
+      // Update sent count and timestamp
+      $this->database->update('avt_opportunity_reference_approvals')
+        ->fields([
+          'email_sent_at' => time(),
+          'email_sent_count' => $approval->email_sent_count + 1,
+        ])
+        ->condition('id', $approval_id)
+        ->execute();
+
+      return TRUE;
     }
 
     return FALSE;
   }
 
   /**
-   * Count how many reference approval fields are configured in a webform.
-   *
-   * @param string $webform_id
-   *   The webform ID.
-   *
-   * @return int
-   *   The number of reference approval fields configured.
+   * Build email body for reference request.
+   * @deprecated Use EmailTemplateHelper instead.
    */
-  public function countReferenceApprovalFields($webform_id) {
-    $webform = Webform::load($webform_id);
-    if (!$webform) {
-      return 0;
-    }
+  protected function buildEmailBody($approval, $candidate_name, $feedback_url) {
+    $expiry_date = date('F d, Y', $approval->token_expires_at);
 
-    $elements = $webform->getElementsDecoded();
-    return $this->countReferenceFields($elements);
+    $body = "Dear {$approval->approver_name},\n\n";
+    $body .= "{$candidate_name} has listed you as a reference in their application.\n\n";
+    $body .= "We kindly request you to provide your feedback about the applicant by clicking the link below:\n\n";
+    $body .= "{$feedback_url}\n\n";
+    $body .= "This link will expire on {$expiry_date}.\n\n";
+    $body .= "If you have any questions, please contact our administration.\n\n";
+    $body .= "Thank you for your time.\n\n";
+    $body .= "Best regards,\n";
+    $body .= "IIST Opportunity Portal";
+
+    return $body;
   }
 
   /**
-   * Recursively count reference approval fields in elements.
+   * Send emails to all pending references for a submission.
    *
-   * @param array $elements
-   *   The webform elements.
+   * @param int $submission_id
+   *   The submission ID.
    *
-   * @return int
-   *   The count of reference approval fields.
+   * @return array
+   *   Array with 'sent' and 'failed' counts.
    */
-  protected function countReferenceFields(array $elements) {
-    $count = 0;
-    
-    foreach ($elements as $key => $element) {
-      // Skip property keys
-      if (strpos($key, '#') === 0) {
-        continue;
-      }
+  public function sendAllPendingEmails($submission_id) {
+    $results = ['sent' => 0, 'failed' => 0];
 
-      // Check if this element has reference approval enabled
-      if ((isset($element['#send_reference_approval_email']) && $element['#send_reference_approval_email']) ||
-          (isset($element['#send_reference_approval']) && $element['#send_reference_approval'])) {
-        $count++;
-      }
+    $approvals = $this->database->select('avt_opportunity_reference_approvals', 'r')
+      ->fields('r', ['id'])
+      ->condition('submission_id', $submission_id)
+      ->condition('status', 'pending')
+      ->execute()
+      ->fetchAll();
 
-      // Check nested elements
-      if (is_array($element)) {
-        $count += $this->countReferenceFields($element);
+    foreach ($approvals as $approval) {
+      if ($this->sendReferenceEmail($approval->id)) {
+        $results['sent']++;
+      }
+      else {
+        $results['failed']++;
       }
     }
 
-    return $count;
+    return $results;
+  }
+
+  /**
+   * Get approval record by ID.
+   */
+  public function getApprovalById($approval_id) {
+    return $this->database->select('avt_opportunity_reference_approvals', 'r')
+      ->fields('r')
+      ->condition('id', $approval_id)
+      ->execute()
+      ->fetch();
+  }
+
+  /**
+   * Get approval record by token.
+   */
+  public function getApprovalByToken($token) {
+    return $this->database->select('avt_opportunity_reference_approvals', 'r')
+      ->fields('r')
+      ->condition('approval_token', $token)
+      ->execute()
+      ->fetch();
+  }
+
+  /**
+   * Submit feedback for a reference.
+   *
+   * @param string $token
+   *   The approval token.
+   * @param string $status
+   *   The status: approved or rejected.
+   * @param string $comments
+   *   The feedback comments.
+   * @param int|null $file_id
+   *   Optional file ID.
+   *
+   * @return bool
+   *   TRUE if successful.
+   */
+  public function submitFeedback($token, $status, $comments, $file_id = NULL) {
+    $approval = $this->getApprovalByToken($token);
+    if (!$approval) {
+      return FALSE;
+    }
+
+    // Check if already submitted
+    if ($approval->status !== 'pending') {
+      return FALSE;
+    }
+
+    // Check if token expired
+    if ($approval->token_expires_at < time()) {
+      return FALSE;
+    }
+
+    $fields = [
+      'status' => $status,
+      'comments' => $comments,
+      'submitted_at' => time(),
+    ];
+
+    if ($file_id) {
+      $fields['file_id'] = $file_id;
+    }
+
+    $this->database->update('avt_opportunity_reference_approvals')
+      ->fields($fields)
+      ->condition('id', $approval->id)
+      ->execute();
+
+    return TRUE;
   }
 
   /**
    * Get reference approval statistics for a submission.
-   *
-   * @param int $submission_id
-   *   The webform submission ID.
-   *
-   * @return array
-   *   Array with keys:
-   *   - total: Total number of approvals requested
-   *   - pending: Number of pending approvals
-   *   - approved: Number of approved
-   *   - rejected: Number of rejected
-   *   - approvals: Array of approval records
    */
   public function getSubmissionApprovalStats($submission_id) {
-    $query = $this->database->select('avt_opportunity_reference_approvals', 'ara')
-      ->fields('ara')
+    $query = $this->database->select('avt_opportunity_reference_approvals', 'r')
+      ->fields('r')
       ->condition('submission_id', $submission_id)
       ->orderBy('created_at', 'DESC');
-    
+
     $results = $query->execute()->fetchAll();
 
     $stats = [
@@ -165,25 +474,25 @@ class ReferenceApprovalService {
     foreach ($results as $approval) {
       $stats['approvals'][] = [
         'id' => $approval->id,
-        'type' => $approval->approver_type,
         'name' => $approval->approver_name,
         'email' => $approval->approver_email,
-        'designation' => $approval->approver_designation,
         'status' => $approval->status,
         'comments' => $approval->comments,
         'file_id' => $approval->file_id,
         'submitted_at' => $approval->submitted_at,
         'created_at' => $approval->created_at,
         'token_expires_at' => $approval->token_expires_at,
-        'approval_token' => $approval->approval_token,
+        'email_sent_at' => $approval->email_sent_at,
+        'email_sent_count' => $approval->email_sent_count,
       ];
 
-      // Count by status
       if ($approval->status === 'pending') {
         $stats['pending']++;
-      } elseif ($approval->status === 'approved') {
+      }
+      elseif ($approval->status === 'approved') {
         $stats['approved']++;
-      } elseif ($approval->status === 'rejected') {
+      }
+      elseif ($approval->status === 'rejected') {
         $stats['rejected']++;
       }
     }
@@ -192,190 +501,109 @@ class ReferenceApprovalService {
   }
 
   /**
-   * Get reference approval summary HTML for display in tables.
-   *
-   * @param int $submission_id
-   *   The webform submission ID.
-   * @param string $webform_id
-   *   Optional webform ID to get expected reference count.
-   *
-   * @return string
-   *   HTML string showing approval status summary with progress bar.
+   * Get approval summary badge HTML.
    */
-  public function getApprovalSummaryBadge($submission_id, $webform_id = NULL) {
+  public function getApprovalSummaryBadge($submission_id) {
     $stats = $this->getSubmissionApprovalStats($submission_id);
 
     if ($stats['total'] === 0) {
-      return '<span class="badge bg-secondary" style="font-size: 0.75rem;">No References</span>';
-    }
-
-    // Get expected reference count from webform configuration if provided
-    $expected_total = $stats['total'];
-    if ($webform_id) {
-      $configured_count = $this->countReferenceApprovalFields($webform_id);
-      if ($configured_count > 0) {
-        $expected_total = $configured_count;
-      }
-    }
-    
-    // Only show warning if we have fewer references than configured
-    $is_incomplete = $stats['total'] < $expected_total;
-    
-    // Calculate completion percentage based on reviewed vs total
-    $completed = $stats['approved'] + $stats['rejected'];
-    $percentage = $stats['total'] > 0 ? round(($completed / $stats['total']) * 100) : 0;
-    
-    // Check for expiring tokens
-    $expiring_count = 0;
-    foreach ($stats['approvals'] as $approval) {
-      if ($approval['status'] === 'pending') {
-        $time_left = $approval['token_expires_at'] - time();
-        if ($time_left < 86400 && $time_left > 0) {
-          $expiring_count++;
-        }
-      }
+      return '<span class="badge bg-secondary">No References</span>';
     }
 
     $badges = [];
-    
-    // Show "Reviewed / Total" format
-    $review_status_text = $completed . '/' . $stats['total'];
-    $progress_class = $percentage == 100 ? 'bg-success' : ($percentage >= 50 ? 'bg-primary' : 'bg-warning');
-    $badges[] = '<span class="badge ' . $progress_class . ' text-white" style="font-size: 0.75rem;" title="' . $completed . ' reviewed out of ' . $stats['total'] . ' total references">';
-    $badges[] = '📊 ' . $review_status_text;
-    $badges[] = '</span>';
 
     if ($stats['pending'] > 0) {
-      $pending_badge = '<span class="badge bg-warning text-dark ms-1" style="font-size: 0.75rem;" title="Pending approvals">⏳ ' . $stats['pending'] . '</span>';
-      if ($expiring_count > 0) {
-        $pending_badge .= ' <span class="badge bg-danger text-white ms-1" style="font-size: 0.65rem;" title="' . $expiring_count . ' expiring soon">🕐</span>';
-      }
-      $badges[] = $pending_badge;
+      $badges[] = '<span class="badge bg-warning text-dark">⏳ ' . $stats['pending'] . ' Pending</span>';
     }
-
     if ($stats['approved'] > 0) {
-      $badges[] = '<span class="badge bg-success ms-1" style="font-size: 0.75rem;" title="Approved">✅ ' . $stats['approved'] . '</span>';
+      $badges[] = '<span class="badge bg-success">✅ ' . $stats['approved'] . ' Approved</span>';
     }
-
     if ($stats['rejected'] > 0) {
-      $badges[] = '<span class="badge bg-danger ms-1" style="font-size: 0.75rem;" title="Rejected">❌ ' . $stats['rejected'] . '</span>';
-    }
-    
-    // Warning if incomplete references
-    if ($is_incomplete) {
-      $badges[] = '<span class="badge bg-danger text-white ms-1" style="font-size: 0.75rem;" title="Missing references! Expected ' . $expected_total . ' but only ' . $stats['total'] . ' sent. Check for duplicate emails.">⚠️ ' . $stats['total'] . '/' . $expected_total . '</span>';
+      $badges[] = '<span class="badge bg-danger">❌ ' . $stats['rejected'] . ' Rejected</span>';
     }
 
-    return '<div class="reference-approvals-summary" style="display: flex; gap: 4px; flex-wrap: wrap; align-items: center;">' . implode('', $badges) . '</div>';
+    return implode(' ', $badges);
   }
 
   /**
-   * Get detailed approval information HTML for display.
-   *
-   * @param int $submission_id
-   *   The webform submission ID.
-   *
-   * @return string
-   *   HTML string with detailed approval information.
+   * Get detailed approval information HTML.
    */
   public function getApprovalDetailsHtml($submission_id) {
     $stats = $this->getSubmissionApprovalStats($submission_id);
 
     if ($stats['total'] === 0) {
-      return '<div class="alert alert-info">No reference approvals requested for this submission.</div>';
+      return '<div class="alert alert-secondary">No reference records found.</div>';
     }
 
     $output = '<div class="reference-approvals-details">';
-    $output .= '<h4>📝 Reference Approvals (' . $stats['total'] . ' total)</h4>';
-    $output .= '<div class="approval-summary mb-3">';
-    $output .= '<span class="badge bg-warning text-dark me-2">⏳ ' . $stats['pending'] . ' Pending</span>';
-    $output .= '<span class="badge bg-success me-2">✅ ' . $stats['approved'] . ' Approved</span>';
-    $output .= '<span class="badge bg-danger">❌ ' . $stats['rejected'] . ' Rejected</span>';
-    $output .= '</div>';
+    $output .= '<div class="mb-3">' . $this->getApprovalSummaryBadge($submission_id) . '</div>';
 
     $output .= '<table class="table table-sm table-bordered">';
     $output .= '<thead class="table-light">';
     $output .= '<tr>';
-    $output .= '<th>Type</th>';
     $output .= '<th>Name</th>';
     $output .= '<th>Email</th>';
-    $output .= '<th>Designation</th>';
     $output .= '<th>Status</th>';
-    $output .= '<th>Submitted</th>';
-    $output .= '<th>Files</th>';
+    $output .= '<th>Email Sent</th>';
+    $output .= '<th>Feedback</th>';
     $output .= '<th>Actions</th>';
     $output .= '</tr>';
     $output .= '</thead>';
     $output .= '<tbody>';
 
     foreach ($stats['approvals'] as $approval) {
-      $status_badge = '';
-      $token_warning = '';
-      
+      $status_badge = match($approval['status']) {
+        'approved' => '<span class="badge bg-success">✅ Approved</span>',
+        'rejected' => '<span class="badge bg-danger">❌ Rejected</span>',
+        default => '<span class="badge bg-warning text-dark">⏳ Pending</span>',
+      };
+
+      // Token expiry warning
       if ($approval['status'] === 'pending') {
-        $status_badge = '<span class="badge bg-warning text-dark">⏳ Pending</span>';
-        
-        // Check token expiration
         $time_left = $approval['token_expires_at'] - time();
-        if ($time_left < 86400 && $time_left > 0) {
-          $hours_left = max(1, round($time_left / 3600));
-          $token_warning = ' <span class="badge bg-danger text-white ms-1" title="Token expires soon">🕐 ' . $hours_left . 'h left</span>';
-        } elseif ($time_left <= 0) {
-          $token_warning = ' <span class="badge bg-dark ms-1" title="Token expired">⏰ Expired</span>';
+        if ($time_left <= 0) {
+          $status_badge .= ' <span class="badge bg-dark">Expired</span>';
         }
-      } elseif ($approval['status'] === 'approved') {
-        $status_badge = '<span class="badge bg-success">✅ Approved</span>';
-      } else {
-        $status_badge = '<span class="badge bg-danger">❌ Rejected</span>';
+        elseif ($time_left < 86400 * 3) {
+          $days_left = ceil($time_left / 86400);
+          $status_badge .= ' <span class="badge bg-danger">' . $days_left . 'd left</span>';
+        }
       }
 
-      $submitted = $approval['submitted_at'] 
-        ? date('M d, Y g:i A', $approval['submitted_at'])
-        : '<span class="text-muted">Not yet</span>';
+      $email_sent = $approval['email_sent_at']
+        ? date('d M Y, h:i A', $approval['email_sent_at']) . ' (' . $approval['email_sent_count'] . 'x)'
+        : '<span class="text-muted">Not sent</span>';
 
-      $type_label = $approval['type'] === 'faculty_reference' ? '👨‍🏫 Faculty' : '👔 HoD/Functionary';
+      $feedback = '';
+      if ($approval['status'] !== 'pending' && !empty($approval['comments'])) {
+        $feedback = '<small>' . nl2br(htmlspecialchars(substr($approval['comments'], 0, 100))) . '</small>';
+        if (strlen($approval['comments']) > 100) {
+          $feedback .= '...';
+        }
+      }
 
-      // File download link
-      $file_html = '<span class="text-muted">-</span>';
+      // File download
       if (!empty($approval['file_id'])) {
         $file = File::load($approval['file_id']);
         if ($file) {
-          $file_url = $file->createFileUrl();
-          $file_name = $file->getFilename();
-          $file_html = '<a href="' . $file_url . '" target="_blank" class="btn btn-sm btn-outline-primary" title="Download recommendation letter">';
-          $file_html .= '📄 ' . htmlspecialchars($file_name);
-          $file_html .= '</a>';
+          $feedback .= ' <a href="' . $file->createFileUrl() . '" target="_blank" class="btn btn-sm btn-outline-primary">📄 File</a>';
         }
       }
 
-      // Actions column
-      $actions_html = '';
+      // Actions
+      $actions = '';
       if ($approval['status'] === 'pending') {
-        $actions_html .= '<a href="/admin/opportunity/reference/resend/' . $approval['id'] . '" ';
-        $actions_html .= 'class="btn btn-sm btn-outline-secondary me-1" ';
-        $actions_html .= 'title="Resend approval email" ';
-        $actions_html .= 'onclick="return confirm(\'Resend approval email to ' . htmlspecialchars($approval['email']) . '?\')">';
-        $actions_html .= '📧 Resend';
-        $actions_html .= '</a>';
+        $actions .= '<a href="/opportunity-admin/reference/send/' . $approval['id'] . '" class="btn btn-sm btn-outline-primary me-1" onclick="return confirm(\'Send/resend email to ' . htmlspecialchars($approval['email']) . '?\')">📧 Send</a>';
       }
 
       $output .= '<tr>';
-      $output .= '<td>' . $type_label . '</td>';
       $output .= '<td>' . htmlspecialchars($approval['name']) . '</td>';
       $output .= '<td><small>' . htmlspecialchars($approval['email']) . '</small></td>';
-      $output .= '<td>' . htmlspecialchars($approval['designation'] ?? 'N/A') . '</td>';
-      $output .= '<td>' . $status_badge . $token_warning . '</td>';
-      $output .= '<td><small>' . $submitted . '</small></td>';
-      $output .= '<td>' . $file_html . '</td>';
-      $output .= '<td>' . $actions_html . '</td>';
+      $output .= '<td>' . $status_badge . '</td>';
+      $output .= '<td><small>' . $email_sent . '</small></td>';
+      $output .= '<td>' . $feedback . '</td>';
+      $output .= '<td>' . $actions . '</td>';
       $output .= '</tr>';
-
-      // Show comments if available
-      if (!empty($approval['comments']) && $approval['status'] !== 'pending') {
-        $output .= '<tr class="table-secondary">';
-        $output .= '<td colspan="8"><small><strong>Comments:</strong> ' . nl2br(htmlspecialchars($approval['comments'])) . '</small></td>';
-        $output .= '</tr>';
-      }
     }
 
     $output .= '</tbody>';
@@ -383,6 +611,24 @@ class ReferenceApprovalService {
     $output .= '</div>';
 
     return $output;
+  }
+
+  /**
+   * Regenerate token for an approval (for resend with extended expiry).
+   */
+  public function regenerateToken($approval_id, $expiry_days = 14) {
+    $token = $this->generateToken();
+
+    $updated = $this->database->update('avt_opportunity_reference_approvals')
+      ->fields([
+        'approval_token' => $token,
+        'token_expires_at' => time() + ($expiry_days * 86400),
+      ])
+      ->condition('id', $approval_id)
+      ->condition('status', 'pending')
+      ->execute();
+
+    return $updated ? $token : NULL;
   }
 
 }

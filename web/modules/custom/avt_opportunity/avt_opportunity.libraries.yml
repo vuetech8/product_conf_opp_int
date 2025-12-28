@@ -47,6 +47,22 @@ registration-thank-you:
   dependencies:
     - core/drupal
 
+submissions-review:
+  css:
+    theme:
+      css/submissions-review.css: {}
+  js:
+    js/submissions-review.js: {}
+  dependencies:
+    - core/drupal
+
+admin-styles:
+  css:
+    theme:
+      css/admin-styles.css: {}
+  dependencies:
+    - core/drupal
+
 post-applying-ajax:
   js:
     js/post-applying-ajax.js: {}

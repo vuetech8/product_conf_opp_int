@@ -234,7 +234,7 @@ class LifecycleManagementController extends ControllerBase {
       
       // Add send offer button for approved applications without offer
       if ($post['post_type'] === 'pdf' && 
-          in_array($app['lifecycle_status'], ['not_applicable', '']) &&
+          in_array($app['lifecycle_status'], ['waiting', '']) &&
           in_array($app['application_status'], ['approved', 'selected'])) {
         $offer_url = Url::fromRoute('avt_opportunity.lifecycle_send_offer', ['application_id' => $app['id']]);
         $actions[] = Link::fromTextAndUrl($this->t('📧 Send Offer'), $offer_url)->toString();
@@ -266,7 +266,7 @@ class LifecycleManagementController extends ControllerBase {
         ],
         'lifecycle' => [
           'data' => [
-            '#markup' => $this->lifecycleService->getStatusBadge($app['lifecycle_status'] ?? 'not_applicable', 'lifecycle'),
+            '#markup' => $this->lifecycleService->getStatusBadge($app['lifecycle_status'] ?? 'waiting', 'lifecycle'),
           ],
         ],
         'dates' => implode('<br>', $dates) ?: '-',
@@ -332,7 +332,7 @@ class LifecycleManagementController extends ControllerBase {
       '#markup' => '
         <div style="background: #f8f9fa; padding: 15px; border-radius: 8px; margin-bottom: 20px;">
           <strong>Current Application Status:</strong> ' . $this->lifecycleService->getStatusBadge($application['application_status'], 'application') . '<br>
-          <strong>Current Lifecycle Status:</strong> ' . $this->lifecycleService->getStatusBadge($application['lifecycle_status'] ?? 'not_applicable', 'lifecycle') . '
+          <strong>Current Lifecycle Status:</strong> ' . $this->lifecycleService->getStatusBadge($application['lifecycle_status'] ?? 'waiting', 'lifecycle') . '
         </div>
       ',
     ];

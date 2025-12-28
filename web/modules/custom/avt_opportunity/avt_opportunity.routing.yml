@@ -8,6 +8,179 @@ avt_opportunity.candidate_dashboard:
     _permission: 'access candidate dashboard'
   methods: [GET]
 
+# =============================================
+# SUBMISSIONS REVIEW ROUTES
+# =============================================
+
+# PDF Submissions Review Dashboard
+avt_opportunity.pdf_submissions_review:
+  path: '/opportunity-admin/submissions/pdf'
+  defaults:
+    _controller: '\Drupal\avt_opportunity\Controller\SubmissionsReviewController::pdfSubmissions'
+    _title: 'PDF Submissions Review'
+  requirements:
+    _permission: 'access opportunity admin dashboard'
+  methods: [GET]
+
+# General Submissions Review Dashboard  
+avt_opportunity.general_submissions_review:
+  path: '/opportunity-admin/submissions/general'
+  defaults:
+    _controller: '\Drupal\avt_opportunity\Controller\SubmissionsReviewController::generalSubmissions'
+    _title: 'General Submissions Review'
+  requirements:
+    _permission: 'access opportunity admin dashboard'
+  methods: [GET]
+
+# Bulk Update Submissions Status
+avt_opportunity.submissions_bulk_update:
+  path: '/opportunity-admin/submissions/bulk-update'
+  defaults:
+    _controller: '\Drupal\avt_opportunity\Controller\SubmissionsReviewController::bulkUpdateStatus'
+  requirements:
+    _permission: 'access opportunity admin dashboard'
+  methods: [POST]
+
+# Update Single Application Status
+avt_opportunity.application_update_status:
+  path: '/opportunity-admin/applications/update-status'
+  defaults:
+    _controller: '\Drupal\avt_opportunity\Controller\SubmissionsReviewController::updateApplicationStatus'
+  requirements:
+    _permission: 'access opportunity admin dashboard'
+  methods: [POST]
+
+# Allow Reapply for Application
+avt_opportunity.application_allow_reapply:
+  path: '/opportunity-admin/applications/allow-reapply'
+  defaults:
+    _controller: '\Drupal\avt_opportunity\Controller\SubmissionsReviewController::allowReapply'
+  requirements:
+    _permission: 'access opportunity admin dashboard'
+  methods: [POST]
+
+# View Submission Details (PDF)
+avt_opportunity.pdf_submission_view:
+  path: '/opportunity-admin/submissions/pdf/{application_id}'
+  defaults:
+    _controller: '\Drupal\avt_opportunity\Controller\SubmissionsReviewController::viewSubmissionDetail'
+    _title: 'Submission Details'
+    post_type: 'pdf'
+  requirements:
+    _permission: 'access opportunity admin dashboard'
+    application_id: \d+
+  methods: [GET]
+
+# View Submission Details (General)
+avt_opportunity.general_submission_view:
+  path: '/opportunity-admin/submissions/general/{application_id}'
+  defaults:
+    _controller: '\Drupal\avt_opportunity\Controller\SubmissionsReviewController::viewSubmissionDetail'
+    _title: 'Submission Details'
+    post_type: 'normal'
+  requirements:
+    _permission: 'access opportunity admin dashboard'
+    application_id: \d+
+  methods: [GET]
+
+# Save Submission Notes
+avt_opportunity.submission_save_notes:
+  path: '/opportunity-admin/submissions/{application_id}/save-notes'
+  defaults:
+    _controller: '\Drupal\avt_opportunity\Controller\SubmissionsReviewController::saveNotes'
+  requirements:
+    _permission: 'access opportunity admin dashboard'
+    application_id: \d+
+  methods: [POST]
+
+# Update Submission Status (from detail page)
+avt_opportunity.submission_update_status:
+  path: '/opportunity-admin/submissions/{application_id}/update-status'
+  defaults:
+    _controller: '\Drupal\avt_opportunity\Controller\SubmissionsReviewController::updateStatus'
+  requirements:
+    _permission: 'access opportunity admin dashboard'
+    application_id: \d+
+  methods: [POST]
+
+# Start Tracking a Submission
+avt_opportunity.submission_start_tracking:
+  path: '/opportunity-admin/submissions/{submission_id}/start-tracking'
+  defaults:
+    _controller: '\Drupal\avt_opportunity\Controller\SubmissionsReviewController::startTracking'
+  requirements:
+    _permission: 'access opportunity admin dashboard'
+    submission_id: \d+
+  methods: [POST]
+
+# =============================================
+# REFERENCE APPROVAL ROUTES
+# =============================================
+
+# Public Reference Feedback Form (no login required)
+avt_opportunity.reference_feedback:
+  path: '/opportunity/reference-feedback/{token}'
+  defaults:
+    _controller: '\Drupal\avt_opportunity\Controller\ReferenceApprovalController::feedbackForm'
+    _title: 'Reference Feedback'
+  requirements:
+    _access: 'TRUE'
+  methods: [GET, POST]
+
+# Reference Feedback Thank You Page
+avt_opportunity.reference_feedback_thanks:
+  path: '/opportunity/reference-feedback/thank-you'
+  defaults:
+    _controller: '\Drupal\avt_opportunity\Controller\ReferenceApprovalController::thankYou'
+    _title: 'Thank You'
+  requirements:
+    _access: 'TRUE'
+  methods: [GET]
+
+# Admin: Send/Resend Reference Email
+avt_opportunity.reference_send_email:
+  path: '/opportunity-admin/reference/send/{approval_id}'
+  defaults:
+    _controller: '\Drupal\avt_opportunity\Controller\ReferenceApprovalController::sendEmail'
+  requirements:
+    _permission: 'access opportunity admin dashboard'
+    approval_id: \d+
+  methods: [GET]
+
+# Admin: Send All Reference Emails for a Submission
+avt_opportunity.reference_send_all:
+  path: '/opportunity-admin/reference/send-all/{submission_id}'
+  defaults:
+    _controller: '\Drupal\avt_opportunity\Controller\ReferenceApprovalController::sendAllEmails'
+  requirements:
+    _permission: 'access opportunity admin dashboard'
+    submission_id: \d+
+  methods: [GET]
+
+# Admin: Create Reference Records for Submission
+avt_opportunity.reference_create_records:
+  path: '/opportunity-admin/reference/create/{submission_id}'
+  defaults:
+    _controller: '\Drupal\avt_opportunity\Controller\ReferenceApprovalController::createRecords'
+  requirements:
+    _permission: 'access opportunity admin dashboard'
+    submission_id: \d+
+  methods: [GET]
+
+# View Submission Details (Legacy - redirect)
+avt_opportunity.submission_view:
+  path: '/opportunity-admin/submissions/{application_id}/view'
+  defaults:
+    _controller: '\Drupal\avt_opportunity\Controller\SubmissionsReviewController::viewSubmission'
+    _title: 'Submission Details'
+  requirements:
+    _permission: 'access opportunity admin dashboard'
+  options:
+    parameters:
+      application_id:
+        type: integer
+  methods: [GET]
+
 # Candidate Opportunity Posts Page
 avt_opportunity.candidate_opportunity_posts:
   path: '/candidate/opportunity/{webform_id}'
@@ -191,10 +364,11 @@ avt_opportunity.reference_approval_thank_you:
   requirements:
     _access: 'TRUE'
 
+# Legacy route for resending emails - redirects to new route
 avt_opportunity.reference_approval_resend:
   path: '/admin/opportunity/reference/resend/{approval_id}'
   defaults:
-    _controller: '\Drupal\avt_opportunity\Controller\ReferenceApprovalController::resendEmail'
+    _controller: '\Drupal\avt_opportunity\Controller\ReferenceApprovalController::sendEmail'
     _title: 'Resend Reference Approval'
   requirements:
     _permission: 'administer webform'
@@ -396,4 +570,88 @@ avt_opportunity.ajax_faculty:
     _controller: '\Drupal\avt_opportunity\Controller\WebformAjaxController::getFaculty'
   requirements:
     _access: 'TRUE'
+  methods: [GET]
+
+# =============================================
+# EMAIL TEMPLATE SETTINGS
+# =============================================
+
+avt_opportunity.email_template_settings:
+  path: '/opportunity-admin/email-templates'
+  defaults:
+    _form: '\Drupal\avt_opportunity\Form\EmailTemplateSettingsForm'
+    _title: 'Email Template Settings'
+  requirements:
+    _permission: 'access opportunity admin dashboard'
+  methods: [GET, POST]
+
+# =============================================
+# OFFER MANAGEMENT ROUTES
+# =============================================
+
+# Offer Management Dashboard
+avt_opportunity.offer_management:
+  path: '/opportunity-admin/offer-management'
+  defaults:
+    _controller: '\Drupal\avt_opportunity\Controller\OfferManagementController::dashboard'
+    _title: 'Offer Management'
+  requirements:
+    _permission: 'access opportunity admin dashboard'
+  methods: [GET]
+
+# Offer Management - View Candidate Detail
+avt_opportunity.offer_management_detail:
+  path: '/opportunity-admin/offer-management/{application_id}'
+  defaults:
+    _controller: '\Drupal\avt_opportunity\Controller\OfferManagementController::viewDetail'
+    _title: 'Candidate Offer Details'
+  requirements:
+    _permission: 'access opportunity admin dashboard'
+    application_id: \d+
+  methods: [GET]
+
+# Offer Management - Update Lifecycle Status
+avt_opportunity.offer_management_update:
+  path: '/opportunity-admin/offer-management/{application_id}/update'
+  defaults:
+    _controller: '\Drupal\avt_opportunity\Controller\OfferManagementController::updateStatus'
+    _title: 'Update Lifecycle Status'
+  requirements:
+    _permission: 'access opportunity admin dashboard'
+    application_id: \d+
+  methods: [POST]
+
+# Offer Management - Send Offer Letter
+avt_opportunity.offer_management_send_offer:
+  path: '/opportunity-admin/offer-management/{application_id}/send-offer'
+  defaults:
+    _controller: '\Drupal\avt_opportunity\Controller\OfferManagementController::sendOffer'
+    _title: 'Send Offer Email'
+  requirements:
+    _permission: 'access opportunity admin dashboard'
+    application_id: \d+
+  methods: [POST]
+
+# Offer Management - Resend Offer Email
+avt_opportunity.offer_management_resend_offer:
+  path: '/opportunity-admin/offer-management/{application_id}/resend-offer'
+  defaults:
+    _controller: '\Drupal\avt_opportunity\Controller\OfferManagementController::resendOffer'
+    _title: 'Resend Offer Email'
+  requirements:
+    _permission: 'access opportunity admin dashboard'
+    application_id: \d+
+  methods: [POST]
+
+# =============================================
+# SETTINGS OVERVIEW
+# =============================================
+
+avt_opportunity.settings_overview:
+  path: '/opportunity-admin/settings-overview'
+  defaults:
+    _controller: '\Drupal\avt_opportunity\Controller\OpportunityAdminDashboardController::settingsOverview'
+    _title: 'Settings Overview'
+  requirements:
+    _permission: 'access opportunity admin dashboard'
   methods: [GET]

@@ -1,0 +1,58 @@
+{#
+/**
+ * @file
+ * Settings Overview page template without hero banner/slider.
+ *
+ * This template is used for:
+ * - /opportunity-admin/settings-overview
+ *
+ * Clean admin layout without any banner/slider images.
+ */
+#}
+<div id="page-wrapper">
+  <div id="page">
+    {% include '@opportunity_bootstrap/partials/header.html.twig' %}
+    
+    {# No hero-banner, no featured_top for clean settings page #}
+    
+    {% if page.highlighted %}
+    <div class="highlighted">
+      <aside class="container section clearfix" role="complementary">
+        {{ page.highlighted }}
+      </aside>
+    </div>
+    {% endif %}
+    
+    <div id="main-wrapper" class="layout-main-wrapper">
+      {% block content %}
+      <div id="main">
+        <div class="row-offcanvas row-offcanvas-left clearfix">
+        
+        {% if page.breadcrumb %}
+          <div class="page-breadcum">
+            {{ page.breadcrumb }}
+          </div>
+        {% endif %}
+        
+        <main class="page-body">
+          <section class="section container-fluid">
+            <a id="main-content" tabindex="-1"></a>
+            {{ page.content }}
+          </section>
+        </main>
+        
+        {% if page.sidebar_second %}
+        <div{{ sidebar_second_attributes }}>
+          <aside class="section" role="complementary">
+            {{ page.sidebar_second }}
+          </aside>
+        </div>
+        {% endif %}
+        </div>
+      </div>
+      {% endblock %}
+    </div>
+    
+    {% include '@opportunity_bootstrap/partials/footer.html.twig' %}
+  </div>
+</div>

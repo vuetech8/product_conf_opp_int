@@ -3,15 +3,26 @@
 namespace Drupal\avt_opportunity\Controller;
 
 use Drupal\Core\Controller\ControllerBase;
-use Drupal\Core\Database\Connection;
-use Symfony\Component\DependencyInjection\ContainerInterface;
-use Symfony\Component\HttpFoundation\RedirectResponse;
+use Drupal\Core\Render\Markup;
 use Drupal\Core\Url;
+use Drupal\avt_opportunity\Service\ReferenceApprovalService;
+use Drupal\webform\Entity\WebformSubmission;
+use Drupal\file\Entity\File;
+use Symfony\Component\DependencyInjection\ContainerInterface;
+use Symfony\Component\HttpFoundation\Request;
+use Symfony\Component\HttpFoundation\RedirectResponse;
 
 /**
- * Controller for reference approval related pages.
+ * Controller for reference approval/feedback functionality.
  */
 class ReferenceApprovalController extends ControllerBase {
+
+  /**
+   * The reference approval service.
+   *
+   * @var \Drupal\avt_opportunity\Service\ReferenceApprovalService
+   */
+  protected $referenceService;
 
   /**
    * The database connection.
@@ -21,270 +32,318 @@ class ReferenceApprovalController extends ControllerBase {
   protected $database;
 
   /**
-   * Constructs a ReferenceApprovalController object.
-   *
-   * @param \Drupal\Core\Database\Connection $database
-   *   The database connection.
-   */
-  public function __construct(Connection $database) {
-    $this->database = $database;
-  }
-
-  /**
    * {@inheritdoc}
    */
   public static function create(ContainerInterface $container) {
-    return new static(
-      $container->get('database')
-    );
+    $instance = parent::create($container);
+    $instance->referenceService = $container->get('avt_opportunity.reference_approval');
+    $instance->database = $container->get('database');
+    return $instance;
   }
 
   /**
-   * Returns access result for resend email functionality.
-   *
-   * @return \Drupal\Core\Access\AccessResultInterface
-   *   The access result.
+   * Public reference feedback form.
    */
-  public function access() {
-    $current_user = \Drupal::currentUser();
-    // Allow users with admin permissions
-    return \Drupal\Core\Access\AccessResult::allowedIfHasPermission($current_user, 'administer webform');
-  }
-
-  /**
-   * Thank you page after reference approval submission.
-   *
-   * @return array
-   *   The render array.
-   */
-  public function thankYou() {
-    return [
-      '#markup' => '
-        <div class="container my-5 pb-5">
-          <div class="card shadow-lg border-0">
-            <div class="card-header bg-success text-white py-3">
-              <h3 class="mb-0"><i class="bi bi-check-circle-fill"></i> Thank You!</h3>
-            </div>
-            <div class="card-body p-5 text-center">
-              <div class="mb-4">
-                <i class="bi bi-check-circle text-success" style="font-size: 5rem;"></i>
-              </div>
-              <h4 class="mb-3">Your approval has been submitted successfully</h4>
-              <p class="lead text-muted mb-4">
-                Thank you for taking the time to review and approve this application.
-                Your input is valuable and appreciated.
-              </p>
-              <div class="alert alert-info">
-                <i class="bi bi-info-circle-fill me-2"></i>
-                The candidate will be notified of your response. You may now close this page.
-              </div>
-            </div>
-          </div>
-        </div>
-      ',
-      '#attached' => [
-        'library' => [
-          'avt_opportunity/bootstrap-icons',
-        ],
-      ],
-    ];
-  }
-
-  /**
-   * Resend reference approval email.
-   *
-   * @param int $approval_id
-   *   The approval ID.
-   *
-   * @return \Symfony\Component\HttpFoundation\RedirectResponse
-   *   Redirect to the previous page.
-   */
-  public function resendEmail($approval_id) {
-    // Get approval record
-    $approval = $this->database->select('avt_opportunity_reference_approvals', 'ara')
-      ->fields('ara')
-      ->condition('ara.id', $approval_id)
-      ->execute()
-      ->fetchAssoc();
+  public function feedbackForm($token, Request $request) {
+    // Get approval record by token
+    $approval = $this->referenceService->getApprovalByToken($token);
 
     if (!$approval) {
-      \Drupal::messenger()->addError($this->t('Approval record not found.'));
-      return new RedirectResponse(Url::fromRoute('<front>')->toString());
+      return [
+        '#markup' => Markup::create('
+          <div class="container py-5">
+            <div class="alert alert-danger">
+              <h4 class="alert-heading">Invalid Link</h4>
+              <p>The reference feedback link is invalid or has been used. Please contact the administrator if you believe this is an error.</p>
+            </div>
+          </div>
+        '),
+      ];
     }
 
     // Check if already submitted
-    if ($approval['status'] !== 'pending') {
-      \Drupal::messenger()->addWarning($this->t('This approval has already been submitted and cannot be resent.'));
-      return $this->redirectToPreviousPage();
+    if ($approval->status !== 'pending') {
+      return [
+        '#markup' => Markup::create('
+          <div class="container py-5">
+            <div class="alert alert-info">
+              <h4 class="alert-heading">Already Submitted</h4>
+              <p>You have already submitted your feedback for this application. Thank you for your response.</p>
+              <hr>
+              <p class="mb-0">Status: <strong>' . ucfirst($approval->status) . '</strong></p>
+            </div>
+          </div>
+        '),
+      ];
     }
 
-    // Generate new token and expiry
-    $config = \Drupal::config('avt_opportunity.reference_settings');
-    $expiry_days = $config->get('reference_link_expiry_days') ?? 14;
-    
-    $new_token = bin2hex(random_bytes(32));
-    $new_expiry = time() + ($expiry_days * 24 * 60 * 60);
-
-    // Update approval record
-    $this->database->update('avt_opportunity_reference_approvals')
-      ->fields([
-        'approval_token' => $new_token,
-        'token_expires_at' => $new_expiry,
-      ])
-      ->condition('id', $approval_id)
-      ->execute();
-
-    // Get submission details
-    $submission = \Drupal::entityTypeManager()
-      ->getStorage('webform_submission')
-      ->load($approval['submission_id']);
-
-    if (!$submission) {
-      \Drupal::messenger()->addError($this->t('Submission not found.'));
-      return $this->redirectToPreviousPage();
+    // Check if token expired
+    if ($approval->token_expires_at < time()) {
+      return [
+        '#markup' => Markup::create('
+          <div class="container py-5">
+            <div class="alert alert-warning">
+              <h4 class="alert-heading">Link Expired</h4>
+              <p>This reference feedback link has expired. Please contact the administrator to request a new link.</p>
+              <hr>
+              <p class="mb-0">Expired on: ' . date('F d, Y', $approval->token_expires_at) . '</p>
+            </div>
+          </div>
+        '),
+      ];
     }
 
-    $data = $submission->getData();
-    $webform = $submission->getWebform();
-    
-    // Get candidate name and email
-    $candidate_name = avt_opportunity_get_candidate_name($data);
-    $candidate_email = avt_opportunity_get_candidate_email($data);
-    
-    // Build approval URL
-    $base_url = \Drupal::request()->getSchemeAndHttpHost();
-    $approval_url = $base_url . '/opportunity/reference/approve/' . $new_token;
+    // Get submission and candidate info
+    $submission = WebformSubmission::load($approval->submission_id);
+    $candidate_name = 'Unknown';
+    if ($submission) {
+      $data = $submission->getData();
+      $candidate_name = $data['name'] ?? ($data['applicant_name'] ?? 'the applicant');
+    }
 
-    // Get email template from config
-    $email_subject = $config->get('reminder_email_subject') ?? 'Reminder: Reference Approval Request for Opportunity Application';
-    $email_body = $config->get('reminder_email_body') ?? $this->getDefaultReminderEmailBody();
+    // Handle form submission
+    $error_message = '';
+    $success = FALSE;
 
-    // Replace tokens in email body
-    $expiry_date = date('F j, Y \a\t h:i A', $new_expiry);
-    $replacements = [
-      '[applicant_name]' => $candidate_name,
-      '[applicant_email]' => $candidate_email,
-      '[webform_title]' => $webform->label(),
-      '[referee_name]' => $approval['approver_name'],
-      '[referee_email]' => $approval['approver_email'],
-      '[referee_designation]' => $approval['approver_designation'] ?? 'N/A',
-      '[approval_link]' => $approval_url,
-      '[expiry_days]' => $expiry_days,
-      '[expiry_date]' => $expiry_date,
-      '[days_remaining]' => $expiry_days,
-      '[site_name]' => \Drupal::config('system.site')->get('name'),
-      '[site_url]' => $base_url,
+    if ($request->isMethod('POST')) {
+      $status = $request->request->get('status');
+      $comments = trim($request->request->get('comments', ''));
+      $file_id = NULL;
+
+      // Validate
+      if (!in_array($status, ['approved', 'rejected'])) {
+        $error_message = 'Please select a valid decision.';
+      }
+      elseif (empty($comments)) {
+        $error_message = 'Please provide your feedback comments.';
+      }
+      else {
+        // Handle file upload if present
+        $files = $request->files->get('recommendation_file');
+        if ($files && $files->isValid()) {
+          $destination = 'public://reference_approvals/' . date('Y-m');
+          \Drupal::service('file_system')->prepareDirectory($destination, \Drupal\Core\File\FileSystemInterface::CREATE_DIRECTORY);
+
+          $file = File::create([
+            'uri' => $destination . '/' . $files->getClientOriginalName(),
+            'status' => 1,
+          ]);
+          $files->move($destination, $files->getClientOriginalName());
+          $file->save();
+          $file_id = $file->id();
+        }
+
+        // Submit feedback
+        if ($this->referenceService->submitFeedback($token, $status, $comments, $file_id)) {
+          $success = TRUE;
+          return new RedirectResponse(Url::fromRoute('avt_opportunity.reference_feedback_thanks')->toString());
+        }
+        else {
+          $error_message = 'An error occurred while submitting your feedback. Please try again.';
+        }
+      }
+    }
+
+    // Build form HTML
+    $build = [];
+
+    $build['#attached']['library'][] = 'avt_opportunity/admin-dashboard';
+
+    $error_html = $error_message ? '<div class="alert alert-danger">' . htmlspecialchars($error_message) . '</div>' : '';
+
+    $build['content'] = [
+      '#markup' => Markup::create('
+        <div class="container py-5" style="max-width: 700px;">
+          <div class="card shadow">
+            <div class="card-header bg-primary text-white">
+              <h4 class="mb-0"><i class="bi bi-person-check me-2"></i>Reference Feedback Form</h4>
+            </div>
+            <div class="card-body">
+              <div class="alert alert-info mb-4">
+                <strong>Dear ' . htmlspecialchars($approval->approver_name) . ',</strong><br>
+                You have been listed as a reference by <strong>' . htmlspecialchars($candidate_name) . '</strong>.
+                Please provide your feedback below.
+              </div>
+
+              ' . $error_html . '
+
+              <form method="POST" enctype="multipart/form-data">
+                <div class="mb-4">
+                  <label class="form-label fw-bold">Your Decision <span class="text-danger">*</span></label>
+                  <div class="d-flex gap-3">
+                    <div class="form-check">
+                      <input class="form-check-input" type="radio" name="status" id="status_approved" value="approved" required>
+                      <label class="form-check-label" for="status_approved">
+                        <span class="badge bg-success fs-6">✅ Recommend / Approve</span>
+                      </label>
+                    </div>
+                    <div class="form-check">
+                      <input class="form-check-input" type="radio" name="status" id="status_rejected" value="rejected">
+                      <label class="form-check-label" for="status_rejected">
+                        <span class="badge bg-danger fs-6">❌ Do Not Recommend</span>
+                      </label>
+                    </div>
+                  </div>
+                </div>
+
+                <div class="mb-4">
+                  <label for="comments" class="form-label fw-bold">Your Feedback / Comments <span class="text-danger">*</span></label>
+                  <textarea class="form-control" id="comments" name="comments" rows="5" required
+                            placeholder="Please provide your feedback about the applicant..."></textarea>
+                  <small class="text-muted">Your detailed feedback helps us make informed decisions.</small>
+                </div>
+
+                <div class="mb-4">
+                  <label for="recommendation_file" class="form-label fw-bold">Recommendation Letter (Optional)</label>
+                  <input type="file" class="form-control" id="recommendation_file" name="recommendation_file" accept=".pdf,.doc,.docx">
+                  <small class="text-muted">Upload a recommendation letter if available (PDF, DOC, DOCX)</small>
+                </div>
+
+                <hr>
+
+                <div class="d-grid">
+                  <button type="submit" class="btn btn-primary btn-lg">
+                    <i class="bi bi-send me-2"></i>Submit Feedback
+                  </button>
+                </div>
+              </form>
+            </div>
+            <div class="card-footer text-muted small">
+              This link will expire on: ' . date('F d, Y', $approval->token_expires_at) . '
+            </div>
+          </div>
+        </div>
+      '),
     ];
 
-    $email_body_replaced = str_replace(array_keys($replacements), array_values($replacements), $email_body);
-
-    // Prepare email
-    $to_email = $approval['approver_email'];
-    $to_name = $approval['approver_name'];
-    $subject = str_replace(array_keys($replacements), array_values($replacements), $email_subject);
-    
-    // Build HTML email body
-    $html_body = '
-      <div style="font-family: Arial, sans-serif; max-width: 600px; margin: 0 auto; padding: 20px; background-color: #f8f9fa;">
-        <div style="background: linear-gradient(135deg, #667eea 0%, #764ba2 100%); color: white; padding: 30px; border-radius: 10px 10px 0 0; text-align: center;">
-          <h2 style="margin: 0; font-size: 24px;">🔔 Reference Approval Reminder</h2>
-        </div>
-        <div style="background: white; padding: 30px; border-radius: 0 0 10px 10px; box-shadow: 0 4px 6px rgba(0,0,0,0.1);">
-          ' . $email_body_replaced . '
-          
-          <div style="margin-top: 30px; padding: 15px; background-color: #fff3cd; border-left: 4px solid #ffc107; border-radius: 4px;">
-            <strong>⚠️ Important:</strong> This link will expire on ' . $expiry_date . ' (' . $expiry_days . ' days from now).
-          </div>
-          
-          <div style="margin-top: 20px; text-align: center;">
-            <p style="color: #6c757d; font-size: 14px; margin: 0;">
-              This is an automated reminder from ' . $replacements['[site_name]'] . '
-            </p>
-          </div>
-        </div>
-      </div>
-    ';
-
-    // Send email
-    if (function_exists('avt_send_email')) {
-      // Check development mode
-      if (!avt_opportunity_is_development_mode()) {
-        $result = avt_send_email(
-          $to_email,
-          $to_name,
-          $subject,
-          $html_body
-        );
-
-        if ($result) {
-          \Drupal::logger('avt_opportunity')->info('Resent reference approval email to @email for submission @sid', [
-            '@email' => $to_email,
-            '@sid' => $approval['submission_id'],
-          ]);
-          \Drupal::messenger()->addStatus($this->t('Reference approval email has been resent to @email', ['@email' => $to_email]));
-        } else {
-          \Drupal::logger('avt_opportunity')->error('Failed to resend reference approval email to @email', [
-            '@email' => $to_email,
-          ]);
-          \Drupal::messenger()->addError($this->t('Failed to send email. Please try again later.'));
-        }
-      } else {
-        \Drupal::logger('avt_opportunity')->info('Development mode: Would resend reference approval email to @email', [
-          '@email' => $to_email,
-        ]);
-        \Drupal::messenger()->addStatus($this->t('Development mode: Email would be sent to @email', ['@email' => $to_email]));
-      }
-    } else {
-      \Drupal::messenger()->addError($this->t('Email service is not available.'));
-    }
-
-    return $this->redirectToPreviousPage();
+    return $build;
   }
 
   /**
-   * Get default reminder email body template.
-   *
-   * @return string
-   *   The default email body.
+   * Thank you page after feedback submission.
    */
-  protected function getDefaultReminderEmailBody() {
-    return '<p>Dear <strong>[referee_name]</strong>,</p>
-
-<p>This is a reminder that you have a pending reference approval request for an opportunity application.</p>
-
-<p><strong>Candidate Details:</strong></p>
-<ul>
-  <li><strong>Name:</strong> [applicant_name]</li>
-  <li><strong>Email:</strong> [applicant_email]</li>
-  <li><strong>Application:</strong> [webform_title]</li>
-</ul>
-
-<p>Please click the button below to review and approve/reject the application:</p>
-
-<div style="text-align: center; margin: 30px 0;">
-  <a href="[approval_link]" style="display: inline-block; padding: 15px 30px; background-color: #007bff; color: white; text-decoration: none; border-radius: 5px; font-weight: bold;">
-    Review Application
-  </a>
-</div>
-
-<p>If the button doesn\'t work, please copy and paste this link into your browser:</p>
-<p style="word-break: break-all; color: #007bff;">[approval_link]</p>
-
-<p>Thank you for your time and consideration.</p>';
+  public function thankYou() {
+    return [
+      '#markup' => Markup::create('
+        <div class="container py-5" style="max-width: 600px;">
+          <div class="card shadow text-center">
+            <div class="card-body py-5">
+              <div class="mb-4">
+                <span style="font-size: 4rem;">✅</span>
+              </div>
+              <h2 class="text-success mb-3">Thank You!</h2>
+              <p class="lead text-muted">Your feedback has been submitted successfully.</p>
+              <p class="text-muted">We appreciate your time in providing this reference.</p>
+              <hr>
+              <p class="small text-muted mb-0">You may close this window.</p>
+            </div>
+          </div>
+        </div>
+      '),
+    ];
   }
 
   /**
-   * Redirect to previous page or front page.
-   *
-   * @return \Symfony\Component\HttpFoundation\RedirectResponse
-   *   The redirect response.
+   * Admin: Send/resend reference email.
    */
-  protected function redirectToPreviousPage() {
-    $referer = \Drupal::request()->headers->get('referer');
-    if ($referer) {
-      return new RedirectResponse($referer);
+  public function sendEmail($approval_id) {
+    $approval = $this->referenceService->getApprovalById($approval_id);
+
+    if (!$approval) {
+      $this->messenger()->addError($this->t('Reference record not found.'));
+      return $this->redirectBack();
     }
-    return new RedirectResponse(Url::fromRoute('<front>')->toString());
+
+    // Regenerate token if expired
+    if ($approval->token_expires_at < time()) {
+      $this->referenceService->regenerateToken($approval_id, 14);
+    }
+
+    if ($this->referenceService->sendReferenceEmail($approval_id)) {
+      $this->messenger()->addStatus($this->t('Reference email sent successfully to @email.', [
+        '@email' => $approval->approver_email,
+      ]));
+    }
+    else {
+      $this->messenger()->addError($this->t('Failed to send email to @email. Please check mail configuration.', [
+        '@email' => $approval->approver_email,
+      ]));
+    }
+
+    return $this->redirectBack();
+  }
+
+  /**
+   * Admin: Send all pending reference emails for a submission.
+   */
+  public function sendAllEmails($submission_id) {
+    // First ensure records exist
+    $this->createRecordsInternal($submission_id);
+
+    $results = $this->referenceService->sendAllPendingEmails($submission_id);
+
+    if ($results['sent'] > 0) {
+      $this->messenger()->addStatus($this->t('Sent @count reference email(s) successfully.', [
+        '@count' => $results['sent'],
+      ]));
+    }
+
+    if ($results['failed'] > 0) {
+      $this->messenger()->addWarning($this->t('@count email(s) failed to send.', [
+        '@count' => $results['failed'],
+      ]));
+    }
+
+    if ($results['sent'] === 0 && $results['failed'] === 0) {
+      $this->messenger()->addWarning($this->t('No pending reference emails to send.'));
+    }
+
+    return $this->redirectBack();
+  }
+
+  /**
+   * Admin: Create reference records for a submission.
+   */
+  public function createRecords($submission_id) {
+    $created = $this->createRecordsInternal($submission_id);
+
+    if (count($created) > 0) {
+      $this->messenger()->addStatus($this->t('Created @count reference record(s).', [
+        '@count' => count($created),
+      ]));
+    }
+    else {
+      $this->messenger()->addWarning($this->t('No new reference records created. Records may already exist or no references found in submission.'));
+    }
+
+    return $this->redirectBack();
+  }
+
+  /**
+   * Internal method to create records.
+   */
+  protected function createRecordsInternal($submission_id) {
+    // Get tracking ID if exists
+    $tracking_id = $this->database->select('avt_post_candidate_applications', 'a')
+      ->fields('a', ['id'])
+      ->condition('submission_id', $submission_id)
+      ->execute()
+      ->fetchField();
+
+    return $this->referenceService->createReferenceRecords($submission_id, $tracking_id ?: NULL);
+  }
+
+  /**
+   * Redirect back to previous page.
+   */
+  protected function redirectBack() {
+    $destination = \Drupal::request()->query->get('destination');
+    if ($destination) {
+      return new RedirectResponse($destination);
+    }
+
+    // Default redirect to PDF submissions
+    return $this->redirect('avt_opportunity.pdf_submissions_review');
   }
 
 }

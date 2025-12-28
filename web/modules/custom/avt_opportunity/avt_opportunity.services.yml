@@ -1,7 +1,7 @@
 services:
   avt_opportunity.reference_approval:
     class: Drupal\avt_opportunity\Service\ReferenceApprovalService
-    arguments: ['@database']
+    arguments: ['@database', '@plugin.manager.mail', '@config.factory']
 
   avt_opportunity.post_config:
     class: Drupal\avt_opportunity\Service\PostApplyingConfigService
@@ -24,3 +24,11 @@ services:
 
   avt_opportunity.field_mapping:
     class: Drupal\avt_opportunity\Service\FieldMappingService
+
+  avt_opportunity.submission_details:
+    class: Drupal\avt_opportunity\Service\SubmissionDetailsService
+    arguments: ['@database', '@entity_type.manager']
+
+  avt_opportunity.email_template_helper:
+    class: Drupal\avt_opportunity\Helper\EmailTemplateHelper
+    arguments: ['@config.factory']

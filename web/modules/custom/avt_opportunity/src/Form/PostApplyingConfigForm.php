@@ -123,10 +123,12 @@ class PostApplyingConfigForm extends FormBase {
     // Determine if dates are required based on category's review mode
     $dates_required = FALSE;
     $review_mode = 'batch';
+    $start_date_required = TRUE; // Start date always required
+    $end_date_required = FALSE;
     if ($selected_category && isset($category_modes[$selected_category])) {
       $review_mode = $category_modes[$selected_category];
-      // Period mode requires dates, batch mode does not
-      $dates_required = ($review_mode === 'period');
+      // Period mode requires end date, batch mode does not
+      $end_date_required = ($review_mode === 'period');
     }
 
     // Timeline Section (shown/hidden based on category)
@@ -143,13 +145,13 @@ class PostApplyingConfigForm extends FormBase {
       if ($review_mode === 'period') {
         $form['timeline_info']['mode_info'] = [
           '#type' => 'markup',
-          '#markup' => '<div class="alert alert-info" style="padding: 10px; background: #e3f2fd; border-radius: 4px; margin-bottom: 15px;"><strong>Period Mode:</strong> Start and End dates are required. Applications are accepted during this period.</div>',
+          '#markup' => '<div class="alert alert-info" style="padding: 10px; background: #e3f2fd; border-radius: 4px; margin-bottom: 15px;"><strong>Period Mode:</strong> Start and End dates are required. Applications are accepted during this period only.</div>',
         ];
       }
       else {
         $form['timeline_info']['mode_info'] = [
           '#type' => 'markup',
-          '#markup' => '<div class="alert alert-secondary" style="padding: 10px; background: #f8f9fa; border-radius: 4px; margin-bottom: 15px;"><strong>Batch Mode:</strong> Dates are optional. Batch name will be auto-generated based on quarter (e.g., Q1-2025 Jan-Mar).</div>',
+          '#markup' => '<div class="alert alert-secondary" style="padding: 10px; background: #f8f9fa; border-radius: 4px; margin-bottom: 15px;"><strong>Batch Mode:</strong> Start date is required. Post will be visible from this date. Quarterly batches (e.g., Q1-2025 Jan-Mar) will be auto-generated from the start date. End date is optional.</div>',
         ];
       }
     }
@@ -168,8 +170,10 @@ class PostApplyingConfigForm extends FormBase {
     $form['timeline_info']['dates']['start_date'] = [
       '#type' => 'datetime',
       '#title' => $this->t('Start Date'),
-      '#description' => $dates_required ? $this->t('Required. Applications open from this date.') : $this->t('Optional. Applications open from this date.'),
-      '#required' => $dates_required,
+      '#description' => $review_mode === 'period' 
+        ? $this->t('Required. Applications open from this date.')
+        : $this->t('Required. Post visible from this date. Batches generated from this date.'),
+      '#required' => TRUE,
       '#default_value' => !empty($post_config['start_date']) ? 
         \Drupal\Core\Datetime\DrupalDateTime::createFromTimestamp($post_config['start_date']) : NULL,
       '#prefix' => '<div class="col-md-6">',
@@ -179,8 +183,10 @@ class PostApplyingConfigForm extends FormBase {
     $form['timeline_info']['dates']['end_date'] = [
       '#type' => 'datetime',
       '#title' => $this->t('End Date'),
-      '#description' => $dates_required ? $this->t('Required. Applications close on this date.') : $this->t('Optional. Applications close on this date.'),
-      '#required' => $dates_required,
+      '#description' => $end_date_required 
+        ? $this->t('Required. Applications close on this date.')
+        : $this->t('Optional. If set, applications close on this date.'),
+      '#required' => $end_date_required,
       '#default_value' => !empty($post_config['end_date']) ? 
         \Drupal\Core\Datetime\DrupalDateTime::createFromTimestamp($post_config['end_date']) : NULL,
       '#prefix' => '<div class="col-md-6">',
@@ -392,24 +398,24 @@ class PostApplyingConfigForm extends FormBase {
     $end_date = $form_state->getValue('end_date');
     $category_tid = $form_state->getValue('category_tid');
     
-    // Determine if dates are required based on category's review mode
-    $dates_required = FALSE;
+    // Start date is always required for both modes
+    if (empty($start_date)) {
+      $form_state->setErrorByName('start_date', $this->t('Start date is required.'));
+    }
+    
+    // Determine if end date is required based on category's review mode
+    $end_date_required = FALSE;
     if ($category_tid) {
       $term = \Drupal::entityTypeManager()->getStorage('taxonomy_term')->load($category_tid);
       if ($term && $term->hasField('field_review_mode') && !$term->get('field_review_mode')->isEmpty()) {
         $review_mode = $term->get('field_review_mode')->value;
-        // Period mode requires dates
-        $dates_required = ($review_mode === 'period');
+        // Period mode requires end date
+        $end_date_required = ($review_mode === 'period');
       }
     }
 
-    if ($dates_required) {
-      if (empty($start_date)) {
-        $form_state->setErrorByName('start_date', $this->t('Start date is required for period-based opportunities.'));
-      }
-      if (empty($end_date)) {
-        $form_state->setErrorByName('end_date', $this->t('End date is required for period-based opportunities.'));
-      }
+    if ($end_date_required && empty($end_date)) {
+      $form_state->setErrorByName('end_date', $this->t('End date is required for period-based opportunities.'));
     }
 
     if ($start_date && $end_date) {

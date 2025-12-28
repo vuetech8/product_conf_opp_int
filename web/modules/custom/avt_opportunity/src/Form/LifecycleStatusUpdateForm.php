@@ -85,7 +85,7 @@ class LifecycleStatusUpdateForm extends FormBase {
           <p><strong>Name:</strong> ' . htmlspecialchars($candidate_name) . '</p>
           <p><strong>Email:</strong> ' . htmlspecialchars($candidate_email) . '</p>
           <p><strong>Current Application Status:</strong> ' . $this->lifecycleService->getStatusBadge($application['application_status'], 'application') . '</p>
-          <p><strong>Current Lifecycle Status:</strong> ' . $this->lifecycleService->getStatusBadge($application['lifecycle_status'] ?? 'not_applicable', 'lifecycle') . '</p>
+          <p><strong>Current Lifecycle Status:</strong> ' . $this->lifecycleService->getStatusBadge($application['lifecycle_status'] ?? 'waiting', 'lifecycle') . '</p>
         </div>
       ',
     ];
@@ -132,7 +132,7 @@ class LifecycleStatusUpdateForm extends FormBase {
     ];
 
     // Lifecycle status select (conditional)
-    $current_lifecycle = $application['lifecycle_status'] ?? 'not_applicable';
+    $current_lifecycle = $application['lifecycle_status'] ?? 'waiting';
     $valid_next = $this->lifecycleService->getValidNextLifecycleStatuses($current_lifecycle);
     
     $lifecycle_options = [];

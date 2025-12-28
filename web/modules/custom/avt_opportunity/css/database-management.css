@@ -55,11 +55,28 @@
 
 .database-tables-list td {
   padding: 12px 15px;
-  vertical-align: middle;
+  vertical-align: top;
 }
 
 .database-tables-list tr:hover {
   background-color: #f8f9fa;
+}
+
+/* Description column - allow HTML and better formatting */
+.database-tables-list td:nth-child(3) {
+  max-width: 600px;
+  line-height: 1.5;
+  font-size: 0.9em;
+}
+
+.database-tables-list td:nth-child(3) strong {
+  color: #495057;
+  display: inline-block;
+  margin-top: 5px;
+}
+
+.database-tables-list td:nth-child(3) strong:first-child {
+  margin-top: 0;
 }
 
 /* Table View */

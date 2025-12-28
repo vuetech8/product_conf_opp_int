@@ -13,7 +13,7 @@ use Drupal\user\Entity\User;
  * Set to TRUE to skip email sending (useful for local development).
  * Set to FALSE for production to enable email sending.
  */
-define('AVT_OPPORTUNITY_DEVELOPMENT_MODE', FALSE);
+define('AVT_OPPORTUNITY_DEVELOPMENT_MODE', TRUE);
 
 /**
  * Helper function to check if we're in development mode.
@@ -124,6 +124,26 @@ function avt_opportunity_user_insert($account) {
         '@uid' => $account->id(),
       ]);
     }
+  }
+}
+
+/**
+ * Implements hook_mail().
+ *
+ * Defines email templates for the opportunity module.
+ */
+function avt_opportunity_mail($key, &$message, $params) {
+  switch ($key) {
+    case 'reference_request':
+      // Reference feedback request email
+      $message['subject'] = $params['subject'] ?? 'Reference Feedback Request';
+      $message['body'][] = $params['body'] ?? '';
+      
+      // Set HTML format if available
+      if (isset($params['headers'])) {
+        $message['headers'] = array_merge($message['headers'], $params['headers']);
+      }
+      break;
   }
 }
 
@@ -526,74 +546,30 @@ function avt_opportunity_send_verification_email($account) {
     'token' => $token
   ], ['absolute' => TRUE])->toString();
   
-  // Check development mode - skip email in local development
-  if (avt_opportunity_is_development_mode()) {
-    \Drupal::logger('avt_opportunity')->info('🔧 DEVELOPMENT MODE: Skipped verification email to @email (would have sent to: @username)', [
-      '@email' => $email,
-      '@username' => $user_name,
-    ]);
-    return TRUE; // Return success so process continues
-  }
+  // Use EmailTemplateHelper for dynamic templates
+  /** @var \Drupal\avt_opportunity\Helper\EmailTemplateHelper $email_helper */
+  $email_helper = \Drupal::service('avt_opportunity.email_template_helper');
   
-  // Send email
-  if (function_exists('avt_send_email')) {
-    $subject = 'Verify Your Email Address - ' . $site_name;
-    
-    $body = '
-      <div style="font-family: Arial, sans-serif; max-width: 600px; margin: 0 auto; padding: 20px; border: 1px solid #ddd; border-radius: 8px;">
-        <div style="background: linear-gradient(135deg, #667eea 0%, #764ba2 100%); color: white; padding: 20px; text-align: center; border-radius: 5px;">
-          <h2 style="margin: 0;">✉️ Verify Your Email Address</h2>
-        </div>
-        
-        <div style="padding: 30px 20px;">
-          <p style="font-size: 16px;">Dear <strong>' . htmlspecialchars($user_name) . '</strong>,</p>
-          
-          <p>Welcome to <strong>' . htmlspecialchars($site_name) . '</strong>!</p>
-          
-          <p>Your account has been created successfully. To activate your account and start using our services, please verify your email address by clicking the button below:</p>
-          
-          <div style="text-align: center; margin: 30px 0;">
-            <a href="' . $verification_url . '" style="display: inline-block; padding: 15px 40px; background: #28a745; color: white; text-decoration: none; border-radius: 5px; font-weight: bold; font-size: 16px;">Verify Email Address</a>
-          </div>
-          
-          <div style="background: #f8f9fa; padding: 15px; border-left: 4px solid #ffc107; margin: 20px 0;">
-            <p style="margin: 0; font-size: 14px;">⏰ <strong>Important:</strong> This verification link will expire in <strong>24 hours</strong>.</p>
-          </div>
-          
-          <p style="font-size: 14px; color: #666;">If the button doesn\'t work, copy and paste this link into your browser:</p>
-          <p style="word-break: break-all; font-size: 12px; color: #007bff;">' . $verification_url . '</p>
-          
-          <hr style="border: none; border-top: 1px solid #ddd; margin: 30px 0;">
-          
-          <p style="font-size: 13px; color: #666;">If you did not create this account, please ignore this email or contact us if you have concerns.</p>
-          
-          <p style="margin-top: 30px;">Best regards,<br><strong>' . htmlspecialchars($site_name) . ' Team</strong></p>
-        </div>
-        
-        <div style="background: #f8f9fa; padding: 15px; text-align: center; border-radius: 5px; margin-top: 20px;">
-          <p style="margin: 0; font-size: 12px; color: #999;">This is an automated email. Please do not reply to this message.</p>
-        </div>
-      </div>
-    ';
-    
-    $result = avt_send_email($email, $subject, $body, [
-      'name' => $user_name,
-      'format_html' => FALSE,
+  // Prepare tokens for template
+  $tokens = [
+    'candidate_name' => $user_name,
+    'verification_url' => $verification_url,
+    'site_name' => $site_name,
+  ];
+  
+  // Send templated email (handles dev mode internally)
+  $result = $email_helper->sendTemplatedEmail('verification', $email, $tokens, $user_name);
+  
+  if ($result) {
+    \Drupal::logger('avt_opportunity')->info('Verification email sent to @email for user @username', [
+      '@email' => $email,
+      '@username' => $account->getAccountName(),
     ]);
-    
-    $success = is_array($result) ? ($result['success'] ?? FALSE) : ($result === TRUE);
-    
-    if ($success) {
-      \Drupal::logger('avt_opportunity')->info('Verification email sent to @email for user @username', [
-        '@email' => $email,
-        '@username' => $account->getAccountName(),
-      ]);
-    }
-    else {
-      \Drupal::logger('avt_opportunity')->error('Failed to send verification email to @email', [
-        '@email' => $email,
-      ]);
-    }
+  }
+  else {
+    \Drupal::logger('avt_opportunity')->error('Failed to send verification email to @email', [
+      '@email' => $email,
+    ]);
   }
 }
 
@@ -1214,6 +1190,106 @@ function avt_opportunity_form_webform_settings_form_alter(&$form, FormStateInter
     ],
   ];
   
+  // --- Reference Approval Settings Section ---
+  // Get existing reference settings from third-party settings
+  $reference_enabled = $webform->getThirdPartySetting('avt_opportunity', 'reference_enabled', FALSE);
+  $reference_field = $webform->getThirdPartySetting('avt_opportunity', 'reference_field', '');
+  $reference_name_subfield = $webform->getThirdPartySetting('avt_opportunity', 'reference_name_subfield', 'name');
+  $reference_email_subfield = $webform->getThirdPartySetting('avt_opportunity', 'reference_email_subfield', 'email');
+  $reference_link_expiry_days = $webform->getThirdPartySetting('avt_opportunity', 'reference_link_expiry_days', 14);
+  
+  // Get composite fields from webform
+  $composite_field_options = _avt_opportunity_get_composite_fields($webform);
+  
+  $form['avt_opportunity_settings']['reference_settings'] = [
+    '#type' => 'fieldset',
+    '#title' => t('Reference Approval Settings'),
+    '#description' => t('Configure reference/recommendation collection for this form. Enable to allow admin to send feedback request emails to references listed in the application.'),
+    '#states' => [
+      'visible' => [
+        ':input[name="avt_opportunity_form_type"]' => [
+          ['value' => 'pdf'],
+          ['value' => 'normal'],
+        ],
+      ],
+    ],
+  ];
+  
+  $form['avt_opportunity_settings']['reference_settings']['reference_enabled'] = [
+    '#type' => 'checkbox',
+    '#title' => t('Enable Reference Approval System'),
+    '#description' => t('Allow admin to send feedback request emails to references and collect their responses.'),
+    '#default_value' => $reference_enabled,
+  ];
+  
+  if (empty($composite_field_options)) {
+    $form['avt_opportunity_settings']['reference_settings']['no_composite_message'] = [
+      '#type' => 'markup',
+      '#markup' => '<div class="messages messages--warning" style="margin: 10px 0;">' . t('No composite/table fields found. Add a composite field (e.g., webform_custom_composite, webform_multiple) with name and email subfields to use reference approval feature.') . '</div>',
+      '#states' => [
+        'visible' => [
+          ':input[name="reference_enabled"]' => ['checked' => TRUE],
+        ],
+      ],
+    ];
+  }
+  
+  $form['avt_opportunity_settings']['reference_settings']['reference_field'] = [
+    '#type' => 'select',
+    '#title' => t('Reference Field'),
+    '#description' => t('Select the composite field that contains reference information (name, email).'),
+    '#options' => ['' => t('- Select field -')] + $composite_field_options,
+    '#default_value' => $reference_field,
+    '#states' => [
+      'visible' => [
+        ':input[name="reference_enabled"]' => ['checked' => TRUE],
+      ],
+      'required' => [
+        ':input[name="reference_enabled"]' => ['checked' => TRUE],
+      ],
+    ],
+  ];
+  
+  $form['avt_opportunity_settings']['reference_settings']['reference_name_subfield'] = [
+    '#type' => 'textfield',
+    '#title' => t('Name Subfield Key'),
+    '#description' => t('The key within the composite field for the reference name (e.g., "name", "ref_name").'),
+    '#default_value' => $reference_name_subfield,
+    '#size' => 30,
+    '#states' => [
+      'visible' => [
+        ':input[name="reference_enabled"]' => ['checked' => TRUE],
+      ],
+    ],
+  ];
+  
+  $form['avt_opportunity_settings']['reference_settings']['reference_email_subfield'] = [
+    '#type' => 'textfield',
+    '#title' => t('Email Subfield Key'),
+    '#description' => t('The key within the composite field for the reference email (e.g., "email", "ref_email").'),
+    '#default_value' => $reference_email_subfield,
+    '#size' => 30,
+    '#states' => [
+      'visible' => [
+        ':input[name="reference_enabled"]' => ['checked' => TRUE],
+      ],
+    ],
+  ];
+  
+  $form['avt_opportunity_settings']['reference_settings']['reference_link_expiry_days'] = [
+    '#type' => 'number',
+    '#title' => t('Feedback Link Expiry (Days)'),
+    '#description' => t('Number of days before feedback link expires. Reference can still submit if admin resends the link.'),
+    '#default_value' => $reference_link_expiry_days,
+    '#min' => 1,
+    '#max' => 90,
+    '#states' => [
+      'visible' => [
+        ':input[name="reference_enabled"]' => ['checked' => TRUE],
+      ],
+    ],
+  ];
+  
   // Add submit handler to save our settings
   $form['actions']['submit']['#submit'][] = 'avt_opportunity_webform_settings_submit';
 }
@@ -1277,6 +1353,69 @@ function _avt_opportunity_extract_select_fields(array $elements, array &$options
     foreach ($element as $subkey => $subelement) {
       if (strpos($subkey, '#') !== 0 && is_array($subelement)) {
         _avt_opportunity_extract_select_fields([$subkey => $subelement], $options, $prefix . $key . '.');
+      }
+    }
+  }
+}
+
+/**
+ * Get composite/table fields from a webform for reference field selection.
+ *
+ * @param \Drupal\webform\WebformInterface $webform
+ *   The webform entity.
+ *
+ * @return array
+ *   Array of composite field options.
+ */
+function _avt_opportunity_get_composite_fields($webform) {
+  $options = [];
+  $elements = $webform->getElementsDecoded();
+  _avt_opportunity_extract_composite_fields($elements, $options);
+  return $options;
+}
+
+/**
+ * Recursively extract composite/table fields from webform elements.
+ */
+function _avt_opportunity_extract_composite_fields(array $elements, array &$options, $prefix = '') {
+  // Types that can hold multiple values with name/email subfields
+  $composite_types = [
+    'webform_custom_composite',
+    'webform_multiple',
+    'webform_table',
+    'webform_composite',
+    'webform_address',
+    'webform_contact',
+    'webform_name',
+    'webform_flexbox', // Sometimes used for repeating sections
+  ];
+  
+  foreach ($elements as $key => $element) {
+    if (strpos($key, '#') === 0) {
+      continue;
+    }
+    
+    if (!is_array($element)) {
+      continue;
+    }
+    
+    if (isset($element['#type']) && in_array($element['#type'], $composite_types)) {
+      $title = $element['#title'] ?? $key;
+      $options[$key] = $title . ' (' . $key . ')';
+    }
+    
+    // Also check for any field with #multiple set to true that could contain name/email
+    if (isset($element['#multiple']) && $element['#multiple']) {
+      $title = $element['#title'] ?? $key;
+      if (!isset($options[$key])) {
+        $options[$key] = $title . ' (' . $key . ' - multiple)';
+      }
+    }
+    
+    // Recursively check nested elements
+    foreach ($element as $subkey => $subelement) {
+      if (strpos($subkey, '#') !== 0 && is_array($subelement)) {
+        _avt_opportunity_extract_composite_fields([$subkey => $subelement], $options, $prefix . $key . '.');
       }
     }
   }
@@ -1361,6 +1500,15 @@ function avt_opportunity_webform_settings_submit($form, FormStateInterface $form
   ];
   
   $webform->setThirdPartySetting('avt_opportunity', 'settings', $settings);
+  
+  // Save reference settings separately using the service's third-party settings
+  $reference_enabled = (bool) $form_state->getValue('reference_enabled');
+  $webform->setThirdPartySetting('avt_opportunity', 'reference_enabled', $reference_enabled);
+  $webform->setThirdPartySetting('avt_opportunity', 'reference_field', $form_state->getValue('reference_field') ?? '');
+  $webform->setThirdPartySetting('avt_opportunity', 'reference_name_subfield', $form_state->getValue('reference_name_subfield') ?: 'name');
+  $webform->setThirdPartySetting('avt_opportunity', 'reference_email_subfield', $form_state->getValue('reference_email_subfield') ?: 'email');
+  $webform->setThirdPartySetting('avt_opportunity', 'reference_link_expiry_days', (int) ($form_state->getValue('reference_link_expiry_days') ?: 14));
+  
   $webform->save();
   
   \Drupal::messenger()->addStatus(t('AVT Opportunity settings saved.'));
@@ -1908,4 +2056,147 @@ function _avt_opportunity_enhance_submission_display(&$variables) {
         break;
     }
   }
+}
+
+/**
+ * Implements hook_webform_submission_insert().
+ *
+ * Automatically creates a tracking record in avt_post_candidate_applications
+ * when a candidate submits an opportunity application form.
+ */
+function avt_opportunity_webform_submission_insert(\Drupal\webform\WebformSubmissionInterface $webform_submission) {
+  $webform = $webform_submission->getWebform();
+  
+  // Check if this webform is configured for opportunity tracking
+  $avt_settings = $webform->getThirdPartySetting('avt_opportunity', 'settings', []);
+  $track_applications = $avt_settings['track_applications'] ?? FALSE;
+  $form_type = $avt_settings['form_type'] ?? 'other';
+  
+  // Only track if enabled and form type is pdf or normal
+  if (!$track_applications || !in_array($form_type, ['pdf', 'normal'])) {
+    return;
+  }
+  
+  $data = $webform_submission->getData();
+  $submission_id = $webform_submission->id();
+  
+  // Get post config ID from submission data
+  $post_config_id = $data['pdf_post_apply_for'] ?? $data['post_applying_for'] ?? NULL;
+  
+  if (!$post_config_id) {
+    // No post selected, can't track
+    \Drupal::logger('avt_opportunity')->warning('Submission @sid has no post_config_id, skipping tracking.', ['@sid' => $submission_id]);
+    return;
+  }
+  
+  $database = \Drupal::database();
+  
+  // Check if already tracked (prevent duplicates)
+  $existing = $database->select('avt_post_candidate_applications', 'a')
+    ->fields('a', ['id'])
+    ->condition('submission_id', $submission_id)
+    ->execute()
+    ->fetchField();
+  
+  if ($existing) {
+    return; // Already tracked
+  }
+  
+  // Get post info
+  $post_info = $database->select('avt_post_applying_config', 'p')
+    ->fields('p')
+    ->condition('id', $post_config_id)
+    ->execute()
+    ->fetchAssoc();
+  
+  if (!$post_info) {
+    \Drupal::logger('avt_opportunity')->warning('Post config @pid not found for submission @sid.', [
+      '@pid' => $post_config_id,
+      '@sid' => $submission_id,
+    ]);
+    return;
+  }
+  
+  // Calculate batch name based on post mode
+  $batch_name = '';
+  $created_time = $webform_submission->getCreatedTime();
+  
+  if ($post_info['post_mode'] === 'batch') {
+    // For batch-wise posts, calculate quarter from submission date
+    $batch_name = _avt_opportunity_get_quarter_from_timestamp($created_time);
+  } else {
+    // For period-wise posts, use the post's batch name or code
+    $batch_name = $post_info['batch_name'] ?: $post_info['post_code'];
+  }
+  
+  // Build tracking record
+  $fields = [
+    'candidate_uid' => $webform_submission->getOwnerId(),
+    'post_config_id' => $post_config_id,
+    'submission_id' => $submission_id,
+    'webform_id' => $webform->id(),
+    'application_status' => 'submitted',
+    'lifecycle_status' => NULL,
+    'can_reapply' => 0,
+    'batch_name' => $batch_name,
+    'applied_at' => $created_time,
+    'admin_notes' => '',
+  ];
+  
+  // Get department if available
+  if (isset($data['department'])) {
+    $fields['department_tid'] = is_array($data['department']) ? reset($data['department']) : $data['department'];
+  }
+  
+  // Get faculty mentor if available
+  if (isset($data['faculty_mentor'])) {
+    $fields['faculty_uid'] = $data['faculty_mentor'];
+  } elseif (isset($data['faculty'])) {
+    $fields['faculty_uid'] = $data['faculty'];
+  }
+  
+  try {
+    $new_id = $database->insert('avt_post_candidate_applications')
+      ->fields($fields)
+      ->execute();
+    
+    \Drupal::logger('avt_opportunity')->info('Application tracking created: ID @id for submission @sid, post @post.', [
+      '@id' => $new_id,
+      '@sid' => $submission_id,
+      '@post' => $post_info['post_title'],
+    ]);
+  }
+  catch (\Exception $e) {
+    \Drupal::logger('avt_opportunity')->error('Failed to create application tracking for submission @sid: @error', [
+      '@sid' => $submission_id,
+      '@error' => $e->getMessage(),
+    ]);
+  }
+}
+
+/**
+ * Helper function to get quarter name from timestamp.
+ *
+ * @param int $timestamp
+ *   Unix timestamp.
+ *
+ * @return string
+ *   Quarter name like "Q4-2025 Oct-Dec".
+ */
+function _avt_opportunity_get_quarter_from_timestamp($timestamp) {
+  $date = new \DateTime('@' . $timestamp);
+  $date->setTimezone(new \DateTimeZone('Asia/Kolkata'));
+  $year = (int) $date->format('Y');
+  $month = (int) $date->format('n');
+  $quarter = ceil($month / 3);
+  
+  $quarter_months = [
+    1 => ['Jan', 'Feb', 'Mar'],
+    2 => ['Apr', 'May', 'Jun'],
+    3 => ['Jul', 'Aug', 'Sep'],
+    4 => ['Oct', 'Nov', 'Dec'],
+  ];
+  
+  $months = $quarter_months[$quarter];
+  return "Q{$quarter}-{$year} {$months[0]}-{$months[2]}";
 }

@@ -132,12 +132,13 @@ class OpportunityAdminController extends ControllerBase {
               ' . Link::createFromRoute('Create Opportunity', 'node.add', ['node_type' => 'opportunity'])->toString() . '
             </div>
             <div class="govt-action-card">
-              <div class="govt-action-icon">👥</div>
-              ' . Link::createFromRoute('Manage Users', 'entity.user.collection')->toString() . '
+              <div class="govt-action-icon">�</div>
+              ' . Link::createFromRoute('PDF Submissions Review', 'avt_opportunity.submissions_review_pdf')->toString() . '
             </div>
-            <div class="govt-action-card">
-              <div class="govt-action-icon">📊</div>
-              ' . Link::createFromRoute('View Reports', 'system.admin_reports')->toString() . '
+            <div class="govt-action-card" style="border-left: 4px solid #28a745;">
+              <div class="govt-action-icon">🔄</div>
+              ' . Link::createFromRoute('Lifecycle Management', 'avt_opportunity.lifecycle_management')->toString() . '
+              <small style="display: block; color: #666; margin-top: 5px;">Offer Letters, Joining, Completion</small>
             </div>
             <div class="govt-action-card">
               <div class="govt-action-icon">⚙️</div>

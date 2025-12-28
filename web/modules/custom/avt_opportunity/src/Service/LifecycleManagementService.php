@@ -19,21 +19,20 @@ class LifecycleManagementService {
    * Application status constants.
    */
   const STATUS_SUBMITTED = 'submitted';
-  const STATUS_UNDER_REVIEW = 'under_review';
-  const STATUS_APPROVED = 'approved';
+  const STATUS_ACCEPTED = 'accepted';
   const STATUS_REJECTED = 'rejected';
-  const STATUS_SELECTED = 'selected';
 
   /**
    * Lifecycle status constants.
+   * 8 statuses: waiting, offer_sent, offer_accept, offer_reject, joined, completed, not_joined, discontinued
    */
-  const LIFECYCLE_NOT_APPLICABLE = 'not_applicable';
+  const LIFECYCLE_WAITING = 'waiting';
   const LIFECYCLE_OFFER_SENT = 'offer_sent';
-  const LIFECYCLE_OFFER_ACCEPTED = 'offer_accepted';
-  const LIFECYCLE_OFFER_REJECTED = 'offer_rejected';
+  const LIFECYCLE_OFFER_ACCEPTED = 'offer_accept';  // Student accepts via email link
+  const LIFECYCLE_OFFER_REJECTED = 'offer_reject';  // Student rejects via email link
   const LIFECYCLE_JOINED = 'joined';
-  const LIFECYCLE_IN_PROGRESS = 'in_progress';
   const LIFECYCLE_COMPLETED = 'completed';
+  const LIFECYCLE_NOT_JOINED = 'not_joined';  // Admin marks (no response, cancelled, etc.)
   const LIFECYCLE_DISCONTINUED = 'discontinued';
 
   /**
@@ -82,10 +81,8 @@ class LifecycleManagementService {
   public function getApplicationStatuses() {
     return [
       self::STATUS_SUBMITTED => $this->t('Submitted'),
-      self::STATUS_UNDER_REVIEW => $this->t('Under Review'),
-      self::STATUS_APPROVED => $this->t('Approved'),
+      self::STATUS_ACCEPTED => $this->t('Accepted'),
       self::STATUS_REJECTED => $this->t('Rejected'),
-      self::STATUS_SELECTED => $this->t('Selected'),
     ];
   }
 
@@ -97,13 +94,13 @@ class LifecycleManagementService {
    */
   public function getLifecycleStatuses() {
     return [
-      self::LIFECYCLE_NOT_APPLICABLE => $this->t('N/A (Not Yet Approved)'),
-      self::LIFECYCLE_OFFER_SENT => $this->t('Offer Letter Sent'),
+      self::LIFECYCLE_WAITING => $this->t('Waiting'),
+      self::LIFECYCLE_OFFER_SENT => $this->t('Offer Sent'),
       self::LIFECYCLE_OFFER_ACCEPTED => $this->t('Offer Accepted'),
       self::LIFECYCLE_OFFER_REJECTED => $this->t('Offer Rejected'),
       self::LIFECYCLE_JOINED => $this->t('Joined'),
-      self::LIFECYCLE_IN_PROGRESS => $this->t('In Progress'),
       self::LIFECYCLE_COMPLETED => $this->t('Completed'),
+      self::LIFECYCLE_NOT_JOINED => $this->t('Not Joined'),
       self::LIFECYCLE_DISCONTINUED => $this->t('Discontinued'),
     ];
   }
@@ -116,12 +113,12 @@ class LifecycleManagementService {
    */
   public function getPostApprovalLifecycleStatuses() {
     return [
-      self::LIFECYCLE_OFFER_SENT => $this->t('Offer Letter Sent'),
+      self::LIFECYCLE_OFFER_SENT => $this->t('Offer Sent'),
       self::LIFECYCLE_OFFER_ACCEPTED => $this->t('Offer Accepted'),
       self::LIFECYCLE_OFFER_REJECTED => $this->t('Offer Rejected'),
       self::LIFECYCLE_JOINED => $this->t('Joined'),
-      self::LIFECYCLE_IN_PROGRESS => $this->t('In Progress'),
       self::LIFECYCLE_COMPLETED => $this->t('Completed'),
+      self::LIFECYCLE_NOT_JOINED => $this->t('Not Joined'),
       self::LIFECYCLE_DISCONTINUED => $this->t('Discontinued'),
     ];
   }
@@ -136,15 +133,18 @@ class LifecycleManagementService {
    *   Array of valid next statuses.
    */
   public function getValidNextLifecycleStatuses($current_status) {
+    // 8 statuses: waiting, offer_sent, offer_accept, offer_reject, joined, completed, not_joined, discontinued
+    // offer_accept/offer_reject = by student via email link
+    // not_joined = admin marks when student doesn't join
     $transitions = [
-      self::LIFECYCLE_NOT_APPLICABLE => [self::LIFECYCLE_OFFER_SENT, self::LIFECYCLE_JOINED],
-      self::LIFECYCLE_OFFER_SENT => [self::LIFECYCLE_OFFER_ACCEPTED, self::LIFECYCLE_OFFER_REJECTED],
-      self::LIFECYCLE_OFFER_ACCEPTED => [self::LIFECYCLE_JOINED, self::LIFECYCLE_DISCONTINUED],
-      self::LIFECYCLE_OFFER_REJECTED => [], // End state
-      self::LIFECYCLE_JOINED => [self::LIFECYCLE_IN_PROGRESS, self::LIFECYCLE_DISCONTINUED],
-      self::LIFECYCLE_IN_PROGRESS => [self::LIFECYCLE_COMPLETED, self::LIFECYCLE_DISCONTINUED],
-      self::LIFECYCLE_COMPLETED => [], // End state
-      self::LIFECYCLE_DISCONTINUED => [], // End state
+      self::LIFECYCLE_WAITING => [self::LIFECYCLE_OFFER_SENT],
+      self::LIFECYCLE_OFFER_SENT => [self::LIFECYCLE_OFFER_ACCEPTED, self::LIFECYCLE_OFFER_REJECTED, self::LIFECYCLE_NOT_JOINED],
+      self::LIFECYCLE_OFFER_ACCEPTED => [self::LIFECYCLE_JOINED, self::LIFECYCLE_NOT_JOINED],
+      self::LIFECYCLE_OFFER_REJECTED => [], // End state - student rejected
+      self::LIFECYCLE_JOINED => [self::LIFECYCLE_COMPLETED, self::LIFECYCLE_DISCONTINUED],
+      self::LIFECYCLE_COMPLETED => [], // End state - successfully completed
+      self::LIFECYCLE_NOT_JOINED => [], // End state - didn't join
+      self::LIFECYCLE_DISCONTINUED => [], // End state - left after joining
     ];
 
     return $transitions[$current_status] ?? [];
@@ -183,9 +183,9 @@ class LifecycleManagementService {
       $fields['can_reapply'] = $can_reapply ? 1 : 0;
     }
 
-    // If approved/selected, set lifecycle to not_applicable (ready for next step)
-    if (in_array($new_status, [self::STATUS_APPROVED, self::STATUS_SELECTED])) {
-      $fields['lifecycle_status'] = self::LIFECYCLE_NOT_APPLICABLE;
+    // If accepted, set lifecycle to waiting (ready for next step)
+    if ($new_status === self::STATUS_ACCEPTED) {
+      $fields['lifecycle_status'] = self::LIFECYCLE_WAITING;
     }
 
     $this->database->update('avt_post_candidate_applications')
@@ -221,7 +221,7 @@ class LifecycleManagementService {
       return FALSE;
     }
 
-    $old_status = $application['lifecycle_status'] ?? self::LIFECYCLE_NOT_APPLICABLE;
+    $old_status = $application['lifecycle_status'] ?? self::LIFECYCLE_WAITING;
 
     // Build update fields
     $fields = [
@@ -457,11 +457,11 @@ class LifecycleManagementService {
       $stats['total'] += (int) $row->count;
     }
 
-    // Count by lifecycle status (only for approved/selected)
+    // Count by lifecycle status (only for accepted)
     $query = $this->database->select('avt_post_candidate_applications', 'a')
       ->fields('a', ['lifecycle_status'])
       ->condition('post_config_id', $post_config_id)
-      ->condition('application_status', [self::STATUS_APPROVED, self::STATUS_SELECTED], 'IN');
+      ->condition('application_status', self::STATUS_ACCEPTED);
     $query->addExpression('COUNT(*)', 'count');
     $query->groupBy('lifecycle_status');
 
@@ -536,12 +536,12 @@ class LifecycleManagementService {
       return FALSE;
     }
 
-    // Must be approved or selected to have lifecycle status
-    if (!in_array($application['application_status'], [self::STATUS_APPROVED, self::STATUS_SELECTED])) {
+    // Must be accepted to have lifecycle status
+    if ($application['application_status'] !== self::STATUS_ACCEPTED) {
       return FALSE;
     }
 
-    $current_status = $application['lifecycle_status'] ?? self::LIFECYCLE_NOT_APPLICABLE;
+    $current_status = $application['lifecycle_status'] ?? self::LIFECYCLE_WAITING;
     $valid_next = $this->getValidNextLifecycleStatuses($current_status);
 
     return in_array($new_status, $valid_next);
@@ -567,7 +567,7 @@ class LifecycleManagementService {
       'rejected' => '#dc3545',
       'selected' => '#007bff',
       // Lifecycle statuses
-      'not_applicable' => '#6c757d',
+      'waiting' => '#ffc107',
       'offer_sent' => '#17a2b8',
       'offer_accepted' => '#28a745',
       'offer_rejected' => '#dc3545',

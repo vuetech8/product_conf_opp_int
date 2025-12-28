@@ -62,6 +62,13 @@ avt_opportunity.settings:
   route_name: avt_opportunity.settings
   weight: 10
 
+avt_opportunity.email_templates:
+  title: '📧 Email Templates'
+  description: 'Configure email templates for all notifications'
+  parent: avt_opportunity.admin
+  route_name: avt_opportunity.email_template_settings
+  weight: 11
+
 avt_opportunity.lifecycle_management:
   title: '🔄 Lifecycle Management'
   description: 'Manage candidate lifecycle status (joined, completed, etc.)'

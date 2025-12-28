@@ -1995,3 +1995,302 @@ function avt_opportunity_update_9017() {
 
   return t('Created status history table for audit trail.');
 }
+
+/**
+ * Create avt_opportunity_reference_approvals table for reference feedback system.
+ */
+function avt_opportunity_update_9018() {
+  $schema = \Drupal::database()->schema();
+  $table_name = 'avt_opportunity_reference_approvals';
+
+  if (!$schema->tableExists($table_name)) {
+    $schema->createTable($table_name, [
+      'description' => 'Stores reference approval requests and feedback.',
+      'fields' => [
+        'id' => [
+          'type' => 'serial',
+          'unsigned' => TRUE,
+          'not null' => TRUE,
+          'description' => 'Primary Key.',
+        ],
+        'submission_id' => [
+          'type' => 'int',
+          'unsigned' => TRUE,
+          'not null' => TRUE,
+          'description' => 'Webform submission ID.',
+        ],
+        'tracking_id' => [
+          'type' => 'int',
+          'unsigned' => TRUE,
+          'not null' => FALSE,
+          'description' => 'Reference to avt_post_candidate_applications.id',
+        ],
+        'approver_name' => [
+          'type' => 'varchar',
+          'length' => 255,
+          'not null' => TRUE,
+          'description' => 'Name of the reference person.',
+        ],
+        'approver_email' => [
+          'type' => 'varchar',
+          'length' => 255,
+          'not null' => TRUE,
+          'description' => 'Email of the reference person.',
+        ],
+        'approval_token' => [
+          'type' => 'varchar',
+          'length' => 255,
+          'not null' => TRUE,
+          'description' => 'Unique secure token for feedback URL.',
+        ],
+        'status' => [
+          'type' => 'varchar',
+          'length' => 20,
+          'not null' => TRUE,
+          'default' => 'pending',
+          'description' => 'Status: pending, approved, rejected.',
+        ],
+        'comments' => [
+          'type' => 'text',
+          'not null' => FALSE,
+          'description' => 'Feedback comments from reference.',
+        ],
+        'file_id' => [
+          'type' => 'int',
+          'unsigned' => TRUE,
+          'not null' => FALSE,
+          'description' => 'Optional uploaded recommendation file ID.',
+        ],
+        'email_sent_at' => [
+          'type' => 'int',
+          'unsigned' => TRUE,
+          'not null' => FALSE,
+          'description' => 'Timestamp when email was first sent.',
+        ],
+        'email_sent_count' => [
+          'type' => 'int',
+          'unsigned' => TRUE,
+          'not null' => TRUE,
+          'default' => 0,
+          'description' => 'Number of times email was sent.',
+        ],
+        'submitted_at' => [
+          'type' => 'int',
+          'unsigned' => TRUE,
+          'not null' => FALSE,
+          'description' => 'Timestamp when feedback was submitted.',
+        ],
+        'created_at' => [
+          'type' => 'int',
+          'unsigned' => TRUE,
+          'not null' => TRUE,
+          'description' => 'Unix timestamp when record was created.',
+        ],
+        'token_expires_at' => [
+          'type' => 'int',
+          'unsigned' => TRUE,
+          'not null' => FALSE,
+          'description' => 'Unix timestamp when token expires.',
+        ],
+      ],
+      'primary key' => ['id'],
+      'unique keys' => [
+        'token' => ['approval_token'],
+      ],
+      'indexes' => [
+        'submission' => ['submission_id'],
+        'tracking' => ['tracking_id'],
+        'email' => ['approver_email'],
+        'status' => ['status'],
+        'created' => ['created_at'],
+      ],
+    ]);
+  }
+
+  return t('Created reference approvals table for feedback system.');
+}
+
+/**
+ * Add missing columns to avt_opportunity_reference_approvals table.
+ */
+function avt_opportunity_update_9019() {
+  $schema = \Drupal::database()->schema();
+  $table_name = 'avt_opportunity_reference_approvals';
+  
+  // Add tracking_id column if missing
+  if (!$schema->fieldExists($table_name, 'tracking_id')) {
+    $schema->addField($table_name, 'tracking_id', [
+      'type' => 'int',
+      'unsigned' => TRUE,
+      'not null' => FALSE,
+      'description' => 'Reference to avt_post_candidate_applications.id',
+    ]);
+    // Add index with proper spec (4th param is field specification)
+    $schema->addIndex($table_name, 'tracking', ['tracking_id'], [
+      'fields' => [
+        'tracking_id' => [
+          'type' => 'int',
+          'unsigned' => TRUE,
+          'not null' => FALSE,
+        ],
+      ],
+    ]);
+  }
+  
+  // Add email_sent_at column if missing
+  if (!$schema->fieldExists($table_name, 'email_sent_at')) {
+    $schema->addField($table_name, 'email_sent_at', [
+      'type' => 'int',
+      'unsigned' => TRUE,
+      'not null' => FALSE,
+      'description' => 'Timestamp when email was first sent.',
+    ]);
+  }
+  
+  // Add email_sent_count column if missing
+  if (!$schema->fieldExists($table_name, 'email_sent_count')) {
+    $schema->addField($table_name, 'email_sent_count', [
+      'type' => 'int',
+      'unsigned' => TRUE,
+      'not null' => TRUE,
+      'default' => 0,
+      'description' => 'Number of times email was sent.',
+    ]);
+  }
+  
+  return t('Added missing columns to reference approvals table.');
+}
+
+/**
+ * Add missing lifecycle columns to applications table for 8-status workflow.
+ * Statuses: waiting, offer_sent, offer_accept, offer_reject, joined, completed, not_joined, discontinued
+ */
+function avt_opportunity_update_9020() {
+  $schema = \Drupal::database()->schema();
+  $table = 'avt_post_candidate_applications';
+  
+  // Check if table exists
+  if (!$schema->tableExists($table)) {
+    return t('Table avt_post_candidate_applications does not exist.');
+  }
+  
+  $columns_added = [];
+  
+  // Add lifecycle_status column if missing
+  if (!$schema->fieldExists($table, 'lifecycle_status')) {
+    $schema->addField($table, 'lifecycle_status', [
+      'type' => 'varchar',
+      'length' => 50,
+      'not null' => FALSE,
+      'default' => 'waiting',
+      'description' => 'Lifecycle status: waiting, offer_sent, offer_accept, offer_reject, joined, completed, not_joined, discontinued',
+    ]);
+    $schema->addIndex($table, 'lifecycle_status', ['lifecycle_status'], [
+      'fields' => [
+        'lifecycle_status' => [
+          'type' => 'varchar',
+          'length' => 50,
+        ],
+      ],
+    ]);
+    $columns_added[] = 'lifecycle_status';
+  }
+  
+  // Add offer_letter_sent column if missing
+  if (!$schema->fieldExists($table, 'offer_letter_sent')) {
+    $schema->addField($table, 'offer_letter_sent', [
+      'type' => 'int',
+      'size' => 'tiny',
+      'not null' => TRUE,
+      'default' => 0,
+      'description' => 'Boolean: 1 if offer email was sent',
+    ]);
+    $columns_added[] = 'offer_letter_sent';
+  }
+  
+  // Add offer_sent_at column if missing
+  if (!$schema->fieldExists($table, 'offer_sent_at')) {
+    $schema->addField($table, 'offer_sent_at', [
+      'type' => 'int',
+      'not null' => FALSE,
+      'description' => 'Unix timestamp when offer email was sent',
+    ]);
+    $columns_added[] = 'offer_sent_at';
+  }
+  
+  // Add joining_date column if missing
+  if (!$schema->fieldExists($table, 'joining_date')) {
+    $schema->addField($table, 'joining_date', [
+      'type' => 'int',
+      'not null' => FALSE,
+      'description' => 'Unix timestamp when candidate joined',
+    ]);
+    $columns_added[] = 'joining_date';
+  }
+  
+  // Add completion_date column if missing
+  if (!$schema->fieldExists($table, 'completion_date')) {
+    $schema->addField($table, 'completion_date', [
+      'type' => 'int',
+      'not null' => FALSE,
+      'description' => 'Unix timestamp when candidate completed',
+    ]);
+    $columns_added[] = 'completion_date';
+  }
+  
+  // Add discontinuation_date column if missing
+  if (!$schema->fieldExists($table, 'discontinuation_date')) {
+    $schema->addField($table, 'discontinuation_date', [
+      'type' => 'int',
+      'not null' => FALSE,
+      'description' => 'Unix timestamp when candidate discontinued',
+    ]);
+    $columns_added[] = 'discontinuation_date';
+  }
+  
+  // Add discontinuation_reason column if missing
+  if (!$schema->fieldExists($table, 'discontinuation_reason')) {
+    $schema->addField($table, 'discontinuation_reason', [
+      'type' => 'text',
+      'not null' => FALSE,
+      'description' => 'Reason for discontinuation',
+    ]);
+    $columns_added[] = 'discontinuation_reason';
+  }
+  
+  // Add closure_date column if missing (for not_joined status)
+  if (!$schema->fieldExists($table, 'closure_date')) {
+    $schema->addField($table, 'closure_date', [
+      'type' => 'int',
+      'not null' => FALSE,
+      'description' => 'Unix timestamp when application was closed (not_joined)',
+    ]);
+    $columns_added[] = 'closure_date';
+  }
+  
+  // Add closure_reason column if missing (for not_joined status)
+  if (!$schema->fieldExists($table, 'closure_reason')) {
+    $schema->addField($table, 'closure_reason', [
+      'type' => 'text',
+      'not null' => FALSE,
+      'description' => 'Reason for closure/not joining',
+    ]);
+    $columns_added[] = 'closure_reason';
+  }
+  
+  // Add admin_notes column if missing
+  if (!$schema->fieldExists($table, 'admin_notes')) {
+    $schema->addField($table, 'admin_notes', [
+      'type' => 'text',
+      'not null' => FALSE,
+      'description' => 'Admin notes for the application',
+    ]);
+    $columns_added[] = 'admin_notes';
+  }
+  
+  if (empty($columns_added)) {
+    return t('All lifecycle columns already exist.');
+  }
+  
+  return t('Added missing lifecycle columns: @columns', ['@columns' => implode(', ', $columns_added)]);
+}

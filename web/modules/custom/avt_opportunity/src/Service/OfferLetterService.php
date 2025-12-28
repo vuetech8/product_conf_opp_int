@@ -413,6 +413,9 @@ class OfferLetterService {
       return FALSE;
     }
 
+    $candidate_name = $data['full_name'] ?? $data['applicant_name'] ?? 'Candidate';
+    $post_title = $data['post_applying_for_label'] ?? $data['post_applying_for'] ?? 'Position';
+
     $accept_url = Url::fromRoute('avt_opportunity.offer_response', [
       'token' => $offer['offer_token'],
       'action' => 'accept',
@@ -424,12 +427,31 @@ class OfferLetterService {
     ], ['absolute' => TRUE])->toString();
 
     $days_left = max(0, ceil(($offer['expires_at'] - \Drupal::time()->getRequestTime()) / 86400));
+    $expires_date = date('F d, Y', $offer['expires_at']);
 
-    $subject = 'Reminder: Offer Letter Response Required - IIST Opportunity';
-    $body = $this->buildReminderEmailBody($data, $accept_url, $reject_url, $days_left);
+    // Check for development mode - skip email sending
+    if (function_exists('avt_opportunity_is_development_mode') && avt_opportunity_is_development_mode()) {
+      \Drupal::logger('avt_opportunity')->notice('DEV MODE: Skipped reminder email to @email', [
+        '@email' => $candidate_email,
+      ]);
+    }
+    else {
+      // Use EmailTemplateHelper for dynamic templates
+      /** @var \Drupal\avt_opportunity\Helper\EmailTemplateHelper $email_helper */
+      $email_helper = \Drupal::service('avt_opportunity.email_template_helper');
 
-    if (function_exists('avt_send_email')) {
-      avt_send_email($candidate_email, $subject, $body, ['format_html' => FALSE]);
+      // Prepare tokens for template
+      $tokens = [
+        'candidate_name' => $candidate_name,
+        'post_title' => $post_title,
+        'days_remaining' => $days_left,
+        'expiry_date' => $expires_date,
+        'accept_url' => $accept_url,
+        'decline_url' => $reject_url,
+      ];
+
+      // Send templated email
+      $email_helper->sendTemplatedEmail('reminder', $candidate_email, $tokens, $candidate_name);
     }
 
     // Update reminder count
@@ -529,6 +551,8 @@ class OfferLetterService {
     }
 
     $candidate_name = $data['full_name'] ?? $data['applicant_name'] ?? 'Candidate';
+    $post_title = $data['post_applying_for_label'] ?? $data['post_applying_for'] ?? 'Position';
+    $department_name = $data['department_applying_to_label'] ?? $data['department_applying_to'] ?? '';
 
     // Generate URLs
     $accept_url = Url::fromRoute('avt_opportunity.offer_response', [
@@ -543,19 +567,40 @@ class OfferLetterService {
 
     $expires_date = date('F d, Y', $expires_at);
 
-    $subject = 'Offer Letter - IIST Opportunity Program';
-    $body = $this->buildOfferEmailBody($candidate_name, $data, $accept_url, $reject_url, $expires_date, $offer_data);
-
-    if (function_exists('avt_send_email')) {
-      $result = avt_send_email($candidate_email, $subject, $body, ['format_html' => FALSE]);
-      return ['success' => $result, 'message' => $result ? 'Email sent' : 'Email failed'];
+    // Check for development mode - skip email sending but simulate success
+    if (function_exists('avt_opportunity_is_development_mode') && avt_opportunity_is_development_mode()) {
+      \Drupal::logger('avt_opportunity')->notice('DEV MODE: Skipped offer email to @email. Accept URL: @accept, Reject URL: @reject', [
+        '@email' => $candidate_email,
+        '@accept' => $accept_url,
+        '@reject' => $reject_url,
+      ]);
+      return ['success' => TRUE, 'message' => 'DEV MODE: Email skipped'];
     }
 
-    return ['success' => FALSE, 'message' => $this->t('Email service not available.')];
+    // Use EmailTemplateHelper for dynamic templates
+    /** @var \Drupal\avt_opportunity\Helper\EmailTemplateHelper $email_helper */
+    $email_helper = \Drupal::service('avt_opportunity.email_template_helper');
+
+    // Prepare tokens for template
+    $tokens = [
+      'candidate_name' => $candidate_name,
+      'post_title' => $post_title,
+      'department_name' => $department_name,
+      'expiry_date' => $expires_date,
+      'accept_url' => $accept_url,
+      'decline_url' => $reject_url,
+      'custom_message' => $offer_data['custom_message'] ?? '',
+    ];
+
+    // Send templated email
+    $result = $email_helper->sendTemplatedEmail('offer', $candidate_email, $tokens, $candidate_name);
+
+    return ['success' => $result, 'message' => $result ? 'Email sent' : 'Email failed'];
   }
 
   /**
    * Build offer email body.
+   * @deprecated Use EmailTemplateHelper instead.
    */
   protected function buildOfferEmailBody($name, $data, $accept_url, $reject_url, $expires_date, $offer_data) {
     $post_title = $data['post_applying_for_label'] ?? $data['post_applying_for'] ?? 'Position';
@@ -641,20 +686,28 @@ class OfferLetterService {
     $data = $submission->getData();
     $candidate_email = $data['email'] ?? $data['applicant_email'] ?? NULL;
     $candidate_name = $data['full_name'] ?? $data['applicant_name'] ?? 'Candidate';
+    $post_title = $data['post_applying_for_label'] ?? $data['post_applying_for'] ?? 'Position';
 
     if ($candidate_email) {
-      $subject = 'Offer Acceptance Confirmed - IIST Opportunity';
-      $body = '
-        <div style="font-family: Arial, sans-serif; max-width: 600px; margin: 0 auto; padding: 20px;">
-          <h2 style="color: #28a745;">✅ Acceptance Confirmed</h2>
-          <p>Dear ' . htmlspecialchars($candidate_name) . ',</p>
-          <p>Thank you for accepting the offer. We have recorded your acceptance and will send you further instructions soon.</p>
-          <p><strong>IIST Opportunity Team</strong></p>
-        </div>
-      ';
+      // Check for development mode - skip email sending
+      if (function_exists('avt_opportunity_is_development_mode') && avt_opportunity_is_development_mode()) {
+        \Drupal::logger('avt_opportunity')->notice('DEV MODE: Skipped acceptance confirmation email to @email', [
+          '@email' => $candidate_email,
+        ]);
+      }
+      else {
+        // Use EmailTemplateHelper for dynamic templates
+        /** @var \Drupal\avt_opportunity\Helper\EmailTemplateHelper $email_helper */
+        $email_helper = \Drupal::service('avt_opportunity.email_template_helper');
 
-      if (function_exists('avt_send_email')) {
-        avt_send_email($candidate_email, $subject, $body, ['format_html' => FALSE]);
+        // Prepare tokens for template
+        $tokens = [
+          'candidate_name' => $candidate_name,
+          'post_title' => $post_title,
+        ];
+
+        // Send templated email
+        $email_helper->sendTemplatedEmail('acceptance', $candidate_email, $tokens, $candidate_name);
       }
     }
   }
@@ -663,8 +716,33 @@ class OfferLetterService {
    * Send rejection notification to admin.
    */
   protected function sendRejectionNotification($offer, $reason) {
-    // Send notification to admin about rejection
-    // This can be implemented based on admin notification settings
+    // Get email template helper
+    /** @var \Drupal\avt_opportunity\Helper\EmailTemplateHelper $email_helper */
+    $email_helper = \Drupal::service('avt_opportunity.email_template_helper');
+    
+    $settings = $email_helper->getGlobalEmailSettings();
+    $admin_email = $settings['admin_email'] ?? '';
+    
+    if (empty($admin_email)) {
+      return; // No admin email configured
+    }
+
+    $submission = WebformSubmission::load($offer['submission_id']);
+    if (!$submission) {
+      return;
+    }
+
+    $data = $submission->getData();
+    $candidate_name = $data['full_name'] ?? $data['applicant_name'] ?? 'Candidate';
+
+    // Prepare tokens
+    $tokens = [
+      'candidate_name' => $candidate_name,
+      'rejection_reason' => $reason ?? 'Candidate declined without providing a reason',
+    ];
+
+    // Send templated email to admin
+    $email_helper->sendTemplatedEmail('rejection', $admin_email, $tokens, 'Admin');
   }
 
   /**

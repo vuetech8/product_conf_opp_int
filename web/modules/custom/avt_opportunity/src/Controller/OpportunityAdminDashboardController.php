@@ -138,6 +138,16 @@ class OpportunityAdminDashboardController extends ControllerBase {
       </div>',
     ];
 
+    // Offer Management Section - Full width
+    $build['offer_section'] = [
+      '#markup' => $this->getOfferManagementSection(),
+    ];
+    
+    // Settings Section - Full width
+    $build['settings_section'] = [
+      '#markup' => $this->getSettingsSection(),
+    ];
+
     return $build;
   }
   
@@ -168,6 +178,9 @@ class OpportunityAdminDashboardController extends ControllerBase {
    * Get quick actions card.
    */
   protected function getQuickActions() {
+    // Get PDF submission statistics
+    $pdf_stats = $this->getPdfSubmissionStats();
+    
     return '<div class="card shadow-sm mb-4">
       <div class="card-header bg-success text-white d-flex justify-content-between align-items-center">
         <span><i class="bi bi-lightning"></i> PDF Management</span>
@@ -175,6 +188,10 @@ class OpportunityAdminDashboardController extends ControllerBase {
       </div>
       <div class="card-body">
         <div class="d-grid gap-2">
+          <a href="/opportunity-admin/submissions/pdf" class="btn btn-success position-relative">
+            <i class="bi bi-inbox-fill"></i> Review PDF Submissions
+            ' . ($pdf_stats['pending'] > 0 ? '<span class="position-absolute top-0 start-100 translate-middle badge rounded-pill bg-danger">' . $pdf_stats['pending'] . '</span>' : '') . '
+          </a>
           <a href="/admin/content/opportunity/post-config/add" class="btn btn-primary">
             <i class="bi bi-plus-circle"></i> Create PDF Post
           </a>
@@ -199,6 +216,9 @@ class OpportunityAdminDashboardController extends ControllerBase {
    * Get general (non-PDF) actions card.
    */
   protected function getGeneralActions() {
+    // Get General submission statistics
+    $general_stats = $this->getGeneralSubmissionStats();
+    
     $actions_html = '<div class="card shadow-sm mb-4">
       <div class="card-header bg-secondary text-white d-flex justify-content-between align-items-center">
         <span><i class="bi bi-gear"></i> General Opportunities</span>
@@ -206,6 +226,10 @@ class OpportunityAdminDashboardController extends ControllerBase {
       </div>
       <div class="card-body">
         <div class="d-grid gap-2">
+          <a href="/opportunity-admin/submissions/general" class="btn btn-info text-white position-relative">
+            <i class="bi bi-inbox-fill"></i> Review General Submissions
+            ' . ($general_stats['pending'] > 0 ? '<span class="position-absolute top-0 start-100 translate-middle badge rounded-pill bg-danger">' . $general_stats['pending'] . '</span>' : '') . '
+          </a>
           <a href="/admin/content/opportunity/post-config/add" class="btn btn-secondary">
             <i class="bi bi-plus-circle"></i> Create General Post
           </a>
@@ -231,6 +255,265 @@ class OpportunityAdminDashboardController extends ControllerBase {
     </div>';
     
     return $actions_html;
+  }
+
+  /**
+   * Get Offer Management section for dashboard.
+   */
+  protected function getOfferManagementSection() {
+    $offer_stats = $this->getOfferStatistics();
+    
+    return '<div class="row g-4 mt-2">
+      <div class="col-12">
+        <div class="card shadow-sm">
+          <div class="card-header d-flex justify-content-between align-items-center" style="background: linear-gradient(135deg, #6366f1 0%, #8b5cf6 100%); color: #fff;">
+            <span><i class="bi bi-envelope-paper"></i> 📋 Offer Management</span>
+            <i class="bi bi-send-check"></i>
+          </div>
+          <div class="card-body">
+            <div class="row g-3">
+              <!-- Statistics Cards -->
+              <div class="col-lg-3 col-md-6">
+                <div class="card border-warning h-100">
+                  <div class="card-body text-center py-3">
+                    <h3 class="text-warning mb-1">' . $offer_stats['waiting'] . '</h3>
+                    <small class="text-muted">⏳ Waiting for Offer</small>
+                  </div>
+                </div>
+              </div>
+              <div class="col-lg-3 col-md-6">
+                <div class="card border-info h-100">
+                  <div class="card-body text-center py-3">
+                    <h3 class="text-info mb-1">' . $offer_stats['offer_sent'] . '</h3>
+                    <small class="text-muted">📧 Offer Sent</small>
+                  </div>
+                </div>
+              </div>
+              <div class="col-lg-3 col-md-6">
+                <div class="card border-primary h-100">
+                  <div class="card-body text-center py-3">
+                    <h3 class="text-primary mb-1">' . $offer_stats['joined'] . '</h3>
+                    <small class="text-muted">🎓 Joined</small>
+                  </div>
+                </div>
+              </div>
+              <div class="col-lg-3 col-md-6">
+                <div class="card border-success h-100">
+                  <div class="card-body text-center py-3">
+                    <h3 class="text-success mb-1">' . $offer_stats['completed'] . '</h3>
+                    <small class="text-muted">✅ Completed</small>
+                  </div>
+                </div>
+              </div>
+
+              <!-- Action Buttons -->
+              <div class="col-12 mt-3">
+                <div class="d-flex flex-wrap gap-2 justify-content-center">
+                  <a href="/opportunity-admin/offer-management?lifecycle=waiting" class="btn btn-warning">
+                    <i class="bi bi-hourglass-split"></i> Pending Offers (' . $offer_stats['waiting'] . ')
+                  </a>
+                  <a href="/opportunity-admin/offer-management?lifecycle=offer_sent" class="btn btn-info text-white">
+                    <i class="bi bi-envelope-check"></i> Offer Sent (' . $offer_stats['offer_sent'] . ')
+                  </a>
+                  <a href="/opportunity-admin/offer-management?lifecycle=joined" class="btn btn-primary">
+                    <i class="bi bi-person-check"></i> Joined (' . $offer_stats['joined'] . ')
+                  </a>
+                  <a href="/opportunity-admin/offer-management" class="btn btn-outline-dark">
+                    <i class="bi bi-list-ul"></i> View All Candidates
+                  </a>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>';
+  }
+
+  /**
+   * Get offer statistics for all accepted candidates.
+   */
+  protected function getOfferStatistics() {
+    $stats = [
+      'waiting' => 0,
+      'offer_sent' => 0,
+      'joined' => 0,
+      'completed' => 0,
+      'discontinued' => 0,
+    ];
+    
+    $database = \Drupal::database();
+    
+    // Only count accepted applications
+    $query = $database->select('avt_post_candidate_applications', 'a')
+      ->condition('application_status', 'accepted');
+    $query->addExpression('lifecycle_status', 'status');
+    $query->addExpression('COUNT(*)', 'count');
+    $query->groupBy('lifecycle_status');
+    
+    $results = $query->execute()->fetchAllAssoc('status');
+    
+    foreach ($results as $status => $row) {
+      if (isset($stats[$status])) {
+        $stats[$status] = (int) $row->count;
+      }
+    }
+    
+    return $stats;
+  }
+
+  /**
+   * Get settings section card for dashboard.
+   */
+  protected function getSettingsSection() {
+    return '<div class="row g-4 mt-2">
+      <div class="col-12">
+        <div class="card shadow-sm">
+          <div class="card-header bg-dark text-white d-flex justify-content-between align-items-center">
+            <span><i class="bi bi-gear-fill"></i> ⚙️ Settings</span>
+            <i class="bi bi-sliders"></i>
+          </div>
+          <div class="card-body">
+            <div class="row g-3">
+              <div class="col-lg-3 col-md-6">
+                <a href="/opportunity-admin/email-templates" class="btn btn-warning w-100 py-3">
+                  <i class="bi bi-envelope-fill d-block mb-1" style="font-size: 1.5rem;"></i>
+                  📧 Email Templates
+                </a>
+              </div>
+              <div class="col-lg-3 col-md-6">
+                <a href="/admin/structure/webform" class="btn btn-success w-100 py-3">
+                  <i class="bi bi-ui-checks-grid d-block mb-1" style="font-size: 1.5rem;"></i>
+                  📝 Webforms
+                </a>
+              </div>
+              <div class="col-lg-3 col-md-6">
+                <a href="/admin/structure/taxonomy" class="btn btn-info text-white w-100 py-3">
+                  <i class="bi bi-tags-fill d-block mb-1" style="font-size: 1.5rem;"></i>
+                  🏷️ Taxonomies
+                </a>
+              </div>
+              <div class="col-lg-3 col-md-6">
+                <a href="/admin/people" class="btn btn-primary w-100 py-3">
+                  <i class="bi bi-people-fill d-block mb-1" style="font-size: 1.5rem;"></i>
+                  👥 Users
+                </a>
+              </div>
+              <div class="col-lg-3 col-md-6">
+                <a href="/admin/content" class="btn btn-secondary w-100 py-3">
+                  <i class="bi bi-file-earmark-text-fill d-block mb-1" style="font-size: 1.5rem;"></i>
+                  📄 Content
+                </a>
+              </div>
+              <div class="col-lg-3 col-md-6">
+                <a href="/admin/content/opportunity/post-config" class="btn btn-outline-primary w-100 py-3">
+                  <i class="bi bi-file-earmark-post d-block mb-1" style="font-size: 1.5rem;"></i>
+                  📋 Post Config
+                </a>
+              </div>
+              <div class="col-lg-3 col-md-6">
+                <a href="/opportunity-admin/settings-overview" class="btn btn-outline-dark w-100 py-3">
+                  <i class="bi bi-grid-fill d-block mb-1" style="font-size: 1.5rem;"></i>
+                  🔧 All Settings
+                </a>
+              </div>
+              ' . $this->getAdminOnlySettingsButtons() . '
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>';
+  }
+
+  /**
+   * Get admin-only settings buttons.
+   */
+  protected function getAdminOnlySettingsButtons() {
+    $current_user = \Drupal::currentUser();
+    $buttons = '';
+    
+    if ($current_user->hasRole('administrator')) {
+      $buttons .= '<div class="col-lg-3 col-md-6">
+                <a href="/admin/config" class="btn btn-dark w-100 py-3">
+                  <i class="bi bi-tools d-block mb-1" style="font-size: 1.5rem;"></i>
+                  🔧 System Config
+                </a>
+              </div>';
+    }
+    
+    return $buttons;
+  }
+
+  /**
+   * Get PDF submission statistics.
+   */
+  protected function getPdfSubmissionStats() {
+    $database = \Drupal::database();
+    $stats = ['total' => 0, 'pending' => 0];
+    
+    // Get PDF post IDs
+    $posts = $database->select('avt_post_applying_config', 'p')
+      ->fields('p', ['id'])
+      ->condition('post_type', 'pdf')
+      ->execute()
+      ->fetchCol();
+    
+    if (empty($posts)) {
+      return $stats;
+    }
+    
+    // Count total
+    $stats['total'] = $database->select('avt_post_candidate_applications', 'a')
+      ->condition('post_config_id', $posts, 'IN')
+      ->countQuery()
+      ->execute()
+      ->fetchField();
+    
+    // Count pending (submitted status)
+    $stats['pending'] = $database->select('avt_post_candidate_applications', 'a')
+      ->condition('post_config_id', $posts, 'IN')
+      ->condition('application_status', 'submitted')
+      ->countQuery()
+      ->execute()
+      ->fetchField();
+    
+    return $stats;
+  }
+
+  /**
+   * Get General submission statistics.
+   */
+  protected function getGeneralSubmissionStats() {
+    $database = \Drupal::database();
+    $stats = ['total' => 0, 'pending' => 0];
+    
+    // Get non-PDF post IDs
+    $posts = $database->select('avt_post_applying_config', 'p')
+      ->fields('p', ['id'])
+      ->condition('post_type', 'normal')
+      ->execute()
+      ->fetchCol();
+    
+    if (empty($posts)) {
+      return $stats;
+    }
+    
+    // Count total
+    $stats['total'] = $database->select('avt_post_candidate_applications', 'a')
+      ->condition('post_config_id', $posts, 'IN')
+      ->countQuery()
+      ->execute()
+      ->fetchField();
+    
+    // Count pending (submitted status)
+    $stats['pending'] = $database->select('avt_post_candidate_applications', 'a')
+      ->condition('post_config_id', $posts, 'IN')
+      ->condition('application_status', 'submitted')
+      ->countQuery()
+      ->execute()
+      ->fetchField();
+    
+    return $stats;
   }
   
   /**
@@ -340,6 +623,325 @@ class OpportunityAdminDashboardController extends ControllerBase {
     $output .= '</div></div>';
     
     return $output;
+  }
+
+  /**
+   * Settings overview page.
+   * 
+   * Provides a centralized settings management interface
+   * similar to internship dean dashboard settings.
+   */
+  public function settingsOverview() {
+    $build = [];
+    $build['#attached']['library'][] = 'core/drupal.bootstrap';
+    
+    // Add Bootstrap Icons CSS
+    $build['#attached']['html_head'][] = [
+      [
+        '#tag' => 'link',
+        '#attributes' => [
+          'rel' => 'stylesheet',
+          'href' => 'https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.0/font/bootstrap-icons.css',
+        ],
+      ],
+      'bootstrap_icons',
+    ];
+    
+    // Add custom CSS for settings grid
+    $build['#attached']['html_head'][] = [
+      [
+        '#tag' => 'style',
+        '#value' => '
+          .settings-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(320px, 1fr));
+            gap: 1.5rem;
+            margin-bottom: 2rem;
+          }
+          .settings-card {
+            background: #fff;
+            border-radius: 12px;
+            padding: 1.5rem;
+            box-shadow: 0 2px 8px rgba(0,0,0,0.08);
+            border: 1px solid #e5e7eb;
+            transition: transform 0.2s, box-shadow 0.2s;
+          }
+          .settings-card:hover {
+            transform: translateY(-3px);
+            box-shadow: 0 4px 16px rgba(0,0,0,0.12);
+          }
+          .settings-card-header {
+            display: flex;
+            align-items: center;
+            gap: 0.75rem;
+            margin-bottom: 1rem;
+          }
+          .settings-card-icon {
+            width: 48px;
+            height: 48px;
+            border-radius: 10px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 1.5rem;
+          }
+          .settings-card-title {
+            font-size: 1.1rem;
+            font-weight: 600;
+            margin: 0;
+          }
+          .settings-card-description {
+            color: #666;
+            font-size: 0.9rem;
+            margin-bottom: 1rem;
+          }
+          .settings-card-features {
+            list-style: none;
+            padding: 0;
+            margin: 0 0 1rem;
+          }
+          .settings-card-features li {
+            padding: 0.25rem 0;
+            color: #555;
+            font-size: 0.85rem;
+          }
+          .settings-card-features li::before {
+            content: "✓";
+            color: #28a745;
+            margin-right: 0.5rem;
+          }
+          .btn-settings {
+            width: 100%;
+            padding: 0.6rem;
+            font-weight: 500;
+          }
+          .settings-header {
+            background: linear-gradient(135deg, #2c3e50 0%, #4a6278 100%);
+            color: white;
+            padding: 2rem;
+            border-radius: 12px;
+            margin-bottom: 2rem;
+          }
+          .settings-header h1 {
+            margin: 0;
+            font-size: 1.75rem;
+          }
+          .settings-header p {
+            margin: 0.5rem 0 0;
+            opacity: 0.85;
+          }
+          .back-link {
+            display: inline-flex;
+            align-items: center;
+            gap: 0.5rem;
+            margin-bottom: 1rem;
+            color: #666;
+            text-decoration: none;
+          }
+          .back-link:hover {
+            color: #333;
+          }
+        ',
+      ],
+      'settings_overview_styles',
+    ];
+    
+    // Back link
+    $build['back_link'] = [
+      '#markup' => '<a href="/opportunity-admin" class="back-link">
+        <i class="bi bi-arrow-left"></i> Back to Dashboard
+      </a>',
+    ];
+    
+    // Header
+    $build['header'] = [
+      '#markup' => '<div class="settings-header">
+        <h1><i class="bi bi-gear-fill"></i> ⚙️ Settings Overview</h1>
+        <p>Manage system configuration and settings for the Opportunity Management System</p>
+      </div>',
+    ];
+    
+    // Settings grid
+    $settings_cards = $this->getSettingsCards();
+    $build['settings_grid'] = [
+      '#markup' => '<div class="settings-grid">' . $settings_cards . '</div>',
+    ];
+    
+    return $build;
+  }
+
+  /**
+   * Get settings cards for the settings overview page.
+   */
+  protected function getSettingsCards() {
+    $cards = '';
+    
+    // Email Templates Card
+    $cards .= '<div class="settings-card">
+      <div class="settings-card-header">
+        <div class="settings-card-icon" style="background: #fef3c7; color: #d97706;">
+          <i class="bi bi-envelope-fill"></i>
+        </div>
+        <h3 class="settings-card-title">📧 Email Templates</h3>
+      </div>
+      <p class="settings-card-description">Customize email content sent to candidates and references.</p>
+      <ul class="settings-card-features">
+        <li>Verification email templates</li>
+        <li>Reference request emails</li>
+        <li>Offer letter notifications</li>
+        <li>Reminder & acceptance emails</li>
+      </ul>
+      <a href="/opportunity-admin/email-templates" class="btn btn-warning btn-settings">
+        <i class="bi bi-pencil"></i> Manage Email Templates
+      </a>
+    </div>';
+    
+    // Post Configuration Card
+    $cards .= '<div class="settings-card">
+      <div class="settings-card-header">
+        <div class="settings-card-icon" style="background: #dbeafe; color: #2563eb;">
+          <i class="bi bi-file-earmark-post"></i>
+        </div>
+        <h3 class="settings-card-title">📋 Post Configuration</h3>
+      </div>
+      <p class="settings-card-description">Manage opportunity posts and application forms.</p>
+      <ul class="settings-card-features">
+        <li>Create PDF & General posts</li>
+        <li>Configure application deadlines</li>
+        <li>Set eligibility criteria</li>
+        <li>Manage post visibility</li>
+      </ul>
+      <a href="/admin/content/opportunity/post-config" class="btn btn-primary btn-settings">
+        <i class="bi bi-list-check"></i> Manage Posts
+      </a>
+    </div>';
+    
+    // Webform Management Card
+    $cards .= '<div class="settings-card">
+      <div class="settings-card-header">
+        <div class="settings-card-icon" style="background: #dcfce7; color: #16a34a;">
+          <i class="bi bi-ui-checks-grid"></i>
+        </div>
+        <h3 class="settings-card-title">📝 Webform Management</h3>
+      </div>
+      <p class="settings-card-description">Configure application webforms and submissions.</p>
+      <ul class="settings-card-features">
+        <li>Edit form fields</li>
+        <li>Configure form handlers</li>
+        <li>View form submissions</li>
+        <li>Export submission data</li>
+      </ul>
+      <a href="/admin/structure/webform" class="btn btn-success btn-settings">
+        <i class="bi bi-gear"></i> Manage Webforms
+      </a>
+    </div>';
+    
+    // Taxonomy Management Card
+    $cards .= '<div class="settings-card">
+      <div class="settings-card-header">
+        <div class="settings-card-icon" style="background: #f3e8ff; color: #9333ea;">
+          <i class="bi bi-tags-fill"></i>
+        </div>
+        <h3 class="settings-card-title">🏷️ Categories & Departments</h3>
+      </div>
+      <p class="settings-card-description">Manage opportunity categories and departments.</p>
+      <ul class="settings-card-features">
+        <li>Opportunity categories</li>
+        <li>Department taxonomy</li>
+        <li>Add/Edit/Delete terms</li>
+        <li>Organize hierarchies</li>
+      </ul>
+      <a href="/admin/structure/taxonomy" class="btn btn-secondary btn-settings" style="background: #9333ea; border-color: #9333ea;">
+        <i class="bi bi-diagram-3"></i> Manage Taxonomies
+      </a>
+    </div>';
+    
+    // User Management Card
+    $cards .= '<div class="settings-card">
+      <div class="settings-card-header">
+        <div class="settings-card-icon" style="background: #fce7f3; color: #db2777;">
+          <i class="bi bi-people-fill"></i>
+        </div>
+        <h3 class="settings-card-title">👥 User Management</h3>
+      </div>
+      <p class="settings-card-description">Manage candidates, faculty, and administrators.</p>
+      <ul class="settings-card-features">
+        <li>View all users</li>
+        <li>Manage user roles</li>
+        <li>Candidate accounts</li>
+        <li>Faculty permissions</li>
+      </ul>
+      <a href="/admin/people" class="btn btn-settings" style="background: #db2777; border-color: #db2777; color: white;">
+        <i class="bi bi-person-gear"></i> Manage Users
+      </a>
+    </div>';
+    
+    // Content Management Card
+    $cards .= '<div class="settings-card">
+      <div class="settings-card-header">
+        <div class="settings-card-icon" style="background: #e0e7ff; color: #4f46e5;">
+          <i class="bi bi-file-earmark-text-fill"></i>
+        </div>
+        <h3 class="settings-card-title">📄 Content Management</h3>
+      </div>
+      <p class="settings-card-description">Manage opportunity content and pages.</p>
+      <ul class="settings-card-features">
+        <li>Opportunity nodes</li>
+        <li>Information pages</li>
+        <li>Content moderation</li>
+        <li>URL aliases</li>
+      </ul>
+      <a href="/admin/content" class="btn btn-settings" style="background: #4f46e5; border-color: #4f46e5; color: white;">
+        <i class="bi bi-folder"></i> Manage Content
+      </a>
+    </div>';
+    
+    // Database Management Card (Admin only)
+    $current_user = \Drupal::currentUser();
+    if ($current_user->hasRole('administrator')) {
+      $cards .= '<div class="settings-card">
+        <div class="settings-card-header">
+          <div class="settings-card-icon" style="background: #fee2e2; color: #dc2626;">
+            <i class="bi bi-database-fill-gear"></i>
+          </div>
+          <h3 class="settings-card-title">🗄️ Database Management</h3>
+        </div>
+        <p class="settings-card-description">Advanced database operations (Admin only).</p>
+        <ul class="settings-card-features">
+          <li>View application data</li>
+          <li>Export records</li>
+          <li>Data cleanup tools</li>
+          <li>System maintenance</li>
+        </ul>
+        <a href="/admin/content/opportunity/database" class="btn btn-danger btn-settings">
+          <i class="bi bi-database"></i> Database Tools
+        </a>
+      </div>';
+    }
+    
+    // System Configuration Card (Admin only)
+    if ($current_user->hasRole('administrator')) {
+      $cards .= '<div class="settings-card">
+        <div class="settings-card-header">
+          <div class="settings-card-icon" style="background: #f1f5f9; color: #475569;">
+            <i class="bi bi-sliders"></i>
+          </div>
+          <h3 class="settings-card-title">🔧 System Configuration</h3>
+        </div>
+        <p class="settings-card-description">Core Drupal system settings.</p>
+        <ul class="settings-card-features">
+          <li>Site configuration</li>
+          <li>Performance settings</li>
+          <li>Module management</li>
+          <li>Cache operations</li>
+        </ul>
+        <a href="/admin/config" class="btn btn-dark btn-settings">
+          <i class="bi bi-tools"></i> System Config
+        </a>
+      </div>';
+    }
+    
+    return $cards;
   }
 
 }
