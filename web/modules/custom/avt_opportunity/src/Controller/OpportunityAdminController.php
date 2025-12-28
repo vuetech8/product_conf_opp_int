@@ -132,8 +132,8 @@ class OpportunityAdminController extends ControllerBase {
               ' . Link::createFromRoute('Create Opportunity', 'node.add', ['node_type' => 'opportunity'])->toString() . '
             </div>
             <div class="govt-action-card">
-              <div class="govt-action-icon">�</div>
-              ' . Link::createFromRoute('PDF Submissions Review', 'avt_opportunity.submissions_review_pdf')->toString() . '
+              <div class="govt-action-icon">📋</div>
+              ' . Link::createFromRoute('PDF Submissions Review', 'avt_opportunity.pdf_submissions_review')->toString() . '
             </div>
             <div class="govt-action-card" style="border-left: 4px solid #28a745;">
               <div class="govt-action-icon">🔄</div>
