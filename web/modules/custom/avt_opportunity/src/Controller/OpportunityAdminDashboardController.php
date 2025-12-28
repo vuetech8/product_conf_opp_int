@@ -240,12 +240,15 @@ class OpportunityAdminDashboardController extends ControllerBase {
             <i class="bi bi-ui-checks"></i> Manage General Forms
           </a>';
     
-    // Add Database Management for administrators only
+    // Add Database Management and Faculty Sync for administrators only
     $current_user = \Drupal::currentUser();
     if ($current_user->hasPermission('administer site configuration')) {
       $actions_html .= '
           <a href="/admin/content/opportunity/database" class="btn btn-outline-dark">
             <i class="bi bi-database"></i> Database Management
+          </a>
+          <a href="/admin/config/avt-internship/faculty-sync" class="btn btn-outline-info">
+            <i class="bi bi-people-fill"></i> Faculty Sync
           </a>';
     }
     

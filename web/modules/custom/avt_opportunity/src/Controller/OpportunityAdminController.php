@@ -145,13 +145,18 @@ class OpportunityAdminController extends ControllerBase {
               ' . Link::createFromRoute('System Settings', 'avt_opportunity.settings')->toString() . '
             </div>';
     
-    // Add Database Management for administrators only
+    // Add Database Management and Faculty Sync for administrators only
     $current_user = \Drupal::currentUser();
     if ($current_user->hasPermission('administer site configuration')) {
       $quick_actions_html .= '
             <div class="govt-action-card">
               <div class="govt-action-icon">🗄️</div>
               ' . Link::createFromRoute('Database Management', 'avt_opportunity.database.list')->toString() . '
+            </div>
+            <div class="govt-action-card">
+              <div class="govt-action-icon">👥</div>
+              ' . Link::createFromRoute('Faculty Sync', 'avt_faculty_sync_api.sync_form')->toString() . '
+              <small style="display: block; color: #666; margin-top: 5px;">Sync from External API</small>
             </div>';
     }
     
