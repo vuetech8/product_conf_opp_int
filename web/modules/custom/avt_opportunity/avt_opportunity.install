@@ -170,7 +170,150 @@ function avt_opportunity_install() {
   }
   $faculty_role->save();
   
+  // Create opportunity_categories vocabulary if it doesn't exist.
+  _avt_opportunity_create_vocabulary();
+  
+  // Create taxonomy fields for opportunity_categories.
+  _avt_opportunity_create_vocabulary_fields();
+  
   \Drupal::messenger()->addStatus(t('AVT Opportunity module installed successfully. Roles created and permissions assigned.'));
+}
+
+/**
+ * Helper function to create opportunity_categories vocabulary.
+ */
+function _avt_opportunity_create_vocabulary() {
+  $vocabulary = 'opportunity_categories';
+  
+  $vocab_storage = \Drupal::entityTypeManager()->getStorage('taxonomy_vocabulary');
+  $vocab = $vocab_storage->load($vocabulary);
+  
+  if (!$vocab) {
+    $vocab = $vocab_storage->create([
+      'vid' => $vocabulary,
+      'name' => 'Opportunity Categories',
+      'description' => 'Categories for opportunity posts (PDF, General, etc.)',
+    ]);
+    $vocab->save();
+    \Drupal::messenger()->addStatus(t('Created opportunity_categories vocabulary.'));
+  }
+}
+
+/**
+ * Helper function to create fields for opportunity_categories vocabulary.
+ */
+function _avt_opportunity_create_vocabulary_fields() {
+  $vocabulary = 'opportunity_categories';
+  
+  // Check if vocabulary exists first.
+  $vocab_storage = \Drupal::entityTypeManager()->getStorage('taxonomy_vocabulary');
+  if (!$vocab_storage->load($vocabulary)) {
+    return;
+  }
+  
+  // 1. Create field_review_mode field.
+  $field_name = 'field_review_mode';
+  $storage = FieldStorageConfig::loadByName('taxonomy_term', $field_name);
+  $allowed_values = [
+    'batch' => 'Batch (date-bounded)',
+    'period' => 'Period (date-bounded, period review)',
+  ];
+
+  if (!$storage) {
+    $storage = FieldStorageConfig::create([
+      'field_name' => $field_name,
+      'entity_type' => 'taxonomy_term',
+      'type' => 'list_string',
+      'settings' => [
+        'allowed_values' => $allowed_values,
+      ],
+      'cardinality' => 1,
+      'translatable' => FALSE,
+    ]);
+    $storage->save();
+  }
+
+  if (!FieldConfig::loadByName('taxonomy_term', $vocabulary, $field_name)) {
+    FieldConfig::create([
+      'field_name' => $field_name,
+      'entity_type' => 'taxonomy_term',
+      'bundle' => $vocabulary,
+      'label' => 'Review Mode',
+      'description' => 'Select Batch (date-bounded) or Period (date-bounded, period review) for posts in this category.',
+      'required' => FALSE,
+      'default_value' => [
+        ['value' => 'batch'],
+      ],
+    ])->save();
+  }
+  
+  // 2. Create field_visible_webform_fields field.
+  $field_name_visible = 'field_visible_webform_fields';
+  $storage_visible = FieldStorageConfig::loadByName('taxonomy_term', $field_name_visible);
+  
+  if (!$storage_visible) {
+    $storage_visible = FieldStorageConfig::create([
+      'field_name' => $field_name_visible,
+      'entity_type' => 'taxonomy_term',
+      'type' => 'string_long',
+      'cardinality' => 1,
+      'translatable' => FALSE,
+    ]);
+    $storage_visible->save();
+  }
+
+  if (!FieldConfig::loadByName('taxonomy_term', $vocabulary, $field_name_visible)) {
+    FieldConfig::create([
+      'field_name' => $field_name_visible,
+      'entity_type' => 'taxonomy_term',
+      'bundle' => $vocabulary,
+      'label' => 'Visible Webform Fields',
+      'description' => 'Enter comma-separated list of webform field machine names that should be visible for this category. Leave empty to show all fields. Example: applicant_name,applicant_email,phone_number,funding_agency',
+      'required' => FALSE,
+    ])->save();
+  }
+  
+  // 3. Configure form display for the vocabulary.
+  $form_display = \Drupal::entityTypeManager()
+    ->getStorage('entity_form_display')
+    ->load('taxonomy_term.' . $vocabulary . '.default');
+
+  if (!$form_display) {
+    $form_display = \Drupal::entityTypeManager()
+      ->getStorage('entity_form_display')
+      ->create([
+        'targetEntityType' => 'taxonomy_term',
+        'bundle' => $vocabulary,
+        'mode' => 'default',
+        'status' => TRUE,
+      ]);
+  }
+
+  // Add field_review_mode to form display.
+  if (!$form_display->getComponent('field_review_mode')) {
+    $form_display->setComponent('field_review_mode', [
+      'type' => 'options_select',
+      'weight' => 5,
+      'region' => 'content',
+      'settings' => [],
+    ]);
+  }
+  
+  // Add field_visible_webform_fields to form display.
+  if (!$form_display->getComponent('field_visible_webform_fields')) {
+    $form_display->setComponent('field_visible_webform_fields', [
+      'type' => 'string_textarea',
+      'weight' => 10,
+      'region' => 'content',
+      'settings' => [
+        'rows' => 3,
+      ],
+    ]);
+  }
+  
+  $form_display->save();
+  
+  \Drupal::messenger()->addStatus(t('Created opportunity category fields and configured form display.'));
 }
 
 /**
@@ -1469,22 +1612,11 @@ function avt_opportunity_update_9010() {
  * Add review mode field to opportunity_categories vocabulary (batch/period).
  */
 function avt_opportunity_update_9011() {
+  // Use helper function to create vocabulary if it doesn't exist.
+  _avt_opportunity_create_vocabulary();
+  
   $vocabulary = 'opportunity_categories';
   $field_name = 'field_review_mode';
-
-  // First, check if the vocabulary exists, create if it doesn't.
-  $vocab_storage = \Drupal::entityTypeManager()->getStorage('taxonomy_vocabulary');
-  $vocab = $vocab_storage->load($vocabulary);
-  if (!$vocab) {
-    // Create the vocabulary.
-    $vocab = $vocab_storage->create([
-      'vid' => $vocabulary,
-      'name' => 'Opportunity Categories',
-      'description' => 'Categories for opportunity posts (PDF, General, etc.)',
-    ]);
-    $vocab->save();
-    \Drupal::messenger()->addStatus(t('Created opportunity_categories vocabulary.'));
-  }
 
   // Create or fix field storage.
   $storage = FieldStorageConfig::loadByName('taxonomy_term', $field_name);
