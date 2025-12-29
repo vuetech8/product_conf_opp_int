@@ -5,6 +5,7 @@ namespace Drupal\avt_conference\Controller;
 use Drupal\Core\Controller\ControllerBase;
 use Drupal\Core\Link;
 use Drupal\Core\Url;
+use Drupal\Core\Render\Markup;
 use Drupal\node\Entity\Node;
 use Drupal\user\Entity\User;
 use Drupal\webform\Entity\Webform;
@@ -192,7 +193,7 @@ class ConferenceAdminDashboardController extends ControllerBase {
     $reviewer_url = Url::fromRoute('avt_conference.reviewer_registration', [], ['absolute' => TRUE])->toString();
     
     $build['share_links'] = [
-      '#markup' => '<div class="dashboard-section">
+      '#markup' => Markup::create('<div class="dashboard-section">
         <h2>🔗 Share Registration Links</h2>
         <p class="text-muted mb-3">Share these links with users to allow them to register for specific roles.</p>
         <div class="share-links-grid">
@@ -202,8 +203,8 @@ class ConferenceAdminDashboardController extends ControllerBase {
               <h4>Reviewer Registration</h4>
               <p>Share this link with potential reviewers to let them self-register.</p>
               <div class="share-link-url-container">
-                <input type="text" class="share-link-url" id="reviewer-url" value="' . htmlspecialchars($reviewer_url) . '" readonly>
-                <button type="button" class="btn btn-sm btn-primary copy-url-btn" onclick="copyToClipboard(\'reviewer-url\', this)">
+                <input type="hidden" class="share-link-url" id="reviewer-url" value="' . htmlspecialchars($reviewer_url) . '" readonly>
+                <button type="button" class="btn btn-sm btn-primary copy-url-btn" data-copy-target="reviewer-url">
                   📋 Copy
                 </button>
               </div>
@@ -213,7 +214,7 @@ class ConferenceAdminDashboardController extends ControllerBase {
             </div>
           </div>
         </div>
-      </div>',
+      </div>'),
     ];
 
     return $build;
