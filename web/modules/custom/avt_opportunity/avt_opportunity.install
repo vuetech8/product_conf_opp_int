@@ -1692,8 +1692,8 @@ function avt_opportunity_update_9014() {
       'type' => 'varchar',
       'length' => 30,
       'not null' => TRUE,
-      'default' => 'not_applicable',
-      'description' => 'Lifecycle status: not_applicable, offer_sent, offer_accepted, offer_rejected, joined, in_progress, completed, discontinued',
+      'default' => 'waiting',
+      'description' => 'Lifecycle status: waiting, offer_sent, offer_accept, offer_reject, joined, completed, not_joined, discontinued',
     ]);
 
     // Add index

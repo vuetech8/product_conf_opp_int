@@ -2957,7 +2957,7 @@ class SubmissionsReviewController extends ControllerBase {
     }
     
     // Extract references from submission
-    $references = $this->referenceApprovalService->extractReferencesFromSubmission($submission);
+    $references = $this->referenceApprovalService->extractReferencesFromSubmission($submission_id);
     
     if (empty($references)) {
       return '
