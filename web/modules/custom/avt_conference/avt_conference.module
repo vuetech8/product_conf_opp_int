@@ -304,6 +304,14 @@ function avt_conference_theme() {
       ],
       'template' => 'user-dashboard-simple',
     ],
+    'conference_dynamic_menu' => [
+      'variables' => [
+        'menu_items' => [],
+        'conference' => NULL,
+        'current_page_id' => NULL,
+      ],
+      'template' => 'conference-dynamic-menu',
+    ],
   ];
 }
 

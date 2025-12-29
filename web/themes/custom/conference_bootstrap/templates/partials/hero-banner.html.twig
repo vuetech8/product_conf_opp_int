@@ -3,7 +3,8 @@
 <div class="hero-slider-section">
   {% if banner_image_url is not empty %}
     <div class="inside-banner">
-      {% if banner_title %}
+      {# Only show title on default banner, not on custom uploaded banners #}
+      {% if banner_title and is_default_banner %}
         <div class="inside-banner-title">
           <div class="container-fluid">
             {% if department_name %}
@@ -60,7 +61,7 @@
         </div>
       </div>
     {% else %}
-      <div class="title-block-new d-none"><h2>{{ title }}</h2></div>
+      {#<div class="title-block-new d-none"><h2>{{ title }}</h2></div>#}
     {% endif %}
       <div class="director-menu department-menu">
         <div class="container-fluid reverse-color">
