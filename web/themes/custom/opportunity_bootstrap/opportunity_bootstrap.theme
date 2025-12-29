@@ -860,6 +860,16 @@ function opportunity_bootstrap_theme_suggestions_page_alter(array &$suggestions,
   // Get the current path
   $current_path = \Drupal::service('path.current')->getPath();
   
+  // Add suggestion for public reference feedback page (simple banner)
+  if (strpos($current_path, '/opportunity/reference-feedback') === 0) {
+    $suggestions[] = 'page__opportunity__reference_feedback';
+  }
+  
+  // Add suggestion for public offer response pages (simple banner)
+  if (strpos($current_path, '/opportunity/offer/') === 0) {
+    $suggestions[] = 'page__opportunity__reference_feedback';
+  }
+  
   // Add suggestions for admin opportunity pages (no banner)
   $admin_paths = [
     '/opportunity-admin/dashboard',
@@ -886,6 +896,18 @@ function opportunity_bootstrap_theme_suggestions_page_alter(array &$suggestions,
     
     if (in_array($route_name, $admin_routes)) {
       $suggestions[] = 'page__opportunity_admin__dashboard';
+    }
+    
+    // Reference feedback and offer pages use simple banner template
+    $public_routes = [
+      'avt_opportunity.reference_feedback',
+      'avt_opportunity.reference_feedback_thanks',
+      'avt_opportunity.offer_accept',
+      'avt_opportunity.offer_reject',
+    ];
+    
+    if (in_array($route_name, $public_routes)) {
+      $suggestions[] = 'page__opportunity__reference_feedback';
     }
   }
 }

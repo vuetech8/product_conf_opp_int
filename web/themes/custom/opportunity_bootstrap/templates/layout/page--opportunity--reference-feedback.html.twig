@@ -1,0 +1,63 @@
+{#
+/**
+ * @file
+ * Theme implementation for the Reference Feedback page.
+ * 
+ * This template removes the homepage hero slider and provides
+ * a clean header banner for the public reference feedback form.
+ */
+#}
+<div id="page-wrapper">
+  <div id="page">
+    {% include '@opportunity_bootstrap/partials/header.html.twig' %}
+    
+    {# Custom banner for Reference Feedback page #}
+    <section class="inside-banner">
+      <div class="hero-slider-section">
+        <div class="inside-banner inside-banner-without-image" style="background: linear-gradient(135deg, #1a5276 0%, #2980b9 50%, #3498db 100%); min-height: 120px;">
+          <div class="inside-banner-title">
+            <div class="container-fluid">
+              <h2 style="color: #fff; text-shadow: 1px 1px 3px rgba(0,0,0,0.3);">Reference Feedback</h2>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    {% if page.highlighted %}
+    <div class="highlighted">
+      <aside class="{{ container }} section clearfix" role="complementary">
+        {{ page.highlighted }}
+      </aside>
+    </div>
+    {% endif %}
+
+    <div id="main-wrapper" class="layout-main-wrapper clearfix">
+      {% block content %}
+        <div id="main" class="{{ container }}">
+          {{ page.breadcrumb }}
+          <div class="row row-offcanvas row-offcanvas-left clearfix">
+            <main{{ content_attributes }}>
+              <section class="section">
+                <a href="#main-content" id="main-content" tabindex="-1"></a>
+                {{ page.content }}
+              </section>
+            </main>
+          </div>
+        </div>
+      {% endblock %}
+    </div>
+
+    {% if page.featured_bottom_first or page.featured_bottom_second or page.featured_bottom_third %}
+      <div class="featured-bottom">
+        <aside class="{{ container }} clearfix" role="complementary">
+          {{ page.featured_bottom_first }}
+          {{ page.featured_bottom_second }}
+          {{ page.featured_bottom_third }}
+        </aside>
+      </div>
+    {% endif %}
+
+    {% include '@opportunity_bootstrap/partials/footer.html.twig' %}
+  </div>
+</div>
