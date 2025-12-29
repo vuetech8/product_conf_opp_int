@@ -1,16 +1,14 @@
-(function ($, Drupal) {
+(function ($, Drupal, once) {
   Drupal.behaviors.initSlick = {
     attach: function (context, settings) {
-      $(".slick-slider", context)
-        .once("initSlick")
-        .each(function () {
-          $(this).slick({
-            dots: true,
-            arrows: false,
-            autoplay: true,
-            autoplaySpeed: 3000,
-          });
+      once("initSlick", ".slick-slider", context).forEach(function (element) {
+        $(element).slick({
+          dots: true,
+          arrows: false,
+          autoplay: true,
+          autoplaySpeed: 3000,
         });
+      });
     },
   };
-})(jQuery, Drupal);
+})(jQuery, Drupal, once);

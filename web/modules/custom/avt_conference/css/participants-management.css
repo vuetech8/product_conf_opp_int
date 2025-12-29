@@ -1,0 +1,177 @@
+/* Participants Management Styles */
+
+/* Avatar circle */
+.avatar-circle {
+  width: 40px;
+  height: 40px;
+  background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+  color: white;
+  border-radius: 50%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-weight: bold;
+  font-size: 1rem;
+}
+
+.avatar-circle-lg {
+  width: 80px;
+  height: 80px;
+  background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+  color: white;
+  border-radius: 50%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-weight: bold;
+  font-size: 2rem;
+}
+
+/* Table styling */
+#participants-table {
+  font-size: 0.9rem;
+}
+
+#participants-table th {
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+#participants-table td {
+  vertical-align: middle;
+}
+
+/* Badge improvements */
+#participants-table .badge {
+  font-size: 0.75rem;
+  font-weight: 500;
+}
+
+/* Action buttons */
+#participants-table .btn-group-sm .btn {
+  padding: 0.25rem 0.5rem;
+  font-size: 0.8rem;
+}
+
+/* Filter tabs */
+#filter-tabs .nav-link {
+  color: #495057;
+  padding: 0.5rem 1rem;
+  border-radius: 20px;
+  margin-right: 0.5rem;
+}
+
+#filter-tabs .nav-link.active {
+  background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+  color: white;
+}
+
+#filter-tabs .nav-link .badge {
+  font-size: 0.7rem;
+}
+
+/* Bulk actions bar */
+.bulk-actions-bar {
+  position: sticky;
+  top: 0;
+  z-index: 100;
+  background: white;
+  padding: 0.5rem;
+  border-bottom: 1px solid #dee2e6;
+}
+
+/* Card hover effects */
+.card.border-0:hover {
+  transform: translateY(-2px);
+  box-shadow: 0 0.5rem 1rem rgba(0, 0, 0, 0.15) !important;
+  transition: all 0.2s ease;
+}
+
+/* Responsive table */
+@media (max-width: 768px) {
+  #participants-table {
+    font-size: 0.8rem;
+  }
+  
+  #participants-table th,
+  #participants-table td {
+    padding: 0.5rem;
+  }
+  
+  .avatar-circle {
+    width: 30px;
+    height: 30px;
+    font-size: 0.8rem;
+  }
+}
+
+/* Profile page styles */
+.participant-profile .card {
+  margin-bottom: 1rem;
+}
+
+.participant-profile .status-timeline {
+  position: relative;
+  padding-left: 30px;
+}
+
+.participant-profile .status-timeline::before {
+  content: '';
+  position: absolute;
+  left: 10px;
+  top: 0;
+  bottom: 0;
+  width: 2px;
+  background: #dee2e6;
+}
+
+.participant-profile .timeline-item {
+  position: relative;
+  margin-bottom: 1rem;
+  padding-bottom: 1rem;
+}
+
+.participant-profile .timeline-item::before {
+  content: '';
+  position: absolute;
+  left: -24px;
+  top: 5px;
+  width: 10px;
+  height: 10px;
+  background: #667eea;
+  border-radius: 50%;
+}
+
+/* Certificate upload styles */
+.certificate-preview {
+  max-width: 200px;
+  border: 1px solid #dee2e6;
+  border-radius: 8px;
+  padding: 1rem;
+  text-align: center;
+  background: #f8f9fa;
+}
+
+.certificate-preview img {
+  max-width: 100%;
+  max-height: 150px;
+}
+
+/* Bulk email form */
+.recipient-badge {
+  display: inline-block;
+  padding: 0.25rem 0.5rem;
+  background: #e9ecef;
+  border-radius: 4px;
+  margin: 0.25rem;
+  font-size: 0.85rem;
+}
+
+/* Stats cards */
+.stats-row .card {
+  transition: transform 0.2s ease;
+}
+
+.stats-row .card:hover {
+  transform: scale(1.02);
+}

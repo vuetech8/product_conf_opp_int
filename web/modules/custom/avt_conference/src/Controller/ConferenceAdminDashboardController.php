@@ -57,8 +57,8 @@ class ConferenceAdminDashboardController extends ControllerBase {
         <div class="row g-3">
           <div class="col-md-4 col-lg-2">
             <div class="card border-0 shadow-sm h-100 bg-dark text-white">
-              <div class="card-body text-center py-4">
-                <h2 class="display-4 fw-bold mb-1">' . $stats['conferences'] . '</h2>
+              <div class="card-body text-center py-4 text-white">
+                <h2 class="display-4 fw-bold mb-1 text-white">' . $stats['conferences'] . '</h2>
                 <p class="mb-0 opacity-75">🎪 My Conferences</p>
               </div>
             </div>

@@ -82,6 +82,8 @@ landing-page:
     js/conference-landing.js: {}
   dependencies:
     - core/drupal
+    - core/jquery
+    - core/once
 
 frontend:
   version: 1.x
@@ -152,3 +154,16 @@ payment-verification:
     - core/drupal
     - core/jquery
     - core/once
+
+participants-management:
+  version: 1.x
+  css:
+    theme:
+      css/participants-management.css: {}
+  js:
+    js/participants-management.js: {}
+  dependencies:
+    - core/drupal
+    - core/jquery
+    - core/once
+    - core/drupalSettings
