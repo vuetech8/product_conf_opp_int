@@ -53,16 +53,6 @@ class PostApplyingAdminController extends ControllerBase {
       ],
     ];
 
-    $build['actions']['cycles'] = [
-      '#type' => 'link',
-      '#title' => $this->t('Manage Review Cycles'),
-      '#url' => Url::fromRoute('avt_opportunity.review_cycles_overview'),
-      '#attributes' => [
-        'class' => ['button', 'button--secondary'],
-        'style' => 'padding: 8px 16px; background: #f1f1f1; color: #333; text-decoration: none; border-radius: 4px; font-weight: 500; border: 1px solid #ccc;',
-      ],
-    ];
-
     // Get all posts
     $all_posts = $this->postConfigService->getAllPosts();
 

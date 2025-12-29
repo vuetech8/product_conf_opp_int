@@ -198,7 +198,7 @@ class OpportunityAdminDashboardController extends ControllerBase {
           <a href="/admin/content/opportunity/post-config" class="btn btn-outline-primary">
             <i class="bi bi-list-check"></i> Manage PDF Posts
           </a>
-          <a href="/admin/structure/webform" class="btn btn-outline-primary">
+          <a href="/admin/webform" class="btn btn-outline-primary">
             <i class="bi bi-ui-checks"></i> Manage PDF Form
           </a>
           <a href="/admin/structure/taxonomy/manage/opportunity_categories/overview" class="btn btn-outline-primary">
