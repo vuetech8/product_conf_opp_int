@@ -196,20 +196,34 @@ class SubmissionsReviewController extends ControllerBase {
       ]);
     }
 
+    // Get user role for display
+    $current_user = \Drupal::currentUser();
+    $user_roles = $current_user->getRoles();
+    $role_display = 'User';
+    $role_icon = 'bi-person';
+    if (in_array('administrator', $user_roles)) {
+      $role_display = 'Administrator';
+      $role_icon = 'bi-shield-check';
+    } elseif (in_array('opportunity_admin', $user_roles)) {
+      $role_display = 'Opportunity Admin';
+      $role_icon = 'bi-person-gear';
+    }
+    
     // Page Header
     $build['header'] = [
       '#markup' => Markup::create('
-        <div class="review-card mb-4 header-gradient">
-          <div class="card-body py-4 px-4">
-            <div class="d-flex justify-content-between align-items-center flex-wrap gap-3">
-              <div class="text-white">
-                <h2 class="mb-1 d-flex align-items-center gap-2">
-                  <i class="bi ' . $type_icon . '"></i> ' . $type_label . ' Applications Review
-                </h2>
-                <p class="mb-0 opacity-75">Review and manage ' . strtolower($type_label) . ' opportunity applications by post and batch</p>
-              </div>
-              <a href="/opportunity-admin/dashboard" class="btn btn-light">
-                <i class="bi bi-arrow-left me-1"></i> Back to Dashboard
+        <div class="bg-gradient-primary text-white py-4 px-4 rounded-3 shadow-sm mb-4" style="background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);">
+          <div class="d-flex justify-content-between align-items-center flex-wrap gap-3">
+            <div>
+              <h1 class="display-6 fw-bold mb-2"><i class="bi ' . $type_icon . '"></i> ' . $type_label . ' Applications Review</h1>
+              <p class="lead mb-0 opacity-75">Review and manage ' . strtolower($type_label) . ' opportunity applications by post and batch</p>
+            </div>
+            <div class="text-end">
+              <span class="badge bg-light text-primary fs-6 px-3 py-2 mb-2 d-block">
+                <i class="bi ' . $role_icon . '"></i> ' . $role_display . '
+              </span>
+              <a href="/opportunity-admin/dashboard" class="btn btn-light btn-sm">
+                <i class="bi bi-arrow-left me-1"></i> Dashboard
               </a>
             </div>
           </div>
@@ -1906,6 +1920,19 @@ class SubmissionsReviewController extends ControllerBase {
       </style>'),
     ];
 
+    // Get user role for display
+    $detail_user = \Drupal::currentUser();
+    $detail_user_roles = $detail_user->getRoles();
+    $detail_role_display = 'User';
+    $detail_role_icon = 'bi-person';
+    if (in_array('administrator', $detail_user_roles)) {
+      $detail_role_display = 'Administrator';
+      $detail_role_icon = 'bi-shield-check';
+    } elseif (in_array('opportunity_admin', $detail_user_roles)) {
+      $detail_role_display = 'Opportunity Admin';
+      $detail_role_icon = 'bi-person-gear';
+    }
+    
     // Header
     $status_badge = $this->getStatusBadge($app['application_status']);
     $lifecycle_badge = $this->getLifecycleBadge($app['lifecycle_status']);
@@ -1915,7 +1942,7 @@ class SubmissionsReviewController extends ControllerBase {
       '#markup' => Markup::create('
         <div class="card detail-card mb-4">
           <div class="card-header header-gradient text-white py-3">
-            <div class="d-flex justify-content-between align-items-center">
+            <div class="d-flex justify-content-between align-items-center flex-wrap gap-2">
               <div class="d-flex align-items-center gap-3">
                 <a href="' . $back_url . '" class="btn btn-outline-light btn-sm">
                   <i class="bi bi-arrow-left"></i> Back
@@ -1926,6 +1953,9 @@ class SubmissionsReviewController extends ControllerBase {
                 </div>
               </div>
               <div class="text-end">
+                <span class="badge bg-light text-primary me-2">
+                  <i class="bi ' . $detail_role_icon . '"></i> ' . $detail_role_display . '
+                </span>
                 ' . $status_badge . ' ' . $lifecycle_badge . '
               </div>
             </div>

@@ -295,11 +295,39 @@ class OpportunityGuideController extends ControllerBase {
         </div>
       </div>',
     ];
+    
+    // Get user role for display
+    $current_user = \Drupal::currentUser();
+    $user_roles = $current_user->getRoles();
+    $role_display = 'User';
+    $role_icon = 'bi-person';
+    if (in_array('administrator', $user_roles)) {
+      $role_display = 'Administrator';
+      $role_icon = 'bi-shield-check';
+    } elseif (in_array('opportunity_admin', $user_roles)) {
+      $role_display = 'Opportunity Admin';
+      $role_icon = 'bi-person-gear';
+    } elseif (in_array('candidate', $user_roles)) {
+      $role_display = 'Candidate';
+      $role_icon = 'bi-person-badge';
+    }
 
     $build['header'] = [
-      '#markup' => '<div class="guide-header">
-        <h1>📖 IIST Opportunity Management System - Complete Guide</h1>
-        <p>Comprehensive documentation for candidates, administrators, and developers.</p>
+      '#markup' => '<div class="bg-gradient-primary text-white py-4 px-4 rounded-3 shadow-sm mb-4" style="background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);">
+        <div class="d-flex justify-content-between align-items-center">
+          <div>
+            <h1 class="display-6 fw-bold mb-2">📖 IIST Opportunity Management System</h1>
+            <p class="lead mb-0">Complete Guide for Candidates, Administrators, and Developers</p>
+          </div>
+          <div class="text-end">
+            <span class="badge bg-light text-primary fs-6 px-3 py-2 mb-2 d-block">
+              <i class="bi ' . $role_icon . '"></i> ' . $role_display . '
+            </span>
+            <a href="/opportunity-admin/dashboard" class="btn btn-light btn-sm">
+              <i class="bi bi-arrow-left me-1"></i> Dashboard
+            </a>
+          </div>
+        </div>
       </div>',
     ];
 

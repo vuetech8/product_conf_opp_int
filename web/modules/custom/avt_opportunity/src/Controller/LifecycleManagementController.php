@@ -58,10 +58,38 @@ class LifecycleManagementController extends ControllerBase {
       '#attributes' => ['class' => ['lifecycle-overview']],
     ];
 
+    // Get user role for display
+    $current_user = \Drupal::currentUser();
+    $user_name = $current_user->getDisplayName();
+    $user_roles = $current_user->getRoles();
+    $role_display = 'User';
+    $role_icon = 'bi-person';
+    if (in_array('administrator', $user_roles)) {
+      $role_display = 'Administrator';
+      $role_icon = 'bi-shield-check';
+    } elseif (in_array('opportunity_admin', $user_roles)) {
+      $role_display = 'Opportunity Admin';
+      $role_icon = 'bi-person-gear';
+    }
+    
     // Header
     $build['header'] = [
-      '#markup' => '<h2>📊 Lifecycle Management Overview</h2>
-        <p class="text-muted">Track and manage candidate lifecycle status across all opportunity posts.</p>',
+      '#markup' => '<div class="bg-gradient-primary text-white py-4 px-4 rounded-3 shadow-sm mb-4" style="background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);">
+        <div class="d-flex justify-content-between align-items-center">
+          <div>
+            <h1 class="display-6 fw-bold mb-2">📊 Lifecycle Management Overview</h1>
+            <p class="lead mb-0">Track and manage candidate lifecycle status across all opportunity posts</p>
+          </div>
+          <div class="text-end">
+            <span class="badge bg-light text-primary fs-6 px-3 py-2 mb-2 d-block">
+              <i class="bi ' . $role_icon . '"></i> ' . $role_display . '
+            </span>
+            <a href="/opportunity-admin/dashboard" class="btn btn-light btn-sm">
+              <i class="bi bi-arrow-left me-1"></i> Dashboard
+            </a>
+          </div>
+        </div>
+      </div>',
     ];
 
     // Summary cards
@@ -322,9 +350,31 @@ class LifecycleManagementController extends ControllerBase {
       ];
     }
 
+    // Get user role for display
+    $history_user = \Drupal::currentUser();
+    $history_user_roles = $history_user->getRoles();
+    $history_role_display = 'User';
+    $history_role_icon = 'bi-person';
+    if (in_array('administrator', $history_user_roles)) {
+      $history_role_display = 'Administrator';
+      $history_role_icon = 'bi-shield-check';
+    } elseif (in_array('opportunity_admin', $history_user_roles)) {
+      $history_role_display = 'Opportunity Admin';
+      $history_role_icon = 'bi-person-gear';
+    }
+    
     $build['header'] = [
-      '#markup' => '<h2>📜 Status History</h2>
-        <p class="text-muted">Candidate: <strong>' . htmlspecialchars($candidate_name) . '</strong></p>',
+      '#markup' => '<div class="bg-gradient-primary text-white py-3 px-4 rounded-3 shadow-sm mb-4" style="background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);">
+        <div class="d-flex justify-content-between align-items-center">
+          <div>
+            <h4 class="mb-1">📜 Status History</h4>
+            <p class="mb-0 opacity-75">Candidate: <strong>' . htmlspecialchars($candidate_name) . '</strong></p>
+          </div>
+          <span class="badge bg-light text-primary fs-6 px-3 py-2">
+            <i class="bi ' . $history_role_icon . '"></i> ' . $history_role_display . '
+          </span>
+        </div>
+      </div>',
     ];
 
     // Current status
