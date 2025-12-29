@@ -85,6 +85,7 @@ class AssignReviewerForm extends FormBase {
     
     // Common variables
     $abstract_title = $meta['title'];
+    $abstract_number = $meta['abstract_number']; // Auto-generated unique ID
     $submitter_name = $meta['author_name'];
     $submitter_email = $meta['author_email'];
     $conference_name = $conference_info['title'];
@@ -121,6 +122,7 @@ class AssignReviewerForm extends FormBase {
       '#markup' => Markup::create('<div class="dashboard-header conference-admin-header" style="position: relative; text-align: center; padding: 2rem; background: ' . $header_bg . '; border-radius: 12px 12px 0 0; margin-bottom: 0;">
           <h1 style="color: #ffffff !important; margin: 0 0 0.5rem 0; font-size: 1.75rem; font-weight: bold; text-shadow: 1px 1px 3px rgba(0,0,0,0.3);">📄 Abstract Details</h1>
           <p style="color: #ffffff !important; margin: 0; font-size: 1rem; text-shadow: 1px 1px 2px rgba(0,0,0,0.3);">' . htmlspecialchars($abstract_title) . '</p>
+          ' . ($abstract_number ? '<p style="color: #ffffff !important; margin: 0.5rem 0 0 0; font-size: 0.9rem; text-shadow: 1px 1px 2px rgba(0,0,0,0.3);"><strong>Abstract No:</strong> ' . htmlspecialchars($abstract_number) . '</p>' : '') . '
       </div>'),
       '#weight' => -100,
     ];

@@ -364,6 +364,7 @@ class AbstractStatusService {
         
         // Build submission object
         $abstract_title = $data['title'] ?? ($data['abstract_title'] ?? 'Untitled');
+        $abstract_number = $data['abstract_number'] ?? NULL;
         $submission = (object) [
           'id' => $ws->id(),
           'webform_submission_id' => $ws->id(),
@@ -372,6 +373,7 @@ class AbstractStatusService {
           'author_uid' => $ws->getOwnerId(),
           'title' => $abstract_title,
           'abstract_title' => $abstract_title,  // Alias for backward compatibility
+          'abstract_number' => $abstract_number, // Auto-generated unique ID
           'status' => $submission_status,
           'admin_decision' => $admin_decision,
           'total_reviewers_assigned' => $review_stats['total_reviews'],
