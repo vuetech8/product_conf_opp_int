@@ -12,6 +12,7 @@ use Symfony\Component\HttpKernel\Exception\NotFoundHttpException;
 use Symfony\Component\HttpKernel\Exception\AccessDeniedException;
 use Drupal\Core\Render\Markup;
 use Drupal\avt_conference\Helper\PaymentHelper;
+use Drupal\avt_conference\Helper\ParticipantHelper;
 
 /**
  * Controller for Conference Admin content management.
@@ -219,6 +220,7 @@ class ConferenceAdminContentController extends ControllerBase {
         <div class="admin-links mb-3">
           <a href="/conference-admin/conference/' . $conference_id . '/abstracts" class="btn btn-primary">📋 Manage Abstracts</a>
           <a href="/conference-admin/conference/' . $conference_id . '/payments" class="btn btn-success">💳 Verify Payments</a>
+          <a href="/conference-admin/conference/' . $conference_id . '/participants" class="btn btn-info">👥 Participants</a>
           <a href="/conference-admin/conferences" class="btn btn-secondary">← Back to List</a>
         </div>
       </div>',
@@ -230,6 +232,9 @@ class ConferenceAdminContentController extends ControllerBase {
     // Get payment statistics
     $payment_stats = PaymentHelper::getPaymentStats($conference_id);
     $pending_payments = $payment_stats['pending'] + $payment_stats['resubmitted'];
+    
+    // Get participant counts
+    $participant_counts = ParticipantHelper::getParticipantCounts($conference_id);
     
     $build['statistics'] = [
       '#markup' => '<div class="dashboard-section">
@@ -286,11 +291,11 @@ class ConferenceAdminContentController extends ControllerBase {
             </a>
           </div>
           <div class="col-md-4 col-lg-2">
-            <a href="/conference-admin/conference/' . $conference_id . '/payments" class="text-decoration-none">
-              <div class="card border-0 shadow-sm h-100 ' . ($pending_payments > 0 ? 'bg-danger' : 'bg-success') . ' text-white">
+            <a href="/conference-admin/conference/' . $conference_id . '/participants" class="text-decoration-none">
+              <div class="card border-0 shadow-sm h-100 bg-dark text-white">
                 <div class="card-body text-center py-4">
-                  <h2 class="display-4 fw-bold mb-1">' . $pending_payments . '</h2>
-                  <p class="mb-0 opacity-75">💳 Pending Pay</p>
+                  <h2 class="display-4 fw-bold mb-1">' . $participant_counts['total'] . '</h2>
+                  <p class="mb-0 opacity-75">👤 Participants</p>
                 </div>
               </div>
             </a>

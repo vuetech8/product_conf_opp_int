@@ -1,20 +1,22 @@
 /**
  * Conference Landing Page JavaScript
  */
-(function ($, Drupal) {
+(function ($, Drupal, once) {
   'use strict';
 
   Drupal.behaviors.conferenceLanding = {
     attach: function (context, settings) {
       // Smooth scroll for anchor links
-      $('a[href^="#"]', context).once('smooth-scroll').on('click', function(e) {
-        e.preventDefault();
-        const target = $(this.getAttribute('href'));
-        if (target.length) {
-          $('html, body').animate({
-            scrollTop: target.offset().top - 80
-          }, 800);
-        }
+      once('smooth-scroll', 'a[href^="#"]', context).forEach(function(el) {
+        $(el).on('click', function(e) {
+          e.preventDefault();
+          const target = $(this.getAttribute('href'));
+          if (target.length) {
+            $('html, body').animate({
+              scrollTop: target.offset().top - 80
+            }, 800);
+          }
+        });
       });
 
       // Animate elements on scroll
@@ -38,4 +40,4 @@
     }
   };
 
-})(jQuery, Drupal);
+})(jQuery, Drupal, once);

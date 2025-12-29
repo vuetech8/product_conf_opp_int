@@ -157,21 +157,57 @@ class PaymentHelper {
    *   The admin user ID who approved.
    * @param string $comments
    *   Optional admin comments.
+   * @param int|null $receipt_fid
+   *   Optional file ID for money receipt.
    *
    * @return bool
    *   TRUE if successful.
    */
-  public static function approvePayment($id, $admin_uid, $comments = '') {
+  public static function approvePayment($id, $admin_uid, $comments = '', $receipt_fid = NULL) {
+    $database = \Drupal::database();
+    $now = time();
+
+    $fields = [
+      'status' => self::STATUS_APPROVED,
+      'verified_by' => $admin_uid,
+      'verification_date' => $now,
+      'admin_comments' => $comments,
+      'rejection_reason' => NULL,
+      'changed' => $now,
+    ];
+
+    if ($receipt_fid) {
+      $fields['receipt_fid'] = $receipt_fid;
+    }
+
+    $updated = $database->update('avt_conference_payment_transactions')
+      ->fields($fields)
+      ->condition('id', $id)
+      ->execute();
+
+    return $updated > 0;
+  }
+
+  /**
+   * Update money receipt for a payment.
+   *
+   * @param int $id
+   *   The payment record ID.
+   * @param int $receipt_fid
+   *   File ID for money receipt.
+   * @param int $admin_uid
+   *   The admin user ID who uploaded.
+   *
+   * @return bool
+   *   TRUE if successful.
+   */
+  public static function updateReceipt($id, $receipt_fid, $admin_uid) {
     $database = \Drupal::database();
     $now = time();
 
     $updated = $database->update('avt_conference_payment_transactions')
       ->fields([
-        'status' => self::STATUS_APPROVED,
-        'verified_by' => $admin_uid,
-        'verification_date' => $now,
-        'admin_comments' => $comments,
-        'rejection_reason' => NULL,
+        'receipt_fid' => $receipt_fid,
         'changed' => $now,
       ])
       ->condition('id', $id)

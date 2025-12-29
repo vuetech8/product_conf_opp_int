@@ -1,4 +1,4 @@
-(function ($, Drupal) {
+(function ($, Drupal, once) {
   "use strict";
 
   Drupal.behaviors.assignReviewerForm = {
@@ -8,8 +8,8 @@
       console.log('Modals found:', $('.modal').length);
       
       // Ensure Bootstrap modals work properly with Drupal AJAX
-      $('.modal', context).once('review-modal').each(function() {
-        var $modal = $(this);
+      once('review-modal', '.modal', context).forEach(function(el) {
+        var $modal = $(el);
         console.log('Initializing modal:', $modal.attr('id'));
         
         // Ensure modal can be triggered
@@ -25,56 +25,60 @@
       });
 
       // Handle view review link clicks with detailed debugging
-      $('.view-review-btn', context).once('review-btn').on('click', function(e) {
-        e.preventDefault();
-        e.stopPropagation();
-        
-        var $btn = $(this);
-        var targetModal = $btn.attr('data-bs-target');
-        var reviewId = $btn.attr('data-review-id');
-        
-        console.log('🔍 View Review clicked!');
-        console.log('Target:', targetModal);
-        console.log('Review ID:', reviewId);
-        console.log('Modal exists:', $(targetModal).length > 0);
-        console.log('Bootstrap:', typeof bootstrap);
-        
-        // Try to manually trigger the modal
-        if ($(targetModal).length > 0) {
-          try {
-            var modalEl = document.querySelector(targetModal);
-            if (modalEl && typeof bootstrap !== 'undefined' && bootstrap.Modal) {
-              var modal = new bootstrap.Modal(modalEl);
-              modal.show();
-              console.log('✅ Modal opened successfully');
-            } else {
-              console.error('❌ Bootstrap Modal not available');
-              alert('Bootstrap Modal not available. Type: ' + typeof bootstrap);
+      once('review-btn', '.view-review-btn', context).forEach(function(el) {
+        $(el).on('click', function(e) {
+          e.preventDefault();
+          e.stopPropagation();
+          
+          var $btn = $(this);
+          var targetModal = $btn.attr('data-bs-target');
+          var reviewId = $btn.attr('data-review-id');
+          
+          console.log('🔍 View Review clicked!');
+          console.log('Target:', targetModal);
+          console.log('Review ID:', reviewId);
+          console.log('Modal exists:', $(targetModal).length > 0);
+          console.log('Bootstrap:', typeof bootstrap);
+          
+          // Try to manually trigger the modal
+          if ($(targetModal).length > 0) {
+            try {
+              var modalEl = document.querySelector(targetModal);
+              if (modalEl && typeof bootstrap !== 'undefined' && bootstrap.Modal) {
+                var modal = new bootstrap.Modal(modalEl);
+                modal.show();
+                console.log('✅ Modal opened successfully');
+              } else {
+                console.error('❌ Bootstrap Modal not available');
+                alert('Bootstrap Modal not available. Type: ' + typeof bootstrap);
+              }
+            } catch (err) {
+              console.error('❌ Error opening modal:', err);
+              alert('Error: ' + err.message);
             }
-          } catch (err) {
-            console.error('❌ Error opening modal:', err);
-            alert('Error: ' + err.message);
+          } else {
+            console.error('❌ Modal not found:', targetModal);
+            alert('Modal not found: ' + targetModal);
           }
-        } else {
-          console.error('❌ Modal not found:', targetModal);
-          alert('Modal not found: ' + targetModal);
-        }
-        
-        return false;
+          
+          return false;
+        });
       });
 
       // Prevent form submission when clicking modal buttons
-      $('.modal .btn-close, .modal button[data-bs-dismiss="modal"]', context).once('modal-close').on('click', function(e) {
-        e.preventDefault();
-        var modal = $(this).closest('.modal');
-        if (modal.length) {
-          var bsModal = bootstrap.Modal.getInstance(modal[0]);
-          if (bsModal) {
-            bsModal.hide();
-          } else {
-            modal.modal('hide');
+      once('modal-close', '.modal .btn-close, .modal button[data-bs-dismiss="modal"]', context).forEach(function(el) {
+        $(el).on('click', function(e) {
+          e.preventDefault();
+          var modal = $(this).closest('.modal');
+          if (modal.length) {
+            var bsModal = bootstrap.Modal.getInstance(modal[0]);
+            if (bsModal) {
+              bsModal.hide();
+            } else {
+              modal.modal('hide');
+            }
           }
-        }
+        });
       });
 
       // Handle AJAX form rebuilds - reinitialize modals
@@ -93,4 +97,4 @@
       });
     }
   };
-})(jQuery, Drupal);
+})(jQuery, Drupal, once);

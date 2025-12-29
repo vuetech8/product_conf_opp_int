@@ -926,8 +926,70 @@ avt_conference.admin_payment_dashboard:
 avt_conference.admin_payment_view:
   path: '/conference-admin/conference/{node}/payments/{submission_id}'
   defaults:
-    _controller: '\Drupal\avt_conference\Controller\AdminPaymentController::viewPayment'
+    _form: '\Drupal\avt_conference\Form\PaymentVerificationForm'
     _title: 'Payment Details'
   requirements:
     _role: 'conference_admin'
+
+# =============================================================================
+# PARTICIPANTS MANAGEMENT ROUTES
+# =============================================================================
+
+# Participants list for a conference
+avt_conference.participants_list:
+  path: '/conference-admin/conference/{node}/participants'
+  defaults:
+    _controller: '\Drupal\avt_conference\Controller\ParticipantsController::participantsList'
+    _title: 'Participants Management'
+  requirements:
+    _role: 'conference_admin'
+  methods: [GET]
+
+# Participant profile view
+avt_conference.participant_profile:
+  path: '/conference-admin/conference/{node}/participants/{user}/profile'
+  defaults:
+    _controller: '\Drupal\avt_conference\Controller\ParticipantsController::participantProfile'
+    _title: 'Participant Profile'
+  requirements:
+    _role: 'conference_admin'
+  methods: [GET]
+
+# Certificate upload form
+avt_conference.certificate_upload:
+  path: '/conference-admin/conference/{node}/participants/{user}/certificate'
+  defaults:
+    _form: '\Drupal\avt_conference\Form\CertificateUploadForm'
+    _title: 'Upload Certificate'
+  requirements:
+    _role: 'conference_admin'
   methods: [GET, POST]
+
+# Certificate upload AJAX endpoint
+avt_conference.certificate_upload_ajax:
+  path: '/conference-admin/conference/{node}/participants/{user}/certificate/ajax'
+  defaults:
+    _controller: '\Drupal\avt_conference\Controller\ParticipantsController::uploadCertificateAjax'
+  requirements:
+    _role: 'conference_admin'
+  methods: [POST]
+
+# Export participants to CSV
+avt_conference.participants_export:
+  path: '/conference-admin/conference/{node}/participants/export'
+  defaults:
+    _controller: '\Drupal\avt_conference\Controller\ParticipantsController::exportCsv'
+  requirements:
+    _role: 'conference_admin'
+  methods: [GET]
+
+# Bulk email form
+avt_conference.participants_bulk_email:
+  path: '/conference-admin/conference/{node}/participants/bulk-email'
+  defaults:
+    _form: '\Drupal\avt_conference\Form\BulkEmailForm'
+    _title: 'Send Bulk Email'
+  requirements:
+    _role: 'conference_admin'
+  methods: [GET, POST]
+

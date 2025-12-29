@@ -306,22 +306,132 @@ class AdminPaymentController extends ControllerBase {
       '#weight' => -99,
     ];
 
+    // Add inline styles for webform submission view rendering
+    $build['#attached']['html_head'][] = [
+      [
+        '#tag' => 'style',
+        '#value' => '
+          /* Webform submission view styling for payment details */
+          .payment-submission-data .webform-submission-data { border: none !important; margin: 0; padding: 0; }
+          .payment-submission-data .webform-submission-data .form-item,
+          .payment-submission-data .webform-submission-data .webform-element { 
+            margin-bottom: 1.25rem; 
+            padding-bottom: 1rem; 
+            border-bottom: 1px solid #e9ecef; 
+          }
+          .payment-submission-data .webform-submission-data .form-item:last-child,
+          .payment-submission-data .webform-submission-data .webform-element:last-child { 
+            border-bottom: none; 
+            margin-bottom: 0; 
+            padding-bottom: 0; 
+          }
+          .payment-submission-data .webform-submission-data label,
+          .payment-submission-data .webform-submission-data .form-item__label,
+          .payment-submission-data .webform-submission-data .field__label,
+          .payment-submission-data .webform-submission-data .webform-element__title { 
+            display: block;
+            font-size: 0.75rem;
+            font-weight: 600;
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+            color: #6c757d;
+            margin-bottom: 0.5rem;
+            padding-bottom: 0.25rem;
+            border-bottom: 2px solid #0d6efd;
+            width: fit-content;
+          }
+          .payment-submission-data .webform-submission-data .field__item,
+          .payment-submission-data .webform-submission-data .form-item__value,
+          .payment-submission-data .webform-submission-data .webform-element__value { 
+            font-size: 1rem;
+            color: #212529;
+            line-height: 1.6;
+          }
+          .payment-submission-data .webform-submission-data .field__items { 
+            padding-left: 0; 
+            list-style: none; 
+          }
+          .payment-submission-data .webform-submission-data .field--type-string-long .field__item { 
+            white-space: pre-wrap; 
+          }
+          /* Empty value styling */
+          .payment-submission-data .webform-submission-data .field__item:empty::after,
+          .payment-submission-data .webform-submission-data .form-item__value:empty::after { 
+            content: "Not provided"; 
+            color: #adb5bd; 
+            font-style: italic; 
+          }
+          /* File uploads */
+          .payment-submission-data .webform-submission-data .file { 
+            display: inline-flex; 
+            align-items: center; 
+            gap: 0.5rem; 
+            padding: 0.5rem 1rem;
+            background: #f8f9fa;
+            border: 1px solid #dee2e6;
+            border-radius: 6px;
+          }
+          .payment-submission-data .webform-submission-data img { 
+            max-width: 100%; 
+            max-height: 200px; 
+            border-radius: 8px;
+            box-shadow: 0 2px 8px rgba(0, 0, 0, 0.1);
+          }
+        ',
+      ],
+      'payment_submission_styles',
+    ];
+
     // Two column layout
     $build['row_start'] = ['#markup' => '<div class="row">'];
 
-    // LEFT COLUMN - Payment Form Data
-    $left_html = '<div class="col-md-6">';
-    $left_html .= '<div class="card border-0 shadow-sm mb-4">';
-    $left_html .= '<div class="card-header bg-primary text-white"><h5 class="mb-0">📋 Payment Form Data</h5></div>';
-    $left_html .= '<div class="card-body">';
+    // LEFT COLUMN - Payment Form Data using Webform Submission View
+    $build['left_column_start'] = [
+      '#markup' => '<div class="col-md-6">
+        <div class="card border-0 shadow-sm mb-4">
+          <div class="card-header bg-primary text-white"><h5 class="mb-0">📋 Payment Form Data</h5></div>
+          <div class="card-body">',
+    ];
     
-    // Show all submitted data
-    $left_html .= '<table class="table table-sm table-borderless">';
-    $left_html .= '<tr><th width="40%">Participant</th><td><strong>' . htmlspecialchars($user_name) . '</strong><br><small class="text-muted">' . htmlspecialchars($user_email) . '</small></td></tr>';
-    $left_html .= '<tr><th>Submitted On</th><td>' . date('F j, Y, g:i a', $submission->getCreatedTime()) . '</td></tr>';
+    // Participant info header
+    $build['participant_info'] = [
+      '#markup' => '<div class="mb-3 pb-3 border-bottom">
+        <div class="d-flex align-items-center mb-2">
+          <div class="bg-primary text-white rounded-circle d-flex align-items-center justify-content-center me-3" style="width: 50px; height: 50px; font-size: 1.2rem;">
+            ' . strtoupper(substr($user_name, 0, 1)) . '
+          </div>
+          <div>
+            <strong class="d-block">' . htmlspecialchars($user_name) . '</strong>
+            <small class="text-muted">' . htmlspecialchars($user_email) . '</small>
+          </div>
+        </div>
+        <small class="text-muted"><strong>Submitted:</strong> ' . date('F j, Y, g:i a', $submission->getCreatedTime()) . '</small>
+      </div>',
+    ];
     
-    // Show all webform data fields
+    // Build submission data HTML manually for better control
+    $webform = $submission->getWebform();
+    $elements = $webform->getElementsDecodedAndFlattened();
+    $submission_html = '<div class="webform-submission-data">';
+    
     foreach ($data as $key => $value) {
+      // Skip internal fields
+      if (in_array($key, ['sid', 'serial', 'token', 'uri', 'created', 'completed', 'changed', 'in_draft', 'current_page', 'remote_addr', 'uid', 'langcode', 'webform_id', 'entity_type', 'entity_id', 'locked', 'sticky', 'notes'])) {
+        continue;
+      }
+      
+      // Get element title from webform definition
+      $element = $elements[$key] ?? NULL;
+      $label = $element['#title'] ?? ucwords(str_replace('_', ' ', $key));
+      
+      // Skip if element is hidden
+      if ($element && isset($element['#access']) && $element['#access'] === FALSE) {
+        continue;
+      }
+      
+      $submission_html .= '<div class="form-item mb-3 pb-3 border-bottom">';
+      $submission_html .= '<label class="form-item__label">' . htmlspecialchars($label) . '</label>';
+      
       if (is_array($value)) {
         // Handle file uploads
         if (isset($value[0]) && is_numeric($value[0])) {
@@ -330,27 +440,60 @@ class AdminPaymentController extends ControllerBase {
             $file_url = \Drupal::service('file_url_generator')->generateAbsoluteString($file->getFileUri());
             $is_image = preg_match('/\.(jpg|jpeg|png|gif|webp)$/i', $file->getFilename());
             
-            $left_html .= '<tr><th>' . ucwords(str_replace('_', ' ', $key)) . '</th><td>';
+            $submission_html .= '<div class="form-item__value">';
             if ($is_image) {
-              $left_html .= '<a href="' . $file_url . '" target="_blank"><img src="' . $file_url . '" class="img-thumbnail" style="max-height: 150px;"></a><br>';
+              $submission_html .= '<a href="' . $file_url . '" target="_blank"><img src="' . $file_url . '" class="img-thumbnail" style="max-height: 200px; display: block; margin-bottom: 10px;"></a>';
             }
-            $left_html .= '<a href="' . $file_url . '" class="btn btn-sm btn-outline-primary mt-2" target="_blank">📥 ' . htmlspecialchars($file->getFilename()) . '</a>';
-            $left_html .= '</td></tr>';
+            $submission_html .= '<a href="' . $file_url . '" class="btn btn-sm btn-outline-primary" target="_blank">📥 Download: ' . htmlspecialchars($file->getFilename()) . '</a>';
+            $submission_html .= '</div>';
+          } else {
+            $submission_html .= '<div class="form-item__value text-muted fst-italic">File not found</div>';
           }
+        } elseif (!empty($value)) {
+          // Handle arrays (multiple values)
+          $submission_html .= '<div class="form-item__value">' . htmlspecialchars(implode(', ', array_filter($value))) . '</div>';
         } else {
-          $left_html .= '<tr><th>' . ucwords(str_replace('_', ' ', $key)) . '</th><td>' . htmlspecialchars(implode(', ', $value)) . '</td></tr>';
+          $submission_html .= '<div class="form-item__value text-muted fst-italic">Not provided</div>';
         }
       } else {
-        $label = ucwords(str_replace('_', ' ', $key));
-        $display_value = htmlspecialchars($value ?: 'N/A');
-        $left_html .= '<tr><th>' . $label . '</th><td>' . $display_value . '</td></tr>';
+        // Handle single values
+        $display_value = $value;
+        
+        // Format specific field types
+        if ($element) {
+          $type = $element['#type'] ?? '';
+          if ($type === 'select' || $type === 'radios' || $type === 'checkboxes') {
+            // Get option label from element options
+            $options = $element['#options'] ?? [];
+            $display_value = $options[$value] ?? $value;
+          } elseif ($type === 'date') {
+            $display_value = $value ? date('F j, Y', strtotime($value)) : '';
+          } elseif ($type === 'datetime') {
+            $display_value = $value ? date('F j, Y g:i a', strtotime($value)) : '';
+          }
+        }
+        
+        if (!empty($display_value)) {
+          $submission_html .= '<div class="form-item__value">' . nl2br(htmlspecialchars($display_value)) . '</div>';
+        } else {
+          $submission_html .= '<div class="form-item__value text-muted fst-italic">Not provided</div>';
+        }
       }
+      
+      $submission_html .= '</div>';
     }
     
-    $left_html .= '</table>';
-    $left_html .= '</div></div></div>';
-
-    $build['left_column'] = ['#markup' => $left_html];
+    $submission_html .= '</div>';
+    
+    $build['submission_view'] = [
+      '#type' => 'container',
+      '#attributes' => ['class' => ['webform-submission-view', 'payment-submission-data']],
+      'content' => ['#markup' => Markup::create($submission_html)],
+    ];
+    
+    $build['left_column_end'] = [
+      '#markup' => '</div></div></div>',
+    ];
 
     // RIGHT COLUMN - Verification Form OR Verification Result
     $right_html = '<div class="col-md-6">';
