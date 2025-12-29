@@ -18,9 +18,15 @@ class ConferenceWebformsController extends ControllerBase {
     $build = [];
 
     $build['header'] = [
-      '#markup' => '<div class="webforms-header">
-        <h1>📝 Conference Webform Generator</h1>
-        <p>Set up registration and submission forms for your conference. These webforms will handle attendee registration, abstract submissions, and other conference-related forms.</p>
+      '#markup' => '<div class="dashboard-header conference-admin-header">
+        <div class="title-block">
+          <h1>📝 Conference Webform Generator</h1>
+          <p>Set up registration and submission forms for your conference</p>
+        </div>
+        <div class="dashboard-role-badge">
+          <span class="role-icon">🎯</span>
+          <span class="role-text">Conference Admin</span>
+        </div>
       </div>',
     ];
 

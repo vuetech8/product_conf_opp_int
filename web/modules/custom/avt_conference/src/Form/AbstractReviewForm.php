@@ -239,19 +239,19 @@ class AbstractReviewForm extends FormBase {
 
     // Header with conference info
     $form['header'] = [
-      '#markup' => Markup::create('<div class="card mb-3 border-0 shadow-sm">
-        <div class="card-header text-white" style="background: linear-gradient(135deg, #1e3a8a 0%, #3b82f6 100%);">
-          <h4 class="mb-2">📝 Submit Abstract Review</h4>
-          <div class="small">
-            <strong>🎓 ' . htmlspecialchars($conference_name) . '</strong>
-            ' . ($date_display ? ' | 📅 ' . htmlspecialchars($date_display) : '') . '
-            ' . ($venue ? ' | 📍 ' . htmlspecialchars($venue) : '') . '
-          </div>
-          <div class="small mt-1">
-            <strong>Reviewer:</strong> ' . htmlspecialchars($review->reviewer_name) . ' (' . htmlspecialchars($review->reviewer_email) . ')
-          </div>
+      '#markup' => '<div class="dashboard-header reviewer-header">
+        <div class="title-block">
+          <h1>📝 Submit Abstract Review</h1>
+          <p>🎓 ' . htmlspecialchars($conference_name) . ($date_display ? ' • 📅 ' . htmlspecialchars($date_display) : '') . ($venue ? ' • 📍 ' . htmlspecialchars($venue) : '') . '</p>
         </div>
-      </div>'),
+        <div class="dashboard-role-badge">
+          <span class="role-icon">🔍</span>
+          <span class="role-text">Reviewer Portal</span>
+        </div>
+      </div>
+      <div class="alert alert-info mb-3">
+        <strong>Reviewer:</strong> ' . htmlspecialchars($review->reviewer_name) . ' (' . htmlspecialchars($review->reviewer_email) . ')
+      </div>',
       '#weight' => -100,
     ];
 

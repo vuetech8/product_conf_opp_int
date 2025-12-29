@@ -58,12 +58,13 @@ class UniversalDashboardController extends ControllerBase {
 
     // Header
     $build['header'] = [
-      '#markup' => '<div class="dashboard-header universal-header">
+      '#markup' => '<div class="dashboard-header participant-header">
         <div class="title-block">
           <h1>🎓 Conference Portal</h1>
           <p>Welcome, ' . htmlspecialchars($user_name) . '</p>
         </div>
         <div class="dashboard-role-badge">
+          <span class="role-icon">👤</span>
           <span class="role-text">' . count($roles) . ' Role(s)</span>
         </div>
       </div>',

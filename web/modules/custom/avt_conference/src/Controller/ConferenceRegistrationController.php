@@ -33,12 +33,14 @@ class ConferenceRegistrationController extends ControllerBase {
     
     // Dashboard header
     $build['header'] = [
-      '#markup' => '<div class="conference-dashboard-header">
-        <h1>Conference Dashboard</h1>
-        <h2>' . $node->getTitle() . '</h2>
-        <div class="user-info">
-          <p>Welcome, <strong>' . $current_user->getAccountName() . '</strong></p>
-          <p class="conference-dates">' . $this->getConferenceDates($node) . '</p>
+      '#markup' => '<div class="dashboard-header participant-header">
+        <div class="title-block">
+          <h1>🎪 ' . htmlspecialchars($node->getTitle()) . '</h1>
+          <p>Welcome, ' . htmlspecialchars($current_user->getAccountName()) . ' • ' . $this->getConferenceDates($node) . '</p>
+        </div>
+        <div class="dashboard-role-badge">
+          <span class="role-icon">👤</span>
+          <span class="role-text">Participant</span>
         </div>
       </div>',
     ];
@@ -443,9 +445,15 @@ class ConferenceRegistrationController extends ControllerBase {
         ]));
     
     $build['header'] = [
-      '#markup' => '<div class="registration-header">
-        <h1>Register for ' . $node->getTitle() . '</h1>
-        <p>Please complete the registration form below.</p>
+      '#markup' => '<div class="dashboard-header participant-header">
+        <div class="title-block">
+          <h1>📋 Register for ' . htmlspecialchars($node->getTitle()) . '</h1>
+          <p>Please complete the registration form below</p>
+        </div>
+        <div class="dashboard-role-badge">
+          <span class="role-icon">👤</span>
+          <span class="role-text">Registration</span>
+        </div>
       </div>',
     ];
     
@@ -532,29 +540,24 @@ class ConferenceRegistrationController extends ControllerBase {
     $registration_number = $data['registration_number'] ?? NULL;
     
     // Build header
-    $reg_display = $registration_number ? ' <span class="badge bg-primary">' . htmlspecialchars($registration_number) . '</span>' : '';
+    $reg_display = $registration_number ? ' (' . htmlspecialchars($registration_number) . ')' : '';
     $build['header'] = [
-      '#markup' => '<div class="registration-header mb-4">
-        <div class="card border-0 shadow-sm">
-          <div class="card-header text-white py-3" style="background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);">
-            <div class="d-flex justify-content-between align-items-center">
-              <h1 class="mb-0 h3 fw-bold d-flex align-items-center">
-                <i class="bi bi-pencil-square me-3"></i>
-                Edit Registration' . $reg_display . '
-              </h1>
-              <a href="/participant/conference/' . $node->id() . '" class="btn btn-outline-light">
-                <i class="bi bi-arrow-left"></i> Back
-              </a>
-            </div>
-          </div>
-          <div class="card-body">
-            <p class="mb-0">Update your registration details below. Changes will be saved when you submit.</p>
-            <div class="alert alert-info mt-3 mb-0">
-              <i class="bi bi-info-circle-fill me-2"></i>
-              <strong>Note:</strong> You can edit your registration until it is approved by the conference administrator.
-            </div>
-          </div>
+      '#markup' => '<div class="dashboard-header participant-header mb-4">
+        <div class="title-block">
+          <h1>✏️ Edit Registration' . $reg_display . '</h1>
+          <p>Update your registration details below</p>
         </div>
+        <div class="dashboard-role-badge">
+          <span class="role-icon">👤</span>
+          <span class="role-text">Participant</span>
+        </div>
+      </div>
+      <div class="mb-3">
+        <a href="/participant/conference/' . $node->id() . '" class="btn btn-outline-secondary">← Back to Dashboard</a>
+      </div>
+      <div class="alert alert-info">
+        <i class="bi bi-info-circle-fill me-2"></i>
+        <strong>Note:</strong> You can edit your registration until it is approved by the conference administrator.
       </div>',
     ];
     
@@ -663,7 +666,7 @@ class ConferenceRegistrationController extends ControllerBase {
       
       // Abstract number display
       $abs_number_html = $abstract_number 
-        ? '<span class="badge bg-secondary fs-6 ms-2"><i class="bi bi-hash me-1"></i>' . htmlspecialchars($abstract_number) . '</span>'
+        ? ' (' . htmlspecialchars($abstract_number) . ')'
         : '';
       
       // Edit button (only show if can edit)
@@ -674,24 +677,26 @@ class ConferenceRegistrationController extends ControllerBase {
           </a>';
       }
       
-      // Show the existing submission - Header with status and back button
+      // Show the existing submission - Header with status
       $build['header'] = [
-        '#markup' => '<div class="' . $alert_class . ' border shadow-sm mb-4">
-          <div class="d-flex align-items-center justify-content-between mb-3">
-            <div class="d-flex align-items-center">
-              <i class="bi bi-file-earmark-text fs-3 me-3"></i>
-              <div>
-                <h4 class="alert-heading mb-1">Abstract Status ' . $status_badge . $abs_number_html . '</h4>
-                <p class="mb-0">' . $status_message . '</p>
-              </div>
-            </div>
+        '#markup' => '<div class="dashboard-header participant-header mb-4">
+          <div class="title-block">
+            <h1>📄 Abstract Status' . $abs_number_html . '</h1>
+            <p>' . $status_message . '</p>
           </div>
+          <div class="dashboard-role-badge">
+            <span class="role-icon">👤</span>
+            <span class="role-text">Participant</span>
+          </div>
+        </div>
+        <div class="d-flex justify-content-between align-items-center mb-4">
           <div class="d-flex gap-2">
-            <a href="/participant/conference/' . $node->id() . '" class="btn btn-outline-primary">
+            <a href="/participant/conference/' . $node->id() . '" class="btn btn-outline-secondary">
               <i class="bi bi-arrow-left"></i> Return to Dashboard
             </a>
             ' . $edit_button . '
           </div>
+          ' . $status_badge . '
         </div>',
       ];
       
@@ -1130,17 +1135,14 @@ class ConferenceRegistrationController extends ControllerBase {
     
     // Build header for new submission
     $build['header'] = [
-      '#markup' => '<div class="abstract-header mb-4">
-        <div class="card border-0 shadow-sm">
-          <div class="card-header text-white py-3" style="background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);">
-            <h1 class="mb-0 h3 fw-bold d-flex align-items-center">
-              <i class="bi bi-file-earmark-text me-3"></i>
-              Submit Abstract for ' . $node->getTitle() . '
-            </h1>
-          </div>
-          <div class="card-body">
-            <p class="mb-0">Please complete the abstract submission form below.</p>
-          </div>
+      '#markup' => '<div class="dashboard-header participant-header mb-4">
+        <div class="title-block">
+          <h1>📄 Submit Abstract for ' . htmlspecialchars($node->getTitle()) . '</h1>
+          <p>Please complete the abstract submission form below</p>
+        </div>
+        <div class="dashboard-role-badge">
+          <span class="role-icon">👤</span>
+          <span class="role-text">Participant</span>
         </div>
       </div>',
     ];
@@ -1238,29 +1240,24 @@ class ConferenceRegistrationController extends ControllerBase {
     $abstract_title = $data['abstract_title'] ?? $data['title'] ?? 'Your Abstract';
     
     // Build header
-    $abs_display = $abstract_number ? ' <span class="badge bg-primary">' . htmlspecialchars($abstract_number) . '</span>' : '';
+    $abs_display = $abstract_number ? ' (' . htmlspecialchars($abstract_number) . ')' : '';
     $build['header'] = [
-      '#markup' => '<div class="abstract-header mb-4">
-        <div class="card border-0 shadow-sm">
-          <div class="card-header text-white py-3" style="background: linear-gradient(135deg, #f093fb 0%, #f5576c 100%);">
-            <div class="d-flex justify-content-between align-items-center">
-              <h1 class="mb-0 h3 fw-bold d-flex align-items-center">
-                <i class="bi bi-pencil-square me-3"></i>
-                Edit Abstract' . $abs_display . '
-              </h1>
-              <a href="/participant/conference/' . $node->id() . '/abstract" class="btn btn-outline-light">
-                <i class="bi bi-arrow-left"></i> Back
-              </a>
-            </div>
-          </div>
-          <div class="card-body">
-            <p class="mb-0">Update your abstract details below. Changes will be saved when you submit.</p>
-            <div class="alert alert-info mt-3 mb-0">
-              <i class="bi bi-info-circle-fill me-2"></i>
-              <strong>Note:</strong> You can edit your abstract until it is accepted or rejected by the conference administrator.
-            </div>
-          </div>
+      '#markup' => '<div class="dashboard-header participant-header mb-4">
+        <div class="title-block">
+          <h1>✏️ Edit Abstract' . $abs_display . '</h1>
+          <p>Update your abstract details below</p>
         </div>
+        <div class="dashboard-role-badge">
+          <span class="role-icon">👤</span>
+          <span class="role-text">Participant</span>
+        </div>
+      </div>
+      <div class="mb-3">
+        <a href="/participant/conference/' . $node->id() . '/abstract" class="btn btn-outline-secondary">← Back to Abstract</a>
+      </div>
+      <div class="alert alert-info mb-4">
+        <i class="bi bi-info-circle-fill me-2"></i>
+        <strong>Note:</strong> You can edit your abstract until it is accepted or rejected by the conference administrator.
       </div>',
     ];
     
@@ -1408,22 +1405,19 @@ class ConferenceRegistrationController extends ControllerBase {
     
     // Build header for resubmission
     $build['header'] = [
-      '#markup' => '<div class="abstract-header mb-4">
-        <div class="card border-0 shadow-sm">
-          <div class="card-header text-white py-3" style="background: linear-gradient(135deg, #f093fb 0%, #f5576c 100%);">
-            <h1 class="mb-0 h3 fw-bold d-flex align-items-center">
-              <i class="bi bi-pencil-square me-3"></i>
-              Edit & Resubmit Abstract
-            </h1>
-          </div>
-          <div class="card-body">
-            <p class="mb-0">Make the required changes to your abstract based on the feedback received. A new version will be created when you submit.</p>
-            <div class="alert alert-info mt-3 mb-0">
-              <i class="bi bi-info-circle-fill me-2"></i>
-              This will create <strong>Version ' . ($existing_abstract->version_number + 1) . '</strong> of your abstract. The previous version will be preserved for reference.
-            </div>
-          </div>
+      '#markup' => '<div class="dashboard-header participant-header mb-4">
+        <div class="title-block">
+          <h1>✏️ Edit & Resubmit Abstract</h1>
+          <p>Version ' . ($existing_abstract->version_number + 1) . ' - Make changes based on feedback</p>
         </div>
+        <div class="dashboard-role-badge">
+          <span class="role-icon">👤</span>
+          <span class="role-text">Participant</span>
+        </div>
+      </div>
+      <div class="alert alert-info mb-4">
+        <i class="bi bi-info-circle-fill me-2"></i>
+        Make the required changes to your abstract based on the feedback received. A new version will be created when you submit.
       </div>',
     ];
     
@@ -1782,9 +1776,15 @@ class ConferenceRegistrationController extends ControllerBase {
     
     // Build the submission form
     $build['header'] = [
-      '#markup' => '<div class="form-header">
-        <h1>' . $title . ' for ' . $node->getTitle() . '</h1>
-        <p>' . $description . '</p>
+      '#markup' => '<div class="dashboard-header participant-header">
+        <div class="title-block">
+          <h1>📋 ' . htmlspecialchars($title) . ' for ' . htmlspecialchars($node->getTitle()) . '</h1>
+          <p>' . htmlspecialchars($description) . '</p>
+        </div>
+        <div class="dashboard-role-badge">
+          <span class="role-icon">👤</span>
+          <span class="role-text">Participant</span>
+        </div>
       </div>',
     ];
     
@@ -1992,9 +1992,15 @@ class ConferenceRegistrationController extends ControllerBase {
     
     // Build the submission form
     $build['header'] = [
-      '#markup' => '<div class="form-header mb-4">
-        <h1>' . htmlspecialchars($webform->label()) . ' for ' . $node->getTitle() . '</h1>
-        <p class="text-muted">' . htmlspecialchars($webform->getDescription() ?: 'Please complete the form below.') . '</p>
+      '#markup' => '<div class="dashboard-header participant-header mb-4">
+        <div class="title-block">
+          <h1>📋 ' . htmlspecialchars($webform->label()) . ' for ' . htmlspecialchars($node->getTitle()) . '</h1>
+          <p>' . htmlspecialchars($webform->getDescription() ?: 'Please complete the form below.') . '</p>
+        </div>
+        <div class="dashboard-role-badge">
+          <span class="role-icon">👤</span>
+          <span class="role-text">Participant</span>
+        </div>
       </div>',
     ];
     

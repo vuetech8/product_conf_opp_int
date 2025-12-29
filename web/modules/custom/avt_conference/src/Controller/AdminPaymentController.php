@@ -43,12 +43,16 @@ class AdminPaymentController extends ControllerBase {
 
     // Header
     $build['header'] = [
-      '#markup' => Markup::create('
-        <div class="dashboard-header conference-admin-header" style="position: relative; text-align: center; padding: 2rem; background: linear-gradient(135deg, #28a745 0%, #20c997 100%); border-radius: 12px; margin-bottom: 1.5rem;">
-          <h1 style="color: #ffffff !important; margin: 0 0 0.5rem 0; font-size: 1.75rem; font-weight: bold; text-shadow: 1px 1px 3px rgba(0,0,0,0.3);">💳 Payment Verification</h1>
-          <p style="color: #ffffff !important; margin: 0; font-size: 1rem; text-shadow: 1px 1px 2px rgba(0,0,0,0.3);">' . htmlspecialchars($conference_title) . '</p>
+      '#markup' => '<div class="dashboard-header conference-admin-header">
+        <div class="title-block">
+          <h1>💳 Payment Verification</h1>
+          <p>' . htmlspecialchars($conference_title) . '</p>
         </div>
-      '),
+        <div class="dashboard-role-badge">
+          <span class="role-icon">🎯</span>
+          <span class="role-text">Conference Admin</span>
+        </div>
+      </div>',
     ];
 
     // Back button
@@ -254,12 +258,16 @@ class AdminPaymentController extends ControllerBase {
     }
 
     $build['header'] = [
-      '#markup' => Markup::create('
-        <div class="dashboard-header conference-admin-header" style="position: relative; text-align: center; padding: 2rem; background: ' . $header_bg . '; border-radius: 12px; margin-bottom: 1.5rem;">
-          <h1 style="color: #ffffff !important; margin: 0 0 0.5rem 0; font-size: 1.75rem; font-weight: bold; text-shadow: 1px 1px 3px rgba(0,0,0,0.3);">💳 Payment Submission #' . $submission_id . '</h1>
-          <p style="color: #ffffff !important; margin: 0; font-size: 1rem; text-shadow: 1px 1px 2px rgba(0,0,0,0.3);">' . htmlspecialchars($user_name) . '</p>
+      '#markup' => '<div class="dashboard-header conference-admin-header">
+        <div class="title-block">
+          <h1>💳 Payment Submission #' . $submission_id . '</h1>
+          <p>' . htmlspecialchars($user_name) . '</p>
         </div>
-      '),
+        <div class="dashboard-role-badge">
+          <span class="role-icon">🎯</span>
+          <span class="role-text">Conference Admin</span>
+        </div>
+      </div>',
     ];
 
     // Back button

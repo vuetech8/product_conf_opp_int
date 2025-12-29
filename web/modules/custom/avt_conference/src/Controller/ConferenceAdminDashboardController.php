@@ -45,7 +45,6 @@ class ConferenceAdminDashboardController extends ControllerBase {
           <span class="role-icon">🎯</span>
           <span class="role-text">Conference Admin</span>
         </div>
-        
       </div>',
     ];
     
