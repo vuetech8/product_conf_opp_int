@@ -116,13 +116,12 @@ class DeleteRecordForm extends ConfirmFormBase {
    * Get primary key field for a table.
    */
   protected function getPrimaryKeyField($table) {
+    // Note: avt_conference_abstract_submissions table has been removed
+    // Submissions are now tracked directly in webform_submission
     $primary_keys = [
       'avt_conference_payment_transactions' => 'id',
       'avt_conference_attendance' => 'id',
       'avt_conference_abstract_reviews' => 'id',
-      'avt_conference_abstract_submissions' => 'id',
-      'avt_conference_abstract_status_history' => 'id',
-      'avt_conference_admin_decisions' => 'id',
     ];
 
     return $primary_keys[$table] ?? 'id';

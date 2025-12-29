@@ -187,6 +187,34 @@ class ConferenceAdminDashboardController extends ControllerBase {
         </div>
       </div>',
     ];
+    
+    // Get the reviewer registration URL
+    $reviewer_url = Url::fromRoute('avt_conference.reviewer_registration', [], ['absolute' => TRUE])->toString();
+    
+    $build['share_links'] = [
+      '#markup' => '<div class="dashboard-section">
+        <h2>🔗 Share Registration Links</h2>
+        <p class="text-muted mb-3">Share these links with users to allow them to register for specific roles.</p>
+        <div class="share-links-grid">
+          <div class="share-link-card">
+            <div class="share-link-icon">👨‍🔬</div>
+            <div class="share-link-content">
+              <h4>Reviewer Registration</h4>
+              <p>Share this link with potential reviewers to let them self-register.</p>
+              <div class="share-link-url-container">
+                <input type="text" class="share-link-url" id="reviewer-url" value="' . htmlspecialchars($reviewer_url) . '" readonly>
+                <button type="button" class="btn btn-sm btn-primary copy-url-btn" onclick="copyToClipboard(\'reviewer-url\', this)">
+                  📋 Copy
+                </button>
+              </div>
+              <div class="share-link-actions mt-2">
+                <a href="' . htmlspecialchars($reviewer_url) . '" target="_blank" class="btn btn-sm btn-outline-secondary">🔗 Open Link</a>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>',
+    ];
 
     return $build;
   }

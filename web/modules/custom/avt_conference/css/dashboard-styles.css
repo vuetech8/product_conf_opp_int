@@ -1360,3 +1360,58 @@ a {
   box-shadow: 0 0 0 0.2rem rgba(0, 102, 204, 0.25);
   outline: none;
 }
+
+/* Share Links Section */
+.share-links-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(350px, 1fr));
+  gap: 1rem;
+}
+
+.share-link-card {
+  background: #f8f9fa;
+  border: 1px solid #e9ecef;
+  border-radius: 8px;
+  padding: 1.5rem;
+  display: flex;
+  gap: 1rem;
+}
+
+.share-link-icon {
+  font-size: 2.5rem;
+  line-height: 1;
+}
+
+.share-link-content {
+  flex: 1;
+}
+
+.share-link-content h4 {
+  margin: 0 0 0.5rem 0;
+  font-size: 1.1rem;
+  font-weight: 600;
+}
+
+.share-link-content p {
+  margin: 0 0 0.75rem 0;
+  font-size: 0.875rem;
+  color: #6c757d;
+}
+
+.share-link-url-container {
+  display: flex;
+  gap: 0.5rem;
+}
+
+.share-link-url {
+  flex: 1;
+  padding: 0.5rem;
+  border: 1px solid #ced4da;
+  border-radius: 4px;
+  font-size: 0.8rem;
+  background: #fff;
+}
+
+.copy-url-btn {
+  white-space: nowrap;
+}

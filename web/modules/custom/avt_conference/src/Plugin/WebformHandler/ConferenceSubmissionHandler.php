@@ -91,48 +91,15 @@ class ConferenceSubmissionHandler extends WebformHandlerBase {
     ]);
 
     try {
-      if ($is_revision) {
-        // This is a revision - create new version
-        $original_abstract = $this->abstractStatus->getLatestByWebformSubmission($original_submission_id);
-
-        if ($original_abstract) {
-          $new_version_number = $original_abstract->version_number + 1;
-          
-          // Create new version with 'resubmitted' status
-          $new_abstract_id = $this->abstractStatus->createRevision(
-            $original_abstract->id,
-            $webform_submission->id(),
-            $data
-          );
-          
-          // Update status to 'resubmitted' instead of 'pending'
-          $connection = \Drupal::database();
-          $connection->update('avt_conference_abstract_submissions')
-            ->fields(['status' => 'resubmitted'])
-            ->condition('id', $new_abstract_id)
-            ->execute();
-
-          \Drupal::messenger()->addStatus($this->t('✅ Your revised abstract (Version @version) has been submitted successfully! It will be reviewed again.', [
-            '@version' => $new_version_number,
-          ]));
-          
-          \Drupal::logger('avt_conference')->info('Revision submitted: Abstract @id, new version @version, status set to resubmitted', [
-            '@id' => $new_abstract_id,
-            '@version' => $new_version_number,
-          ]);
-        }
-      }
-      else {
-        // New submission - create initial record
-        $this->abstractStatus->createSubmission(
-          $webform_submission->id(),
-          $conference_id,
-          $webform_submission->getOwnerId(),
-          $data
-        );
-        
-        \Drupal::messenger()->addStatus($this->t('✅ Your abstract has been submitted successfully! You can track its status on your conference dashboard.'));
-      }
+      // Revision system has been removed - all submissions are treated as new
+      // The intermediate avt_conference_abstract_submissions table no longer exists
+      // Just show success message - the webform submission is the record
+      \Drupal::messenger()->addStatus($this->t('✅ Your abstract has been submitted successfully! You can track its status on your conference dashboard.'));
+      
+      \Drupal::logger('avt_conference')->info('Abstract submission created: webform_submission_id=@sid, conference_id=@cid', [
+        '@sid' => $webform_submission->id(),
+        '@cid' => $conference_id,
+      ]);
     }
     catch (\Exception $e) {
       \Drupal::logger('avt_conference')->error('Error creating abstract submission record: @error', [

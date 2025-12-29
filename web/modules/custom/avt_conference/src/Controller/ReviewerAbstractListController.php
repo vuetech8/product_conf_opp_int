@@ -113,13 +113,11 @@ class ReviewerAbstractListController extends ControllerBase {
    * Get abstracts assigned to reviewer, grouped by conference.
    */
   protected function getAssignedAbstractsByConference($uid) {
-    // Query to get all assigned abstracts with their details
+    // Query to get all assigned reviews
+    // submission_id now references webform_submission directly (old table removed)
     $query = $this->database->select('avt_conference_abstract_reviews', 'r');
-    $query->join('avt_conference_abstract_submissions', 'a', 'r.submission_id = a.id');
-    $query->fields('r', ['id', 'submission_id', 'status', 'assigned_at', 'reviewed_at', 'overall_rating']);
-    $query->fields('a', ['conference_id', 'abstract_title', 'author_uid', 'version_number', 'submitted_at']);
+    $query->fields('r', ['id', 'submission_id', 'conference_id', 'status', 'assigned_at', 'reviewed_at', 'overall_rating']);
     $query->condition('r.reviewer_uid', $uid);
-    $query->condition('a.is_latest_version', 1);
     $query->orderBy('r.assigned_at', 'DESC');
 
     $results = $query->execute()->fetchAll();
@@ -128,9 +126,28 @@ class ReviewerAbstractListController extends ControllerBase {
       return [];
     }
 
+    // Enrich results with webform submission data
+    $enriched_results = [];
+    foreach ($results as $row) {
+      // Load webform submission to get abstract details
+      $submission = $this->entityTypeManager->getStorage('webform_submission')->load($row->submission_id);
+      if (!$submission) {
+        continue;
+      }
+      
+      $data = $submission->getData();
+      $row->abstract_title = $data['title'] ?? ($data['abstract_title'] ?? 'Untitled');
+      $row->author_uid = $submission->getOwnerId();
+      $row->version_number = 1;
+      $row->submitted_at = $submission->getCreatedTime();
+      $row->webform_submission_id = $row->submission_id;
+      
+      $enriched_results[] = $row;
+    }
+
     // Group by conference
     $conferences = [];
-    foreach ($results as $row) {
+    foreach ($enriched_results as $row) {
       $conference_id = $row->conference_id;
       
       if (!isset($conferences[$conference_id])) {
@@ -213,15 +230,8 @@ class ReviewerAbstractListController extends ControllerBase {
         'abstract_id' => $abstract->submission_id,
       ])->toString();
 
-      // Load webform submission to get abstract data
-      $abstract_submission = $this->database->select('avt_conference_abstract_submissions', 'a')
-        ->fields('a', ['webform_submission_id'])
-        ->condition('id', $abstract->submission_id)
-        ->execute()
-        ->fetchObject();
-      
-      $webform_submission_id = $abstract_submission ? $abstract_submission->webform_submission_id : null;
-      $webform_submission = $webform_submission_id ? $this->entityTypeManager->getStorage('webform_submission')->load($webform_submission_id) : null;
+      // Load webform submission to get abstract data (submission_id is now the webform_submission_id)
+      $webform_submission = $this->entityTypeManager->getStorage('webform_submission')->load($abstract->submission_id);
       $submission_data = $webform_submission ? $webform_submission->getData() : [];
       $full_abstract_text = $submission_data['abstract'] ?? 'Abstract text not available.';
       $authors = $submission_data['authors'] ?? 'Not specified';

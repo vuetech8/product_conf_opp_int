@@ -922,3 +922,88 @@ function avt_conference_update_9017() {
   return implode("\n", $messages);
 }
 
+/**
+ * Create avt_conference_reviewer_conferences table for reviewer-conference assignments.
+ */
+function avt_conference_update_9018() {
+  $database = \Drupal::database();
+  $schema_service = $database->schema();
+  
+  // Check if table already exists
+  if ($schema_service->tableExists('avt_conference_reviewer_conferences')) {
+    return t('Table avt_conference_reviewer_conferences already exists.');
+  }
+  
+  // Create the table
+  $schema = [
+    'description' => 'Maps reviewers to conferences they can review for.',
+    'fields' => [
+      'id' => [
+        'type' => 'serial',
+        'not null' => TRUE,
+        'description' => 'Primary Key: Unique ID.',
+      ],
+      'reviewer_uid' => [
+        'type' => 'int',
+        'unsigned' => TRUE,
+        'not null' => TRUE,
+        'description' => 'User ID of the reviewer.',
+      ],
+      'conference_id' => [
+        'type' => 'int',
+        'unsigned' => TRUE,
+        'not null' => TRUE,
+        'description' => 'Conference node ID.',
+      ],
+      'status' => [
+        'type' => 'varchar',
+        'length' => 20,
+        'not null' => TRUE,
+        'default' => 'active',
+        'description' => 'Status: active, inactive.',
+      ],
+      'expertise_areas' => [
+        'type' => 'text',
+        'size' => 'medium',
+        'description' => 'Reviewer expertise areas for this conference (JSON).',
+      ],
+      'max_abstracts' => [
+        'type' => 'int',
+        'unsigned' => TRUE,
+        'default' => 10,
+        'description' => 'Maximum abstracts this reviewer can be assigned.',
+      ],
+      'assigned_at' => [
+        'type' => 'int',
+        'unsigned' => TRUE,
+        'not null' => TRUE,
+        'description' => 'Unix timestamp when assigned.',
+      ],
+      'assigned_by_uid' => [
+        'type' => 'int',
+        'unsigned' => TRUE,
+        'not null' => TRUE,
+        'description' => 'User ID of admin who assigned.',
+      ],
+      'notes' => [
+        'type' => 'text',
+        'size' => 'medium',
+        'description' => 'Admin notes about this reviewer.',
+      ],
+    ],
+    'primary key' => ['id'],
+    'indexes' => [
+      'idx_reviewer' => ['reviewer_uid'],
+      'idx_conference' => ['conference_id'],
+      'idx_reviewer_conference' => ['reviewer_uid', 'conference_id'],
+      'idx_status' => ['status'],
+    ],
+    'unique keys' => [
+      'unique_reviewer_conference' => ['reviewer_uid', 'conference_id'],
+    ],
+  ];
+  
+  $schema_service->createTable('avt_conference_reviewer_conferences', $schema);
+  
+  return t('Created avt_conference_reviewer_conferences table for reviewer-conference assignments.');
+}

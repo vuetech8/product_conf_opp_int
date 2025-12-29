@@ -56,7 +56,11 @@ class DatabaseManagementController extends ControllerBase {
       $rows[] = [
         'name' => $table_info['label'],
         'table' => $table_name,
-        'description' => $table_info['description'],
+        'description' => [
+          'data' => [
+            '#markup' => $table_info['description'],
+          ],
+        ],
         'count' => $count,
         'operations' => [
           'data' => [
@@ -281,23 +285,97 @@ class DatabaseManagementController extends ControllerBase {
   }
 
   /**
-   * Get list of custom tables.
+   * Get list of custom tables with comprehensive documentation.
    */
   protected function getCustomTables() {
     return [
       'avt_conference_payment_transactions' => [
         'label' => 'Payment Transactions',
-        'description' => 'Stores payment transaction records for conference registrations',
+        'description' => '<strong>PURPOSE:</strong> Stores payment transaction records for conference registrations and fee payments.<br><br>
+          <strong>WORKFLOW:</strong><br>
+          1. Participant completes registration webform<br>
+          2. System creates pending payment transaction if registration fee required<br>
+          3. Participant proceeds to payment page, selects gateway<br>
+          4. On successful payment, status updates to "completed"<br>
+          5. Admin can verify/approve offline payments manually<br><br>
+          <strong>INSERT:</strong> Automatically when participant initiates payment from registration confirmation page. Creates record with transaction_id, amount, gateway details.<br><br>
+          <strong>UPDATE:</strong><br>
+          • status (pending→completed/failed) on payment gateway callback<br>
+          • payment_response stores gateway response data<br>
+          • Admin manual approval updates status and adds admin_notes<br><br>
+          <strong>USED BY:</strong><br>
+          • Payment verification page - participant sees payment status<br>
+          • Admin Payment Reports - list all transactions with filters<br>
+          • Registration status check - determines if participant has paid<br><br>
+          <strong>KEY FIELDS:</strong> user_id, conference_id, submission_id, transaction_id, amount, currency, gateway, status, payment_response, created',
         'sort_field' => 'created',
       ],
       'avt_conference_attendance' => [
         'label' => 'Conference Attendance',
-        'description' => 'Stores conference attendance and check-in records',
+        'description' => '<strong>PURPOSE:</strong> Stores conference attendance and check-in records for physical/virtual event tracking.<br><br>
+          <strong>WORKFLOW:</strong><br>
+          1. Admin sets up attendance sessions/dates for conference<br>
+          2. During event, admin marks participant attendance via QR scan or manual entry<br>
+          3. System records check-in timestamp and session details<br>
+          4. Admin can export attendance reports for certificates<br><br>
+          <strong>INSERT:</strong> When admin marks participant as present for a session. Creates record with user_id, conference_id, session info, and check-in timestamp.<br><br>
+          <strong>UPDATE:</strong><br>
+          • check_out_at when participant leaves session (optional)<br>
+          • notes for any special remarks<br><br>
+          <strong>USED BY:</strong><br>
+          • Attendance tracking dashboard during event<br>
+          • Certificate generation - validates participation<br>
+          • Attendance reports and analytics<br><br>
+          <strong>KEY FIELDS:</strong> user_id, conference_id, session_id, check_in_at, check_out_at, checked_by, notes',
         'sort_field' => 'created',
       ],
       'avt_conference_abstract_reviews' => [
         'label' => 'Abstract Reviews',
-        'description' => 'Stores abstract review assignments and evaluations',
+        'description' => '<strong>PURPOSE:</strong> Stores abstract review assignments and evaluations by reviewers.<br><br>
+          <strong>WORKFLOW:</strong><br>
+          1. Participant submits abstract via webform → status = "pending"<br>
+          2. Conference admin assigns reviewers from Abstract Management page<br>
+          3. Record created for each reviewer assignment with status "assigned"<br>
+          4. Reviewer logs in → sees assigned abstracts in Reviewer Dashboard<br>
+          5. Reviewer submits evaluation with score and comments<br>
+          6. Status updates to "completed", admin sees aggregated scores<br>
+          7. Admin makes final decision (accept/reject/revision_required)<br><br>
+          <strong>INSERT:</strong> Admin clicks "Assign Reviewers" on abstract detail page. Creates one record per reviewer with abstract submission_id and reviewer user_id.<br><br>
+          <strong>UPDATE:</strong><br>
+          • status (assigned→completed) when reviewer submits evaluation<br>
+          • score, comments, recommendation fields filled by reviewer<br>
+          • reviewed_at timestamp when review completed<br><br>
+          <strong>USED BY:</strong><br>
+          • Reviewer Dashboard - lists assigned abstracts<br>
+          • Abstract Management - shows review status and scores<br>
+          • Final decision making - aggregates all reviewer scores<br>
+          • Notification system - reminds reviewers of pending reviews<br><br>
+          <strong>KEY FIELDS:</strong> submission_id, reviewer_uid, conference_id, status (assigned/completed), score, comments, recommendation, assigned_at, reviewed_at',
+        'sort_field' => 'assigned_at',
+      ],
+      'avt_conference_reviewer_conferences' => [
+        'label' => 'Reviewer Conference Assignments',
+        'description' => '<strong>PURPOSE:</strong> Maps which reviewers can review abstracts for which conferences. Enables conference-specific reviewer panels.<br><br>
+          <strong>WORKFLOW:</strong><br>
+          1. Admin creates/edits a user with "reviewer" role<br>
+          2. Admin selects which conferences this reviewer can review for<br>
+          3. Record created linking reviewer to each selected conference<br>
+          4. When assigning reviewers to abstracts, only reviewers assigned to THAT conference appear<br>
+          5. Admin can add expertise areas and set max abstracts per reviewer<br><br>
+          <strong>INSERT:</strong><br>
+          • Admin edits user profile → selects conferences in "Reviewer Conferences" field<br>
+          • Bulk assignment from Conference Admin → Manage Reviewers<br><br>
+          <strong>UPDATE:</strong><br>
+          • status (active→inactive) to temporarily disable a reviewer<br>
+          • max_abstracts to limit workload<br>
+          • expertise_areas to match with abstract topics<br>
+          • notes for admin remarks<br><br>
+          <strong>USED BY:</strong><br>
+          • Bulk Assign Reviewers modal - filters reviewer list by conference<br>
+          • Reviewer Dashboard - shows only assigned conferences<br>
+          • Conference Admin - manage reviewer panel<br>
+          • Workload balancing - track max_abstracts vs assigned count<br><br>
+          <strong>KEY FIELDS:</strong> reviewer_uid, conference_id, status, expertise_areas (JSON), max_abstracts, assigned_at, assigned_by_uid, notes',
         'sort_field' => 'assigned_at',
       ],
     ];
@@ -311,6 +389,7 @@ class DatabaseManagementController extends ControllerBase {
       'avt_conference_payment_transactions' => 'id',
       'avt_conference_attendance' => 'id',
       'avt_conference_abstract_reviews' => 'id',
+      'avt_conference_reviewer_conferences' => 'id',
     ];
 
     return $primary_keys[$table] ?? 'id';
