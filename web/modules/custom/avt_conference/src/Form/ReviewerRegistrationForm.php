@@ -83,17 +83,22 @@ class ReviewerRegistrationForm extends FormBase {
       return $form;
     }
 
+    $form['#prefix'] = '<div class="container my-4"><div class="row justify-content-center"><div class="col-lg-9 col-xl-8">';
+    $form['#suffix'] = '</div></div></div>';
     $form['#attributes']['class'][] = 'reviewer-registration-form';
 
     $form['intro'] = [
       '#type' => 'markup',
-      '#markup' => '<div class="registration-intro"><p>' . $this->t('Register as a reviewer to participate in the abstract review process for conferences. After registration, you will be assigned to specific conferences by the conference administrators.') . '</p></div>',
+      '#markup' => '<div class="alert alert-info registration-intro mb-4"><p class="mb-0">' . $this->t('Register as a reviewer to participate in the abstract review process for conferences. After registration, you will be assigned to specific conferences by the conference administrators.') . '</p></div>',
     ];
 
     // Personal Information
     $form['personal_info'] = [
       '#type' => 'fieldset',
       '#title' => $this->t('Personal Information'),
+      '#attributes' => [
+        'class' => ['border', 'rounded', 'p-3', 'mb-4', 'bg-white', 'shadow-sm'],
+      ],
     ];
 
     $form['personal_info']['first_name'] = [
@@ -101,6 +106,9 @@ class ReviewerRegistrationForm extends FormBase {
       '#title' => $this->t('First Name'),
       '#required' => TRUE,
       '#maxlength' => 64,
+      '#attributes' => ['class' => ['form-control']],
+      '#prefix' => '<div class="row"><div class="col-md-6 mb-3">',
+      '#suffix' => '</div>',
     ];
 
     $form['personal_info']['last_name'] = [
@@ -108,6 +116,9 @@ class ReviewerRegistrationForm extends FormBase {
       '#title' => $this->t('Last Name'),
       '#required' => TRUE,
       '#maxlength' => 64,
+      '#attributes' => ['class' => ['form-control']],
+      '#prefix' => '<div class="col-md-6 mb-3">',
+      '#suffix' => '</div></div>',
     ];
 
     $form['personal_info']['email'] = [
@@ -115,12 +126,18 @@ class ReviewerRegistrationForm extends FormBase {
       '#title' => $this->t('Email Address'),
       '#description' => $this->t('This will be your username and used for all communications.'),
       '#required' => TRUE,
+      '#attributes' => ['class' => ['form-control']],
+      '#prefix' => '<div class="row"><div class="col-12 mb-3">',
+      '#suffix' => '</div></div>',
     ];
 
     // Account Password
     $form['account'] = [
       '#type' => 'fieldset',
       '#title' => $this->t('Account Security'),
+      '#attributes' => [
+        'class' => ['border', 'rounded', 'p-3', 'mb-4', 'bg-white', 'shadow-sm'],
+      ],
     ];
 
     $form['account']['pass'] = [
@@ -128,12 +145,16 @@ class ReviewerRegistrationForm extends FormBase {
       '#title' => $this->t('Password'),
       '#description' => $this->t('Password must be at least 8 characters long.'),
       '#required' => TRUE,
+      '#title_display' => 'invisible',
     ];
 
     // Professional Information
     $form['professional_info'] = [
       '#type' => 'fieldset',
       '#title' => $this->t('Professional Information'),
+      '#attributes' => [
+        'class' => ['border', 'rounded', 'p-3', 'mb-4', 'bg-white', 'shadow-sm'],
+      ],
     ];
 
     $form['professional_info']['organization'] = [
@@ -141,12 +162,18 @@ class ReviewerRegistrationForm extends FormBase {
       '#title' => $this->t('Organization/Institution'),
       '#required' => TRUE,
       '#maxlength' => 255,
+      '#attributes' => ['class' => ['form-control']],
+      '#prefix' => '<div class="row"><div class="col-md-6 mb-3">',
+      '#suffix' => '</div>',
     ];
 
     $form['professional_info']['designation'] = [
       '#type' => 'textfield',
       '#title' => $this->t('Designation/Title'),
       '#maxlength' => 128,
+      '#attributes' => ['class' => ['form-control']],
+      '#prefix' => '<div class="col-md-6 mb-3">',
+      '#suffix' => '</div></div>',
     ];
 
     $form['professional_info']['expertise'] = [
@@ -154,6 +181,9 @@ class ReviewerRegistrationForm extends FormBase {
       '#title' => $this->t('Areas of Expertise'),
       '#description' => $this->t('Please list your research areas or expertise relevant to reviewing abstracts (one per line or comma-separated).'),
       '#rows' => 3,
+      '#attributes' => ['class' => ['form-control']],
+      '#prefix' => '<div class="row"><div class="col-12 mb-3">',
+      '#suffix' => '</div></div>',
     ];
 
     // Conference Interest (Optional)
@@ -161,6 +191,9 @@ class ReviewerRegistrationForm extends FormBase {
       '#type' => 'fieldset',
       '#title' => $this->t('Conference Interest'),
       '#description' => $this->t('Select conferences you are interested in reviewing for. The conference admin will confirm your assignment.'),
+      '#attributes' => [
+        'class' => ['border', 'rounded', 'p-3', 'mb-4', 'bg-white', 'shadow-sm'],
+      ],
     ];
 
     // Load active conferences
@@ -185,21 +218,27 @@ class ReviewerRegistrationForm extends FormBase {
       '#type' => 'checkbox',
       '#title' => $this->t('I agree to serve as a reviewer and provide fair and unbiased reviews of submitted abstracts.'),
       '#required' => TRUE,
+      '#prefix' => '<div class="mb-3">',
+      '#suffix' => '</div>',
     ];
 
     $form['actions'] = [
       '#type' => 'actions',
+      '#attributes' => [
+        'class' => ['mt-4', 'd-flex', 'gap-2', 'align-items-center'],
+      ],
     ];
 
     $form['actions']['submit'] = [
       '#type' => 'submit',
       '#value' => $this->t('Register as Reviewer'),
       '#button_type' => 'primary',
+      '#attributes' => ['class' => ['btn', 'btn-primary', 'px-4']],
     ];
 
     $form['login_link'] = [
       '#type' => 'markup',
-      '#markup' => '<div class="login-link"><p>' . $this->t('Already have an account? <a href="@login">Log in here</a>', [
+      '#markup' => '<div class="login-link mt-3 text-muted"><p class="mb-0">' . $this->t('Already have an account? <a href="@login">Log in here</a>', [
         '@login' => Url::fromRoute('user.login')->toString(),
       ]) . '</p></div>',
     ];
