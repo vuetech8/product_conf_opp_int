@@ -113,6 +113,41 @@ class BulkAssignReviewerForm extends FormBase {
             font-weight: 600 !important; 
             color: white !important;
           }
+          .ui-dialog-titlebar-close {
+            background: rgba(255,255,255,0.2) !important;
+            border: none !important;
+            border-radius: 4px !important;
+            width: 32px !important;
+            height: 32px !important;
+            position: absolute !important;
+            right: 10px !important;
+            top: 50% !important;
+            transform: translateY(-50%) !important;
+            cursor: pointer !important;
+            opacity: 1 !important;
+          }
+          .ui-dialog-titlebar-close:hover {
+            background: rgba(255,255,255,0.3) !important;
+          }
+          .ui-dialog-titlebar-close .ui-icon,
+          .ui-dialog-titlebar-close .ui-button-icon {
+            background: none !important;
+          }
+          .ui-dialog-titlebar-close::before {
+            content: "✕" !important;
+            color: white !important;
+            font-size: 18px !important;
+            font-weight: bold !important;
+            display: flex !important;
+            align-items: center !important;
+            justify-content: center !important;
+            width: 100% !important;
+            height: 100% !important;
+          }
+          .ui-dialog-titlebar-close .ui-button-icon-space,
+          .ui-dialog-titlebar-close span {
+            display: none !important;
+          }
           .ui-dialog-content { 
             padding: 0 !important; 
             overflow-y: auto !important;
@@ -731,6 +766,11 @@ class BulkAssignReviewerForm extends FormBase {
     foreach ($users as $user) {
       // Skip user ID 1 (super admin)
       if ($user->id() == 1) {
+        continue;
+      }
+      
+      // Skip blocked/inactive users
+      if (!$user->isActive()) {
         continue;
       }
       
