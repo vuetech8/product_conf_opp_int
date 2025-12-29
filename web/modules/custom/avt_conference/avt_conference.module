@@ -2015,3 +2015,64 @@ function avt_conference_get_default_removal_email($params, $site_name) {
     </div>
   ';
 }
+
+/**
+ * Implements hook_webform_submission_presave().
+ * 
+ * Auto-generates registration numbers and abstract numbers when submissions are created.
+ */
+function avt_conference_webform_submission_presave(\Drupal\webform\WebformSubmissionInterface $webform_submission) {
+  // Only process new submissions (not updates)
+  if (!$webform_submission->isNew()) {
+    return;
+  }
+  
+  $webform = $webform_submission->getWebform();
+  if (!$webform) {
+    return;
+  }
+  
+  // Get conference settings from webform
+  $conference_id = $webform->getThirdPartySetting('avt_conference', 'conference_id');
+  $form_type = $webform->getThirdPartySetting('avt_conference', 'form_type');
+  
+  if (!$conference_id || !$form_type) {
+    return;
+  }
+  
+  $data = $webform_submission->getData();
+  
+  // Generate registration number for registration forms
+  if ($form_type === 'registration' && empty($data['registration_number'])) {
+    $registration_number = \Drupal\avt_conference\Helper\AbstractReviewHelper::generateRegistrationNumber($conference_id);
+    $data['registration_number'] = $registration_number;
+    $data['conference_id'] = $conference_id;
+    // Set default status for new registrations
+    if (empty($data['registration_status'])) {
+      $data['registration_status'] = 'pending';
+    }
+    $webform_submission->setData($data);
+    
+    \Drupal::logger('avt_conference')->notice('Generated registration number @num for conference @conf', [
+      '@num' => $registration_number,
+      '@conf' => $conference_id,
+    ]);
+  }
+  
+  // Generate abstract number for abstract forms
+  if ($form_type === 'abstract' && empty($data['abstract_number'])) {
+    $abstract_number = \Drupal\avt_conference\Helper\AbstractReviewHelper::generateAbstractNumber($conference_id);
+    $data['abstract_number'] = $abstract_number;
+    $data['conference_id'] = $conference_id;
+    // Set default status for new abstracts
+    if (empty($data['abstract_status'])) {
+      $data['abstract_status'] = 'pending';
+    }
+    $webform_submission->setData($data);
+    
+    \Drupal::logger('avt_conference')->notice('Generated abstract number @num for conference @conf', [
+      '@num' => $abstract_number,
+      '@conf' => $conference_id,
+    ]);
+  }
+}

@@ -467,12 +467,40 @@ avt_conference.conference_register:
         type: entity:node
   methods: [GET, POST]
 
+# Participant Conference Registration Edit
+avt_conference.conference_register_edit:
+  path: '/participant/conference/{node}/register/edit'
+  defaults:
+    _controller: '\Drupal\avt_conference\Controller\ConferenceRegistrationController::conferenceRegisterEdit'
+    _title: 'Edit Registration'
+  requirements:
+    _custom_access: '\Drupal\avt_conference\Controller\ConferenceRegistrationController::access'
+  options:
+    parameters:
+      node:
+        type: entity:node
+  methods: [GET, POST]
+
 # Participant Abstract Submission
 avt_conference.conference_abstract:
   path: '/participant/conference/{node}/abstract'
   defaults:
     _controller: '\Drupal\avt_conference\Controller\ConferenceRegistrationController::conferenceAbstract'
     _title: 'Submit Abstract'
+  requirements:
+    _custom_access: '\Drupal\avt_conference\Controller\ConferenceRegistrationController::access'
+  options:
+    parameters:
+      node:
+        type: entity:node
+  methods: [GET, POST]
+
+# Participant Abstract Edit
+avt_conference.conference_abstract_edit:
+  path: '/participant/conference/{node}/abstract/edit'
+  defaults:
+    _controller: '\Drupal\avt_conference\Controller\ConferenceRegistrationController::conferenceAbstractEdit'
+    _title: 'Edit Abstract'
   requirements:
     _custom_access: '\Drupal\avt_conference\Controller\ConferenceRegistrationController::access'
   options:

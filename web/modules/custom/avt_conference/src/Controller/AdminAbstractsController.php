@@ -313,7 +313,7 @@ class AdminAbstractsController extends ControllerBase {
     $html .= '<thead class="table-dark">';
     $html .= '<tr>';
     $html .= '<th><input type="checkbox" id="select-all-abstracts" title="Select All"></th>';
-    $html .= '<th>ID</th>';
+    $html .= '<th>Abstract No</th>';
     $html .= '<th>Title</th>';
     $html .= '<th>Author</th>';
     $html .= '<th>Status</th>';
@@ -369,7 +369,7 @@ class AdminAbstractsController extends ControllerBase {
 
       $html .= '<tr>';
       $html .= '<td><input type="checkbox" class="abstract-checkbox" data-abstract-id="' . $submission->id . '" data-submission-id="' . $submission->webform_submission_id . '" data-conference-id="' . $conference_id . '"></td>';
-      $html .= '<td>' . $submission->id . '</td>';
+      $html .= '<td><strong>' . ($submission->abstract_number ? htmlspecialchars($submission->abstract_number) : '#' . $submission->id) . '</strong></td>';
       $html .= '<td><strong>' . htmlspecialchars(substr($submission->abstract_title, 0, 50)) . '...</strong></td>';
       $html .= '<td>' . htmlspecialchars($author_name) . '</td>';
       $html .= '<td>' . $this->abstractStatus->getStatusBadge($submission->status) . '</td>';

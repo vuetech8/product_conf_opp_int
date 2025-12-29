@@ -246,13 +246,15 @@ class AbstractPdfExportController extends ControllerBase {
       <div class="header">
         <h1>' . htmlspecialchars($abstract_title) . '</h1>
         <p>' . htmlspecialchars($conference['title']) . ' | Generated: ' . date('M j, Y g:i A') . '</p>
+        ' . (!empty($meta['abstract_number']) ? '<p style="margin-top: 5px;"><strong>Abstract No:</strong> ' . htmlspecialchars($meta['abstract_number']) . '</p>' : '') . '
       </div>
 
       <div class="content">
         <div class="section">
           <div class="section-title">Submission Information</div>
           <table class="info-table">
-            <tr><td>Abstract ID</td><td>#' . $meta['submission_id'] . '</td></tr>
+            ' . (!empty($meta['abstract_number']) ? '<tr><td>Abstract No</td><td><strong>' . htmlspecialchars($meta['abstract_number']) . '</strong></td></tr>' : '') . '
+            <tr><td>Submission ID</td><td>#' . $meta['submission_id'] . '</td></tr>
             <tr><td>Status</td><td><span class="badge badge-' . $this->getStatusClass($status['current']) . '">' . $status_text . '</span></td></tr>
             <tr><td>Submitted By</td><td>' . htmlspecialchars($meta['author_name']) . '</td></tr>
             <tr><td>Email</td><td>' . htmlspecialchars($meta['author_email']) . '</td></tr>
