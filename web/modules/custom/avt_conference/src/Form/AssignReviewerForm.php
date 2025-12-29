@@ -118,25 +118,29 @@ class AssignReviewerForm extends FormBase {
     });
 
     // Header
-    $header_bg = $is_accepted ? 'linear-gradient(135deg, #28a745 0%, #20c997 100%)' : ($is_rejected ? 'linear-gradient(135deg, #dc3545 0%, #c82333 100%)' : 'linear-gradient(135deg, #667eea 0%, #764ba2 100%)');
     $status_text = $is_accepted ? '✅ Accepted' : ($is_rejected ? '❌ Rejected' : '📋 Pending Decision');
     $status_badge_class = $is_accepted ? 'bg-success' : ($is_rejected ? 'bg-danger' : 'bg-warning text-dark');
     
     $form['header'] = [
-      '#markup' => Markup::create('<div class="dashboard-header conference-admin-header" style="position: relative; text-align: center; padding: 2rem; background: ' . $header_bg . '; border-radius: 12px 12px 0 0; margin-bottom: 0;">
-          <h1 style="color: #ffffff !important; margin: 0 0 0.5rem 0; font-size: 1.75rem; font-weight: bold; text-shadow: 1px 1px 3px rgba(0,0,0,0.3);">📄 Abstract Details</h1>
-          <p style="color: #ffffff !important; margin: 0; font-size: 1rem; text-shadow: 1px 1px 2px rgba(0,0,0,0.3);">' . htmlspecialchars($abstract_title) . '</p>
-          ' . ($abstract_number ? '<p style="color: #ffffff !important; margin: 0.5rem 0 0 0; font-size: 0.9rem; text-shadow: 1px 1px 2px rgba(0,0,0,0.3);"><strong>Abstract No:</strong> ' . htmlspecialchars($abstract_number) . '</p>' : '') . '
-      </div>'),
+      '#markup' => '<div class="dashboard-header conference-admin-header">
+        <div class="title-block">
+          <h1>📄 Abstract Details</h1>
+          <p>' . htmlspecialchars($abstract_title) . ($abstract_number ? ' • Abstract No: ' . htmlspecialchars($abstract_number) : '') . '</p>
+        </div>
+        <div class="dashboard-role-badge">
+          <span class="role-icon">🎯</span>
+          <span class="role-text">Conference Admin</span>
+        </div>
+      </div>',
       '#weight' => -100,
     ];
 
     // Action bar below header
     $form['action_bar'] = [
-      '#markup' => Markup::create('<div class="d-flex justify-content-between align-items-center p-3 mb-4 bg-light border" style="border-radius: 0 0 12px 12px; border-top: none !important;">
+      '#markup' => '<div class="d-flex justify-content-between align-items-center p-3 mb-4 bg-light border rounded">
         <a href="/conference-admin/conference/' . $conference_id . '/abstracts" class="btn btn-outline-secondary">← Back to List</a>
         <span class="badge ' . $status_badge_class . '" style="font-size: 1rem; padding: 0.5rem 1rem;">' . $status_text . '</span>
-      </div>'),
+      </div>',
       '#weight' => -99,
     ];
 

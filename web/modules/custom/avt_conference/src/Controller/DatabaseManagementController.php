@@ -88,16 +88,16 @@ class DatabaseManagementController extends ControllerBase {
     $build = [];
 
     $build['header'] = [
-      '#type' => 'container',
-      '#attributes' => ['class' => ['database-management-header']],
-    ];
-
-    $build['header']['title'] = [
-      '#markup' => '<h1>' . $this->t('🗄️ Database Table Management') . '</h1>',
-    ];
-
-    $build['header']['description'] = [
-      '#markup' => '<p class="description">' . $this->t('Manage custom database tables created by the AVT Conference module. View data, delete individual records, or empty entire tables.') . '</p>',
+      '#markup' => '<div class="dashboard-header conference-admin-header">
+        <div class="title-block">
+          <h1>🗄️ Database Table Management</h1>
+          <p>Manage custom database tables created by the AVT Conference module</p>
+        </div>
+        <div class="dashboard-role-badge">
+          <span class="role-icon">🎯</span>
+          <span class="role-text">System Admin</span>
+        </div>
+      </div>',
     ];
 
     $build['stats'] = [
@@ -177,9 +177,16 @@ class DatabaseManagementController extends ControllerBase {
     ];
 
     $build['header'] = [
-      '#markup' => '<h1>' . $this->t('@table Data', ['@table' => $table_info['label']]) . '</h1>
-        <p class="description">' . $table_info['description'] . '</p>
-        <p class="table-count"><strong>Total Records:</strong> ' . count($results) . ($results ? ' (showing first 100)' : '') . '</p>',
+      '#markup' => '<div class="dashboard-header conference-admin-header">
+        <div class="title-block">
+          <h1>📊 ' . $table_info['label'] . ' Data</h1>
+          <p>' . $table_info['description'] . ' • Total Records: ' . count($results) . ($results ? ' (showing first 100)' : '') . '</p>
+        </div>
+        <div class="dashboard-role-badge">
+          <span class="role-icon">🎯</span>
+          <span class="role-text">System Admin</span>
+        </div>
+      </div>',
     ];
 
     if (empty($results)) {

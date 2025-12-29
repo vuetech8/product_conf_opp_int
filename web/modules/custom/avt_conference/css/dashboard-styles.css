@@ -41,10 +41,33 @@ body.path-participant .page-breadcum {
   z-index: 1;
 }
 
-/* Disable ::before overlay for conference admin header (it has its own gradient) */
-.dashboard-header.conference-admin-header::before {
+/* Disable ::before overlay for styled headers (they have their own gradients) */
+.dashboard-header.conference-admin-header::before,
+.dashboard-header.participant-header::before,
+.dashboard-header.reviewer-header::before,
+.dashboard-header.organizer-header::before {
   display: none !important;
   content: none !important;
+}
+
+/* Conference Admin Header - Blue/Purple gradient */
+.dashboard-header.conference-admin-header {
+  background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+}
+
+/* Participant Header - Teal/Blue gradient */
+.dashboard-header.participant-header {
+  background: linear-gradient(135deg, #0d6efd 0%, #0dcaf0 100%);
+}
+
+/* Reviewer Header - Indigo/Purple gradient */
+.dashboard-header.reviewer-header {
+  background: linear-gradient(135deg, #6366f1 0%, #8b5cf6 100%);
+}
+
+/* Organizer Header - Green/Teal gradient */
+.dashboard-header.organizer-header {
+  background: linear-gradient(135deg, #10b981 0%, #14b8a6 100%);
 }
 
 /* Breadcrumb on Banner */

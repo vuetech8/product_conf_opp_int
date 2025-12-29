@@ -124,24 +124,16 @@ class AdminDecisionForm extends FormBase {
 
     // Header
     $form['header'] = [
-      '#markup' => Markup::create('<div class="dashboard-header conference-admin-header mb-4" style="background: linear-gradient(135deg, #667eea 0%, #764ba2 100%); border-radius: 12px; padding: 2rem; box-shadow: 0 4px 6px rgba(0,0,0,0.1);">
-        <div class="d-flex justify-content-between align-items-center">
-          <div class="title-block">
-            <h1 class="text-white mb-2 d-flex align-items-center">
-              <i class="bi bi-gavel me-3"></i>
-              Make Final Decision
-            </h1>
-            <p class="text-white mb-0 fs-5" style="opacity: 0.95;">
-              <i class="bi bi-file-earmark-text me-2"></i>
-              ' . htmlspecialchars($submission->abstract_title) . '
-            </p>
-          </div>
-          <div class="dashboard-role-badge" style="background: rgba(255,255,255,0.2); backdrop-filter: blur(10px); padding: 1rem 1.5rem; border-radius: 50px; border: 2px solid rgba(255,255,255,0.3);">
-            <span class="role-icon" style="font-size: 1.5rem;">🎯</span>
-            <span class="role-text text-white ms-2 fw-bold fs-5">Conference Admin</span>
-          </div>
+      '#markup' => '<div class="dashboard-header conference-admin-header">
+        <div class="title-block">
+          <h1>⚖️ Make Final Decision</h1>
+          <p>' . htmlspecialchars($submission->abstract_title) . '</p>
         </div>
-      </div>'),
+        <div class="dashboard-role-badge">
+          <span class="role-icon">🎯</span>
+          <span class="role-text">Conference Admin</span>
+        </div>
+      </div>',
       '#weight' => -100,
     ];
 

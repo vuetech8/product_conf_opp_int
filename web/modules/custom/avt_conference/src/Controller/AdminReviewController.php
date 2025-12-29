@@ -67,9 +67,16 @@ class AdminReviewController extends ControllerBase {
     $stats = AbstractReviewHelper::getConferenceReviewStatistics($conference_id);
 
     $build['header'] = [
-      '#markup' => '<h1>' . $this->t('Review Management: @conference', [
-        '@conference' => $conference->getTitle(),
-      ]) . '</h1>',
+      '#markup' => '<div class="dashboard-header conference-admin-header">
+        <div class="title-block">
+          <h1>📊 Review Management</h1>
+          <p>' . htmlspecialchars($conference->getTitle()) . '</p>
+        </div>
+        <div class="dashboard-role-badge">
+          <span class="role-icon">🎯</span>
+          <span class="role-text">Conference Admin</span>
+        </div>
+      </div>',
     ];
 
     // Statistics cards
@@ -236,7 +243,16 @@ class AdminReviewController extends ControllerBase {
     $build = [];
 
     $build['header'] = [
-      '#markup' => '<h1>' . $this->t('Select Conference') . '</h1>',
+      '#markup' => '<div class="dashboard-header conference-admin-header">
+        <div class="title-block">
+          <h1>🎪 Select Conference</h1>
+          <p>Choose a conference to manage reviews</p>
+        </div>
+        <div class="dashboard-role-badge">
+          <span class="role-icon">🎯</span>
+          <span class="role-text">Conference Admin</span>
+        </div>
+      </div>',
     ];
 
     // Get all conferences
@@ -321,9 +337,16 @@ class AdminReviewController extends ControllerBase {
     $abstract_title = $data['abstract_title'] ?? $data['title'] ?? 'Abstract #' . $submission_id;
 
     $build['header'] = [
-      '#markup' => '<h1>' . $this->t('Reviews for: @title', [
-        '@title' => $abstract_title,
-      ]) . '</h1>',
+      '#markup' => '<div class="dashboard-header conference-admin-header">
+        <div class="title-block">
+          <h1>📝 Reviews for Abstract</h1>
+          <p>' . htmlspecialchars($abstract_title) . '</p>
+        </div>
+        <div class="dashboard-role-badge">
+          <span class="role-icon">🎯</span>
+          <span class="role-text">Conference Admin</span>
+        </div>
+      </div>',
     ];
 
     // Abstract information

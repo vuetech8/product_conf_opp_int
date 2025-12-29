@@ -69,6 +69,10 @@ class ManageReportManagersForm extends FormBase {
           <h1>👥 Manage Report Managers</h1>
           <p>' . htmlspecialchars($conference->getTitle()) . '</p>
         </div>
+        <div class="dashboard-role-badge">
+          <span class="role-icon">🎯</span>
+          <span class="role-text">Conference Admin</span>
+        </div>
       </div>',
     ];
 

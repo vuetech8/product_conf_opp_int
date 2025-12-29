@@ -83,17 +83,14 @@ class ParticipantDashboardController extends ControllerBase {
     
     // Header with Bootstrap
     $build['header'] = [
-      '#markup' => '<div class="bg-gradient-primary text-white py-4 px-4 rounded-3 shadow-sm mb-4">
-        <div class="d-flex justify-content-between align-items-center">
-          <div>
-            <h1 class="display-5 fw-bold mb-2">👋 Welcome, ' . htmlspecialchars($user_name) . '</h1>
-            <p class="lead mb-0">Discover conferences, register, and manage your participation</p>
-          </div>
-          <div class="text-end">
-            <span class="badge bg-light text-primary fs-5 px-3 py-2">
-              <i class="bi bi-ticket-perforated"></i> Participant
-            </span>
-          </div>
+      '#markup' => '<div class="dashboard-header participant-header">
+        <div class="title-block">
+          <h1>👋 Welcome, ' . htmlspecialchars($user_name) . '</h1>
+          <p>Discover conferences, register, and manage your participation</p>
+        </div>
+        <div class="dashboard-role-badge">
+          <span class="role-icon">🎫</span>
+          <span class="role-text">Participant</span>
         </div>
       </div>',
     ];
