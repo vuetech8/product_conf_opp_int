@@ -2136,7 +2136,7 @@ function avt_opportunity_webform_submission_insert(\Drupal\webform\WebformSubmis
     'submission_id' => $submission_id,
     'webform_id' => $webform->id(),
     'application_status' => 'submitted',
-    'lifecycle_status' => NULL,
+    'lifecycle_status' => 'not_applicable',
     'can_reapply' => 0,
     'batch_name' => $batch_name,
     'applied_at' => $created_time,
