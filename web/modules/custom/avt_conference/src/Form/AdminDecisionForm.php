@@ -64,28 +64,63 @@ class AdminDecisionForm extends FormBase {
       return $form;
     }
 
-    // Get submission
-    $submission = $this->abstractStatus->getSubmission($abstract_id);
-    if (!$submission) {
+    // Load webform submission directly (abstract_id is the webform submission ID)
+    $webform_submission = $this->entityTypeManager
+      ->getStorage('webform_submission')
+      ->load($abstract_id);
+    
+    if (!$webform_submission) {
       $this->messenger()->addError($this->t('Abstract submission not found.'));
       return $form;
     }
+
+    // Get submission data
+    $data = $webform_submission->getData();
+    $abstract_title = $data['abstract_title'] ?? $data['title'] ?? 'Abstract #' . $abstract_id;
+    $current_status = $data['abstract_status'] ?? 'pending';
+    $current_decision = $data['admin_decision'] ?? NULL;
+    
+    // Get conference ID from webform third party settings or source entity
+    $webform = $webform_submission->getWebform();
+    $conference_id = NULL;
+    
+    // Try to get from webform third party settings
+    $third_party_settings = $webform->getThirdPartySettings('avt_conference');
+    if (!empty($third_party_settings['conference_id'])) {
+      $conference_id = $third_party_settings['conference_id'];
+    }
+    
+    // Try to get from source entity if not found
+    if (!$conference_id) {
+      $source_entity = $webform_submission->getSourceEntity();
+      if ($source_entity && $source_entity->getEntityTypeId() === 'node') {
+        $conference_id = $source_entity->id();
+      }
+    }
+    
+    // Build a submission-like object for compatibility
+    $submission = (object) [
+      'id' => $abstract_id,
+      'webform_submission_id' => $abstract_id,
+      'conference_id' => $conference_id,
+      'author_uid' => $webform_submission->getOwnerId(),
+      'abstract_title' => $abstract_title,
+      'status' => $current_status,
+      'admin_decision' => $current_decision,
+      'version_number' => 1,
+    ];
 
     // Check if already accepted - make read-only
     $is_accepted = ($submission->status === 'accepted' || $submission->admin_decision === 'accept');
     $form_state->set('is_accepted', $is_accepted);
 
-    // Load webform submission for full data
-    $webform_submission = $this->entityTypeManager
-      ->getStorage('webform_submission')
-      ->load($submission->webform_submission_id);
-
     // Get all reviews for this abstract
-    $reviews = AbstractReviewHelper::getReviewsBySubmission($submission->webform_submission_id);
+    $reviews = AbstractReviewHelper::getReviewsBySubmission($abstract_id);
 
     // Store abstract_id in form state
     $form_state->set('abstract_id', $abstract_id);
     $form_state->set('submission', $submission);
+    $form_state->set('webform_submission', $webform_submission);
 
     // Header
     $form['header'] = [
@@ -111,7 +146,7 @@ class AdminDecisionForm extends FormBase {
     ];
 
     // Back button and PDF export
-    $back_url = Url::fromRoute('avt_conference.admin_abstracts', ['node' => $submission->conference_id])->toString();
+    $back_url = $submission->conference_id ? Url::fromRoute('avt_conference.admin_abstracts', ['node' => $submission->conference_id])->toString() : '/admin/conference';
     $pdf_url = Url::fromRoute('avt_conference.abstract_export_pdf', ['abstract_id' => $abstract_id])->toString();
     $form['back_button'] = [
       '#markup' => '<div class="dashboard-section mb-3 d-flex justify-content-between align-items-center">
@@ -322,8 +357,6 @@ class AdminDecisionForm extends FormBase {
         '' => $this->t('- Select Decision -'),
         'accept' => $this->t('✅ Accept'),
         'reject' => $this->t('❌ Reject'),
-        'minor_revision' => $this->t('📝 Minor Revision Required'),
-        'major_revision' => $this->t('📋 Major Revision Required'),
       ],
       '#description' => $this->t('Select the final decision for this abstract submission.'),
       '#attributes' => ['class' => ['form-select', 'form-select-lg', 'mb-3'], 'style' => 'border: 2px solid #dee2e6; border-radius: 8px;'],
@@ -339,22 +372,6 @@ class AdminDecisionForm extends FormBase {
       '#attributes' => ['class' => ['form-control', 'mb-3'], 'placeholder' => 'Enter your feedback to the author...', 'style' => 'border: 2px solid #dee2e6; border-radius: 8px; background-color: #ffffff;'],
       '#default_value' => $submission->admin_comments ?? '',
       '#disabled' => $is_accepted,
-    ];
-
-    $form['main_content']['right_column']['decision_card']['revision_instructions'] = [
-      '#type' => 'textarea',
-      '#title' => $this->t('📌 Revision Instructions'),
-      '#description' => $this->t('Specific changes needed (shown only if revision required).'),
-      '#rows' => 5,
-      '#attributes' => ['class' => ['form-control'], 'placeholder' => 'List specific changes required...', 'style' => 'border: 2px solid #dee2e6; border-radius: 8px; background-color: #ffffff;'],
-      '#default_value' => $submission->revision_instructions ?? '',
-      '#disabled' => $is_accepted,
-      '#states' => [
-        'visible' => [
-          [':input[name="decision"]' => ['value' => 'minor_revision']],
-          [':input[name="decision"]' => ['value' => 'major_revision']],
-        ],
-      ],
     ];
 
     $form['main_content']['right_column']['decision_card']['notify_author'] = [
@@ -413,8 +430,6 @@ class AdminDecisionForm extends FormBase {
           <ul class="mb-0 mt-2" style="padding-left: 1.2rem; line-height: 1.8;">
             <li><strong>Accept:</strong> Ready for publication</li>
             <li><strong>Reject:</strong> Does not meet criteria</li>
-            <li><strong>Minor Revision:</strong> Small changes needed</li>
-            <li><strong>Major Revision:</strong> Significant changes required</li>
           </ul>
         </div>
       '),
@@ -437,15 +452,7 @@ class AdminDecisionForm extends FormBase {
    * {@inheritdoc}
    */
   public function validateForm(array &$form, FormStateInterface $form_state) {
-    $decision = $form_state->getValue('decision');
-    $revision_instructions = $form_state->getValue('revision_instructions');
-
-    // Require revision instructions if revision selected
-    if (in_array($decision, ['minor_revision', 'major_revision'])) {
-      if (empty(trim($revision_instructions))) {
-        $form_state->setErrorByName('revision_instructions', $this->t('Revision instructions are required when requesting revisions.'));
-      }
-    }
+    // No special validation needed for Accept/Reject only
   }
 
   /**
@@ -460,33 +467,80 @@ class AdminDecisionForm extends FormBase {
     
     $abstract_id = $form_state->get('abstract_id');
     $submission = $form_state->get('submission');
+    $webform_submission = $form_state->get('webform_submission');
 
-    $decision_data = [
-      'comments' => $form_state->getValue('decision_comments'),
-      'revision_instructions' => $form_state->getValue('revision_instructions'),
-      'revision_deadline' => $form_state->getValue('revision_deadline'),
-      'notify_author' => $form_state->getValue('notify_author'),
-    ];
+    $decision = $form_state->getValue('decision');
+    $comments = $form_state->getValue('decision_comments');
+    $notify_author = $form_state->getValue('notify_author');
 
     try {
-      $decision_id = $this->abstractStatus->recordAdminDecision(
-        $abstract_id,
-        $form_state->getValue('decision'),
-        $decision_data
-      );
+      // Update webform submission with decision
+      $data = $webform_submission->getData();
+      $data['admin_decision'] = $decision;
+      $data['decision_comments'] = $comments;
+      $data['decision_date'] = date('Y-m-d H:i:s');
+      $data['decision_by'] = \Drupal::currentUser()->id();
+      
+      // Map decision to status
+      $data['abstract_status'] = ($decision === 'accept') ? 'accepted' : 'rejected';
+      
+      $webform_submission->setData($data);
+      $webform_submission->save();
 
       $this->messenger()->addStatus($this->t('Decision has been recorded successfully.'));
 
-      if (!empty($decision_data['notify_author'])) {
+      // Send email notification if requested
+      if (!empty($notify_author)) {
+        $this->sendDecisionNotification($webform_submission, $decision, $comments);
         $this->messenger()->addStatus($this->t('Email notification has been sent to the author.'));
       }
 
       // Redirect to conference admin abstracts page
-      $form_state->setRedirect('avt_conference.admin_abstracts', ['node' => $submission->conference_id]);
+      if ($submission->conference_id) {
+        $form_state->setRedirect('avt_conference.admin_abstracts', ['node' => $submission->conference_id]);
+      } else {
+        $form_state->setRedirect('avt_conference.conference_dashboard');
+      }
     }
     catch (\Exception $e) {
       $this->messenger()->addError($this->t('Error recording decision: @error', ['@error' => $e->getMessage()]));
     }
+  }
+
+  /**
+   * Send decision notification email to author.
+   */
+  protected function sendDecisionNotification($webform_submission, $decision, $comments) {
+    $author = $webform_submission->getOwner();
+    if (!$author || !$author->getEmail()) {
+      return;
+    }
+    
+    $data = $webform_submission->getData();
+    $abstract_title = $data['abstract_title'] ?? $data['title'] ?? 'Your abstract';
+    
+    $decision_labels = [
+      'accept' => 'Accepted',
+      'reject' => 'Rejected',
+    ];
+    
+    $decision_label = $decision_labels[$decision] ?? ucfirst($decision);
+    
+    $mailManager = \Drupal::service('plugin.manager.mail');
+    $module = 'avt_conference';
+    $key = 'abstract_decision';
+    $to = $author->getEmail();
+    $langcode = $author->getPreferredLangcode();
+    
+    $params = [
+      'subject' => 'Abstract Decision: ' . $abstract_title,
+      'decision' => $decision_label,
+      'abstract_title' => $abstract_title,
+      'comments' => $comments,
+      'author_name' => $author->getDisplayName(),
+    ];
+    
+    $mailManager->mail($module, $key, $to, $langcode, $params, NULL, TRUE);
   }
 
 }

@@ -17,6 +17,154 @@ use Drupal\Core\Render\Markup;
 class AbstractReviewHelper {
 
   /**
+   * Get comprehensive abstract data for display.
+   * 
+   * This is a centralized function to get all abstract submission data
+   * formatted for display. Use this in both web views and PDF exports
+   * to ensure consistency.
+   * 
+   * @param int $submission_id
+   *   The webform submission ID.
+   * 
+   * @return array|null
+   *   Array containing:
+   *   - submission: The webform submission entity
+   *   - data: Raw submission data
+   *   - fields: Formatted fields for display (label => value pairs)
+   *   - meta: Metadata (id, submitter, email, created, etc.)
+   *   - conference: Conference info (name, dates, venue)
+   *   - status: Status info (abstract_status, admin_decision, etc.)
+   *   Or NULL if submission not found.
+   */
+  public static function getAbstractData($submission_id) {
+    $submission = \Drupal::entityTypeManager()
+      ->getStorage('webform_submission')
+      ->load($submission_id);
+    
+    if (!$submission) {
+      return NULL;
+    }
+    
+    $data = $submission->getData();
+    $webform = $submission->getWebform();
+    $elements = $webform ? $webform->getElementsDecodedAndFlattened() : [];
+    
+    // Get submitter info
+    $submitter = $submission->getOwner();
+    $submitter_name = $submitter ? $submitter->getDisplayName() : 'Unknown';
+    $submitter_email = $submitter ? $submitter->getEmail() : '';
+    
+    // Get conference info
+    $conference_id = $data['conference_id'] ?? NULL;
+    $conference = NULL;
+    $conference_info = [
+      'id' => $conference_id,
+      'name' => 'Conference',
+      'start_date' => NULL,
+      'end_date' => NULL,
+      'date_display' => '',
+      'venue' => '',
+    ];
+    
+    if ($conference_id) {
+      $conference = \Drupal::entityTypeManager()
+        ->getStorage('node')
+        ->load($conference_id);
+      
+      if ($conference) {
+        $conference_info['name'] = $conference->getTitle();
+        $conference_info['start_date'] = $conference->hasField('field_start_date') ? $conference->get('field_start_date')->value : NULL;
+        $conference_info['end_date'] = $conference->hasField('field_end_date') ? $conference->get('field_end_date')->value : NULL;
+        $conference_info['venue'] = $conference->hasField('field_venue') ? $conference->get('field_venue')->value : '';
+        
+        // Format dates
+        if ($conference_info['start_date'] && $conference_info['end_date']) {
+          $conference_info['date_display'] = date('M j, Y', strtotime($conference_info['start_date'])) . ' - ' . date('M j, Y', strtotime($conference_info['end_date']));
+        } elseif ($conference_info['start_date']) {
+          $conference_info['date_display'] = date('M j, Y', strtotime($conference_info['start_date']));
+        }
+      }
+    }
+    
+    // Fields to exclude from display (internal/system fields)
+    $exclude_fields = [
+      'conference_id', 'abstract_status', 'admin_decision', 'decision_comments',
+      'revision_instructions', 'decision_date', 'decision_admin_uid',
+      'webform_submission_id', 'sid', 'token', 'serial', 'uri'
+    ];
+    
+    // Build formatted fields array
+    $formatted_fields = [];
+    foreach ($data as $field_key => $field_value) {
+      // Skip excluded and empty fields
+      if (in_array($field_key, $exclude_fields) || empty($field_value)) {
+        continue;
+      }
+      
+      // Get field label from webform element or format key
+      $field_label = $field_key;
+      if (isset($elements[$field_key]['#title'])) {
+        $field_label = $elements[$field_key]['#title'];
+      } else {
+        // Format key: abstract_title -> Abstract Title
+        $field_label = ucwords(str_replace(['_', '-'], ' ', $field_key));
+      }
+      
+      // Handle different field types
+      if (is_array($field_value)) {
+        $display_value = implode(', ', array_filter($field_value));
+      } else {
+        $display_value = $field_value;
+      }
+      
+      // Skip if still empty after processing
+      if (empty($display_value)) {
+        continue;
+      }
+      
+      $formatted_fields[] = [
+        'key' => $field_key,
+        'label' => $field_label,
+        'value' => $display_value,
+        'is_long' => strlen($display_value) > 200 || strpos($display_value, "\n") !== false,
+      ];
+    }
+    
+    // Get abstract title
+    $abstract_title = $data['abstract_title'] ?? $data['title'] ?? 'Untitled';
+    
+    return [
+      'submission' => $submission,
+      'data' => $data,
+      'fields' => $formatted_fields,
+      'meta' => [
+        'submission_id' => $submission_id,
+        'title' => $abstract_title,
+        'author_name' => $submitter_name,
+        'author_email' => $submitter_email,
+        'created' => $submission->getCreatedTime(),
+        'changed' => $submission->getChangedTime(),
+        'created_formatted' => date('M j, Y, g:i a', $submission->getCreatedTime()),
+        'changed_formatted' => date('M j, Y, g:i a', $submission->getChangedTime()),
+      ],
+      'conference' => [
+        'id' => $conference_info['id'],
+        'title' => $conference_info['name'],
+        'name' => $conference_info['name'],
+        'start_date' => $conference_info['start_date'],
+        'end_date' => $conference_info['end_date'],
+        'date_display' => $conference_info['date_display'],
+        'venue' => $conference_info['venue'],
+      ],
+      'status' => [
+        'current' => $data['abstract_status'] ?? 'pending',
+        'decision' => $data['admin_decision'] ?? NULL,
+        'decision_comments' => $data['decision_comments'] ?? '',
+      ],
+    ];
+  }
+
+  /**
    * Check if an abstract submission exists.
    * 
    * @param int $submission_id

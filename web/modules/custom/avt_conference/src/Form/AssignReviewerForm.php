@@ -65,636 +65,362 @@ class AssignReviewerForm extends FormBase {
     $form['#prefix'] = '<div class="container-fluid px-4 py-3">';
     $form['#suffix'] = '</div>';
 
-    // Load submission data
-    $submission = \Drupal::entityTypeManager()
-      ->getStorage('webform_submission')
-      ->load($submission_id);
+    // Get abstract data using helper function
+    $abstract_data = \Drupal\avt_conference\Helper\AbstractReviewHelper::getAbstractData($submission_id);
     
-    if (!$submission) {
+    if (!$abstract_data) {
       $form['error'] = [
         '#markup' => '<div class="messages messages--error">' . $this->t('Invalid submission ID.') . '</div>',
       ];
       return $form;
     }
 
-    $data = $submission->getData();
-    $abstract_title = $data['abstract_title'] ?? $data['title'] ?? 'Abstract #' . $submission_id;
+    // Extract data from helper result
+    $submission = $abstract_data['submission'];
+    $data = $abstract_data['data'];
+    $formatted_fields = $abstract_data['fields'];
+    $meta = $abstract_data['meta'];
+    $conference_info = $abstract_data['conference'];
+    $status_info = $abstract_data['status'];
     
-    // Load conference node
-    $conference = \Drupal::entityTypeManager()
-      ->getStorage('node')
-      ->load($conference_id);
-    
-    $conference_name = $conference ? $conference->getTitle() : 'Conference';
-    $start_date = $conference && $conference->hasField('field_start_date') ? $conference->get('field_start_date')->value : NULL;
-    $end_date = $conference && $conference->hasField('field_end_date') ? $conference->get('field_end_date')->value : NULL;
-    $venue = $conference && $conference->hasField('field_venue') ? $conference->get('field_venue')->value : NULL;
-    
-    // Format dates
-    $date_display = '';
-    if ($start_date && $end_date) {
-      $start = date('M j, Y', strtotime($start_date));
-      $end = date('M j, Y', strtotime($end_date));
-      $date_display = $start . ' - ' . $end;
-    } elseif ($start_date) {
-      $date_display = date('M j, Y', strtotime($start_date));
-    }
-    
-    // Get submitter info
-    $submitter = $submission->getOwner();
-    $submitter_name = $submitter ? $submitter->getDisplayName() : 'Unknown';
-    $submitter_email = $submitter ? $submitter->getEmail() : '';
+    // Common variables
+    $abstract_title = $meta['title'];
+    $submitter_name = $meta['author_name'];
+    $submitter_email = $meta['author_email'];
+    $conference_name = $conference_info['title'];
+    $date_display = $conference_info['date_display'];
+    $venue = $conference_info['venue'];
 
-    // Build abstract_record object from webform submission data
-    // (The intermediate avt_conference_abstract_submissions table has been removed)
-    $database = \Drupal::database();
-    $abstract_record = (object) [
-      'id' => $submission_id,
-      'webform_submission_id' => $submission_id,
-      'conference_id' => $conference_id,
-      'author_uid' => $submission->getOwnerId(),
-      'abstract_title' => $abstract_title,
-      'status' => $data['abstract_status'] ?? 'pending',
-      'admin_decision' => $data['admin_decision'] ?? NULL,
-      'version_number' => 1,
-      'is_latest_version' => 1,
-      'created_at' => $submission->getCreatedTime(),
-    ];
+    // Get current status and decision
+    $current_status = $status_info['current'];
+    $current_decision = $status_info['decision'];
+    $decision_comments = $status_info['decision_comments'];
     
-    // Check if abstract is accepted - make form read-only
-    $is_accepted = FALSE;
-    $readonly_message = '';
-    if ($abstract_record->status === 'accepted' || $abstract_record->admin_decision === 'accept') {
-      $is_accepted = TRUE;
-      $form_state->set('is_accepted', TRUE);
-      $readonly_message = '<div class="alert alert-success mb-4" role="alert">
-        <div class="d-flex align-items-center">
-          <i class="bi bi-check-circle-fill fs-3 me-3"></i>
-          <div>
-            <h5 class="mb-1">✅ Abstract Accepted</h5>
-            <p class="mb-0">This abstract has been accepted by the conference admin. No further changes or reviewer assignments are allowed. You are viewing in <strong>Read-Only Mode</strong>.</p>
-          </div>
-        </div>
-      </div>';
-    }
+    // Check if abstract is accepted or rejected
+    $is_accepted = ($current_status === 'accepted' || $current_decision === 'accept');
+    $is_rejected = ($current_status === 'rejected' || $current_decision === 'reject');
+    $is_readonly = $is_accepted || $is_rejected;
+    
+    $form_state->set('is_accepted', $is_accepted);
+    $form_state->set('is_rejected', $is_rejected);
+    $form_state->set('is_readonly', $is_readonly);
+    $form_state->set('webform_submission', $submission);
 
-    // Header without PDF button
-    $header_title = $is_accepted ? '👁️ View Abstract Details (Read-Only)' : '👥 Assign Reviewers';
+    // Get existing reviews
+    $existing_reviews = \Drupal\avt_conference\Helper\AbstractReviewHelper::getReviewsBySubmission($submission_id);
+    $completed_reviews = array_filter($existing_reviews, function($review) {
+      return $review->status === 'completed';
+    });
+
+    // Header
+    $header_bg = $is_accepted ? 'linear-gradient(135deg, #28a745 0%, #20c997 100%)' : ($is_rejected ? 'linear-gradient(135deg, #dc3545 0%, #c82333 100%)' : 'linear-gradient(135deg, #667eea 0%, #764ba2 100%)');
+    $status_text = $is_accepted ? '✅ Accepted' : ($is_rejected ? '❌ Rejected' : '📋 Pending Decision');
+    $status_badge_class = $is_accepted ? 'bg-success' : ($is_rejected ? 'bg-danger' : 'bg-warning text-dark');
+    
     $form['header'] = [
-      '#markup' => Markup::create('<div class="dashboard-header conference-admin-header" style="position: relative; display: flex; justify-content: space-between; align-items: center; padding: 2rem; background: linear-gradient(135deg, #667eea 0%, #764ba2 100%); border-radius: 12px; margin-bottom: 1.5rem;">
-        <div class="title-block" style="flex: 1;">
-          <h1 style="color: white; margin: 0 0 0.5rem 0; font-size: 2rem; font-weight: bold;">' . $header_title . '</h1>
-          <p style="color: rgba(255,255,255,0.9); margin: 0; font-size: 1.1rem;">' . htmlspecialchars($abstract_title) . '</p>
-        </div>
-        <div class="dashboard-role-badge" style="background: rgba(255,255,255,0.2); backdrop-filter: blur(10px); padding: 0.75rem 1.25rem; border-radius: 50px; border: 2px solid rgba(255,255,255,0.3);">
-          <span class="role-icon" style="font-size: 1.25rem;">🎯</span>
-          <span class="role-text" style="color: white; margin-left: 0.5rem; font-weight: bold; font-size: 1rem;">Conference Admin</span>
-        </div>
+      '#markup' => Markup::create('<div class="dashboard-header conference-admin-header" style="position: relative; text-align: center; padding: 2rem; background: ' . $header_bg . '; border-radius: 12px 12px 0 0; margin-bottom: 0;">
+          <h1 style="color: #ffffff !important; margin: 0 0 0.5rem 0; font-size: 1.75rem; font-weight: bold; text-shadow: 1px 1px 3px rgba(0,0,0,0.3);">📄 Abstract Details</h1>
+          <p style="color: #ffffff !important; margin: 0; font-size: 1rem; text-shadow: 1px 1px 2px rgba(0,0,0,0.3);">' . htmlspecialchars($abstract_title) . '</p>
       </div>'),
       '#weight' => -100,
     ];
 
-    // Show read-only message if accepted
-    if ($readonly_message) {
+    // Action bar below header
+    $form['action_bar'] = [
+      '#markup' => Markup::create('<div class="d-flex justify-content-between align-items-center p-3 mb-4 bg-light border" style="border-radius: 0 0 12px 12px; border-top: none !important;">
+        <a href="/conference-admin/conference/' . $conference_id . '/abstracts" class="btn btn-outline-secondary">← Back to List</a>
+        <span class="badge ' . $status_badge_class . '" style="font-size: 1rem; padding: 0.5rem 1rem;">' . $status_text . '</span>
+      </div>'),
+      '#weight' => -99,
+    ];
+
+    // Status notice for accepted/rejected
+    if ($is_readonly) {
+      $alert_class = $is_accepted ? 'alert-success' : 'alert-danger';
+      $icon = $is_accepted ? 'bi-check-circle-fill' : 'bi-x-circle-fill';
+      $title = $is_accepted ? '✅ Abstract Accepted' : '❌ Abstract Rejected';
+      $message = $is_accepted 
+        ? 'This abstract has been accepted. The decision is final.'
+        : 'This abstract has been rejected. The decision is final.';
+      
       $form['readonly_notice'] = [
-        '#markup' => Markup::create($readonly_message),
+        '#markup' => Markup::create('<div class="alert ' . $alert_class . ' mb-4" role="alert">
+          <div class="d-flex align-items-center">
+            <i class="bi ' . $icon . ' fs-3 me-3"></i>
+            <div>
+              <h5 class="mb-1">' . $title . '</h5>
+              <p class="mb-0">' . $message . '</p>
+              ' . ($decision_comments ? '<p class="mb-0 mt-2"><strong>Admin Comments:</strong> ' . htmlspecialchars($decision_comments) . '</p>' : '') . '
+            </div>
+          </div>
+        </div>'),
         '#weight' => -95,
       ];
     }
 
-    // Export PDF Button
-    $pdf_url = Url::fromRoute('avt_conference.abstract_export_pdf', ['abstract_id' => $abstract_record->id ?? 0])->toString();
-    $form['export_pdf_button'] = [
-      '#markup' => Markup::create('<div class="mb-3 text-end">
-        <a href="' . $pdf_url . '" class="btn btn-danger" target="_blank" style="background: linear-gradient(135deg, #dc3545 0%, #c82333 100%); border: none; box-shadow: 0 4px 6px rgba(220, 53, 69, 0.4); padding: 0.75rem 1.5rem; font-size: 1rem; font-weight: 600; color: white; text-decoration: none; border-radius: 8px; transition: all 0.3s ease;">
-          <i class="bi bi-file-pdf"></i> 📄 Export PDF
-        </a>
-      </div>'),
-      '#weight' => -92,
-    ];
-
-    // Conference Details Card    // Conference Details Card
-    $form['conference_details'] = [
-      '#markup' => Markup::create('<div class="card mb-4 border-0 shadow-sm">
-        <div class="card-header text-white" style="background: linear-gradient(135deg, #1e3a8a 0%, #3b82f6 100%);">
-          <h5 class="mb-0 fw-bold">🎓 Conference Details</h5>
-        </div>
-        <div class="card-body p-4">
-          <div class="row g-3">
-            <div class="col-md-4">
-              <small class="text-muted d-block mb-1">Conference Name</small>
-              <strong class="text-dark">' . htmlspecialchars($conference_name) . '</strong>
-            </div>
-            ' . ($date_display ? '<div class="col-md-4">
-              <small class="text-muted d-block mb-1">📅 Date</small>
-              <strong class="text-dark">' . htmlspecialchars($date_display) . '</strong>
-            </div>' : '') . '
-            ' . ($venue ? '<div class="col-md-4">
-              <small class="text-muted d-block mb-1">📍 Venue</small>
-              <strong class="text-dark">' . htmlspecialchars($venue) . '</strong>
-            </div>' : '') . '
-          </div>
-        </div>
-      </div>'),
-      '#weight' => -90,
-    ];
-
-    // Version history removed - now using single webform submission per abstract
-    // The intermediate avt_conference_abstract_submissions table has been removed
-    $all_versions = [];
-    $version_history_html = '';
+    // ==================== REVIEWS SECTION (Full Width) ====================
+    $reviews_count = count($existing_reviews);
+    $completed_count = count($completed_reviews);
     
-    $version_badge = '';
-    
-    // Display submission info
-    $form['submission_info'] = [
+    $form['reviews_section'] = [
       '#type' => 'container',
       '#attributes' => ['class' => ['mb-4']],
+      '#weight' => -80,
     ];
 
-    $form['submission_info']['content'] = [
-      '#markup' => Markup::create('<div class="card shadow-sm border-0">
-        <div class="card-header bg-light border-bottom">
-          <h5 class="mb-0">📋 Abstract Submission Details' . $version_badge . '</h5>
-        </div>
-        <div class="card-body">
-          <div class="row g-3">
-            <div class="col-md-3">
-              <small class="text-muted d-block mb-1">Submission ID</small>
-              <span class="badge bg-primary fs-6">#' . $submission_id . '</span>
-            </div>
-            <div class="col-md-3">
-              <small class="text-muted d-block mb-1">Submitted By</small>
-              <strong>' . htmlspecialchars($submitter_name) . '</strong>
-            </div>
-            <div class="col-md-6">
-              <small class="text-muted d-block mb-1">Email</small>
-              <span>' . htmlspecialchars($submitter_email) . '</span>
-            </div>
+    $form['reviews_section']['header'] = [
+      '#markup' => Markup::create('<div class="card border-0 shadow-sm">
+        <div class="card-header text-white" style="background: linear-gradient(135deg, #6366f1 0%, #8b5cf6 100%);">
+          <div class="d-flex justify-content-between align-items-center">
+            <h5 class="mb-0 fw-bold">📝 Review Reports</h5>
+            <span class="badge bg-white text-dark">' . $completed_count . '/' . $reviews_count . ' Completed</span>
           </div>
-          <div class="mt-3 pt-3 border-top">
-            <small class="text-muted d-block mb-1">Abstract Title</small>
-            <p class="mb-0 fw-semibold">' . htmlspecialchars($abstract_title) . '</p>
-          </div>
-          ' . $version_history_html . '
         </div>
-      </div>'),
+        <div class="card-body p-0">'),
     ];
 
-    // Existing reviewers
-    $existing_reviews = \Drupal\avt_conference\Helper\AbstractReviewHelper::getReviewsBySubmission($submission_id);
-    if (!empty($existing_reviews)) {
-      $form['existing_reviewers'] = [
-        '#type' => 'container',
-        '#prefix' => '<div id="existing-reviewers-wrapper">',
-        '#suffix' => '</div>',
-        '#attributes' => ['class' => ['mb-4']],
+    if (empty($existing_reviews)) {
+      $form['reviews_section']['empty'] = [
+        '#markup' => '<div class="p-4 text-center text-muted">
+          <i class="bi bi-inbox fs-1 d-block mb-2"></i>
+          <p class="mb-0">No reviewers assigned yet.</p>
+        </div>',
       ];
-
-      $form['existing_reviewers']['header'] = [
-        '#markup' => '<h5 class="mb-3">👥 Currently Assigned Reviewers (' . count($existing_reviews) . ')</h5>',
-      ];
-
-      $form['existing_reviewers']['table'] = [
-        '#type' => 'table',
-        '#header' => [
-          $this->t('Name'),
-          $this->t('Email'),
-          $this->t('Type'),
-          $this->t('Status'),
-          $this->t('Assigned'),
-          $this->t('Actions'),
-        ],
-        '#empty' => $this->t('No reviewers assigned yet.'),
-        '#attributes' => ['class' => ['table', 'table-striped', 'table-hover']],
-      ];
-
+    } else {
+      // Build reviews accordion
+      $reviews_html = '<div class="accordion" id="reviewsAccordion">';
+      $index = 0;
       foreach ($existing_reviews as $review) {
-        $row_key = 'review_' . $review->id;
+        $index++;
+        $collapsed = $index > 1 ? 'collapsed' : '';
+        $show = $index === 1 ? 'show' : '';
         
-        $form['existing_reviewers']['table'][$row_key]['name'] = [
-          '#markup' => $review->reviewer_name,
-        ];
+        $status_badge = \Drupal\avt_conference\Helper\AbstractReviewHelper::formatStatusBadge($review->status);
         
-        $form['existing_reviewers']['table'][$row_key]['email'] = [
-          '#markup' => $review->reviewer_email,
-        ];
-        
-        $form['existing_reviewers']['table'][$row_key]['type'] = [
-          '#markup' => ucfirst(str_replace('_', ' ', $review->reviewer_type)),
-        ];
-        
-        $form['existing_reviewers']['table'][$row_key]['status'] = [
-          '#markup' => \Drupal\avt_conference\Helper\AbstractReviewHelper::formatStatusBadge($review->status),
-        ];
-        
-        $form['existing_reviewers']['table'][$row_key]['assigned'] = [
-          '#markup' => date('M j, Y', $review->assigned_at),
-        ];
-        
-        // Action buttons based on review status
-        $actions = [];
-        if ($review->status === 'pending') {
-          $actions[] = [
-            '#type' => 'button',
-            '#value' => $this->t('⏰ Send Reminder'),
-            '#ajax' => [
-              'callback' => '::sendReminderCallback',
-              'wrapper' => 'existing-reviewers-wrapper',
-            ],
-            '#attributes' => [
-              'class' => ['btn', 'btn-sm', 'btn-warning'],
-              'data-review-id' => $review->id,
-              'title' => $this->t('Send a reminder email to the reviewer'),
-            ],
-            '#name' => 'reminder_' . $review->id,
-          ];
-        } elseif ($review->status === 'completed') {
-          // View Review Details button - using link styled as button to avoid form submission
-          $actions[] = [
-            '#type' => 'markup',
-            '#markup' => '<a href="#" class="btn btn-sm btn-primary view-review-btn" data-bs-toggle="modal" data-bs-target="#reviewModal' . $review->id . '" data-review-id="' . $review->id . '" onclick="return false;" title="View review details">📋 View Review</a>',
-          ];
-        }
-        
-        $form['existing_reviewers']['table'][$row_key]['actions'] = [
-          '#type' => 'container',
-          '#attributes' => ['class' => ['d-flex', 'gap-1']],
-          'buttons' => $actions,
-        ];
-        
-        // Add modal for completed reviews
+        $review_content = '';
         if ($review->status === 'completed') {
-          $recommendation_badge = '';
+          // Build recommendation badge
+          $rec_badge = '';
           switch ($review->recommendation) {
-            case 'accept':
-              $recommendation_badge = '<span class="badge bg-success fs-6">✅ Recommended for Acceptance</span>';
-              break;
-            case 'minor_revision':
-              $recommendation_badge = '<span class="badge bg-warning text-dark fs-6">📝 Minor Revision Required</span>';
-              break;
-            case 'major_revision':
-              $recommendation_badge = '<span class="badge bg-orange fs-6">📋 Major Revision Required</span>';
-              break;
-            case 'reject':
-              $recommendation_badge = '<span class="badge bg-danger fs-6">❌ Recommended for Rejection</span>';
-              break;
+            case 'accept': $rec_badge = '<span class="badge bg-success">✅ Accept</span>'; break;
+            case 'minor_revision': $rec_badge = '<span class="badge bg-warning text-dark">📝 Minor Revision</span>'; break;
+            case 'major_revision': $rec_badge = '<span class="badge bg-orange text-white">📋 Major Revision</span>'; break;
+            case 'reject': $rec_badge = '<span class="badge bg-danger">❌ Reject</span>'; break;
           }
           
-          $modal_html = '
-          <div class="modal fade" id="reviewModal' . $review->id . '" tabindex="-1" aria-labelledby="reviewModalLabel' . $review->id . '" aria-hidden="true">
-            <div class="modal-dialog modal-lg modal-dialog-scrollable">
-              <div class="modal-content">
-                <div class="modal-header bg-primary text-white">
-                  <div class="w-100">
-                    <h5 class="modal-title mb-2" id="reviewModalLabel' . $review->id . '">📋 Review Details - ' . htmlspecialchars($review->reviewer_name) . '</h5>
-                    <div class="small">
-                      <strong>🎓 ' . htmlspecialchars($conference_name) . '</strong>
-                      ' . ($date_display ? ' | 📅 ' . htmlspecialchars($date_display) : '') . '
-                      ' . ($venue ? ' | 📍 ' . htmlspecialchars($venue) : '') . '
-                    </div>
-                    <div class="small mt-1">
-                      <strong>Abstract:</strong> ' . htmlspecialchars($abstract_title) . '
-                    </div>
-                  </div>
-                  <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal" aria-label="Close"></button>
+          $review_content = '
+            <div class="row g-3 mb-3">
+              <div class="col-md-6">
+                <strong>Recommendation:</strong> ' . $rec_badge . '
+              </div>
+              <div class="col-md-6">
+                <strong>Overall Rating:</strong> <span class="badge bg-primary">' . ($review->overall_rating ?? 'N/A') . '/5</span>
+              </div>
+            </div>
+            <div class="row g-2 mb-3">
+              <div class="col-3"><small class="text-muted">Quality:</small> <span class="badge bg-secondary">' . ($review->quality_rating ?? '-') . '/5</span></div>
+              <div class="col-3"><small class="text-muted">Originality:</small> <span class="badge bg-secondary">' . ($review->originality_rating ?? '-') . '/5</span></div>
+              <div class="col-3"><small class="text-muted">Relevance:</small> <span class="badge bg-secondary">' . ($review->relevance_rating ?? '-') . '/5</span></div>
+              <div class="col-3"><small class="text-muted">Clarity:</small> <span class="badge bg-secondary">' . ($review->clarity_rating ?? '-') . '/5</span></div>
+            </div>
+            ' . ($review->reviewer_comments ? '<div class="bg-light p-3 rounded mb-2"><strong>Comments:</strong><br>' . nl2br(htmlspecialchars($review->reviewer_comments)) . '</div>' : '') . '
+            ' . ($review->confidential_comments ? '<div class="bg-warning bg-opacity-10 border border-warning p-3 rounded"><strong>🔒 Confidential (Admin Only):</strong><br>' . nl2br(htmlspecialchars($review->confidential_comments)) . '</div>' : '');
+        } else {
+          $review_content = '<p class="text-muted mb-0"><i class="bi bi-hourglass-split"></i> Review pending...</p>';
+        }
+        
+        $reviews_html .= '
+          <div class="accordion-item">
+            <h2 class="accordion-header">
+              <button class="accordion-button ' . $collapsed . '" type="button" data-bs-toggle="collapse" data-bs-target="#review' . $review->id . '">
+                <div class="d-flex justify-content-between align-items-center w-100 me-3">
+                  <span><strong>' . htmlspecialchars($review->reviewer_name) . '</strong> <small class="text-muted">(' . htmlspecialchars($review->reviewer_email) . ')</small></span>
+                  ' . $status_badge . '
                 </div>
-                <div class="modal-body">
-                  <div class="mb-4">
-                    <h6 class="text-muted mb-2">Reviewer Information</h6>
-                    <div class="row g-3">
-                      <div class="col-md-6">
-                        <strong>Name:</strong> ' . htmlspecialchars($review->reviewer_name) . '
-                      </div>
-                      <div class="col-md-6">
-                        <strong>Email:</strong> ' . htmlspecialchars($review->reviewer_email) . '
-                      </div>
-                      ' . ($review->reviewer_affiliation ? '
-                      <div class="col-md-6">
-                        <strong>Affiliation:</strong> ' . htmlspecialchars($review->reviewer_affiliation) . '
-                      </div>' : '') . '
-                      <div class="col-md-6">
-                        <strong>Submitted:</strong> ' . ($review->updated_at ? date('M j, Y H:i', $review->updated_at) : 'N/A') . '
-                      </div>
-                    </div>
-                  </div>
-                  
-                  <hr>
-                  
-                  <div class="mb-4">
-                    <h6 class="text-muted mb-3">Overall Recommendation</h6>
-                    ' . $recommendation_badge . '
-                  </div>
-                  
-                  <hr>
-                  
-                  <div class="mb-4">
-                    <h6 class="text-muted mb-3">Ratings</h6>
-                    <div class="row g-3">
-                      <div class="col-md-6">
-                        <strong>Quality:</strong> <span class="badge bg-primary">' . $review->quality_rating . '/5</span>
-                      </div>
-                      <div class="col-md-6">
-                        <strong>Originality:</strong> <span class="badge bg-primary">' . $review->originality_rating . '/5</span>
-                      </div>
-                      <div class="col-md-6">
-                        <strong>Relevance:</strong> <span class="badge bg-primary">' . $review->relevance_rating . '/5</span>
-                      </div>
-                      <div class="col-md-6">
-                        <strong>Clarity:</strong> <span class="badge bg-primary">' . $review->clarity_rating . '/5</span>
-                      </div>
-                      <div class="col-md-12">
-                        <strong>Overall Rating:</strong> <span class="badge bg-success fs-6">' . $review->overall_rating . '/5</span>
-                      </div>
-                    </div>
-                  </div>
-                  
-                  <hr>
-                  
-                  <div class="mb-4">
-                    <h6 class="text-muted mb-2">Reviewer Comments</h6>
-                    <div class="card">
-                      <div class="card-body bg-light">
-                        <p class="mb-0" style="white-space: pre-wrap;">' . htmlspecialchars($review->reviewer_comments ?: 'No comments provided.') . '</p>
-                      </div>
-                    </div>
-                  </div>
-                  
-                  ' . ($review->confidential_comments ? '
-                  <hr>
-                  <div class="mb-3">
-                    <h6 class="text-muted mb-2">🔒 Confidential Comments (Admin Only)</h6>
-                    <div class="card border-warning">
-                      <div class="card-body bg-warning bg-opacity-10">
-                        <p class="mb-0" style="white-space: pre-wrap;">' . htmlspecialchars($review->confidential_comments) . '</p>
-                      </div>
-                    </div>
-                  </div>
-                  ' : '') . '
-                </div>
-                <div class="modal-footer">
-                  <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Close</button>
-                </div>
+              </button>
+            </h2>
+            <div id="review' . $review->id . '" class="accordion-collapse collapse ' . $show . '" data-bs-parent="#reviewsAccordion">
+              <div class="accordion-body">
+                ' . $review_content . '
               </div>
             </div>
           </div>';
-          
-          $form['existing_reviewers']['review_modal_' . $review->id] = [
-            '#markup' => Markup::create($modal_html),
-          ];
-        }
       }
+      $reviews_html .= '</div>';
       
-      // Show Make Decision button - always visible (admin can decide with or without reviews)
-      // Get abstract status from webform submission data (old table has been removed)
-      $submission_for_decision = \Drupal::entityTypeManager()->getStorage('webform_submission')->load($submission_id);
-      $decision_data = $submission_for_decision ? $submission_for_decision->getData() : [];
-      $current_admin_decision = $decision_data['admin_decision'] ?? NULL;
-      
-      $decision_button_text = '⚖️ Make Final Decision';
-      $decision_button_class = 'btn-success';
-      $info_message = 'You can make the final decision with or without reviews.';
-      
-      // Only show decision button if NOT already accepted or rejected
-      $is_final_decision = ($current_admin_decision === 'accept' || $current_admin_decision === 'reject');
-      
-      if ($current_admin_decision && !$is_final_decision) {
-        $decision_button_text = '✏️ Update Decision (' . ucfirst(str_replace('_', ' ', $current_admin_decision)) . ')';
-        $decision_button_class = 'btn-warning';
-        $info_message = 'Decision already made. You can update it if needed.';
-      }
-      
-      // Check completed reviews
-      $completed_reviews = array_filter($existing_reviews, function($review) {
-        return $review->status === 'completed';
-      });
-      
-      if (!empty($completed_reviews)) {
-        $info_message = count($completed_reviews) . ' of ' . count($existing_reviews) . ' reviews are complete. You can now make the final decision.';
-      }
-      
-      // Only render decision button if not final decision
-      if (!$is_final_decision) {
-        $form['existing_reviewers']['decision_button'] = [
-          '#markup' => Markup::create('
-            <div class="card border-0 shadow-sm mt-3 mb-4" style="background: linear-gradient(135deg, #f5f7fa 0%, #c3cfe2 100%);">
-              <div class="card-body p-4">
-                <div class="row align-items-center">
-                  <div class="col-md-8">
-                    <h6 class="mb-2 fw-bold"><i class="bi bi-check-circle me-2"></i>Admin Decision</h6>
-                    <p class="mb-0 small text-muted">' . $info_message . '</p>
-                  </div>
-                  <div class="col-md-4 text-end">
-                    <a href="/conference-admin/abstract/' . $submission_id . '/decision" class="btn ' . $decision_button_class . ' btn-lg">
-                      ' . $decision_button_text . '
-                    </a>
-                  </div>
-                </div>
-              </div>
-            </div>
-          '),
-        ];
-      }
-    }
-    
-    // If no reviewers assigned yet, still show decision button (unless already accepted/rejected)
-    if (empty($existing_reviews)) {
-      // Get decision status from webform submission (old table has been removed)
-      $submission_for_decision_check = \Drupal::entityTypeManager()->getStorage('webform_submission')->load($submission_id);
-      $decision_check_data = $submission_for_decision_check ? $submission_for_decision_check->getData() : [];
-      $no_reviewer_admin_decision = $decision_check_data['admin_decision'] ?? NULL;
-      
-      $is_final_decision = ($no_reviewer_admin_decision === 'accept' || $no_reviewer_admin_decision === 'reject');
-      
-      $decision_button_text = '⚖️ Make Final Decision';
-      $decision_button_class = 'btn-success';
-      $info_message = 'You can make the final decision directly without assigning reviewers.';
-      
-      if ($no_reviewer_admin_decision && !$is_final_decision) {
-        $decision_button_text = '✏️ Update Decision (' . ucfirst(str_replace('_', ' ', $no_reviewer_admin_decision)) . ')';
-        $decision_button_class = 'btn-warning';
-        $info_message = 'Decision already made. You can update it if needed.';
-      }
-      
-      // Only show button if not final decision
-      if (!$is_final_decision) {
-        $form['decision_button_no_reviewers'] = [
-          '#markup' => Markup::create('
-            <div class="card border-0 shadow-sm mb-4" style="background: linear-gradient(135deg, #f5f7fa 0%, #c3cfe2 100%);">
-              <div class="card-body p-4">
-                <div class="row align-items-center">
-                  <div class="col-md-8">
-                    <h6 class="mb-2 fw-bold"><i class="bi bi-check-circle me-2"></i>Admin Decision</h6>
-                    <p class="mb-0 small text-muted">' . $info_message . '</p>
-                  </div>
-                  <div class="col-md-4 text-end">
-                    <a href="/conference-admin/abstract/' . $submission_id . '/decision" class="btn ' . $decision_button_class . ' btn-lg">
-                      ' . $decision_button_text . '
-                    </a>
-                  </div>
-                </div>
-              </div>
-            </div>
-          '),
-          '#weight' => -50,
-        ];
-      }
+      $form['reviews_section']['reviews'] = [
+        '#markup' => $reviews_html,
+      ];
     }
 
-    // Two-column layout wrapper
+    $form['reviews_section']['footer'] = [
+      '#markup' => '</div></div>',
+    ];
+
+    // ==================== TWO COLUMN LAYOUT ====================
     $form['main_content'] = [
       '#type' => 'container',
       '#attributes' => ['class' => ['row', 'g-4']],
+      '#weight' => 0,
     ];
 
-    // Left column - Reviewer forms
+    // LEFT COLUMN - Abstract Details
     $form['main_content']['left_column'] = [
       '#type' => 'container',
-      '#attributes' => ['class' => ['col-lg-8']],
+      '#attributes' => ['class' => ['col-lg-7']],
     ];
 
-    // Only show add reviewer section if NOT accepted
-    if (!$is_accepted) {
-      // Dynamic reviewer section
-      $form['main_content']['left_column']['reviewers_section_header'] = [
-        '#markup' => '<div class="mb-3"><h5>➕ Add New Reviewers</h5></div>',
-      ];
+    // Conference info
+    $form['main_content']['left_column']['conference_info'] = [
+      '#markup' => Markup::create('<div class="card border-0 shadow-sm mb-4">
+        <div class="card-header text-white" style="background: linear-gradient(135deg, #1e3a8a 0%, #3b82f6 100%);">
+          <h5 class="mb-0 fw-bold">🎓 Conference Details</h5>
+        </div>
+        <div class="card-body">
+          <div class="row g-3">
+            <div class="col-md-12">
+              <strong>' . htmlspecialchars($conference_name) . '</strong>
+            </div>
+            ' . ($date_display ? '<div class="col-md-6"><small class="text-muted">📅 Date:</small> ' . htmlspecialchars($date_display) . '</div>' : '') . '
+            ' . ($venue ? '<div class="col-md-6"><small class="text-muted">📍 Venue:</small> ' . htmlspecialchars($venue) . '</div>' : '') . '
+          </div>
+        </div>
+      </div>'),
+    ];
 
-      $form['main_content']['left_column']['reviewers_container'] = [
-        '#type' => 'container',
-        '#prefix' => '<div id="reviewers-wrapper" class="reviewers-container">',
-        '#suffix' => '</div>',
-        '#tree' => TRUE,
-      ];
-
-      // Get number of reviewers to display
-      $reviewer_count = $form_state->get('reviewer_count');
-      if ($reviewer_count === NULL) {
-        $reviewer_count = 1;
-        $form_state->set('reviewer_count', $reviewer_count);
+    // Build submission details HTML using formatted fields from helper
+    $submission_html = '<div class="card border-0 shadow-sm mb-4">
+      <div class="card-header bg-light">
+        <h5 class="mb-0 fw-bold">📋 Submission Details</h5>
+      </div>
+      <div class="card-body">
+        <div class="row g-3 mb-3">
+          <div class="col-md-4">
+            <small class="text-muted d-block">Submission ID</small>
+            <span class="badge bg-primary fs-6">#' . $submission_id . '</span>
+          </div>
+          <div class="col-md-4">
+            <small class="text-muted d-block">Submitted By</small>
+            <strong>' . htmlspecialchars($submitter_name) . '</strong>
+          </div>
+          <div class="col-md-4">
+            <small class="text-muted d-block">Email</small>
+            <span>' . htmlspecialchars($submitter_email) . '</span>
+          </div>
+        </div>
+        <hr>';
+    
+    // Display all submission data using formatted fields from helper
+    foreach ($formatted_fields as $field) {
+      if ($field['is_long']) {
+        $submission_html .= '<div class="mb-3">
+          <small class="text-muted d-block mb-1">' . htmlspecialchars($field['label']) . '</small>
+          <div class="bg-light p-3 rounded" style="max-height: 250px; overflow-y: auto;">' . nl2br(htmlspecialchars($field['value'])) . '</div>
+        </div>';
+      } else {
+        $submission_html .= '<div class="mb-3">
+          <small class="text-muted d-block mb-1">' . htmlspecialchars($field['label']) . '</small>
+          <p class="mb-0 fw-medium">' . nl2br(htmlspecialchars($field['value'])) . '</p>
+        </div>';
       }
-
-      // Build reviewer fields
-      for ($i = 0; $i < $reviewer_count; $i++) {
-        $form['main_content']['left_column']['reviewers_container'][$i] = $this->buildReviewerFieldset($form_state, $i);
-      }
-
-      // Add more button
-      $form['main_content']['left_column']['add_reviewer'] = [
-        '#type' => 'button',
-        '#value' => $this->t('+ Add Another Reviewer'),
-        '#ajax' => [
-          'callback' => '::addReviewerCallback',
-          'wrapper' => 'reviewers-wrapper',
-        ],
-        '#attributes' => ['class' => ['btn', 'btn-success', 'mb-4', 'btn-sm'], 'style' => 'width: 210px;'],
-        '#prefix' => '<div class="my-3">',
-        '#suffix' => '</div>',
-      ];
     }
+    
+    $submission_html .= '</div></div>';
+    
+    $form['main_content']['left_column']['submission_info'] = [
+      '#markup' => Markup::create($submission_html),
+    ];
 
-    // Right column - Global settings (sticky) - hide if accepted
+    // Export PDF button
+    $pdf_url = Url::fromRoute('avt_conference.abstract_export_pdf', ['abstract_id' => $submission_id])->toString();
+    $form['main_content']['left_column']['export_pdf'] = [
+      '#markup' => Markup::create('<div class="text-center">
+        <a href="' . $pdf_url . '" class="btn btn-danger" target="_blank">
+          📄 Export to PDF
+        </a>
+      </div>'),
+    ];
+
+    // RIGHT COLUMN - Decision Form
     $form['main_content']['right_column'] = [
       '#type' => 'container',
-      '#attributes' => ['class' => ['col-lg-4']],
+      '#attributes' => ['class' => ['col-lg-5']],
     ];
 
-    if (!$is_accepted) {
-      $form['main_content']['right_column']['sticky_wrapper'] = [
-        '#type' => 'container',
-        '#attributes' => ['class' => ['sticky-top'], 'style' => 'top: 80px;'],
-      ];
+    $form['main_content']['right_column']['decision_card'] = [
+      '#type' => 'container',
+      '#attributes' => ['class' => ['card', 'border-0', 'shadow-sm', 'sticky-top'], 'style' => 'top: 20px;'],
+    ];
 
-      // Global settings card
-      $form['main_content']['right_column']['sticky_wrapper']['settings_card'] = [
-        '#type' => 'container',
-        '#attributes' => ['class' => ['card', 'border-primary', 'shadow-sm']],
-      ];
+    $decision_header_bg = $is_readonly 
+      ? ($is_accepted ? 'linear-gradient(135deg, #28a745 0%, #20c997 100%)' : 'linear-gradient(135deg, #dc3545 0%, #c82333 100%)')
+      : 'linear-gradient(135deg, #f59e0b 0%, #d97706 100%)';
+    
+    $form['main_content']['right_column']['decision_card']['header'] = [
+      '#markup' => Markup::create('<div class="card-header text-white" style="background: ' . $decision_header_bg . ';">
+        <h5 class="mb-0 fw-bold">⚖️ ' . ($is_readonly ? 'Decision Made' : 'Make Final Decision') . '</h5>
+      </div>'),
+    ];
 
-      $form['main_content']['right_column']['sticky_wrapper']['settings_card']['header'] = [
-        '#markup' => Markup::create('<div class="card-header bg-primary text-white">
-          <h5 class="mb-0">⚙️ Review Settings</h5>
-          <small>Settings applied to all reviewers</small>
+    $form['main_content']['right_column']['decision_card']['body'] = [
+      '#type' => 'container',
+      '#attributes' => ['class' => ['card-body']],
+    ];
+
+    if ($is_readonly) {
+      // Show decision details (read-only)
+      $decision_label = [
+        'accept' => '✅ Accepted',
+        'reject' => '❌ Rejected',
+      ][$current_decision] ?? ucfirst($current_decision);
+      
+      $form['main_content']['right_column']['decision_card']['body']['decision_display'] = [
+        '#markup' => Markup::create('<div class="text-center py-3">
+          <h4>' . $decision_label . '</h4>
+          ' . ($decision_comments ? '<p class="text-muted">' . htmlspecialchars($decision_comments) . '</p>' : '') . '
         </div>'),
       ];
-
-      $form['main_content']['right_column']['sticky_wrapper']['settings_card']['body'] = [
-        '#type' => 'container',
-        '#attributes' => ['class' => ['card-body']],
-      ];
-
-      $form['main_content']['right_column']['sticky_wrapper']['settings_card']['body']['review_deadline'] = [
-        '#type' => 'date',
-        '#title' => $this->t('📅 Review Deadline'),
-        '#description' => $this->t('Optional deadline for completing reviews.'),
-        '#attributes' => ['class' => ['form-control', 'mb-3']],
-      ];
-
-      $form['main_content']['right_column']['sticky_wrapper']['settings_card']['body']['token_expiry_days'] = [
-        '#type' => 'number',
-        '#title' => $this->t('🔗 Link Expiry (Days)'),
-        '#description' => $this->t('Days before review links expire.'),
-        '#default_value' => 30,
-        '#min' => 1,
-        '#max' => 365,
-        '#attributes' => ['class' => ['form-control', 'mb-3']],
-      ];
-
-      $form['main_content']['right_column']['sticky_wrapper']['settings_card']['body']['send_invitation'] = [
-        '#type' => 'checkbox',
-        '#title' => $this->t('📧 Send invitation emails immediately'),
-        '#default_value' => TRUE,
-        '#attributes' => ['class' => ['form-check-input', 'mb-3']],
-        '#wrapper_attributes' => ['class' => ['form-check']],
-        '#description' => $this->t('<small>Emails use templates from <a href="/admin/conference/settings/email-templates" target="_blank">Email Template Settings</a></small>'),
-      ];
-
-      $form['main_content']['right_column']['sticky_wrapper']['settings_card']['body']['personal_message'] = [
-        '#type' => 'textarea',
-        '#title' => $this->t('💬 Personal Message'),
-        '#description' => $this->t('Add a custom message to invitation emails.'),
-        '#rows' => 5,
-        '#placeholder' => $this->t('Enter your message here...'),
-        '#attributes' => ['class' => ['form-control']],
-      ];
-    }
-
-    // Actions - hide submit if accepted
-    if (!$is_accepted) {
-      $form['actions'] = [
-        '#type' => 'actions',
-        '#attributes' => ['class' => ['form-actions', 'mt-4', 'mb-5', 'pb-3']],
-      ];
-
-      $form['actions']['submit'] = [
-        '#type' => 'submit',
-        '#value' => $this->t('✅ Assign Reviewers'),
-        '#button_type' => 'primary',
-        '#attributes' => ['class' => ['btn', 'btn-primary', 'btn-lg']],
-      ];
-
-      $form['actions']['cancel'] = [
-        '#type' => 'link',
-        '#title' => $this->t('← Cancel'),
-        '#url' => \Drupal\Core\Url::fromRoute('avt_conference.admin_abstracts', ['node' => $conference_id]),
-        '#attributes' => ['class' => ['btn', 'btn-secondary', 'btn-lg', 'ms-2']],
-      ];
     } else {
-      // Show only back button for accepted abstracts
-      $form['actions'] = [
-        '#type' => 'actions',
-        '#attributes' => ['class' => ['form-actions', 'mt-4', 'mb-5', 'pb-3', 'text-center']],
+      // Decision form fields
+      $form['main_content']['right_column']['decision_card']['body']['decision'] = [
+        '#type' => 'select',
+        '#title' => $this->t('🎯 Final Decision'),
+        '#options' => [
+          '' => '- Select Decision -',
+          'accept' => '✅ Accept',
+          'reject' => '❌ Reject',
+        ],
+        '#required' => TRUE,
+        '#default_value' => $current_decision ?? '',
+        '#attributes' => ['class' => ['form-select', 'form-select-lg', 'mb-3']],
       ];
 
-      $form['actions']['back'] = [
-        '#type' => 'link',
-        '#title' => $this->t('← Back to Abstracts List'),
-        '#url' => \Drupal\Core\Url::fromRoute('avt_conference.admin_abstracts', ['node' => $conference_id]),
-        '#attributes' => ['class' => ['btn', 'btn-primary', 'btn-lg']],
+      $form['main_content']['right_column']['decision_card']['body']['decision_comments'] = [
+        '#type' => 'textarea',
+        '#title' => $this->t('💬 Comments to Author'),
+        '#description' => $this->t('These comments will be sent to the author.'),
+        '#rows' => 4,
+        '#default_value' => $decision_comments,
+        '#attributes' => ['class' => ['form-control', 'mb-3'], 'placeholder' => 'Enter your feedback...'],
+      ];
+
+      $form['main_content']['right_column']['decision_card']['body']['notify_author'] = [
+        '#type' => 'checkbox',
+        '#title' => $this->t('📧 Send email notification to author'),
+        '#default_value' => TRUE,
+        '#attributes' => ['class' => ['form-check-input']],
+        '#wrapper_attributes' => ['class' => ['form-check', 'mb-3']],
+      ];
+
+      $form['main_content']['right_column']['decision_card']['body']['submit'] = [
+        '#type' => 'submit',
+        '#value' => $this->t('✅ Submit Decision'),
+        '#button_type' => 'primary',
+        '#attributes' => ['class' => ['btn', 'btn-success', 'btn-lg', 'w-100']],
       ];
     }
 
-    // Add CSS
+    // Add CSS and JS
     $form['#attached']['library'][] = 'avt_conference/assign_reviewer_form';
     $form['#attached']['library'][] = 'avt_conference/dashboard-styles';
 
@@ -904,81 +630,114 @@ class AssignReviewerForm extends FormBase {
    * {@inheritdoc}
    */
   public function submitForm(array &$form, FormStateInterface $form_state) {
-    // Prevent submission if abstract is accepted
-    if ($form_state->get('is_accepted')) {
-      \Drupal::messenger()->addWarning($this->t('Cannot assign reviewers to an accepted abstract.'));
+    // Prevent submission if abstract is already decided
+    if ($form_state->get('is_readonly')) {
+      \Drupal::messenger()->addWarning($this->t('Cannot modify decision for an already decided abstract.'));
       return;
     }
     
     $submission_id = $form_state->get('submission_id');
     $conference_id = $form_state->get('conference_id');
-    $reviewers = $form_state->getValue('reviewers_container');
+    $submission = $form_state->get('webform_submission');
     
-    // Global settings from right column card
-    $settings_card = $form_state->getValue(['main_content', 'right_column', 'sticky_wrapper', 'settings_card', 'body']);
-    $review_deadline = $settings_card['review_deadline'] ?? NULL;
-    $review_deadline_timestamp = $review_deadline ? strtotime($review_deadline) : NULL;
+    // Get decision form values
+    $decision = $form_state->getValue('decision');
+    $decision_comments = $form_state->getValue('decision_comments');
+    $notify_author = $form_state->getValue('notify_author');
+
+    if (empty($decision)) {
+      $this->messenger()->addError($this->t('Please select a decision.'));
+      return;
+    }
+
+    // Map decision to status
+    $status_map = [
+      'accept' => 'accepted',
+      'reject' => 'rejected',
+    ];
+    $new_status = $status_map[$decision] ?? 'pending';
+
+    // Update webform submission data
+    $data = $submission->getData();
+    $data['admin_decision'] = $decision;
+    $data['abstract_status'] = $new_status;
+    $data['decision_comments'] = $decision_comments;
+    $data['decision_date'] = date('Y-m-d H:i:s');
+    $data['decision_admin_uid'] = \Drupal::currentUser()->id();
     
-    $token_expiry_days = $settings_card['token_expiry_days'] ?? 30;
-    $send_invitation = $settings_card['send_invitation'] ?? TRUE;
-    $personal_message = $settings_card['personal_message'] ?? NULL;
+    $submission->setData($data);
+    $submission->save();
 
-    $assigned_count = 0;
-    $failed_count = 0;
+    // Send email notification if requested
+    if ($notify_author) {
+      $this->sendDecisionNotification($submission, $decision, $decision_comments);
+    }
 
-    foreach ($reviewers as $index => $reviewer) {
-      if (empty($reviewer['reviewer_name']) || empty($reviewer['reviewer_email'])) {
-        continue;
-      }
+    // Success message
+    $decision_labels = [
+      'accept' => 'Accepted',
+      'reject' => 'Rejected',
+    ];
+    $this->messenger()->addStatus($this->t('Decision "@decision" has been recorded for this abstract.', [
+      '@decision' => $decision_labels[$decision] ?? $decision,
+    ]));
 
-      // Prepare reviewer data
-      $reviewer_data = [
-        'reviewer_type' => $reviewer['reviewer_type'],
-        'reviewer_name' => $reviewer['reviewer_name'],
-        'reviewer_email' => $reviewer['reviewer_email'],
-        'reviewer_affiliation' => $reviewer['reviewer_affiliation'] ?? NULL,
-        'send_invitation' => $send_invitation,
-        'personal_message' => $personal_message,
-        'token_expiry_days' => $token_expiry_days,
+    // Redirect back to abstracts list
+    $form_state->setRedirect('avt_conference.conference_abstracts', ['conference_id' => $conference_id]);
+  }
+
+  /**
+   * Send decision notification email to author.
+   */
+  protected function sendDecisionNotification($submission, $decision, $comments) {
+    $author = $submission->getOwner();
+    if (!$author) {
+      return;
+    }
+
+    $data = $submission->getData();
+    $abstract_title = $data['abstract_title'] ?? $data['title'] ?? 'Your Abstract';
+    $author_email = $author->getEmail();
+    $author_name = $author->getDisplayName();
+
+    $decision_messages = [
+      'accept' => [
+        'subject' => 'Congratulations! Your Abstract Has Been Accepted',
+        'status' => 'ACCEPTED ✅',
+        'message' => 'We are pleased to inform you that your abstract has been accepted for the conference.',
+      ],
+      'reject' => [
+        'subject' => 'Abstract Submission Decision',
+        'status' => 'NOT ACCEPTED',
+        'message' => 'After careful review, we regret to inform you that your abstract has not been accepted for the conference.',
+      ],
+    ];
+
+    $msg = $decision_messages[$decision] ?? $decision_messages['reject'];
+
+    $body = "Dear {$author_name},\n\n";
+    $body .= "Regarding your abstract: \"{$abstract_title}\"\n\n";
+    $body .= "Decision: {$msg['status']}\n\n";
+    $body .= "{$msg['message']}\n\n";
+    
+    if (!empty($comments)) {
+      $body .= "Comments from the committee:\n{$comments}\n\n";
+    }
+    
+    $body .= "If you have any questions, please contact the conference organizers.\n\n";
+    $body .= "Best regards,\nConference Committee";
+
+    try {
+      $mailManager = \Drupal::service('plugin.manager.mail');
+      $params = [
+        'subject' => $msg['subject'],
+        'body' => $body,
       ];
-
-      // Add user ID for user-based reviews
-      if ($reviewer['reviewer_type'] === 'user_based' && !empty($reviewer['reviewer_uid'])) {
-        $reviewer_data['reviewer_uid'] = $reviewer['reviewer_uid'];
-      }
-
-      // Use custom deadline or global deadline
-      if (!empty($reviewer['custom_deadline']) && !empty($reviewer['reviewer_deadline'])) {
-        $reviewer_data['review_deadline'] = strtotime($reviewer['reviewer_deadline']);
-      } elseif ($review_deadline_timestamp) {
-        $reviewer_data['review_deadline'] = $review_deadline_timestamp;
-      }
-
-      // Assign reviewer
-      $review_id = $this->reviewService->assignReviewer($submission_id, $conference_id, $reviewer_data);
-      
-      if ($review_id) {
-        $assigned_count++;
-      } else {
-        $failed_count++;
-      }
+      $mailManager->mail('avt_conference', 'abstract_decision', $author_email, 'en', $params, NULL, TRUE);
+      \Drupal::messenger()->addStatus(t('Notification email sent to @email', ['@email' => $author_email]));
+    } catch (\Exception $e) {
+      \Drupal::logger('avt_conference')->error('Failed to send decision email: @error', ['@error' => $e->getMessage()]);
     }
-
-    // Display results
-    if ($assigned_count > 0) {
-      $this->messenger()->addStatus($this->t('Successfully assigned @count reviewer(s).', [
-        '@count' => $assigned_count,
-      ]));
-    }
-
-    if ($failed_count > 0) {
-      $this->messenger()->addWarning($this->t('@count reviewer assignment(s) failed. Check logs for details.', [
-        '@count' => $failed_count,
-      ]));
-    }
-
-    // Redirect to admin dashboard
-    $form_state->setRedirect('avt_conference.admin_dashboard');
   }
 
 }

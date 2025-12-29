@@ -125,7 +125,7 @@
     }
   };
 
-  // Fix dialog titlebar sticky positioning
+  // Fix dialog titlebar sticky positioning and add visible close button
   Drupal.behaviors.bulkAssignDialogTitlebar = {
     attach: function (context, settings) {
       if (window.parent && window.parent.document) {
@@ -135,6 +135,39 @@
             titlebar.style.position = 'sticky';
             titlebar.style.top = '0px';
             titlebar.style.zIndex = '1000';
+            
+            // Add custom close button if not already added
+            if (!titlebar.querySelector('.custom-close-btn')) {
+              var closeBtn = document.createElement('button');
+              closeBtn.className = 'custom-close-btn';
+              closeBtn.type = 'button';
+              closeBtn.innerHTML = '✕';
+              closeBtn.style.cssText = 'position:absolute;right:15px;top:50%;transform:translateY(-50%);background:rgba(255,255,255,0.2);border:none;color:white;font-size:18px;font-weight:bold;width:32px;height:32px;border-radius:4px;cursor:pointer;display:flex;align-items:center;justify-content:center;';
+              closeBtn.onclick = function(e) {
+                e.preventDefault();
+                e.stopPropagation();
+                // Find and click the original close button or remove dialog
+                var dialog = window.parent.document.querySelector('.ui-dialog');
+                if (dialog) {
+                  dialog.style.display = 'none';
+                  // Remove overlay
+                  var overlay = window.parent.document.querySelector('.ui-widget-overlay');
+                  if (overlay) {
+                    overlay.style.display = 'none';
+                  }
+                  // Reload the parent page
+                  window.parent.location.reload();
+                }
+              };
+              closeBtn.onmouseover = function() {
+                this.style.background = 'rgba(255,255,255,0.3)';
+              };
+              closeBtn.onmouseout = function() {
+                this.style.background = 'rgba(255,255,255,0.2)';
+              };
+              titlebar.appendChild(closeBtn);
+            }
+            
             clearInterval(checkElements);
           }
         }, 100);
