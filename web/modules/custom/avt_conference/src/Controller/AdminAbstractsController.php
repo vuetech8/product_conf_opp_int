@@ -362,8 +362,9 @@ class AdminAbstractsController extends ControllerBase {
         </a>';
       }
 
-      // View Submission
+      // View Submission - requires both webform and webform_submission parameters
       $view_url = Url::fromRoute('entity.webform_submission.canonical', [
+        'webform' => $submission->webform_id,
         'webform_submission' => $submission->webform_submission_id,
       ])->toString();
       $actions .= '<a href="' . $view_url . '" class="btn btn-sm btn-outline-info me-1" title="View Submission">

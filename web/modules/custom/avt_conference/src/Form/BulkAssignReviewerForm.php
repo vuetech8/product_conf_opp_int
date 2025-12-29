@@ -8,9 +8,17 @@ use Symfony\Component\DependencyInjection\ContainerInterface;
 use Drupal\Core\Entity\EntityTypeManagerInterface;
 use Drupal\Core\Database\Connection;
 use Drupal\Core\Session\AccountInterface;
+use Drupal\Core\Ajax\AjaxResponse;
+use Drupal\Core\Ajax\ReplaceCommand;
 
 /**
  * Form for bulk assigning reviewers to multiple abstracts.
+ *
+ * Features:
+ * - Radio button filter: All Users / Reviewers (This Conference) / Participants
+ * - Real-time search by name or email
+ * - Automatic reviewer role assignment
+ * - Conference-specific reviewer tracking
  */
 class BulkAssignReviewerForm extends FormBase {
 
@@ -106,9 +114,9 @@ class BulkAssignReviewerForm extends FormBase {
             color: white !important;
           }
           .ui-dialog-content { 
-            padding: 20px !important; 
+            padding: 0 !important; 
             overflow-y: auto !important;
-            background: white !important;
+            background: #f8f9fa !important;
             max-height: calc(90vh - 60px) !important;
           }
           
@@ -116,12 +124,165 @@ class BulkAssignReviewerForm extends FormBase {
           .bulk-assign-form-wrapper { 
             max-width: 100%; 
             margin: 0;
-            padding: 0;
+            padding: 20px;
+            background: #f8f9fa;
           }
           
+          /* Filter Section */
+          .filter-section {
+            background: white;
+            border: 1px solid #dee2e6;
+            border-radius: 8px;
+            padding: 15px;
+            margin-bottom: 15px;
+          }
+          
+          .filter-section > label {
+            font-weight: 600;
+            margin-bottom: 12px;
+            display: block;
+            color: #495057;
+            font-size: 15px;
+          }
+          
+          .filter-radios .form-radios {
+            display: flex;
+            gap: 10px;
+            flex-wrap: wrap;
+          }
+          
+          .filter-radios .form-type-radio {
+            margin: 0;
+            display: inline-block;
+          }
+          
+          .filter-radios .form-type-radio label {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            padding: 8px 15px;
+            background: #e9ecef;
+            border-radius: 20px;
+            cursor: pointer;
+            transition: all 0.2s;
+            font-weight: 500;
+            font-size: 14px;
+            margin: 0;
+          }
+          
+          .filter-radios .form-type-radio label:hover {
+            background: #dee2e6;
+          }
+          
+          .filter-radios .form-type-radio input:checked + label,
+          .filter-radios .form-type-radio input[type="radio"]:checked ~ label {
+            background: #0d6efd;
+            color: white;
+          }
+          
+          .filter-radios .form-type-radio input[type="radio"] {
+            display: none;
+          }
+          
+          /* Search Box */
+          .search-container {
+            margin-top: 15px;
+          }
+          
+          .search-container input[type="text"] {
+            width: 100%;
+            padding: 10px 15px;
+            border: 1px solid #ced4da;
+            border-radius: 6px;
+            font-size: 14px;
+            box-sizing: border-box;
+          }
+          
+          .search-container input[type="text"]:focus {
+            outline: none;
+            border-color: #86b7fe;
+            box-shadow: 0 0 0 3px rgba(13,110,253,0.25);
+          }
+          
+          /* Reviewer List Container */
+          .reviewer-list-container {
+            background: white;
+            border: 1px solid #dee2e6;
+            border-radius: 8px;
+            max-height: 320px;
+            overflow-y: auto;
+            margin-bottom: 15px;
+          }
+          
+          .reviewer-list-container .form-checkboxes {
+            padding: 0;
+            max-height: none;
+            border: none;
+            background: transparent;
+          }
+          
+          .reviewer-list-container .form-type-checkbox {
+            padding: 12px 15px;
+            border-bottom: 1px solid #f1f3f4;
+            margin: 0;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+          }
+          
+          .reviewer-list-container .form-type-checkbox:hover {
+            background: #f8f9fa;
+          }
+          
+          .reviewer-list-container .form-type-checkbox:last-child {
+            border-bottom: none;
+          }
+          
+          .reviewer-list-container .form-type-checkbox label {
+            font-weight: normal !important;
+            margin-left: 8px;
+            display: inline !important;
+          }
+          
+          /* Reviewer Count */
+          .reviewer-count {
+            font-size: 13px;
+            color: #6c757d;
+            padding: 10px 15px;
+            background: #f8f9fa;
+            border-top: 1px solid #dee2e6;
+            border-radius: 0 0 8px 8px;
+          }
+          
+          /* No Reviewers Message */
+          .no-reviewers-message {
+            padding: 40px;
+            text-align: center;
+            color: #6c757d;
+          }
+          
+          .no-reviewers-message .icon { font-size: 48px; margin-bottom: 15px; }
+          .no-reviewers-message h5 { margin: 0 0 10px; color: #495057; }
+          .no-reviewers-message p { margin: 0; font-size: 14px; line-height: 1.6; }
+          
+          /* Reviewer Badges */
+          .reviewer-badge {
+            font-size: 11px;
+            padding: 2px 8px;
+            border-radius: 10px;
+            margin-left: 5px;
+            font-weight: 500;
+          }
+          
+          .badge-reviewer { background: #d4edda; color: #155724; }
+          .badge-participant { background: #cce5ff; color: #004085; }
+          .badge-new { background: #fff3cd; color: #856404; }
+          .badge-assigned { background: #f8d7da; color: #721c24; }
+          .badge-conf-reviewer { background: #e2d9f3; color: #6f42c1; }
+          
           /* Form elements */
-          .form-item { margin-bottom: 1.5rem; }
-          .form-item label { 
+          .form-item { margin-bottom: 1rem; }
+          .form-item > label { 
             font-weight: 600; 
             margin-bottom: 0.5rem; 
             display: block;
@@ -133,27 +294,11 @@ class BulkAssignReviewerForm extends FormBase {
             margin-top: 0.25rem;
           }
           
-          /* Checkboxes */
-          .form-checkboxes { 
-            max-height: 300px; 
-            overflow-y: auto; 
-            border: 1px solid #ddd; 
-            padding: 15px; 
-            border-radius: 6px;
-            background: #f8f9fa;
-          }
-          .form-checkboxes .form-item { margin-bottom: 0.75rem; }
-          .form-checkboxes label { 
-            font-weight: normal !important; 
-            display: inline !important;
-            margin-left: 8px;
-          }
-          
           /* Alert and summary */
           .alert { 
             padding: 15px 20px; 
             border-radius: 6px; 
-            margin-bottom: 1.5rem;
+            margin-bottom: 15px;
             border: 1px solid;
           }
           .alert-primary { 
@@ -172,12 +317,12 @@ class BulkAssignReviewerForm extends FormBase {
           
           /* List group */
           .list-group { 
-            margin-bottom: 1.5rem;
+            margin-bottom: 1rem;
             border-radius: 6px;
             overflow: hidden;
           }
           .list-group-item { 
-            padding: 12px 15px; 
+            padding: 10px 15px; 
             background: white; 
             border: 1px solid #dee2e6; 
             border-bottom: none;
@@ -194,15 +339,15 @@ class BulkAssignReviewerForm extends FormBase {
             border-top-left-radius: 6px;
             border-top-right-radius: 6px;
           }
-          .list-group-item strong { color: #333; }
+          .list-group-item strong { color: #333; font-size: 14px; }
           .list-group-item small { 
             color: #6c757d; 
-            font-size: 13px;
+            font-size: 12px;
           }
           
           /* Details/Summary for collapsible lists */
           details { 
-            margin-bottom: 1.5rem; 
+            margin-bottom: 15px; 
             border: 1px solid #dee2e6;
             border-radius: 6px;
             background: white;
@@ -214,6 +359,7 @@ class BulkAssignReviewerForm extends FormBase {
             background: #f8f9fa;
             border-radius: 6px;
             user-select: none;
+            font-size: 14px;
           }
           details summary:hover { 
             background: #e9ecef; 
@@ -232,18 +378,16 @@ class BulkAssignReviewerForm extends FormBase {
           
           /* Actions */
           .form-actions { 
-            margin-top: 1.5rem; 
-            padding-top: 1.5rem; 
+            margin-top: 15px; 
+            padding-top: 15px; 
             border-top: 2px solid #dee2e6; 
             display: flex; 
             gap: 10px;
-            background: white;
-            position: sticky;
-            bottom: 0;
+            background: #f8f9fa;
           }
           .form-actions .btn { 
             padding: 12px 28px; 
-            font-size: 16px; 
+            font-size: 15px; 
             border-radius: 6px; 
             font-weight: 500;
             cursor: pointer;
@@ -267,6 +411,9 @@ class BulkAssignReviewerForm extends FormBase {
             background: #6c757d; 
             color: white; 
           }
+          
+          /* AJAX loading indicator */
+          .ajax-progress { display: none !important; }
         ',
       ],
       'bulk_assign_modal_styles',
@@ -275,13 +422,18 @@ class BulkAssignReviewerForm extends FormBase {
     // Add body class for modal styling
     $form['#attributes']['class'][] = 'bulk-assign-form-wrapper';
 
-    // Get abstract details
-    $abstracts = $this->database->select('avt_conference_abstract_submissions', 'a')
-      ->fields('a', ['id', 'abstract_title', 'author_uid'])
-      ->condition('id', $abstract_id_array, 'IN')
-      ->condition('is_latest_version', 1)
-      ->execute()
-      ->fetchAll();
+    // Get abstract details from webform submissions directly
+    // The intermediate avt_conference_abstract_submissions table has been removed
+    $abstracts = [];
+    $webform_submissions = $this->entityTypeManager->getStorage('webform_submission')->loadMultiple($abstract_id_array);
+    foreach ($webform_submissions as $ws) {
+      $ws_data = $ws->getData();
+      $abstracts[] = (object) [
+        'id' => $ws->id(),
+        'abstract_title' => $ws_data['title'] ?? ($ws_data['abstract_title'] ?? 'Untitled'),
+        'author_uid' => $ws->getOwnerId(),
+      ];
+    }
 
     $form['#prefix'] = '<div id="bulk-assign-form-wrapper">';
     $form['#suffix'] = '</div>';
@@ -332,25 +484,82 @@ class BulkAssignReviewerForm extends FormBase {
       '#markup' => $abstract_list,
     ];
 
-    // Get all users with potential reviewer access
-    $reviewer_options = $this->getReviewerOptions($conference_id, $abstract_id_array);
+    // === FILTER SECTION ===
+    $form['filter_section'] = [
+      '#type' => 'container',
+      '#attributes' => ['class' => ['filter-section']],
+    ];
+
+    $form['filter_section']['filter_label'] = [
+      '#markup' => '<label>🔍 Filter Reviewers</label>',
+    ];
+
+    // Get current filter and search values
+    $current_filter = $form_state->getValue('user_filter', 'all');
+    $current_search = $form_state->getValue('search_text', '');
+
+    $form['filter_section']['user_filter'] = [
+      '#type' => 'radios',
+      '#options' => [
+        'all' => '👥 All Users',
+        'reviewers' => '👩‍🏫 Reviewers (This Conference)',
+        'participants' => '🎫 Participants (This Conference)',
+      ],
+      '#default_value' => $current_filter,
+      '#prefix' => '<div class="filter-radios">',
+      '#suffix' => '</div>',
+      '#ajax' => [
+        'callback' => '::updateReviewerList',
+        'wrapper' => 'reviewer-list-wrapper',
+        'event' => 'change',
+        'progress' => ['type' => 'none'],
+      ],
+    ];
+
+    $form['filter_section']['search_text'] = [
+      '#type' => 'textfield',
+      '#placeholder' => '🔎 Search by name or email...',
+      '#default_value' => $current_search,
+      '#prefix' => '<div class="search-container">',
+      '#suffix' => '</div>',
+      '#ajax' => [
+        'callback' => '::updateReviewerList',
+        'wrapper' => 'reviewer-list-wrapper',
+        'event' => 'keyup',
+        'progress' => ['type' => 'none'],
+      ],
+    ];
+
+    // === REVIEWER LIST WRAPPER (for AJAX updates) ===
+    $form['reviewer_wrapper'] = [
+      '#type' => 'container',
+      '#attributes' => ['id' => 'reviewer-list-wrapper'],
+    ];
+
+    // Get filtered reviewer options
+    $filter_result = $this->getFilteredReviewerOptions($conference_id, $abstract_id_array, $current_filter, $current_search);
+    $reviewer_options = $filter_result['options'];
+    $filter_label = $this->getFilterLabel($current_filter);
 
     if (empty($reviewer_options)) {
-      $form['no_reviewers'] = [
-        '#markup' => '<div class="alert alert-warning">
-          No eligible reviewers found. Users must be registered for this conference to be assigned as reviewers.
+      $no_reviewer_message = $this->getNoReviewersMessage($current_filter);
+      $form['reviewer_wrapper']['no_reviewers'] = [
+        '#markup' => '<div class="reviewer-list-container">
+          <div class="no-reviewers-message">
+            <div class="icon">🔍</div>
+            <h5>No reviewers found</h5>
+            <p>' . $no_reviewer_message . '</p>
+          </div>
         </div>',
       ];
-      return $form;
+    } else {
+      $form['reviewer_wrapper']['reviewers'] = [
+        '#type' => 'checkboxes',
+        '#options' => $reviewer_options,
+        '#prefix' => '<div class="reviewer-list-container">',
+        '#suffix' => '<div class="reviewer-count">Showing <strong>' . count($reviewer_options) . '</strong> ' . $filter_label . '</div></div>',
+      ];
     }
-
-    $form['reviewers'] = [
-      '#type' => 'checkboxes',
-      '#title' => $this->t('Select Reviewers'),
-      '#options' => $reviewer_options,
-      '#description' => $this->t('Select one or more reviewers. If a user does not have the "Reviewer" role, it will be automatically assigned.'),
-      '#required' => TRUE,
-    ];
 
     $form['notify'] = [
       '#type' => 'checkbox',
@@ -384,29 +593,108 @@ class BulkAssignReviewerForm extends FormBase {
   }
 
   /**
-   * Get eligible reviewer options.
+   * AJAX callback to update reviewer list based on filter/search.
    */
-  protected function getReviewerOptions($conference_id, $abstract_id_array) {
-    // Get authors of the selected abstracts (can't review own work)
-    $author_uids = $this->database->select('avt_conference_abstract_submissions', 'a')
-      ->fields('a', ['author_uid'])
-      ->condition('id', $abstract_id_array, 'IN')
-      ->execute()
-      ->fetchCol();
+  public function updateReviewerList(array &$form, FormStateInterface $form_state) {
+    return $form['reviewer_wrapper'];
+  }
 
-    // Get all active users (excluding authors and anonymous)
-    $query = $this->entityTypeManager->getStorage('user')->getQuery();
-    $query->condition('status', 1);
-    $query->condition('uid', 0, '<>'); // Exclude anonymous
-    if (!empty($author_uids)) {
-      $query->condition('uid', $author_uids, 'NOT IN'); // Exclude authors
+  /**
+   * Get message when no reviewers found for a filter.
+   */
+  protected function getNoReviewersMessage($filter) {
+    switch ($filter) {
+      case 'reviewers':
+        return 'No reviewers are assigned to this conference yet.<br><small>Assign reviewers via <strong>Bulk Assign</strong> → they will be auto-added to the conference panel.</small>';
+      case 'participants':
+        return 'No participants have registered for this conference yet.';
+      default:
+        return 'No eligible users found matching your criteria.<br><small>Try changing the filter or clearing the search.</small>';
     }
-    $query->accessCheck(FALSE);
-    
-    $user_ids = $query->execute();
+  }
+
+  /**
+   * Get label for the current filter.
+   */
+  protected function getFilterLabel($filter) {
+    switch ($filter) {
+      case 'reviewers':
+        return 'reviewers for this conference';
+      case 'participants':
+        return 'participants registered for this conference';
+      default:
+        return 'eligible users';
+    }
+  }
+
+  /**
+   * Get filtered reviewer options based on filter type and search.
+   */
+  protected function getFilteredReviewerOptions($conference_id, $abstract_id_array, $filter = 'all', $search = '') {
+    // Get authors of the selected abstracts (can't review own work)
+    $author_uids = [];
+    $webform_submissions = $this->entityTypeManager->getStorage('webform_submission')->loadMultiple($abstract_id_array);
+    foreach ($webform_submissions as $ws) {
+      $author_uids[] = $ws->getOwnerId();
+    }
+    $author_uids = array_unique($author_uids);
+
+    $user_ids = [];
+
+    switch ($filter) {
+      case 'reviewers':
+        // Get reviewers specifically assigned to THIS conference
+        $reviewer_uids = $this->database->select('avt_conference_reviewer_conferences', 'rc')
+          ->fields('rc', ['reviewer_uid'])
+          ->condition('conference_id', $conference_id)
+          ->condition('status', 'active')
+          ->execute()
+          ->fetchCol();
+        
+        if (!empty($reviewer_uids)) {
+          $user_ids = $reviewer_uids;
+        }
+        break;
+
+      case 'participants':
+        // Get participants registered for THIS conference via registration webform
+        $registration_webform = avt_conference_get_form_by_type($conference_id, 'registration');
+        if ($registration_webform) {
+          $query = $this->entityTypeManager->getStorage('webform_submission')->getQuery()
+            ->condition('webform_id', $registration_webform->id())
+            ->accessCheck(FALSE);
+          $reg_submission_ids = $query->execute();
+          
+          if (!empty($reg_submission_ids)) {
+            $reg_submissions = $this->entityTypeManager->getStorage('webform_submission')->loadMultiple($reg_submission_ids);
+            foreach ($reg_submissions as $rs) {
+              $uid = $rs->getOwnerId();
+              if ($uid > 0) {
+                $user_ids[] = $uid;
+              }
+            }
+            $user_ids = array_unique($user_ids);
+          }
+        }
+        break;
+
+      default:
+        // All active users
+        $query = $this->entityTypeManager->getStorage('user')->getQuery();
+        $query->condition('status', 1);
+        $query->condition('uid', 0, '<>');
+        $query->accessCheck(FALSE);
+        $user_ids = $query->execute();
+        break;
+    }
+
+    // Exclude authors (can't review own work)
+    if (!empty($author_uids) && !empty($user_ids)) {
+      $user_ids = array_diff($user_ids, $author_uids);
+    }
 
     if (empty($user_ids)) {
-      return [];
+      return ['options' => [], 'count' => 0];
     }
 
     // Get already assigned reviewers for these abstracts
@@ -417,7 +705,6 @@ class BulkAssignReviewerForm extends FormBase {
       ->execute()
       ->fetchAll();
     
-    // Group assignments by reviewer
     $reviewer_assignments = [];
     foreach ($assigned_reviewers as $assignment) {
       if (!isset($reviewer_assignments[$assignment->reviewer_uid])) {
@@ -425,6 +712,15 @@ class BulkAssignReviewerForm extends FormBase {
       }
       $reviewer_assignments[$assignment->reviewer_uid][] = $assignment->submission_id;
     }
+
+    // Get conference-specific reviewers for badge display
+    $conference_reviewers = $this->database->select('avt_conference_reviewer_conferences', 'rc')
+      ->fields('rc', ['reviewer_uid'])
+      ->condition('conference_id', $conference_id)
+      ->condition('status', 'active')
+      ->execute()
+      ->fetchCol();
+    $conference_reviewers = array_flip($conference_reviewers);
 
     // Load users
     $users = $this->entityTypeManager->getStorage('user')->loadMultiple($user_ids);
@@ -438,27 +734,60 @@ class BulkAssignReviewerForm extends FormBase {
         continue;
       }
       
-      $uid = $user->id();
-      $roles = $user->getRoles(TRUE); // Exclude authenticated role
-      $role_badge = in_array('reviewer', $roles) ? '👩‍🏫' : '⭐';
+      // Apply search filter
+      if (!empty($search)) {
+        $search_lower = strtolower(trim($search));
+        $name_lower = strtolower($user->getDisplayName());
+        $email_lower = strtolower($user->getEmail());
+        
+        if (strpos($name_lower, $search_lower) === FALSE && strpos($email_lower, $search_lower) === FALSE) {
+          continue;
+        }
+      }
       
-      // Check assignment status
+      $uid = $user->id();
+      $roles = $user->getRoles(TRUE);
+      
+      // Build display text with badges
+      $display = htmlspecialchars($user->getDisplayName());
+      
+      // Conference-specific reviewer badge (highest priority)
+      if (isset($conference_reviewers[$uid])) {
+        $display .= ' <span class="reviewer-badge badge-conf-reviewer">🎯 Conference Reviewer</span>';
+      } elseif (in_array('reviewer', $roles)) {
+        $display .= ' <span class="reviewer-badge badge-reviewer">👩‍🏫 Reviewer</span>';
+      } elseif (in_array('participant', $roles)) {
+        $display .= ' <span class="reviewer-badge badge-participant">🎫 Participant</span>';
+      } else {
+        $display .= ' <span class="reviewer-badge badge-new">⭐ New</span>';
+      }
+      
+      // Assignment status for selected abstracts
       $assigned_count = isset($reviewer_assignments[$uid]) ? count($reviewer_assignments[$uid]) : 0;
       
-      if ($assigned_count === 0) {
-        // Not assigned to any selected abstracts
-        $role_text = in_array('reviewer', $roles) ? ' (Reviewer)' : ' (New Reviewer)';
-        $options[$uid] = $user->getDisplayName() . ' ' . $role_badge . $role_text;
-      } elseif ($assigned_count === $total_abstracts) {
-        // Already assigned to ALL selected abstracts
-        $options[$uid] = $user->getDisplayName() . ' 📌 (Already Assigned to All)';
-      } else {
-        // Partially assigned
-        $options[$uid] = $user->getDisplayName() . ' ' . $role_badge . ' (Assigned to ' . $assigned_count . '/' . $total_abstracts . ')';
+      if ($assigned_count === $total_abstracts) {
+        $display .= ' <span class="reviewer-badge badge-assigned">📌 All Assigned</span>';
+      } elseif ($assigned_count > 0) {
+        $display .= ' <span class="reviewer-badge badge-assigned">' . $assigned_count . '/' . $total_abstracts . '</span>';
       }
+      
+      $options[$uid] = $display;
     }
 
-    return $options;
+    // Sort by name
+    asort($options);
+
+    return ['options' => $options, 'count' => count($options)];
+  }
+
+  /**
+   * Legacy method - redirects to new filtered method.
+   *
+   * @deprecated Use getFilteredReviewerOptions instead.
+   */
+  protected function getReviewerOptions($conference_id, $abstract_id_array) {
+    $result = $this->getFilteredReviewerOptions($conference_id, $abstract_id_array, 'all', '');
+    return $result['options'];
   }
 
   /**
@@ -517,6 +846,26 @@ class BulkAssignReviewerForm extends FormBase {
             $role_granted_count++;
           }
 
+          // Auto-add reviewer to conference panel if not already there
+          $existing_conference_assignment = $this->database->select('avt_conference_reviewer_conferences', 'rc')
+            ->condition('reviewer_uid', $reviewer_uid)
+            ->condition('conference_id', $conference_id)
+            ->countQuery()
+            ->execute()
+            ->fetchField();
+
+          if (!$existing_conference_assignment) {
+            $this->database->insert('avt_conference_reviewer_conferences')
+              ->fields([
+                'reviewer_uid' => $reviewer_uid,
+                'conference_id' => $conference_id,
+                'status' => 'active',
+                'assigned_at' => time(),
+                'assigned_by_uid' => $this->currentUser->id(),
+              ])
+              ->execute();
+          }
+
           // Send email notification if enabled
           if ($send_notification) {
             $this->sendReviewerNotification($reviewer_uid, $abstract_id, $conference_id);
@@ -528,30 +877,19 @@ class BulkAssignReviewerForm extends FormBase {
       }
 
       // Update abstract status to 'under_review' if still pending
-      $abstract = $this->database->select('avt_conference_abstract_submissions', 'a')
-        ->fields('a', ['status', 'webform_submission_id'])
-        ->condition('id', $abstract_id)
-        ->execute()
-        ->fetchObject();
-
-      if ($abstract && $abstract->status === 'pending') {
-        $this->database->update('avt_conference_abstract_submissions')
-          ->fields(['status' => 'under_review'])
-          ->condition('id', $abstract_id)
-          ->execute();
-
-        // Log status change
-        $this->database->insert('avt_conference_abstract_status_history')
-          ->fields([
-            'abstract_version_id' => $abstract_id,
-            'submission_id' => $abstract->webform_submission_id,
-            'old_status' => 'pending',
-            'new_status' => 'under_review',
-            'changed_by_uid' => $this->currentUser->id(),
-            'changed_at' => time(),
-            'change_reason' => 'Reviewers assigned (bulk assignment)',
-          ])
-          ->execute();
+      // Now using webform submission directly (old table removed)
+      $submission = $this->entityTypeManager->getStorage('webform_submission')->load($abstract_id);
+      
+      if ($submission) {
+        $submission_data = $submission->getData();
+        $current_status = $submission_data['abstract_status'] ?? 'pending';
+        
+        if ($current_status === 'pending') {
+          // Update status in webform submission data
+          $submission_data['abstract_status'] = 'under_review';
+          $submission->setData($submission_data);
+          $submission->save();
+        }
       }
     }
 
@@ -672,12 +1010,13 @@ class BulkAssignReviewerForm extends FormBase {
       return;
     }
 
-    // Get abstract details
-    $abstract = $this->database->select('avt_conference_abstract_submissions', 'a')
-      ->fields('a', ['abstract_title', 'webform_submission_id'])
-      ->condition('id', $abstract_id)
-      ->execute()
-      ->fetchObject();
+    // Get abstract details from webform submission directly (old table removed)
+    $submission = $this->entityTypeManager->getStorage('webform_submission')->load($abstract_id);
+    if (!$submission) {
+      return;
+    }
+    $submission_data = $submission->getData();
+    $abstract_title = $submission_data['title'] ?? ($submission_data['abstract_title'] ?? 'Untitled');
 
     // Get conference node
     $conference = $this->entityTypeManager->getStorage('node')->load($conference_id);
@@ -690,9 +1029,9 @@ class BulkAssignReviewerForm extends FormBase {
     $params = [
       'reviewer_name' => $reviewer->getDisplayName(),
       'conference_title' => $conference->getTitle(),
-      'abstract_title' => $abstract->abstract_title,
+      'abstract_title' => $abstract_title,
       'abstract_id' => $abstract_id,
-      'submission_id' => $abstract->webform_submission_id,
+      'submission_id' => $abstract_id,
     ];
 
     $mailManager->mail('avt_conference', 'reviewer_assignment', $reviewer->getEmail(), $reviewer->getPreferredLangcode(), $params, NULL, TRUE);

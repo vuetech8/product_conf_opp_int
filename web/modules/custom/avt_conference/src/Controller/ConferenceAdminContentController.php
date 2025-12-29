@@ -217,7 +217,6 @@ class ConferenceAdminContentController extends ControllerBase {
       '#markup' => '<div class="dashboard-section">
         <div class="admin-links mb-3">
           <a href="/conference-admin/conference/' . $conference_id . '/abstracts" class="btn btn-primary">📋 Manage Abstracts</a>
-          <a href="/node/' . $conference_id . '/edit" class="btn btn-outline-primary">✏️ Edit Conference</a>
           <a href="/conference-admin/conferences" class="btn btn-secondary">← Back to List</a>
         </div>
       </div>',

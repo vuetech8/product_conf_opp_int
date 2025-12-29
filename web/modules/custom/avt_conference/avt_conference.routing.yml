@@ -25,6 +25,15 @@ avt_conference.registration_thank_you:
     _access: 'TRUE'
   methods: [GET]
 
+# Reviewer registration form - share this URL with potential reviewers
+avt_conference.reviewer_registration:
+  path: '/reviewer/register'
+  defaults:
+    _form: '\Drupal\avt_conference\Form\ReviewerRegistrationForm'
+    _title: 'Reviewer Registration'
+  requirements:
+    _access: 'TRUE'
+  methods: [GET, POST]
 
 # Universal dashboard (multi-role)
 avt_conference.universal_dashboard:

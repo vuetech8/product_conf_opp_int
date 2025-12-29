@@ -117,28 +117,14 @@ class AbstractReviewForm extends FormBase {
       return $form;
     }
 
-    // Get the abstract submission to find the webform_submission_id
-    $database = \Drupal::database();
-    $abstract = $database->select('avt_conference_abstract_submissions', 'a')
-      ->fields('a', ['webform_submission_id'])
-      ->condition('id', $review->submission_id)
-      ->execute()
-      ->fetchObject();
-    
-    if (!$abstract || !$abstract->webform_submission_id) {
-      $form['error'] = [
-        '#markup' => '<div class="alert alert-danger" role="alert">' . 
-          '<h4 class="alert-heading">Abstract Not Found</h4>' .
-          '<p>' . $this->t('The abstract submission record could not be found.') . '</p>' .
-          '</div>',
-      ];
-      return $form;
-    }
+    // Get the abstract submission - submission_id now directly references webform_submission
+    // The intermediate avt_conference_abstract_submissions table has been removed
+    $webform_submission_id = $review->submission_id;
 
     // Load submission data using the webform_submission_id
     $submission = \Drupal::entityTypeManager()
       ->getStorage('webform_submission')
-      ->load($abstract->webform_submission_id);
+      ->load($webform_submission_id);
     
     if (!$submission) {
       $form['error'] = [
