@@ -37,10 +37,10 @@
   font-size: 0.9rem;
 }
 
-.stat-total { background: linear-gradient(135deg, #667eea 0%, #764ba2 100%); }
-.stat-pending { background: linear-gradient(135deg, #f093fb 0%, #f5576c 100%); }
-.stat-approved { background: linear-gradient(135deg, #43e97b 0%, #38f9d7 100%); }
-.stat-rejected { background: linear-gradient(135deg, #dc3545 0%, #c82333 100%); }
+.stat-total { background: linear-gradient(135deg, #2c3e50 0%, #34495e 100%); }
+.stat-pending { background: linear-gradient(135deg, #64748b 0%, #475569 100%); }
+.stat-approved { background: linear-gradient(135deg, #059669 0%, #047857 100%); }
+.stat-rejected { background: linear-gradient(135deg, #dc2626 0%, #b91c1c 100%); }
 
 /* Payment Table */
 .payment-table {
@@ -54,7 +54,7 @@
 }
 
 .payment-table thead {
-  background: linear-gradient(135deg, #2c3e50 0%, #34495e 100%);
+  background: #1a1a1a;
 }
 
 .payment-table thead th {
@@ -141,7 +141,7 @@
 
 /* Action Buttons */
 .btn-verify {
-  background: linear-gradient(135deg, #f5af19 0%, #f12711 100%);
+  background: #0d6efd;
   border: none;
   color: #fff;
   padding: 0.5rem 1rem;
@@ -151,15 +151,16 @@
 }
 
 .btn-verify:hover {
-  transform: scale(1.05);
-  box-shadow: 0 4px 12px rgba(241, 39, 17, 0.3);
+  background: #0b5ed7;
+  transform: scale(1.02);
+  box-shadow: 0 4px 12px rgba(13, 110, 253, 0.3);
   color: #fff;
 }
 
 .btn-view {
-  background: transparent;
-  border: 2px solid #6c757d;
-  color: #6c757d;
+  background: #198754;
+  border: none;
+  color: #fff;
   padding: 0.5rem 1rem;
   border-radius: 6px;
   font-weight: 600;
@@ -167,8 +168,27 @@
 }
 
 .btn-view:hover {
-  background: #6c757d;
+  background: #157347;
   color: #fff;
+  transform: scale(1.02);
+  box-shadow: 0 4px 12px rgba(25, 135, 84, 0.3);
+}
+
+/* Rejected button style */
+.payment-table .btn-danger {
+  background: #dc3545;
+  border: none;
+  color: #fff;
+  padding: 0.5rem 1rem;
+  border-radius: 6px;
+  font-weight: 600;
+  transition: all 0.3s ease;
+}
+
+.payment-table .btn-danger:hover {
+  background: #bb2d3b;
+  color: #fff;
+  transform: scale(1.02);
 }
 
 /* Payment Detail Page */

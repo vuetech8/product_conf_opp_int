@@ -54,53 +54,53 @@ class ConferenceAdminDashboardController extends ControllerBase {
     $build['statistics'] = [
       '#markup' => '<div class="dashboard-section">
         <h2>📊 Overview</h2>
-        <div class="stats-grid">
-          <div class="stat-card stat-card-primary">
-            <div class="stat-icon">🎪</div>
-            <div class="stat-content">
-              <div class="stat-number">' . $stats['conferences'] . '</div>
-              <div class="stat-label">My Conferences</div>
-              <div class="stat-detail">Total assigned</div>
+        <div class="row g-3">
+          <div class="col-md-4 col-lg-2">
+            <div class="card border-0 shadow-sm h-100 bg-dark text-white">
+              <div class="card-body text-center py-4">
+                <h2 class="display-4 fw-bold mb-1">' . $stats['conferences'] . '</h2>
+                <p class="mb-0 opacity-75">🎪 My Conferences</p>
+              </div>
             </div>
           </div>
-          <div class="stat-card stat-card-success">
-            <div class="stat-icon">🎤</div>
-            <div class="stat-content">
-              <div class="stat-number">' . $stats['speakers'] . '</div>
-              <div class="stat-label">Total Speakers</div>
-              <div class="stat-detail">Across all conferences</div>
+          <div class="col-md-4 col-lg-2">
+            <div class="card border-0 shadow-sm h-100 bg-success text-white">
+              <div class="card-body text-center py-4">
+                <h2 class="display-4 fw-bold mb-1">' . $stats['speakers'] . '</h2>
+                <p class="mb-0 opacity-75">🎤 Total Speakers</p>
+              </div>
             </div>
           </div>
-          <div class="stat-card stat-card-info">
-            <div class="stat-icon">👥</div>
-            <div class="stat-content">
-              <div class="stat-number">' . $stats['committee'] . '</div>
-              <div class="stat-label">Committee Members</div>
-              <div class="stat-detail">Across all conferences</div>
+          <div class="col-md-4 col-lg-2">
+            <div class="card border-0 shadow-sm h-100 bg-info text-white">
+              <div class="card-body text-center py-4">
+                <h2 class="display-4 fw-bold mb-1">' . $stats['committee'] . '</h2>
+                <p class="mb-0 opacity-75">👥 Committee Members</p>
+              </div>
             </div>
           </div>
-          <div class="stat-card stat-card-warning">
-            <div class="stat-icon">📋</div>
-            <div class="stat-content">
-              <div class="stat-number">' . $stats['webforms'] . '</div>
-              <div class="stat-label">My Webforms</div>
-              <div class="stat-detail">Linked to my conferences</div>
+          <div class="col-md-4 col-lg-2">
+            <div class="card border-0 shadow-sm h-100 bg-warning text-dark">
+              <div class="card-body text-center py-4">
+                <h2 class="display-4 fw-bold mb-1">' . $stats['webforms'] . '</h2>
+                <p class="mb-0 opacity-75">📋 My Webforms</p>
+              </div>
             </div>
           </div>
-          <div class="stat-card stat-card-danger">
-            <div class="stat-icon">📝</div>
-            <div class="stat-content">
-              <div class="stat-number">' . $stats['submissions'] . '</div>
-              <div class="stat-label">Total Submissions</div>
-              <div class="stat-detail">All webform responses</div>
+          <div class="col-md-4 col-lg-2">
+            <div class="card border-0 shadow-sm h-100 bg-danger text-white">
+              <div class="card-body text-center py-4">
+                <h2 class="display-4 fw-bold mb-1">' . $stats['submissions'] . '</h2>
+                <p class="mb-0 opacity-75">📝 Total Submissions</p>
+              </div>
             </div>
           </div>
-          <div class="stat-card stat-card-secondary">
-            <div class="stat-icon">✅</div>
-            <div class="stat-content">
-              <div class="stat-number">' . $stats['active_conferences'] . '</div>
-              <div class="stat-label">Active Conferences</div>
-              <div class="stat-detail">Currently published</div>
+          <div class="col-md-4 col-lg-2">
+            <div class="card border-0 shadow-sm h-100 bg-secondary text-white">
+              <div class="card-body text-center py-4">
+                <h2 class="display-4 fw-bold mb-1">' . $stats['active_conferences'] . '</h2>
+                <p class="mb-0 opacity-75">✅ Active Conferences</p>
+              </div>
             </div>
           </div>
         </div>

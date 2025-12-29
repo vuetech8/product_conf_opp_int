@@ -234,49 +234,67 @@ class ConferenceAdminContentController extends ControllerBase {
     $build['statistics'] = [
       '#markup' => '<div class="dashboard-section">
         <h2>📊 Conference Statistics</h2>
-        <div class="stats-grid">
-          <a href="/conference-admin/speakers" class="stat-card stat-card-success text-decoration-none">
-            <div class="stat-icon">🎤</div>
-            <div class="stat-content">
-              <div class="stat-number">' . $stats['speakers'] . '</div>
-              <div class="stat-label">Speakers</div>
-            </div>
-          </a>
-          <a href="/conference-admin/committee" class="stat-card stat-card-info text-decoration-none">
-            <div class="stat-icon">👥</div>
-            <div class="stat-content">
-              <div class="stat-number">' . $stats['committee'] . '</div>
-              <div class="stat-label">Committee Members</div>
-            </div>
-          </a>
-          <a href="#conference-forms" class="stat-card stat-card-warning text-decoration-none">
-            <div class="stat-icon">📋</div>
-            <div class="stat-content">
-              <div class="stat-number">' . $stats['webforms'] . '</div>
-              <div class="stat-label">Linked Webforms</div>
-            </div>
-          </a>
-          <a href="/conference-admin/conference/' . $conference_id . '/submissions" class="stat-card stat-card-danger text-decoration-none">
-            <div class="stat-icon">📝</div>
-            <div class="stat-content">
-              <div class="stat-number">' . $stats['total_submissions'] . '</div>
-              <div class="stat-label">Total Submissions</div>
-            </div>
-          </a>
-          <a href="/conference-admin/conference/' . $conference_id . '/abstracts" class="stat-card stat-card-primary text-decoration-none">
-            <div class="stat-icon">📄</div>
-            <div class="stat-content">
-              <div class="stat-number">' . $stats['abstracts'] . '</div>
-              <div class="stat-label">Abstract Submissions</div>
-            </div>
-          </a>
-          <a href="/conference-admin/conference/' . $conference_id . '/payments" class="stat-card ' . ($pending_payments > 0 ? 'stat-card-danger' : 'stat-card-success') . ' text-decoration-none">
-            <div class="stat-icon">💳</div>
-            <div class="stat-content">
-              <div class="stat-number">' . $pending_payments . '</div>
-              <div class="stat-label">Pending Payments</div>
-            </div>
-          </a>
+        <div class="row g-3">
+          <div class="col-md-4 col-lg-2">
+            <a href="/conference-admin/speakers" class="text-decoration-none">
+              <div class="card border-0 shadow-sm h-100 bg-success text-white">
+                <div class="card-body text-center py-4">
+                  <h2 class="display-4 fw-bold mb-1">' . $stats['speakers'] . '</h2>
+                  <p class="mb-0 opacity-75">🎤 Speakers</p>
+                </div>
+              </div>
+            </a>
+          </div>
+          <div class="col-md-4 col-lg-2">
+            <a href="/conference-admin/committee" class="text-decoration-none">
+              <div class="card border-0 shadow-sm h-100 bg-info text-white">
+                <div class="card-body text-center py-4">
+                  <h2 class="display-4 fw-bold mb-1">' . $stats['committee'] . '</h2>
+                  <p class="mb-0 opacity-75">👥 Committee</p>
+                </div>
+              </div>
+            </a>
+          </div>
+          <div class="col-md-4 col-lg-2">
+            <a href="#conference-forms" class="text-decoration-none">
+              <div class="card border-0 shadow-sm h-100 bg-warning text-dark">
+                <div class="card-body text-center py-4">
+                  <h2 class="display-4 fw-bold mb-1">' . $stats['webforms'] . '</h2>
+                  <p class="mb-0 opacity-75">📋 Webforms</p>
+                </div>
+              </div>
+            </a>
+          </div>
+          <div class="col-md-4 col-lg-2">
+            <a href="/conference-admin/conference/' . $conference_id . '/submissions" class="text-decoration-none">
+              <div class="card border-0 shadow-sm h-100 bg-danger text-white">
+                <div class="card-body text-center py-4">
+                  <h2 class="display-4 fw-bold mb-1">' . $stats['total_submissions'] . '</h2>
+                  <p class="mb-0 opacity-75">📝 Submissions</p>
+                </div>
+              </div>
+            </a>
+          </div>
+          <div class="col-md-4 col-lg-2">
+            <a href="/conference-admin/conference/' . $conference_id . '/abstracts" class="text-decoration-none">
+              <div class="card border-0 shadow-sm h-100 bg-primary text-white">
+                <div class="card-body text-center py-4">
+                  <h2 class="display-4 fw-bold mb-1">' . $stats['abstracts'] . '</h2>
+                  <p class="mb-0 opacity-75">📄 Abstracts</p>
+                </div>
+              </div>
+            </a>
+          </div>
+          <div class="col-md-4 col-lg-2">
+            <a href="/conference-admin/conference/' . $conference_id . '/payments" class="text-decoration-none">
+              <div class="card border-0 shadow-sm h-100 ' . ($pending_payments > 0 ? 'bg-danger' : 'bg-success') . ' text-white">
+                <div class="card-body text-center py-4">
+                  <h2 class="display-4 fw-bold mb-1">' . $pending_payments . '</h2>
+                  <p class="mb-0 opacity-75">💳 Pending Pay</p>
+                </div>
+              </div>
+            </a>
+          </div>
         </div>
       </div>',
     ];
