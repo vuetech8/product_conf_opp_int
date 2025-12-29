@@ -1,0 +1,162 @@
+/**
+ * Abstract Review Admin Styles
+ * Styles for submission details display in admin forms
+ */
+
+/* Admin Abstract View - Label styling */
+.admin-abstract-view label {
+  display: block !important;
+  font-size: 0.95rem !important;
+  font-weight: 800 !important;
+  text-transform: uppercase !important;
+  letter-spacing: 1.2px !important;
+  color: #1e3a8a !important;
+  margin-bottom: 0.75rem !important;
+  padding-bottom: 0.4rem !important;
+  border-bottom: 3px solid #3b82f6 !important;
+  width: fit-content !important;
+  background: transparent !important;
+  cursor: default !important;
+}
+
+/* Admin Abstract View - Form items spacing */
+.admin-abstract-view .form-item {
+  margin-bottom: 1.5rem !important;
+  padding-bottom: 1rem !important;
+  border-bottom: 1px solid #e9ecef !important;
+}
+
+.admin-abstract-view .form-item:last-child {
+  border-bottom: none !important;
+  margin-bottom: 0 !important;
+  padding-bottom: 0 !important;
+}
+
+/* Submission Details Card Body */
+.submission-details {
+  padding: 1.5rem !important;
+}
+
+/* Webform submission view styling */
+.submission-details .webform-submission-data,
+.admin-abstract-view .webform-submission-data {
+  border: none !important;
+  padding: 0 !important;
+  margin: 0 !important;
+}
+
+/* Form items spacing */
+.submission-details .webform-submission-data .form-item,
+.submission-details .form-item {
+  margin-bottom: 1.5rem !important;
+  padding-bottom: 1rem !important;
+  border-bottom: 1px solid #e9ecef !important;
+}
+
+.submission-details .webform-submission-data .form-item:last-child,
+.submission-details .form-item:last-child {
+  border-bottom: none !important;
+  margin-bottom: 0 !important;
+  padding-bottom: 0 !important;
+}
+
+/* Label styling - make them look like headings */
+.submission-details label,
+.submission-details .form-item label,
+.submission-details .webform-submission-data label,
+.submission-details .webform-submission-data .form-item__label,
+.submission-details .webform-submission-data .field__label,
+.submission-details .form-item-title label,
+.submission-details .js-form-item label,
+.submission-details .webform-element label,
+.submission-details .js-form-type-item label,
+.submission-details div[class*="form-item"] > label,
+.submission-details .card-body label,
+.card-body.submission-details label {
+  display: block !important;
+  font-size: 0.95rem !important;
+  font-weight: 800 !important;
+  text-transform: uppercase !important;
+  letter-spacing: 1.2px !important;
+  color: #1e3a8a !important;
+  margin-bottom: 0.75rem !important;
+  padding-bottom: 0.4rem !important;
+  border-bottom: 3px solid #3b82f6 !important;
+  width: fit-content !important;
+  background: transparent !important;
+  cursor: default !important;
+}
+
+/* Field values styling */
+.submission-details .webform-submission-data .field__item,
+.submission-details .webform-submission-data .form-item__value,
+.submission-details .webform-submission-data .webform-element,
+.submission-details .form-item .form-text {
+  font-size: 1rem !important;
+  color: #212529 !important;
+  line-height: 1.6 !important;
+}
+
+/* Field items list */
+.submission-details .webform-submission-data .field__items {
+  padding-left: 0 !important;
+  list-style: none !important;
+}
+
+/* Long text fields */
+.submission-details .webform-submission-data .field--type-string-long .field__item {
+  white-space: pre-wrap !important;
+}
+
+/* Empty value styling */
+.submission-details .webform-submission-data .field__item:empty::after,
+.submission-details .webform-submission-data .form-item__value:empty::after {
+  content: "Not provided";
+  color: #adb5bd;
+  font-style: italic;
+}
+
+/* Review Reports Accordion */
+#reviewsAccordion .accordion-item {
+  margin-bottom: 0.5rem;
+  border: 1px solid #dee2e6;
+  border-radius: 0.5rem;
+  overflow: hidden;
+}
+
+#reviewsAccordion .accordion-button {
+  padding: 1rem 1.25rem;
+  background-color: #f8f9fa;
+}
+
+#reviewsAccordion .accordion-button:not(.collapsed) {
+  background-color: #e7f1ff;
+  color: #0c63e4;
+}
+
+#reviewsAccordion .accordion-body {
+  padding: 1.25rem;
+  background-color: #ffffff;
+}
+
+/* Reviewer info in accordion header */
+#reviewsAccordion .accordion-button .d-flex.flex-column span.fw-semibold {
+  font-size: 1rem;
+  color: #212529;
+}
+
+#reviewsAccordion .accordion-button .d-flex.flex-column small.text-muted {
+  font-size: 0.85rem;
+}
+
+/* Review content labels */
+.accordion-body label.form-label {
+  display: inline-block !important;
+  font-size: 0.75rem !important;
+  font-weight: 600 !important;
+  text-transform: uppercase !important;
+  letter-spacing: 0.5px !important;
+  color: #6c757d !important;
+  padding-bottom: 3px !important;
+  margin-bottom: 0 !important;
+}

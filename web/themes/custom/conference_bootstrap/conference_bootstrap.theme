@@ -160,16 +160,18 @@ function conference_bootstrap_preprocess_page(&$variables) {
     }
   }
   if ($node = \Drupal::routeMatch()->getParameter('node')) {
-    $variables['content_type'] = $node->bundle();
-    if ($node instanceof \Drupal\node\NodeInterface && $node->bundle() === 'department') {
-      // Only pass field_slider to the template
-      if ($node->hasField('field_slider') && !$node->get('field_slider')->isEmpty()) {
-        $variables['field_slider'] = $node->get('field_slider')->referencedEntities();
-      }
+    // Ensure $node is actually a node object, not just an ID string
+    if (is_string($node) || is_numeric($node)) {
+      $node = \Drupal\node\Entity\Node::load($node);
     }
-    // Check if the current page is a node.
     if ($node instanceof \Drupal\node\NodeInterface) {
-
+      $variables['content_type'] = $node->bundle();
+      if ($node->bundle() === 'department') {
+        // Only pass field_slider to the template
+        if ($node->hasField('field_slider') && !$node->get('field_slider')->isEmpty()) {
+          $variables['field_slider'] = $node->get('field_slider')->referencedEntities();
+        }
+      }
       // Set the page title to the node title.
       $variables['page']['title'] = $node->getTitle();
     }

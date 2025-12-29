@@ -11,6 +11,7 @@ use Symfony\Component\HttpFoundation\RedirectResponse;
 use Symfony\Component\HttpKernel\Exception\NotFoundHttpException;
 use Symfony\Component\HttpKernel\Exception\AccessDeniedException;
 use Drupal\Core\Render\Markup;
+use Drupal\avt_conference\Helper\PaymentHelper;
 
 /**
  * Controller for Conference Admin content management.
@@ -217,6 +218,7 @@ class ConferenceAdminContentController extends ControllerBase {
       '#markup' => '<div class="dashboard-section">
         <div class="admin-links mb-3">
           <a href="/conference-admin/conference/' . $conference_id . '/abstracts" class="btn btn-primary">📋 Manage Abstracts</a>
+          <a href="/conference-admin/conference/' . $conference_id . '/payments" class="btn btn-success">💳 Verify Payments</a>
           <a href="/conference-admin/conferences" class="btn btn-secondary">← Back to List</a>
         </div>
       </div>',
@@ -224,6 +226,10 @@ class ConferenceAdminContentController extends ControllerBase {
     
     // Get conference statistics
     $stats = $this->getConferenceStatistics($node);
+    
+    // Get payment statistics
+    $payment_stats = PaymentHelper::getPaymentStats($conference_id);
+    $pending_payments = $payment_stats['pending'] + $payment_stats['resubmitted'];
     
     $build['statistics'] = [
       '#markup' => '<div class="dashboard-section">
@@ -262,6 +268,13 @@ class ConferenceAdminContentController extends ControllerBase {
             <div class="stat-content">
               <div class="stat-number">' . $stats['abstracts'] . '</div>
               <div class="stat-label">Abstract Submissions</div>
+            </div>
+          </a>
+          <a href="/conference-admin/conference/' . $conference_id . '/payments" class="stat-card ' . ($pending_payments > 0 ? 'stat-card-danger' : 'stat-card-success') . ' text-decoration-none">
+            <div class="stat-icon">💳</div>
+            <div class="stat-content">
+              <div class="stat-number">' . $pending_payments . '</div>
+              <div class="stat-label">Pending Payments</div>
             </div>
           </a>
         </div>

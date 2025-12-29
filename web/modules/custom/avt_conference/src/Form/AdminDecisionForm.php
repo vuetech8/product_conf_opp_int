@@ -239,78 +239,121 @@ class AdminDecisionForm extends FormBase {
       $accordion_html = '<div class="accordion accordion-flush border rounded" id="reviewsAccordion" style="box-shadow: 0 0.125rem 0.25rem rgba(0,0,0,0.075);">';
       
       foreach ($reviews as $index => $review) {
-        $reviewer_name = $review->reviewer_name ?? 'Unknown';
+        $reviewer_name = $review->reviewer_name ?? 'Unknown Reviewer';
+        $reviewer_email = $review->reviewer_email ?? '';
         $collapsed = $index > 0 ? 'collapsed' : '';
         $show = $index === 0 ? 'show' : '';
         
-        $recommendation_badge = match(strtolower($review->recommendation ?? '')) {
-          'accept' => '<span class="badge bg-success fs-6 px-2 py-1">✅ Accept</span>',
-          'reject' => '<span class="badge bg-danger fs-6 px-2 py-1">❌ Reject</span>',
-          'minor_revision' => '<span class="badge bg-warning text-dark fs-6 px-2 py-1">📝 Minor Revision</span>',
-          'major_revision' => '<span class="badge bg-warning text-dark fs-6 px-2 py-1">📋 Major Revision</span>',
-          default => '<span class="badge bg-secondary fs-6 px-2 py-1">N/A</span>',
-        };
+        // Status badge based on review status and recommendation
+        $status_display = '';
+        if ($review->status === 'completed') {
+          $recommendation_badges = [
+            'accept' => '<span class="badge bg-success fs-6 px-3 py-1">✅ Accepted</span>',
+            'reject' => '<span class="badge bg-danger fs-6 px-3 py-1">❌ Rejected</span>',
+            'decline' => '<span class="badge bg-secondary fs-6 px-3 py-1">🚫 Declined</span>',
+          ];
+          $status_display = $recommendation_badges[$review->recommendation] ?? '<span class="badge bg-success fs-6 px-3 py-1">✅ Completed</span>';
+        } elseif ($review->status === 'declined') {
+          $status_display = '<span class="badge bg-secondary fs-6 px-3 py-1">🚫 Declined</span>';
+        } else {
+          $status_display = '<span class="badge bg-warning text-dark fs-6 px-3 py-1">⏳ ' . ucfirst($review->status) . '</span>';
+        }
 
         $accordion_html .= '
           <div class="accordion-item border-0 border-bottom">
             <h2 class="accordion-header" id="heading' . $index . '">
               <button class="accordion-button ' . $collapsed . ' fw-semibold" type="button" data-bs-toggle="collapse" data-bs-target="#collapse' . $index . '" aria-expanded="' . ($index === 0 ? 'true' : 'false') . '" aria-controls="collapse' . $index . '" style="background-color: ' . ($index === 0 ? '#e7f3ff' : '#f8f9fa') . ';">
                 <div class="w-100 d-flex justify-content-between align-items-center pe-3">
-                  <span><i class="bi bi-person-badge me-2" style="color: #0d6efd;"></i><strong>Reviewer ' . ($index + 1) . ':</strong> ' . htmlspecialchars($reviewer_name) . '</span>
-                  ' . $recommendation_badge . '
+                  <div class="d-flex flex-column">
+                    <span><i class="bi bi-person-badge me-2" style="color: #0d6efd;"></i><strong>' . htmlspecialchars($reviewer_name) . '</strong></span>
+                    <small class="text-muted ms-4">' . htmlspecialchars($reviewer_email) . '</small>
+                  </div>
+                  ' . $status_display . '
                 </div>
               </button>
             </h2>
             <div id="collapse' . $index . '" class="accordion-collapse collapse ' . $show . '" aria-labelledby="heading' . $index . '" data-bs-parent="#reviewsAccordion">
               <div class="accordion-body" style="background-color: #ffffff;">
+        ';
+        
+        // Only show review details if completed (not declined)
+        if ($review->status === 'completed' && $review->recommendation !== 'decline') {
+          // Recommendation
+          $recommendation_display = match($review->recommendation) {
+            'accept' => '<span class="badge bg-success fs-5 px-3 py-2">✅ Accept - Ready for presentation</span>',
+            'reject' => '<span class="badge bg-danger fs-5 px-3 py-2">❌ Reject - Does not meet standards</span>',
+            default => '<span class="badge bg-secondary fs-5 px-3 py-2">' . ucfirst($review->recommendation) . '</span>',
+          };
+          
+          $accordion_html .= '
                 <div class="mb-4">
-                  <h6 class="fw-bold mb-3 d-flex align-items-center" style="color: #0d6efd;">
-                    <i class="bi bi-star-fill text-warning me-2"></i>
-                    Ratings Overview
-                  </h6>
-                  <div class="row g-3">
-                    <div class="col-6 col-md-3">
-                      <div class="p-3 text-center rounded" style="background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);">
-                        <small class="d-block text-white mb-1 fw-semibold">Overall</small>
-                        <span class="badge bg-white text-dark fs-5 px-3 py-2">' . ($review->overall_rating ?? 'N/A') . '/5</span>
-                      </div>
-                    </div>
-                    <div class="col-6 col-md-3">
-                      <div class="p-3 text-center rounded" style="background: linear-gradient(135deg, #f093fb 0%, #f5576c 100%);">
-                        <small class="d-block text-white mb-1 fw-semibold">Originality</small>
-                        <span class="badge bg-white text-dark fs-5 px-3 py-2">' . ($review->originality_rating ?? 'N/A') . '/5</span>
-                      </div>
-                    </div>
-                    <div class="col-6 col-md-3">
-                      <div class="p-3 text-center rounded" style="background: linear-gradient(135deg, #4facfe 0%, #00f2fe 100%);">
-                        <small class="d-block text-white mb-1 fw-semibold">Quality</small>
-                        <span class="badge bg-white text-dark fs-5 px-3 py-2">' . ($review->quality_rating ?? 'N/A') . '/5</span>
-                      </div>
-                    </div>
-                    <div class="col-6 col-md-3">
-                      <div class="p-3 text-center rounded" style="background: linear-gradient(135deg, #43e97b 0%, #38f9d7 100%);">
-                        <small class="d-block text-white mb-1 fw-semibold">Relevance</small>
-                        <span class="badge bg-white text-dark fs-5 px-3 py-2">' . ($review->relevance_rating ?? 'N/A') . '/5</span>
-                      </div>
-                    </div>
+                  <h6 class="fw-bold mb-2 text-muted text-uppercase small" style="border-bottom: 2px solid #198754; display: inline-block; padding-bottom: 3px; letter-spacing: 0.5px;">Recommendation</h6>
+                  <div class="mt-2">' . $recommendation_display . '</div>
+                </div>
+          ';
+          
+          // Overall Marks
+          if (!empty($review->overall_marks)) {
+            $accordion_html .= '
+                <div class="mb-4">
+                  <h6 class="fw-bold mb-2 text-muted text-uppercase small" style="border-bottom: 2px solid #0d6efd; display: inline-block; padding-bottom: 3px; letter-spacing: 0.5px;">Overall Marks</h6>
+                  <div class="mt-2">
+                    <span class="fs-3 fw-bold text-primary">' . number_format($review->overall_marks, 1) . '</span>
+                    <span class="text-muted fs-5">/10</span>
+                    <span class="ms-2 fs-5">⭐</span>
                   </div>
                 </div>
-                
-                <div class="mb-3">
-                  <h6 class="fw-bold mb-2 d-flex align-items-center" style="color: #0d6efd;">
-                    <i class="bi bi-chat-left-text me-2"></i>
-                    Reviewer Comments
-                  </h6>
-                  <div class="p-3 rounded border" style="background-color: #f8f9fa;">
-                    <div style="color: #212529; line-height: 1.6;">
-                      ' . nl2br(htmlspecialchars($review->reviewer_comments ?? 'No comments provided')) . '
-                    </div>
-                  </div>
+            ';
+          } else {
+            $accordion_html .= '
+                <div class="mb-4">
+                  <h6 class="fw-bold mb-2 text-muted text-uppercase small" style="border-bottom: 2px solid #0d6efd; display: inline-block; padding-bottom: 3px; letter-spacing: 0.5px;">Overall Marks</h6>
+                  <div class="mt-2"><span class="text-muted fst-italic">Not provided</span></div>
                 </div>
-                
-                <div class="text-muted small mt-3 p-2 rounded" style="background-color: #f8f9fa;">
+            ';
+          }
+          
+          // Detailed Feedback
+          if (!empty($review->reviewer_comments)) {
+            $accordion_html .= '
+                <div class="mb-4">
+                  <h6 class="fw-bold mb-2 text-muted text-uppercase small" style="border-bottom: 2px solid #17a2b8; display: inline-block; padding-bottom: 3px; letter-spacing: 0.5px;">Detailed Feedback</h6>
+                  <div class="mt-2 p-3 bg-light rounded border" style="white-space: pre-wrap; color: #212529; line-height: 1.6;">' . htmlspecialchars($review->reviewer_comments) . '</div>
+                </div>
+            ';
+          } else {
+            $accordion_html .= '
+                <div class="mb-4">
+                  <h6 class="fw-bold mb-2 text-muted text-uppercase small" style="border-bottom: 2px solid #17a2b8; display: inline-block; padding-bottom: 3px; letter-spacing: 0.5px;">Detailed Feedback</h6>
+                  <div class="mt-2"><span class="text-muted fst-italic">No feedback provided</span></div>
+                </div>
+            ';
+          }
+        } 
+        // Show decline reason if reviewer declined
+        elseif ($review->status === 'declined' || $review->recommendation === 'decline') {
+          if (!empty($review->decline_reason)) {
+            $accordion_html .= '
+                <div class="mb-4">
+                  <h6 class="fw-bold mb-2 text-muted text-uppercase small" style="border-bottom: 2px solid #ffc107; display: inline-block; padding-bottom: 3px; letter-spacing: 0.5px;">Reason for Declining</h6>
+                  <div class="mt-2 p-3 bg-warning bg-opacity-10 rounded border border-warning" style="white-space: pre-wrap;">' . htmlspecialchars($review->decline_reason) . '</div>
+                </div>
+            ';
+          } else {
+            $accordion_html .= '
+                <div class="alert alert-secondary mb-0">
+                  <i class="bi bi-info-circle me-2"></i>
+                  The reviewer declined to review this abstract.
+                </div>
+            ';
+          }
+        }
+        
+        // Timestamp
+        $accordion_html .= '
+                <div class="text-muted small mt-3 p-2 rounded border-top">
                   <i class="bi bi-clock me-1"></i>
-                  <strong>Submitted:</strong> ' . ($review->reviewed_at ? date('F j, Y g:i A', $review->reviewed_at) : 'N/A') . '
+                  <strong>Submitted:</strong> ' . ($review->reviewed_at ? date('F j, Y, g:i a', $review->reviewed_at) : 'Not yet submitted') . '
                 </div>
               </div>
             </div>

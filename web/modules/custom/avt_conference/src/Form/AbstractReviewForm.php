@@ -139,6 +139,11 @@ class AbstractReviewForm extends FormBase {
     $data = $submission->getData();
     $abstract_title = $data['abstract_title'] ?? $data['title'] ?? 'Abstract #' . $review->submission_id;
 
+    // Get comprehensive abstract data using helper (same as admin form)
+    $abstract_data = \Drupal\avt_conference\Helper\AbstractReviewHelper::getAbstractData($webform_submission_id);
+    $formatted_fields = $abstract_data ? $abstract_data['fields'] : [];
+    $meta = $abstract_data ? $abstract_data['meta'] : [];
+
     // Load conference data
     $conference = \Drupal::entityTypeManager()
       ->getStorage('node')
@@ -187,6 +192,42 @@ class AbstractReviewForm extends FormBase {
           .card-body { padding: 20px !important; }
           .card-body .form-item { margin-bottom: 15px; }
           .card-body .description { margin-top: 8px; margin-bottom: 8px; }
+          
+          /* Webform submission view styling */
+          .abstract-details .webform-submission-data { border: none !important; }
+          .abstract-details .webform-submission-data .form-item { margin-bottom: 1.25rem; padding-bottom: 1rem; border-bottom: 1px solid #e9ecef; }
+          .abstract-details .webform-submission-data .form-item:last-child { border-bottom: none; margin-bottom: 0; padding-bottom: 0; }
+          .abstract-details .webform-submission-data label,
+          .abstract-details .webform-submission-data .form-item__label,
+          .abstract-details .webform-submission-data .field__label { 
+            display: block;
+            font-size: 0.75rem;
+            font-weight: 600;
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+            color: #6c757d;
+            margin-bottom: 0.5rem;
+            padding-bottom: 0.25rem;
+            border-bottom: 2px solid #0d6efd;
+            width: fit-content;
+          }
+          .abstract-details .webform-submission-data .field__item,
+          .abstract-details .webform-submission-data .form-item__value,
+          .abstract-details .webform-submission-data .webform-element { 
+            font-size: 1rem;
+            color: #212529;
+            line-height: 1.6;
+          }
+          .abstract-details .webform-submission-data .field__items { padding-left: 0; list-style: none; }
+          .abstract-details .webform-submission-data .field--type-string-long .field__item { white-space: pre-wrap; }
+          
+          /* Empty value styling */
+          .abstract-details .webform-submission-data .field__item:empty::after,
+          .abstract-details .webform-submission-data .form-item__value:empty::after { 
+            content: "Not provided"; 
+            color: #adb5bd; 
+            font-style: italic; 
+          }
         ',
       ],
       'review_form_styles',
@@ -216,17 +257,67 @@ class AbstractReviewForm extends FormBase {
 
     // Check if already completed
     if ($review->status === 'completed') {
+      // Load submission for abstract details
+      $submission = \Drupal::entityTypeManager()->getStorage('webform_submission')->load($review->submission_id);
+      $reviewed_date = $review->reviewed_at ?? $review->updated_at ?? time();
+      
       $form['completed_message'] = [
-        '#markup' => '<div class="alert alert-success" role="alert">' . 
+        '#markup' => '<div class="alert alert-success mb-3" role="alert">' . 
           '<h4 class="alert-heading">✅ Review Already Submitted</h4>' .
-          '<p>' . $this->t('You have already submitted your review for this abstract on @date.', [
-            '@date' => date('F j, Y', $review->submitted_at),
+          '<p class="mb-0">' . $this->t('You have already submitted your review for this abstract on @date.', [
+            '@date' => date('F j, Y', $reviewed_date),
           ]) . '</p>' .
           '</div>',
+        '#weight' => -50,
       ];
       
-      // Show submitted review
-      $form['submitted_review'] = $this->buildReviewSummary($review);
+      // Two-column layout
+      $form['layout_start'] = [
+        '#markup' => '<div class="review-layout">',
+        '#weight' => -40,
+      ];
+      
+      // LEFT SIDE - Abstract Details
+      $form['left_column'] = [
+        '#type' => 'container',
+        '#attributes' => ['class' => ['review-left']],
+        '#weight' => -30,
+      ];
+      
+      $form['left_column']['abstract_card'] = [
+        '#type' => 'container',
+        '#attributes' => ['class' => ['abstract-details']],
+      ];
+
+      $form['left_column']['abstract_card']['header'] = [
+        '#markup' => '<div class="card shadow-sm"><div class="card-header bg-light"><h5 class="mb-0">📋 Abstract Information</h5></div><div class="card-body">',
+      ];
+
+      // Render webform submission using Drupal's view builder
+      if ($submission) {
+        $form['left_column']['abstract_card']['submission_view'] = \Drupal::entityTypeManager()
+          ->getViewBuilder('webform_submission')
+          ->view($submission, 'default');
+      }
+
+      $form['left_column']['abstract_card']['footer'] = [
+        '#markup' => '</div></div>',
+      ];
+      
+      // RIGHT SIDE - Submitted Review
+      $form['right_column'] = [
+        '#type' => 'container',
+        '#attributes' => ['class' => ['review-right']],
+        '#weight' => -20,
+      ];
+      
+      $form['right_column']['review_summary'] = $this->buildReviewSummary($review);
+      
+      // Close layout
+      $form['layout_end'] = [
+        '#markup' => '</div>',
+        '#weight' => -10,
+      ];
       
       return $form;
     }
@@ -261,27 +352,23 @@ class AbstractReviewForm extends FormBase {
       '#weight' => -80,
     ];
 
+    // Use Drupal's built-in webform submission view
     $form['left_column']['abstract_card'] = [
-      '#markup' => Markup::create('<div class="abstract-details">
-        <div class="card shadow-sm">
-          <div class="card-header bg-light">
-            <h5 class="mb-0">📋 Abstract Information</h5>
-          </div>
-          <div class="card-body">
-            <h4 class="text-primary mb-3">' . htmlspecialchars($abstract_title) . '</h4>' .
-            (!empty($data['authors']) ? '<div class="mb-3"><strong>Authors:</strong><br><span class="text-muted">' . nl2br(htmlspecialchars($data['authors'])) . '</span></div>' : '') .
-            (!empty($data['affiliation']) ? '<div class="mb-3"><strong>Affiliation:</strong><br><span class="text-muted">' . htmlspecialchars($data['affiliation']) . '</span></div>' : '') .
-            (!empty($data['keywords']) ? '<div class="mb-3"><strong>Keywords:</strong><br><span class="badge bg-secondary me-1">' . implode('</span> <span class="badge bg-secondary me-1">', array_map('htmlspecialchars', explode(',', $data['keywords']))) . '</span></div>' : '') .
-            (!empty($data['abstract']) ? '
-            <div class="mb-0">
-              <strong class="d-block mb-2">Abstract:</strong>
-              <div class="p-3 bg-light border-start border-primary border-4" style="max-height: 400px; overflow-y: auto;">
-                ' . nl2br(htmlspecialchars($data['abstract'])) . '
-              </div>
-            </div>' : '') . '
-          </div>
-        </div>
-      </div>'),
+      '#type' => 'container',
+      '#attributes' => ['class' => ['abstract-details']],
+    ];
+
+    $form['left_column']['abstract_card']['header'] = [
+      '#markup' => '<div class="card shadow-sm"><div class="card-header bg-light"><h5 class="mb-0">📋 Abstract Information</h5></div><div class="card-body">',
+    ];
+
+    // Render webform submission using Drupal's view builder
+    $form['left_column']['abstract_card']['submission_view'] = \Drupal::entityTypeManager()
+      ->getViewBuilder('webform_submission')
+      ->view($submission, 'default');
+
+    $form['left_column']['abstract_card']['footer'] = [
+      '#markup' => '</div></div>',
     ];
 
     // RIGHT SIDE - Review Form
@@ -299,6 +386,7 @@ class AbstractReviewForm extends FormBase {
       '#options' => [
         'accept' => $this->t('✅ Accept - Ready for presentation'),
         'reject' => $this->t('❌ Reject - Does not meet standards'),
+        'decline' => $this->t('🚫 Decline to Review - Cannot review this abstract'),
       ],
       '#required' => TRUE,
       '#prefix' => '<div class="card mb-3 shadow-sm">
@@ -309,8 +397,46 @@ class AbstractReviewForm extends FormBase {
       '#suffix' => '</div></div>',
     ];
 
-    // Detailed Feedback (NOT MANDATORY)
-    $form['right_column']['reviewer_comments'] = [
+    // Decline reason (shown only when decline is selected)
+    $form['right_column']['decline_reason_wrapper'] = [
+      '#type' => 'container',
+      '#tree' => TRUE,
+      '#states' => [
+        'visible' => [
+          ':input[name="recommendation"]' => ['value' => 'decline'],
+        ],
+      ],
+    ];
+    $form['right_column']['decline_reason_wrapper']['decline_reason'] = [
+      '#type' => 'textarea',
+      '#title' => $this->t('Reason for Declining'),
+      '#description' => $this->t('Please briefly explain why you cannot review this abstract.'),
+      '#rows' => 3,
+      '#required' => FALSE,
+      '#states' => [
+        'required' => [
+          ':input[name="recommendation"]' => ['value' => 'decline'],
+        ],
+      ],
+      '#prefix' => '<div class="card mb-3 shadow-sm border-warning">
+        <div class="card-header bg-warning text-dark">
+          <h5 class="mb-0">📝 Decline Reason <span class="badge bg-danger">Required when declining</span></h5>
+        </div>
+        <div class="card-body">',
+      '#suffix' => '</div></div>',
+    ];
+
+    // Detailed Feedback (shown only for accept/reject, hidden for decline)
+    $form['right_column']['feedback_wrapper'] = [
+      '#type' => 'container',
+      '#tree' => TRUE,
+      '#states' => [
+        'invisible' => [
+          ':input[name="recommendation"]' => ['value' => 'decline'],
+        ],
+      ],
+    ];
+    $form['right_column']['feedback_wrapper']['reviewer_comments'] = [
       '#type' => 'textarea',
       '#title' => $this->t('Detailed Feedback'),
       '#description' => $this->t('Provide constructive feedback for the authors. Focus on strengths and areas for improvement.'),
@@ -325,82 +451,31 @@ class AbstractReviewForm extends FormBase {
       '#suffix' => '</div></div>',
     ];
 
-    // Review Criteria Accordion (NOT MANDATORY)
-    $rating_options = [
-      1 => '1 - Poor',
-      2 => '2 - Fair',
-      3 => '3 - Good',
-      4 => '4 - Very Good',
-      5 => '5 - Excellent',
+    // Overall Marks (shown only for accept/reject, hidden for decline)
+    $form['right_column']['marks_wrapper'] = [
+      '#type' => 'container',
+      '#tree' => TRUE,
+      '#states' => [
+        'invisible' => [
+          ':input[name="recommendation"]' => ['value' => 'decline'],
+        ],
+      ],
     ];
-
-    $form['right_column']['criteria_section'] = [
-      '#markup' => Markup::create('<div class="card mb-3 shadow-sm">
+    $form['right_column']['marks_wrapper']['overall_marks'] = [
+      '#type' => 'number',
+      '#title' => $this->t('Overall Marks (1-10)'),
+      '#description' => $this->t('Rate this abstract from 1 to 10. Decimals allowed (e.g., 7.5, 8.2).'),
+      '#min' => 1,
+      '#max' => 10,
+      '#step' => 0.1,
+      '#required' => FALSE,
+      '#placeholder' => $this->t('e.g., 7.5'),
+      '#prefix' => '<div class="card mb-3 shadow-sm">
         <div class="card-header bg-primary text-white">
-          <h5 class="mb-0">⭐ Review Criteria <span class="badge bg-secondary">Optional</span></h5>
-          <small>Click to expand and rate specific criteria</small>
+          <h5 class="mb-0">⭐ Overall Marks <span class="badge bg-secondary">Optional</span></h5>
         </div>
-        <div class="card-body criteria-accordion">'),
-    ];
-
-    $form['right_column']['quality_details'] = [
-      '#type' => 'details',
-      '#title' => $this->t('Quality of Research'),
-      '#open' => FALSE,
-    ];
-
-    $form['right_column']['quality_details']['quality_rating'] = [
-      '#type' => 'radios',
-      '#title' => $this->t('Rate the quality'),
-      '#description' => $this->t('Assess the overall quality, rigor, and soundness of the research methodology.'),
-      '#options' => $rating_options,
-      '#required' => FALSE,
-    ];
-
-    $form['right_column']['originality_details'] = [
-      '#type' => 'details',
-      '#title' => $this->t('Originality & Innovation'),
-      '#open' => FALSE,
-    ];
-
-    $form['right_column']['originality_details']['originality_rating'] = [
-      '#type' => 'radios',
-      '#title' => $this->t('Rate the originality'),
-      '#description' => $this->t('Evaluate the novelty and innovative aspects of the work.'),
-      '#options' => $rating_options,
-      '#required' => FALSE,
-    ];
-
-    $form['right_column']['relevance_details'] = [
-      '#type' => 'details',
-      '#title' => $this->t('Relevance to Conference'),
-      '#open' => FALSE,
-    ];
-
-    $form['right_column']['relevance_details']['relevance_rating'] = [
-      '#type' => 'radios',
-      '#title' => $this->t('Rate the relevance'),
-      '#description' => $this->t('Rate how well the abstract aligns with the conference themes and scope.'),
-      '#options' => $rating_options,
-      '#required' => FALSE,
-    ];
-
-    $form['right_column']['clarity_details'] = [
-      '#type' => 'details',
-      '#title' => $this->t('Clarity & Presentation'),
-      '#open' => FALSE,
-    ];
-
-    $form['right_column']['clarity_details']['clarity_rating'] = [
-      '#type' => 'radios',
-      '#title' => $this->t('Rate the clarity'),
-      '#description' => $this->t('Assess how clearly the abstract is written and presented.'),
-      '#options' => $rating_options,
-      '#required' => FALSE,
-    ];
-
-    $form['right_column']['criteria_end'] = [
-      '#markup' => Markup::create('</div></div>'),
+        <div class="card-body">',
+      '#suffix' => '</div></div>',
     ];
 
     // Actions
@@ -413,32 +488,6 @@ class AbstractReviewForm extends FormBase {
       '#type' => 'submit',
       '#value' => $this->t('✅ Submit Review'),
       '#attributes' => ['class' => ['btn', 'btn-primary', 'btn-lg', 'w-100']],
-    ];
-
-    // Decline option
-    $form['right_column']['decline_section'] = [
-      '#type' => 'details',
-      '#title' => $this->t('❓ Unable to Review?'),
-      '#open' => FALSE,
-      '#attributes' => ['class' => ['card', 'border-danger']],
-    ];
-
-    $form['right_column']['decline_section']['decline_info'] = [
-      '#markup' => '<p class="text-muted">If you cannot complete this review, please let us know.</p>',
-    ];
-
-    $form['right_column']['decline_section']['decline_reason'] = [
-      '#type' => 'textarea',
-      '#title' => $this->t('Reason (Optional)'),
-      '#rows' => 3,
-    ];
-
-    $form['right_column']['decline_section']['decline_button'] = [
-      '#type' => 'submit',
-      '#value' => $this->t('Decline Review'),
-      '#submit' => ['::declineReview'],
-      '#attributes' => ['class' => ['btn', 'btn-danger']],
-      '#limit_validation_errors' => [['decline_reason']],
     ];
 
     // Close layout
@@ -463,72 +512,80 @@ class AbstractReviewForm extends FormBase {
    *   Render array.
    */
   protected function buildReviewSummary($review) {
-    //echo '<pre>';print_r($review);echo '</pre>';exit;
     $summary = [
-      '#type' => 'fieldset',
-      '#title' => $this->t('Your Submitted Review'),
+      '#type' => 'container',
     ];
 
-    // Build rows only for criteria that have ratings
-    $rows = [];
-    
-    if ($review->quality_rating) {
-      $rows[] = [
-        $this->t('Quality of Research'), 
-        ['data' => ['#markup' => AbstractReviewHelper::formatStarRating($review->quality_rating)]]
-      ];
-    }
-    if ($review->originality_rating) {
-      $rows[] = [
-        $this->t('Originality & Innovation'), 
-        ['data' => ['#markup' => AbstractReviewHelper::formatStarRating($review->originality_rating)]]
-      ];
-    }
-    if ($review->relevance_rating) {
-      $rows[] = [
-        $this->t('Relevance to Conference'), 
-        ['data' => ['#markup' => AbstractReviewHelper::formatStarRating($review->relevance_rating)]]
-      ];
-    }
-    if ($review->clarity_rating) {
-      $rows[] = [
-        $this->t('Clarity & Presentation'), 
-        ['data' => ['#markup' => AbstractReviewHelper::formatStarRating($review->clarity_rating)]]
-      ];
-    }
-    
-    // Always show overall rating if it exists
-    if ($review->overall_rating) {
-      $rows[] = [
-        ['data' => ['#markup' => '<strong>' . $this->t('Overall Rating') . '</strong>']], 
-        ['data' => ['#markup' => '<strong>' . AbstractReviewHelper::formatStarRating($review->overall_rating) . '</strong>']]
-      ];
-    }
+    // Card wrapper
+    $summary['card_start'] = [
+      '#markup' => '<div class="card shadow-sm"><div class="card-header bg-success text-white"><h5 class="mb-0">📝 Your Submitted Review</h5></div><div class="card-body">',
+    ];
 
-    // Only show table if there are ratings
-    if (!empty($rows)) {
-      $summary['ratings_table'] = [
-        '#type' => 'table',
-        '#header' => [$this->t('Criterion'), $this->t('Rating')],
-        '#rows' => $rows,
-      ];
-    }
-
+    // Recommendation
+    $recommendation_badges = [
+      'accept' => '<span class="badge bg-success fs-6 px-3 py-2">✅ Accept - Ready for presentation</span>',
+      'reject' => '<span class="badge bg-danger fs-6 px-3 py-2">❌ Reject - Does not meet standards</span>',
+      'decline' => '<span class="badge bg-secondary fs-6 px-3 py-2">🚫 Declined to Review</span>',
+    ];
+    
     $summary['recommendation'] = [
-      '#markup' => '<p><strong>' . $this->t('Recommendation:') . '</strong> ' . 
-        AbstractReviewHelper::formatRecommendationBadge($review->recommendation) . 
-        '</p>',
+      '#markup' => '<div class="mb-4">
+        <label class="form-label text-muted text-uppercase small fw-bold" style="border-bottom: 2px solid #198754; display: inline-block; padding-bottom: 3px;">Recommendation</label>
+        <div class="mt-2">' . ($recommendation_badges[$review->recommendation] ?? $review->recommendation) . '</div>
+      </div>',
     ];
 
-    if ($review->reviewer_comments) {
+    // For accept/reject, show marks and feedback (even if empty)
+    if ($review->recommendation !== 'decline') {
+      // Overall marks
+      $marks_value = !empty($review->overall_marks) 
+        ? '<span class="fs-4 fw-bold text-primary">' . number_format($review->overall_marks, 1) . '</span><span class="text-muted">/10</span><span class="ms-2">⭐</span>'
+        : '<span class="text-muted fst-italic">Not provided</span>';
+      
+      $summary['marks'] = [
+        '#markup' => '<div class="mb-4">
+          <label class="form-label text-muted text-uppercase small fw-bold" style="border-bottom: 2px solid #0d6efd; display: inline-block; padding-bottom: 3px;">Overall Marks</label>
+          <div class="mt-2">' . $marks_value . '</div>
+        </div>',
+      ];
+
+      // Feedback
+      $feedback_value = !empty($review->reviewer_comments) 
+        ? '<div class="p-3 bg-light rounded border" style="white-space: pre-wrap;">' . htmlspecialchars($review->reviewer_comments) . '</div>'
+        : '<span class="text-muted fst-italic">No feedback provided</span>';
+      
       $summary['comments'] = [
-        '#type' => 'item',
-        '#title' => $this->t('Your Comments'),
-        '#markup' => '<div style="padding: 10px; background: #f5f5f5; border: 1px solid #ddd;">' . 
-          nl2br(htmlspecialchars($review->reviewer_comments)) . 
-          '</div>',
+        '#markup' => '<div class="mb-4">
+          <label class="form-label text-muted text-uppercase small fw-bold" style="border-bottom: 2px solid #17a2b8; display: inline-block; padding-bottom: 3px;">Detailed Feedback</label>
+          <div class="mt-2">' . $feedback_value . '</div>
+        </div>',
       ];
     }
+
+    // Decline reason if available
+    if (!empty($review->decline_reason)) {
+      $summary['decline_reason'] = [
+        '#markup' => '<div class="mb-4">
+          <label class="form-label text-muted text-uppercase small fw-bold" style="border-bottom: 2px solid #ffc107; display: inline-block; padding-bottom: 3px;">Reason for Declining</label>
+          <div class="mt-2 p-3 bg-warning bg-opacity-10 rounded border border-warning" style="white-space: pre-wrap;">' . 
+            htmlspecialchars($review->decline_reason) . 
+          '</div>
+        </div>',
+      ];
+    }
+
+    // Submitted date
+    $reviewed_at = $review->reviewed_at ?? $review->updated_at ?? time();
+    $summary['submitted_date'] = [
+      '#markup' => '<div class="text-muted small border-top pt-3 mt-3">
+        <i class="bi bi-clock"></i> Submitted on ' . date('F j, Y, g:i a', $reviewed_at) . '
+      </div>',
+    ];
+
+    // Card close
+    $summary['card_end'] = [
+      '#markup' => '</div></div>',
+    ];
 
     return $summary;
   }
@@ -537,12 +594,30 @@ class AbstractReviewForm extends FormBase {
    * {@inheritdoc}
    */
   public function validateForm(array &$form, FormStateInterface $form_state) {
-    // Only validate that recommendation is provided (it's already required)
-    // Criteria ratings and comments are now optional
     $recommendation = $form_state->getValue('recommendation');
     
     if (empty($recommendation)) {
       $form_state->setErrorByName('recommendation', $this->t('Please select an overall recommendation.'));
+      return;
+    }
+    
+    // If declining, require a reason
+    if ($recommendation === 'decline') {
+      // Get nested value from decline_reason_wrapper
+      $decline_reason_wrapper = $form_state->getValue('decline_reason_wrapper');
+      $decline_reason = $decline_reason_wrapper['decline_reason'] ?? '';
+      if (empty(trim($decline_reason))) {
+        $form_state->setErrorByName('decline_reason_wrapper][decline_reason', $this->t('Please provide a reason for declining this review.'));
+      }
+    }
+    
+    // Validate overall_marks if provided
+    $marks_wrapper = $form_state->getValue('marks_wrapper');
+    $overall_marks = $marks_wrapper['overall_marks'] ?? NULL;
+    if (!empty($overall_marks)) {
+      if ($overall_marks < 1 || $overall_marks > 10) {
+        $form_state->setErrorByName('marks_wrapper][overall_marks', $this->t('Overall marks must be between 1 and 10.'));
+      }
     }
   }
 
@@ -553,17 +628,50 @@ class AbstractReviewForm extends FormBase {
     $review_id = $form_state->get('review_id');
     $start_time = $form_state->get('start_time');
     $review_duration = time() - $start_time;
+    $recommendation = $form_state->getValue('recommendation');
 
-    // Prepare review data
+    // Handle decline separately
+    if ($recommendation === 'decline') {
+      $decline_reason_wrapper = $form_state->getValue('decline_reason_wrapper');
+      $decline_reason = $decline_reason_wrapper['decline_reason'] ?? '';
+      $result = $this->reviewService->declineReview($review_id, $decline_reason);
+      
+      if ($result) {
+        $review = $form_state->get('review');
+        if ($review->reviewer_type === 'user_based') {
+          $this->messenger()->addStatus($this->t('Your decision to decline this review has been recorded. Thank you for informing us.'));
+          $form_state->setRedirect('avt_conference.reviewer_my_abstracts');
+        } else {
+          $form_state->set('show_success', TRUE);
+          $form_state->set('success_type', 'declined');
+          $form_state->setRebuild();
+        }
+      } else {
+        $this->messenger()->addError($this->t('An error occurred. Please try again.'));
+      }
+      return;
+    }
+
+    // Prepare review data for accept/reject
+    $feedback_wrapper = $form_state->getValue('feedback_wrapper');
+    $marks_wrapper = $form_state->getValue('marks_wrapper');
+    
+    // Debug logging to check what values are received
+    \Drupal::logger('avt_conference')->notice('Review submission debug - feedback_wrapper: @feedback, marks_wrapper: @marks', [
+      '@feedback' => print_r($feedback_wrapper, TRUE),
+      '@marks' => print_r($marks_wrapper, TRUE),
+    ]);
+    
     $review_data = [
-      'quality_rating' => $form_state->getValue('quality_rating'),
-      'originality_rating' => $form_state->getValue('originality_rating'),
-      'relevance_rating' => $form_state->getValue('relevance_rating'),
-      'clarity_rating' => $form_state->getValue('clarity_rating'),
-      'recommendation' => $form_state->getValue('recommendation'),
-      'reviewer_comments' => $form_state->getValue('reviewer_comments'),
+      'recommendation' => $recommendation,
+      'reviewer_comments' => $feedback_wrapper['reviewer_comments'] ?? '',
+      'overall_marks' => $marks_wrapper['overall_marks'] ?? NULL,
       'review_duration' => $review_duration,
     ];
+    
+    \Drupal::logger('avt_conference')->notice('Review data being submitted: @data', [
+      '@data' => print_r($review_data, TRUE),
+    ]);
 
     // Submit review
     $result = $this->reviewService->submitReview($review_id, $review_data);
@@ -573,7 +681,7 @@ class AbstractReviewForm extends FormBase {
       $review = $form_state->get('review');
       if ($review->reviewer_type === 'user_based') {
         $this->messenger()->addStatus($this->t('Thank you! Your review has been submitted successfully.'));
-        $form_state->setRedirect('avt_conference.reviewer_dashboard');
+        $form_state->setRedirect('avt_conference.reviewer_my_abstracts');
       } else {
         // For link-based, show success page
         $form_state->set('show_success', TRUE);
@@ -587,6 +695,7 @@ class AbstractReviewForm extends FormBase {
 
   /**
    * Submit handler for declining a review.
+   * @deprecated Use recommendation='decline' instead.
    */
   public function declineReview(array &$form, FormStateInterface $form_state) {
     $review_id = $form_state->get('review_id');
@@ -599,7 +708,7 @@ class AbstractReviewForm extends FormBase {
       $review = $form_state->get('review');
       if ($review->reviewer_type === 'user_based') {
         $this->messenger()->addStatus($this->t('Your decision to decline this review has been recorded. Thank you for informing us.'));
-        $form_state->setRedirect('avt_conference.reviewer_dashboard');
+        $form_state->setRedirect('avt_conference.reviewer_my_abstracts');
       } else {
         // For link-based, show success page
         $form_state->set('show_success', TRUE);

@@ -36,7 +36,7 @@ class AbstractReviewHelper {
    *   - status: Status info (abstract_status, admin_decision, etc.)
    *   Or NULL if submission not found.
    */
-  public static function getAbstractData($submission_id) {
+  public static function getAbstractData($submission_id, $include_empty = TRUE) {
     $submission = \Drupal::entityTypeManager()
       ->getStorage('webform_submission')
       ->load($submission_id);
@@ -86,48 +86,61 @@ class AbstractReviewHelper {
       }
     }
     
-    // Fields to exclude from display (internal/system fields)
-    $exclude_fields = [
-      'conference_id', 'abstract_status', 'admin_decision', 'decision_comments',
-      'revision_instructions', 'decision_date', 'decision_admin_uid',
-      'webform_submission_id', 'sid', 'token', 'serial', 'uri',
-      'abstract_number', 'registration_number', // These are shown separately in meta
-    ];
-    
-    // Build formatted fields array
+    // Build formatted fields array - render ALL webform elements in order
     $formatted_fields = [];
-    foreach ($data as $field_key => $field_value) {
-      // Skip excluded and empty fields
-      if (in_array($field_key, $exclude_fields) || empty($field_value)) {
+    foreach ($elements as $field_key => $element) {
+      // Skip non-input elements (containers, markup, actions, etc.)
+      $element_type = $element['#type'] ?? '';
+      $skip_types = ['webform_markup', 'processed_text', 'container', 'fieldset', 'details', 'webform_actions', 'webform_wizard_page', 'hidden'];
+      if (in_array($element_type, $skip_types)) {
         continue;
       }
       
-      // Get field label from webform element or format key
-      $field_label = $field_key;
-      if (isset($elements[$field_key]['#title'])) {
-        $field_label = $elements[$field_key]['#title'];
-      } else {
-        // Format key: abstract_title -> Abstract Title
-        $field_label = ucwords(str_replace(['_', '-'], ' ', $field_key));
+      // Skip file fields (need special handling)
+      $file_types = ['managed_file', 'webform_document_file', 'webform_image_file', 'webform_attachment_pdf'];
+      if (in_array($element_type, $file_types)) {
+        // Still include file fields but mark them differently
+        $field_label = $element['#title'] ?? ucwords(str_replace(['_', '-'], ' ', $field_key));
+        $field_value = $data[$field_key] ?? NULL;
+        $formatted_fields[] = [
+          'key' => $field_key,
+          'label' => $field_label,
+          'value' => !empty($field_value) ? '[File Uploaded]' : '[Empty]',
+          'is_long' => FALSE,
+          'is_empty' => empty($field_value),
+          'is_file' => TRUE,
+        ];
+        continue;
       }
+      
+      // Get value from submission data
+      $field_value = $data[$field_key] ?? NULL;
+      
+      // Get field label from webform element
+      $field_label = $element['#title'] ?? ucwords(str_replace(['_', '-'], ' ', $field_key));
       
       // Handle different field types
-      if (is_array($field_value)) {
-        $display_value = implode(', ', array_filter($field_value));
-      } else {
-        $display_value = $field_value;
+      $display_value = '';
+      if (!empty($field_value)) {
+        if (is_array($field_value)) {
+          $display_value = implode(', ', array_filter($field_value));
+        } else {
+          $display_value = $field_value;
+        }
       }
       
-      // Skip if still empty after processing
-      if (empty($display_value)) {
+      // Skip empty values if not including them
+      if (empty($display_value) && !$include_empty) {
         continue;
       }
       
       $formatted_fields[] = [
         'key' => $field_key,
         'label' => $field_label,
-        'value' => $display_value,
+        'value' => !empty($display_value) ? $display_value : '[Empty]',
         'is_long' => strlen($display_value) > 200 || strpos($display_value, "\n") !== false,
+        'is_empty' => empty($display_value),
+        'is_file' => FALSE,
       ];
     }
     
@@ -917,6 +930,223 @@ class AbstractReviewHelper {
     } else {
       return Markup::create('<span style="color: #28a745;">' . $days . ' day(s) remaining</span><br><small>' . $date . '</small>');
     }
+  }
+
+  // =========================================================================
+  // ABSTRACT DECISION METHODS (Custom Table: avt_conference_abstract_decisions)
+  // =========================================================================
+
+  /**
+   * Get decision for a submission from custom table.
+   *
+   * @param int $submission_id
+   *   The webform submission ID.
+   *
+   * @return object|null
+   *   Decision record object or NULL if not found.
+   */
+  public static function getDecision($submission_id) {
+    return \Drupal::database()->select('avt_conference_abstract_decisions', 'd')
+      ->fields('d')
+      ->condition('submission_id', $submission_id)
+      ->execute()
+      ->fetchObject();
+  }
+
+  /**
+   * Save or update a decision for a submission.
+   *
+   * @param int $submission_id
+   *   The webform submission ID.
+   * @param int $conference_id
+   *   The conference node ID.
+   * @param string $decision
+   *   The decision: 'accept' or 'reject'.
+   * @param string $presentation_type
+   *   The presentation type (only for accepted): poster, oral, plenary, other.
+   * @param string $decision_comments
+   *   Comments to send to the author.
+   * @param int $admin_uid
+   *   The admin user ID making the decision.
+   * @param bool $notification_sent
+   *   Whether email notification was sent.
+   *
+   * @return int
+   *   The decision record ID.
+   */
+  public static function saveDecision($submission_id, $conference_id, $decision, $presentation_type, $decision_comments, $admin_uid, $notification_sent = FALSE) {
+    $database = \Drupal::database();
+    $now = time();
+    
+    // Check if decision already exists
+    $existing = self::getDecision($submission_id);
+    
+    if ($existing) {
+      // Update existing decision
+      $database->update('avt_conference_abstract_decisions')
+        ->fields([
+          'decision' => $decision,
+          'presentation_type' => $decision === 'accept' ? $presentation_type : NULL,
+          'decision_comments' => $decision_comments,
+          'admin_uid' => $admin_uid,
+          'notification_sent' => $notification_sent ? 1 : 0,
+          'changed' => $now,
+        ])
+        ->condition('id', $existing->id)
+        ->execute();
+      
+      return $existing->id;
+    } else {
+      // Insert new decision
+      return $database->insert('avt_conference_abstract_decisions')
+        ->fields([
+          'submission_id' => $submission_id,
+          'conference_id' => $conference_id,
+          'decision' => $decision,
+          'presentation_type' => $decision === 'accept' ? $presentation_type : NULL,
+          'decision_comments' => $decision_comments,
+          'admin_uid' => $admin_uid,
+          'notification_sent' => $notification_sent ? 1 : 0,
+          'created' => $now,
+          'changed' => $now,
+        ])
+        ->execute();
+    }
+  }
+
+  /**
+   * Delete a decision for a submission.
+   *
+   * @param int $submission_id
+   *   The webform submission ID.
+   *
+   * @return int
+   *   Number of deleted records.
+   */
+  public static function deleteDecision($submission_id) {
+    return \Drupal::database()->delete('avt_conference_abstract_decisions')
+      ->condition('submission_id', $submission_id)
+      ->execute();
+  }
+
+  /**
+   * Check if a submission has a decision.
+   *
+   * @param int $submission_id
+   *   The webform submission ID.
+   *
+   * @return bool
+   *   TRUE if decision exists, FALSE otherwise.
+   */
+  public static function hasDecision($submission_id) {
+    return self::getDecision($submission_id) !== NULL;
+  }
+
+  /**
+   * Get all decisions for a conference.
+   *
+   * @param int $conference_id
+   *   The conference node ID.
+   * @param string|null $decision_filter
+   *   Optional filter: 'accept' or 'reject'.
+   * @param string|null $presentation_type_filter
+   *   Optional filter: 'poster', 'oral', 'plenary', 'other'.
+   *
+   * @return array
+   *   Array of decision records.
+   */
+  public static function getConferenceDecisions($conference_id, $decision_filter = NULL, $presentation_type_filter = NULL) {
+    $query = \Drupal::database()->select('avt_conference_abstract_decisions', 'd')
+      ->fields('d')
+      ->condition('conference_id', $conference_id);
+    
+    if ($decision_filter) {
+      $query->condition('decision', $decision_filter);
+    }
+    
+    if ($presentation_type_filter) {
+      $query->condition('presentation_type', $presentation_type_filter);
+    }
+    
+    $query->orderBy('created', 'DESC');
+    
+    return $query->execute()->fetchAll();
+  }
+
+  /**
+   * Get decision statistics for a conference.
+   *
+   * @param int $conference_id
+   *   The conference node ID.
+   *
+   * @return array
+   *   Array with counts:
+   *   - total: Total decisions made
+   *   - accepted: Number accepted
+   *   - rejected: Number rejected
+   *   - by_presentation_type: Array of counts per presentation type
+   */
+  public static function getDecisionStats($conference_id) {
+    $database = \Drupal::database();
+    
+    // Get total counts by decision
+    $results = $database->select('avt_conference_abstract_decisions', 'd')
+      ->fields('d', ['decision'])
+      ->condition('conference_id', $conference_id)
+      ->execute()
+      ->fetchAll();
+    
+    $stats = [
+      'total' => count($results),
+      'accepted' => 0,
+      'rejected' => 0,
+      'by_presentation_type' => [
+        'poster' => 0,
+        'oral' => 0,
+        'plenary' => 0,
+        'other' => 0,
+      ],
+    ];
+    
+    foreach ($results as $row) {
+      if ($row->decision === 'accept') {
+        $stats['accepted']++;
+      } else {
+        $stats['rejected']++;
+      }
+    }
+    
+    // Get presentation type breakdown for accepted
+    $presentation_results = $database->select('avt_conference_abstract_decisions', 'd')
+      ->fields('d', ['presentation_type'])
+      ->condition('conference_id', $conference_id)
+      ->condition('decision', 'accept')
+      ->isNotNull('presentation_type')
+      ->execute()
+      ->fetchAll();
+    
+    foreach ($presentation_results as $row) {
+      if (isset($stats['by_presentation_type'][$row->presentation_type])) {
+        $stats['by_presentation_type'][$row->presentation_type]++;
+      }
+    }
+    
+    return $stats;
+  }
+
+  /**
+   * Get presentation type labels.
+   *
+   * @return array
+   *   Array of presentation type key => label pairs.
+   */
+  public static function getPresentationTypeLabels() {
+    return [
+      'poster' => 'Poster Presentation',
+      'oral' => 'Oral Contributory',
+      'plenary' => 'Plenary',
+      'other' => 'Other',
+    ];
   }
 
 }

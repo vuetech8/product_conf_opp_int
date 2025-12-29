@@ -116,7 +116,7 @@ class ReviewerAbstractListController extends ControllerBase {
     // Query to get all assigned reviews
     // submission_id now references webform_submission directly (old table removed)
     $query = $this->database->select('avt_conference_abstract_reviews', 'r');
-    $query->fields('r', ['id', 'submission_id', 'conference_id', 'status', 'assigned_at', 'reviewed_at', 'overall_rating']);
+    $query->fields('r', ['id', 'submission_id', 'conference_id', 'status', 'assigned_at', 'reviewed_at', 'overall_rating', 'recommendation', 'overall_marks']);
     $query->condition('r.reviewer_uid', $uid);
     $query->orderBy('r.assigned_at', 'DESC');
 
@@ -203,9 +203,8 @@ class ReviewerAbstractListController extends ControllerBase {
     $html .= '<th>Title</th>';
     $html .= '<th>Author</th>';
     $html .= '<th>Assigned</th>';
-    $html .= '<th>Status</th>';
-    $html .= '<th>My Rating</th>';
-    $html .= '<th>Quick Review</th>';
+    $html .= '<th>Reviewer Decision</th>';
+    $html .= '<th>My Marks</th>';
     $html .= '<th>Actions</th>';
     $html .= '</tr>';
     $html .= '</thead>';
@@ -219,11 +218,11 @@ class ReviewerAbstractListController extends ControllerBase {
       // Format dates
       $assigned_date = date('M j, Y', $abstract->assigned_at);
 
-      // Status badge
-      $status_badge = $this->getStatusBadge($abstract->status);
+      // Status badge - show recommendation if completed
+      $status_badge = $this->getStatusBadge($abstract->status, $abstract->recommendation ?? NULL);
 
-      // Rating
-      $rating = $abstract->overall_rating ? $abstract->overall_rating . '/5 ⭐' : 'Not rated';
+      // Overall marks (using new 1-10 scale)
+      $marks = isset($abstract->overall_marks) && $abstract->overall_marks ? number_format($abstract->overall_marks, 1) . '/10 ⭐' : '-';
 
       // Review button/link
       $review_url = Url::fromRoute('avt_conference.abstract_review', [
@@ -238,47 +237,23 @@ class ReviewerAbstractListController extends ControllerBase {
       $affiliation = $submission_data['affiliation'] ?? 'Not specified';
       $keywords = $submission_data['keywords'] ?? 'Not specified';
 
-      // Quick Review buttons (only show if pending)
-      $quick_review_html = '';
-      if ($abstract->status === 'pending') {
-        $quick_review_html = '
-          <button type="button" class="btn btn-sm btn-success quick-review-btn" 
-                  data-review-id="' . $abstract->id . '" 
-                  data-recommendation="accept" 
-                  data-abstract-title="' . htmlspecialchars($abstract->abstract_title) . '"
-                  onclick="submitQuickReview(this)" 
-                  title="Quick Accept">
-            ✅ Accept
-          </button>
-          <button type="button" class="btn btn-sm btn-danger quick-review-btn ms-1" 
-                  data-review-id="' . $abstract->id . '" 
-                  data-recommendation="reject" 
-                  data-abstract-title="' . htmlspecialchars($abstract->abstract_title) . '"
-                  onclick="submitQuickReview(this)" 
-                  title="Quick Reject">
-            ❌ Reject
-          </button>';
-      } else {
-        $quick_review_html = '<span class="text-muted small">Completed</span>';
-      }
-
-      // Action buttons
-      $action_buttons = '<button type="button" class="btn btn-sm btn-info me-1 view-abstract-btn" data-bs-toggle="modal" data-bs-target="#abstractModal_' . $abstract->id . '"><i class="bi bi-eye"></i> View</button>';
-      
+      // Action button - Click here to review if pending, View (green) if completed
+      $action_button = '';
       if ($abstract->status === 'completed') {
-        $action_buttons .= '<a href="' . $review_url . '" class="btn btn-sm btn-outline-success"><i class="bi bi-file-text"></i> View Review</a>';
+        $action_button = '<a href="' . $review_url . '" class="btn btn-sm btn-success"><i class="bi bi-check-circle"></i> View Review</a>';
+      } elseif ($abstract->status === 'declined') {
+        $action_button = '<span class="badge bg-secondary">Declined</span>';
       } else {
-        $action_buttons .= '<a href="' . $review_url . '" class="btn btn-sm btn-primary"><i class="bi bi-pencil-square"></i> Detailed Review</a>';
+        $action_button = '<a href="' . $review_url . '" class="btn btn-sm btn-primary"><i class="bi bi-pencil-square"></i> Click here to Review</a>';
       }
 
       $html .= '<tr>';
-      $html .= '<td><strong>' . htmlspecialchars(substr($abstract->abstract_title, 0, 60)) . '...</strong></td>';
+      $html .= '<td><strong>' . htmlspecialchars(substr($abstract->abstract_title, 0, 60)) . (strlen($abstract->abstract_title) > 60 ? '...' : '') . '</strong></td>';
       $html .= '<td>' . htmlspecialchars($author_name) . '</td>';
       $html .= '<td><small>' . $assigned_date . '</small></td>';
       $html .= '<td>' . $status_badge . '</td>';
-      $html .= '<td>' . $rating . '</td>';
-      $html .= '<td>' . $quick_review_html . '</td>';
-      $html .= '<td>' . $action_buttons . '</td>';
+      $html .= '<td>' . $marks . '</td>';
+      $html .= '<td>' . $action_button . '</td>';
       $html .= '</tr>';
 
       // Abstract View Modal
@@ -325,7 +300,7 @@ class ReviewerAbstractListController extends ControllerBase {
             </div>
             <div class="modal-footer">
               <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Close</button>
-              ' . ($abstract->status === 'pending' ? '
+              ' . ($abstract->status !== 'completed' && $abstract->status !== 'declined' ? '
               <a href="' . $review_url . '" class="btn btn-primary">📝 Go to Review Form</a>
               ' : '') . '
             </div>
@@ -344,15 +319,34 @@ class ReviewerAbstractListController extends ControllerBase {
 
   /**
    * Get status badge HTML.
+   * 
+   * @param string $status
+   *   The review status (pending, completed, declined, etc.)
+   * @param string|null $recommendation
+   *   The reviewer's recommendation (accept, reject, decline) - shown when completed.
    */
-  protected function getStatusBadge($status) {
+  protected function getStatusBadge($status, $recommendation = NULL) {
+    // If review is completed, show the actual recommendation
+    if ($status === 'completed' && $recommendation) {
+      $recommendation_badges = [
+        'accept' => '<span class="badge bg-success">✅ Accepted</span>',
+        'reject' => '<span class="badge bg-danger">❌ Rejected</span>',
+      ];
+      return $recommendation_badges[$recommendation] ?? '<span class="badge bg-success">✅ Completed</span>';
+    }
+    
+    // If declined
+    if ($status === 'declined') {
+      return '<span class="badge bg-secondary">🚫 Declined</span>';
+    }
+    
+    // Default status badges
     $badges = [
       'pending' => '<span class="badge bg-warning text-dark">⏳ Pending</span>',
-      'completed' => '<span class="badge bg-success">✅ Completed</span>',
       'in_progress' => '<span class="badge bg-info">🔄 In Progress</span>',
     ];
 
-    return $badges[$status] ?? '<span class="badge bg-secondary">' . $status . '</span>';
+    return $badges[$status] ?? '<span class="badge bg-secondary">' . ucfirst($status) . '</span>';
   }
 
   /**

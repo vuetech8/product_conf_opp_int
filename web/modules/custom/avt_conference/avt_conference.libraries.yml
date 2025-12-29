@@ -132,3 +132,23 @@ database-management:
       css/database-management.css: {}
   dependencies:
     - core/drupal
+
+abstract-review-admin:
+  version: 1.x
+  css:
+    theme:
+      css/abstract-review-admin.css: {}
+  dependencies:
+    - core/drupal
+
+payment-verification:
+  version: 1.x
+  css:
+    theme:
+      css/payment-verification.css: {}
+  js:
+    js/payment-verification.js: {}
+  dependencies:
+    - core/drupal
+    - core/jquery
+    - core/once

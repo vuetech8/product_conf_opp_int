@@ -378,6 +378,52 @@ class DatabaseManagementController extends ControllerBase {
           <strong>KEY FIELDS:</strong> reviewer_uid, conference_id, status, expertise_areas (JSON), max_abstracts, assigned_at, assigned_by_uid, notes',
         'sort_field' => 'assigned_at',
       ],
+      'avt_conference_abstract_decisions' => [
+        'label' => 'Abstract Final Decisions',
+        'description' => '<strong>PURPOSE:</strong> Stores final admin decisions on abstract submissions (Accept/Reject) with presentation type assignment.<br><br>
+          <strong>WORKFLOW:</strong><br>
+          1. Authors submit abstracts via webform<br>
+          2. Reviewers complete their reviews (stored in abstract_reviews table)<br>
+          3. Admin reviews all feedback in Abstract Details page<br>
+          4. Admin makes final decision: Accept or Reject<br>
+          5. If Accept: Admin selects presentation type (Poster/Oral/Plenary/Other)<br>
+          6. Decision saved here with optional comments to author<br>
+          7. Email notification sent to author (optional)<br>
+          8. Decision can be edited later if needed<br><br>
+          <strong>INSERT:</strong> When admin clicks "Submit Decision" in Abstract Details page. One record per submission (unique constraint on submission_id).<br><br>
+          <strong>UPDATE:</strong><br>
+          • Admin edits decision from Abstract Details page (Edit Decision button)<br>
+          • decision (accept→reject or vice versa)<br>
+          • presentation_type changed<br>
+          • decision_comments updated<br>
+          • changed timestamp updated, admin_uid tracks who made the change<br><br>
+          <strong>USED BY:</strong><br>
+          • Abstract Details page - shows/edits final decision<br>
+          • Abstract List - displays decision status badges<br>
+          • Decision Statistics - counts by decision type, presentation type<br>
+          • Conference Dashboard - accepted/rejected/pending counts<br>
+          • PDF Export - includes decision and presentation type<br>
+          • Author notification emails - decision and comments<br>
+          • Programme scheduling - filter by presentation type<br><br>
+          <strong>KEY FIELDS:</strong><br>
+          • id - Primary key<br>
+          • submission_id - Webform submission ID (UNIQUE)<br>
+          • conference_id - Conference node ID<br>
+          • decision - "accept" or "reject"<br>
+          • presentation_type - "poster", "oral", "plenary", "other" (only for accepted)<br>
+          • decision_comments - Comments sent to author<br>
+          • admin_uid - User ID who made/last updated decision<br>
+          • notification_sent - 0/1 whether email was sent<br>
+          • created - First decision timestamp<br>
+          • changed - Last update timestamp<br><br>
+          <strong>HELPER METHODS:</strong> (AbstractReviewHelper class)<br>
+          • getDecision($submission_id) - Get decision record<br>
+          • saveDecision(...) - Create or update decision<br>
+          • hasDecision($submission_id) - Check if decided<br>
+          • getConferenceDecisions($conference_id) - All decisions with filters<br>
+          • getDecisionStats($conference_id) - Counts for dashboard',
+        'sort_field' => 'changed',
+      ],
     ];
   }
 
@@ -390,6 +436,7 @@ class DatabaseManagementController extends ControllerBase {
       'avt_conference_attendance' => 'id',
       'avt_conference_abstract_reviews' => 'id',
       'avt_conference_reviewer_conferences' => 'id',
+      'avt_conference_abstract_decisions' => 'id',
     ];
 
     return $primary_keys[$table] ?? 'id';
