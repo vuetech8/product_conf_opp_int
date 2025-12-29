@@ -439,17 +439,16 @@ class ConferenceAdminWebformController extends ControllerBase {
     $submission_count = count($submission_ids);
     
     $build['stats'] = [
-      '#markup' => '<div class="dashboard-section">
-        <div class="stats-grid">
-          <div class="stat-card stat-card-primary">
-            <div class="stat-icon">📝</div>
-            <div class="stat-content">
-              <div class="stat-number">' . $submission_count . '</div>
-              <div class="stat-label">Total Submissions</div>
+      '#markup' => '<div class="row g-3 mb-4">
+          <div class="col-md-4 col-lg-3">
+            <div class="card border-0 shadow-sm h-100 bg-dark text-white">
+              <div class="card-body text-center py-4">
+                <h2 class="display-4 fw-bold mb-1">' . $submission_count . '</h2>
+                <p class="mb-0 opacity-75">📝 Total Submissions</p>
+              </div>
             </div>
           </div>
-        </div>
-      </div>',
+        </div>',
     ];
     
     $build['actions'] = [

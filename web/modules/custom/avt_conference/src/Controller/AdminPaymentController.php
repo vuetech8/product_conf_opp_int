@@ -41,6 +41,12 @@ class AdminPaymentController extends ControllerBase {
 
     $build = [];
 
+    // Container wrapper
+    $build['container_open'] = [
+      '#markup' => '<div class="container-fluid py-3">',
+      '#weight' => -101,
+    ];
+
     // Header
     $build['header'] = [
       '#markup' => '<div class="dashboard-header conference-admin-header">
@@ -53,11 +59,13 @@ class AdminPaymentController extends ControllerBase {
           <span class="role-text">Conference Admin</span>
         </div>
       </div>',
+      '#weight' => -100,
     ];
 
     // Back button
     $build['back_link'] = [
       '#markup' => '<div class="mb-4"><a href="/conference-admin/conference/' . $conference_id . '" class="btn btn-outline-secondary">← Back to Conference Dashboard</a></div>',
+      '#weight' => -99,
     ];
 
     // Calculate statistics
@@ -80,22 +88,38 @@ class AdminPaymentController extends ControllerBase {
 
     $build['stats'] = [
       '#markup' => Markup::create('
-        <div class="payment-stats-grid">
-          <div class="payment-stat-card stat-total">
-            <div class="stat-number">' . $total_count . '</div>
-            <div class="stat-label">Total Submissions</div>
+        <div class="row g-3 mb-4">
+          <div class="col-md-3 col-sm-6">
+            <div class="card border-0 shadow-sm h-100 bg-dark text-white">
+              <div class="card-body text-center py-4">
+                <h2 class="display-4 fw-bold mb-1">' . $total_count . '</h2>
+                <p class="mb-0 opacity-75">📊 Total Submissions</p>
+              </div>
+            </div>
           </div>
-          <div class="payment-stat-card stat-pending">
-            <div class="stat-number">' . $pending_count . '</div>
-            <div class="stat-label">⏳ Pending</div>
+          <div class="col-md-3 col-sm-6">
+            <div class="card border-0 shadow-sm h-100 bg-warning text-dark">
+              <div class="card-body text-center py-4">
+                <h2 class="display-4 fw-bold mb-1">' . $pending_count . '</h2>
+                <p class="mb-0 opacity-75">⏳ Pending</p>
+              </div>
+            </div>
           </div>
-          <div class="payment-stat-card stat-approved">
-            <div class="stat-number">' . $approved_count . '</div>
-            <div class="stat-label">✅ Approved</div>
+          <div class="col-md-3 col-sm-6">
+            <div class="card border-0 shadow-sm h-100 bg-success text-white">
+              <div class="card-body text-center py-4">
+                <h2 class="display-4 fw-bold mb-1">' . $approved_count . '</h2>
+                <p class="mb-0 opacity-75">✅ Approved</p>
+              </div>
+            </div>
           </div>
-          <div class="payment-stat-card stat-rejected">
-            <div class="stat-number">' . $rejected_count . '</div>
-            <div class="stat-label">❌ Rejected</div>
+          <div class="col-md-3 col-sm-6">
+            <div class="card border-0 shadow-sm h-100 bg-danger text-white">
+              <div class="card-body text-center py-4">
+                <h2 class="display-4 fw-bold mb-1">' . $rejected_count . '</h2>
+                <p class="mb-0 opacity-75">❌ Rejected</p>
+              </div>
+            </div>
           </div>
         </div>
       '),
@@ -139,61 +163,68 @@ class AdminPaymentController extends ControllerBase {
       ];
     }
     else {
-      $rows = [];
+      $table_rows = '';
       foreach ($payments as $payment) {
         // Format date
         $submitted_date = date('M j, Y H:i', strtotime($payment['created']));
 
-        // Status badge
+        // Status badge and action button
         $status = $payment['verification_status'];
         if ($status === 'approved') {
-          $status_badge = '<span class="status-badge status-approved">✅ Approved</span>';
+          $status_badge = '<span class="badge bg-success">✅ Approved</span>';
+          $actions = '<a href="' . Url::fromRoute('avt_conference.admin_payment_view', ['node' => $conference_id, 'submission_id' => $payment['sid']])->toString() . '" class="btn btn-sm btn-success">✅ View</a>';
         } elseif ($status === 'rejected') {
-          $status_badge = '<span class="status-badge status-rejected">❌ Rejected</span>';
+          $status_badge = '<span class="badge bg-danger">❌ Rejected</span>';
+          $actions = '<a href="' . Url::fromRoute('avt_conference.admin_payment_view', ['node' => $conference_id, 'submission_id' => $payment['sid']])->toString() . '" class="btn btn-sm btn-danger">❌ View</a>';
         } else {
-          $status_badge = '<span class="status-badge status-pending">⏳ Pending</span>';
+          $status_badge = '<span class="badge bg-warning text-dark">⏳ Pending</span>';
+          $actions = '<a href="' . Url::fromRoute('avt_conference.admin_payment_view', ['node' => $conference_id, 'submission_id' => $payment['sid']])->toString() . '" class="btn btn-sm btn-primary">🔍 Verify</a>';
         }
 
-        // Action button - single button based on status
-        $view_url = Url::fromRoute('avt_conference.admin_payment_view', [
-          'node' => $conference_id,
-          'submission_id' => $payment['sid'],
-        ])->toString();
-
-        if ($status === 'pending') {
-          $actions = '<a href="' . $view_url . '" class="btn btn-sm btn-verify">🔍 Verify</a>';
-        } else {
-          $actions = '<a href="' . $view_url . '" class="btn btn-sm btn-view">👁️ View</a>';
+        // Get payment type - default to Offline if empty or "Online Payment"
+        $payment_type = $payment['payment_type'] ?? 'Offline';
+        if (empty($payment_type) || $payment_type === 'N/A' || stripos($payment_type, 'online') !== false) {
+          $payment_type = 'Offline';
         }
 
-        $rows[] = [
-          '#' . $payment['sid'],
-          [
-            'data' => [
-              '#markup' => '<strong>' . htmlspecialchars($payment['user_name']) . '</strong><br><small class="text-muted">' . htmlspecialchars($payment['user_email']) . '</small>',
-            ],
-          ],
-          htmlspecialchars($payment['payment_type'] ?? 'N/A'),
-          $submitted_date,
-          ['data' => ['#markup' => $status_badge]],
-          ['data' => ['#markup' => $actions]],
-        ];
+        $table_rows .= '<tr>
+          <td><strong>#' . $payment['sid'] . '</strong></td>
+          <td><strong>' . htmlspecialchars($payment['user_name']) . '</strong><br><small class="text-muted">' . htmlspecialchars($payment['user_email']) . '</small></td>
+          <td>' . htmlspecialchars($payment_type) . '</td>
+          <td>' . $submitted_date . '</td>
+          <td>' . $status_badge . '</td>
+          <td>' . $actions . '</td>
+        </tr>';
       }
 
       $build['table'] = [
-        '#type' => 'table',
-        '#header' => [
-          'ID',
-          'Participant',
-          'Payment Type',
-          'Submitted',
-          'Status',
-          'Action',
-        ],
-        '#rows' => $rows,
-        '#attributes' => ['class' => ['table', 'payment-table']],
+        '#markup' => Markup::create('
+          <div class="table-responsive">
+            <table class="table table-striped table-hover align-middle">
+              <thead class="table-dark">
+                <tr>
+                  <th>ID</th>
+                  <th>Participant</th>
+                  <th>Payment Type</th>
+                  <th>Submitted</th>
+                  <th>Status</th>
+                  <th>Action</th>
+                </tr>
+              </thead>
+              <tbody>
+                ' . $table_rows . '
+              </tbody>
+            </table>
+          </div>
+        '),
       ];
     }
+
+    // Close container
+    $build['container_close'] = [
+      '#markup' => '</div>',
+      '#weight' => 999,
+    ];
 
     $build['#attached']['library'][] = 'avt_conference/dashboard-styles';
     $build['#attached']['library'][] = 'avt_conference/payment-verification';
@@ -248,15 +279,13 @@ class AdminPaymentController extends ControllerBase {
 
     $build = [];
 
-    // Header color based on status
-    if ($verification && $verification->status === 'approved') {
-      $header_bg = 'linear-gradient(135deg, #28a745 0%, #20c997 100%)';
-    } elseif ($verification && $verification->status === 'rejected') {
-      $header_bg = 'linear-gradient(135deg, #dc3545 0%, #c82333 100%)';
-    } else {
-      $header_bg = 'linear-gradient(135deg, #ffc107 0%, #fd7e14 100%)';
-    }
+    // Container wrapper
+    $build['container_open'] = [
+      '#markup' => '<div class="container-fluid py-3">',
+      '#weight' => -101,
+    ];
 
+    // Header
     $build['header'] = [
       '#markup' => '<div class="dashboard-header conference-admin-header">
         <div class="title-block">
@@ -268,11 +297,13 @@ class AdminPaymentController extends ControllerBase {
           <span class="role-text">Conference Admin</span>
         </div>
       </div>',
+      '#weight' => -100,
     ];
 
     // Back button
     $build['back_link'] = [
       '#markup' => '<div class="mb-4"><a href="/conference-admin/conference/' . $conference_id . '/payments" class="btn btn-outline-secondary">← Back to Payments List</a></div>',
+      '#weight' => -99,
     ];
 
     // Two column layout
@@ -399,6 +430,12 @@ class AdminPaymentController extends ControllerBase {
 
     $build['right_column'] = ['#markup' => $right_html];
     $build['row_end'] = ['#markup' => '</div>'];
+
+    // Close container
+    $build['container_close'] = [
+      '#markup' => '</div>',
+      '#weight' => 999,
+    ];
 
     $build['#attached']['library'][] = 'avt_conference/dashboard-styles';
     $build['#attached']['library'][] = 'avt_conference/payment-verification';

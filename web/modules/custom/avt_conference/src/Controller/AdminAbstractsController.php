@@ -278,11 +278,11 @@ class AdminAbstractsController extends ControllerBase {
     $html = '<div class="row mb-4">';
 
     $cards = [
-      ['label' => 'Total Submissions', 'count' => $stats['total'], 'icon' => '📊', 'bg' => 'primary'],
-      ['label' => 'Pending', 'count' => $stats['pending'], 'icon' => '⏳', 'bg' => 'warning'],
-      ['label' => 'Under Review', 'count' => $stats['under_review'], 'icon' => '🔍', 'bg' => 'info'],
+      ['label' => 'Total Submissions', 'count' => $stats['total'], 'icon' => '📊', 'bg' => 'dark'],
+      ['label' => 'Pending', 'count' => $stats['pending'], 'icon' => '⏳', 'bg' => 'secondary'],
+      ['label' => 'Under Review', 'count' => $stats['under_review'], 'icon' => '🔍', 'bg' => 'secondary'],
       ['label' => 'Reviewed', 'count' => $stats['reviewed'], 'icon' => '✅', 'bg' => 'success'],
-      ['label' => 'Needs Decision', 'count' => $stats['reviewed'], 'icon' => '⚖️', 'bg' => 'danger'],
+      ['label' => 'Needs Decision', 'count' => $stats['reviewed'], 'icon' => '⚖️', 'bg' => 'warning'],
       ['label' => 'Accepted', 'count' => $stats['accepted'], 'icon' => '🎉', 'bg' => 'success'],
     ];
 
