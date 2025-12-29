@@ -392,11 +392,11 @@ class DatabaseManagementController extends ControllerBase {
           <strong>WORKFLOW:</strong><br>
           1. Admin enables "Reference Approval System" in webform settings, selects composite field containing references<br>
           2. Candidate submits application with reference names/emails in composite field<br>
-          3. Admin views submission → sees Reference section → clicks "Create Reference Records"<br>
-          4. Admin clicks "Send Email" or "Send All Pending Emails" - emails sent with secure tokens<br>
+          3. Admin views submission detail → Reference records are auto-created from submission data<br>
+          4. Admin clicks "Send" or "Send All" to email references with secure feedback links<br>
           5. Reference clicks link → fills feedback form (Recommend/Don\'t Recommend + Comments + Optional File)<br>
           6. Status updates from pending → approved/rejected<br><br>
-          <strong>INSERT:</strong> Admin clicks "Create Reference Records" on submission detail page. Extracts references from composite field, generates unique tokens.<br><br>
+          <strong>INSERT:</strong> Automatically when admin views submission detail page. Extracts references from composite field, generates unique tokens.<br><br>
           <strong>UPDATE:</strong><br>
           • email_sent_at + email_sent_count when admin sends/resends email<br>
           • status, comments, file_id, submitted_at when reference submits feedback<br>

@@ -2974,7 +2974,10 @@ class SubmissionsReviewController extends ControllerBase {
       ';
     }
     
-    // Get existing approval records for this submission
+    // Auto-create reference records if they don't exist
+    $this->referenceApprovalService->createReferenceRecords($submission_id, $tracking_id);
+    
+    // Get existing approval records for this submission (after auto-creation)
     $approvals = $this->database->select('avt_opportunity_reference_approvals', 'r')
       ->fields('r')
       ->condition('submission_id', $submission_id)
@@ -3030,13 +3033,14 @@ class SubmissionsReviewController extends ControllerBase {
         // Action buttons
         $actions = '';
         if ($status === 'pending') {
-          // Resend email button
+          // Send/Resend email button
           $send_url = Url::fromRoute('avt_opportunity.reference_send_email', [
             'approval_id' => $approval->id,
           ], ['query' => ['destination' => $current_url]])->toString();
           
-          $btn_label = $email_sent ? 'Resend' : 'Send Email';
-          $actions .= '<a href="' . $send_url . '" class="btn btn-sm btn-outline-primary me-1" title="' . $btn_label . '">
+          $btn_label = $email_sent ? 'Resend' : 'Send';
+          $btn_class = $email_sent ? 'btn-outline-secondary' : 'btn-outline-primary';
+          $actions .= '<a href="' . $send_url . '" class="btn btn-sm ' . $btn_class . '" title="' . $btn_label . ' Email">
             <i class="bi bi-envelope"></i> ' . $btn_label . '
           </a>';
         } else {
@@ -3048,6 +3052,8 @@ class SubmissionsReviewController extends ControllerBase {
               data-bs-content="' . htmlspecialchars($approval->comments) . '">
               <i class="bi bi-chat-text"></i> View
             </button>';
+          } else {
+            $actions .= '<span class="text-muted small">No comments</span>';
           }
         }
         
@@ -3065,17 +3071,6 @@ class SubmissionsReviewController extends ControllerBase {
             <td class="text-end">' . $actions . '</td>
           </tr>
         ';
-      } else {
-        // No record exists yet
-        $table_rows .= '
-          <tr>
-            <td><strong>' . htmlspecialchars($name) . '</strong><br><small class="text-muted">' . htmlspecialchars($email) . '</small></td>
-            <td class="text-center"><span class="badge bg-secondary">Not Created</span></td>
-            <td class="text-center"><span class="badge bg-light text-dark">—</span></td>
-            <td class="text-end"><span class="text-muted small">Create records first</span></td>
-          </tr>
-        ';
-        $not_sent_count++;
       }
     }
     
@@ -3091,29 +3086,19 @@ class SubmissionsReviewController extends ControllerBase {
       $summary .= '<span class="badge bg-warning text-dark me-1">' . $pending_count . ' Pending</span>';
     }
     
-    // Action buttons at top
-    $records_exist = !empty($approvals);
-    $has_pending = $pending_count > 0 || $not_sent_count > 0;
-    
+    // Action buttons - Send All if there are unsent emails
     $action_buttons = '';
-    if (!$records_exist) {
-      // Create records button
-      $create_url = Url::fromRoute('avt_opportunity.reference_create_records', [
-        'submission_id' => $submission_id,
-      ], ['query' => ['destination' => $current_url]])->toString();
-      
-      $action_buttons .= '<a href="' . $create_url . '" class="btn btn-sm btn-primary me-2">
-        <i class="bi bi-plus-circle me-1"></i>Create Reference Records
-      </a>';
-    } else {
-      // Send all pending emails button
+    if ($not_sent_count > 0) {
       $send_all_url = Url::fromRoute('avt_opportunity.reference_send_all', [
         'submission_id' => $submission_id,
       ], ['query' => ['destination' => $current_url]])->toString();
       
-      $action_buttons .= '<a href="' . $send_all_url . '" class="btn btn-sm btn-success me-2">
-        <i class="bi bi-send me-1"></i>Send All Pending Emails
+      $action_buttons .= '<a href="' . $send_all_url . '" class="btn btn-sm btn-primary">
+        <i class="bi bi-send-fill me-1"></i>Send All (' . $not_sent_count . ')
       </a>';
+    } elseif ($pending_count > 0) {
+      // All emails sent, some still pending response
+      $action_buttons .= '<span class="badge bg-info"><i class="bi bi-clock me-1"></i>Awaiting ' . $pending_count . ' response(s)</span>';
     }
     
     return '
@@ -3138,10 +3123,6 @@ class SubmissionsReviewController extends ControllerBase {
               </tbody>
             </table>
           </div>
-        </div>
-        <div class="card-footer small text-muted">
-          <i class="bi bi-info-circle me-1"></i>
-          Click "Create Reference Records" to initialize tracking, then send emails to collect feedback.
         </div>
       </div>
       <script>
