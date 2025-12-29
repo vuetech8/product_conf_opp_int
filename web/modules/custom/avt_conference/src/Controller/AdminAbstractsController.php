@@ -340,44 +340,30 @@ class AdminAbstractsController extends ControllerBase {
       // Actions
       $actions = '';
 
-      // Check if abstract is accepted - make it view-only
+      // Check abstract status for button styling
       $is_accepted = ($submission->status === 'accepted' || $submission->admin_decision === 'accept');
+      $is_rejected = ($submission->status === 'rejected' || $submission->admin_decision === 'reject');
 
-      // Assign/Manage/View reviewers button
-      $assign_url = Url::fromRoute('avt_conference.assign_reviewer', [
+      // Single View button - color based on status
+      $view_url = Url::fromRoute('avt_conference.assign_reviewer', [
         'submission_id' => $submission->webform_submission_id,
         'conference_id' => $submission->conference_id,
       ])->toString();
       
       if ($is_accepted) {
-        // View-only mode for accepted abstracts
-        $actions .= '<a href="' . $assign_url . '" class="btn btn-sm btn-success me-1" title="View Details (Read-Only)">
+        // Green for accepted
+        $actions .= '<a href="' . $view_url . '" class="btn btn-sm btn-success me-1" title="View Details">
+          👁️ View
+        </a>';
+      } elseif ($is_rejected) {
+        // Red for rejected
+        $actions .= '<a href="' . $view_url . '" class="btn btn-sm btn-danger me-1" title="View Details">
           👁️ View
         </a>';
       } else {
-        // Normal assign/manage mode
-        $assign_button_text = $submission->total_reviewers_assigned > 0 ? '👥 Manage' : '👤 Assign';
-        $actions .= '<a href="' . $assign_url . '" class="btn btn-sm btn-primary me-1" title="Assign/Manage Reviewers">
-          ' . $assign_button_text . '
-        </a>';
-      }
-
-      // View Submission - requires both webform and webform_submission parameters
-      $view_url = Url::fromRoute('entity.webform_submission.canonical', [
-        'webform' => $submission->webform_id,
-        'webform_submission' => $submission->webform_submission_id,
-      ])->toString();
-      $actions .= '<a href="' . $view_url . '" class="btn btn-sm btn-outline-info me-1" title="View Submission">
-        👁️ View
-      </a>';
-
-      // Make decision (only if NOT accepted and has completed reviews)
-      if (!$is_accepted && ($submission->status === 'reviewed' || ($submission->reviews_completed > 0 && $submission->reviews_completed == $submission->total_reviewers_assigned))) {
-        $decision_url = Url::fromRoute('avt_conference.admin_decision', [
-          'abstract_id' => $submission->id,
-        ])->toString();
-        $actions .= '<a href="' . $decision_url . '" class="btn btn-sm btn-warning me-1" title="Make Decision">
-          ⚖️ Decide
+        // Blue (default) for pending/under review
+        $actions .= '<a href="' . $view_url . '" class="btn btn-sm btn-primary me-1" title="View Details">
+          👁️ View
         </a>';
       }
 
@@ -399,6 +385,35 @@ class AdminAbstractsController extends ControllerBase {
     $html .= '</div>';
 
     return $html;
+  }
+
+  /**
+   * Redirect old decision page to the new view page.
+   *
+   * The decision form is now integrated into the View Abstract page.
+   */
+  public function redirectToViewAbstract($abstract_id) {
+    // Load the webform submission to get the conference ID
+    $submission = $this->entityTypeManager
+      ->getStorage('webform_submission')
+      ->load($abstract_id);
+    
+    if ($submission) {
+      $data = $submission->getData();
+      $conference_id = $data['conference_id'] ?? NULL;
+      
+      if ($conference_id) {
+        $this->messenger()->addStatus($this->t('The decision form has been moved to the View Abstract page.'));
+        return $this->redirect('avt_conference.assign_reviewer_form', [
+          'submission_id' => $abstract_id,
+          'conference_id' => $conference_id,
+        ]);
+      }
+    }
+    
+    // Fallback to admin dashboard if we can't determine the conference
+    $this->messenger()->addWarning($this->t('Could not determine the conference for this abstract.'));
+    return $this->redirect('avt_conference.admin_dashboard');
   }
 
 }

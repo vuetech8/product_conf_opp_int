@@ -105,48 +105,39 @@ class BulkAssignReviewerForm extends FormBase {
             background: #2c3e50 !important; 
             color: white !important; 
             padding: 15px 20px !important;
+            padding-right: 50px !important;
             border: none !important;
             border-radius: 0 !important;
+            position: relative !important;
           }
           .ui-dialog-title { 
             font-size: 18px !important; 
             font-weight: 600 !important; 
             color: white !important;
           }
+          /* Hide original close button */
           .ui-dialog-titlebar-close {
-            background: rgba(255,255,255,0.2) !important;
-            border: none !important;
-            border-radius: 4px !important;
-            width: 32px !important;
-            height: 32px !important;
+            display: none !important;
+          }
+          /* Add custom close button via titlebar ::after */
+          .ui-dialog-titlebar::after {
+            content: "✕" !important;
             position: absolute !important;
-            right: 10px !important;
+            right: 15px !important;
             top: 50% !important;
             transform: translateY(-50%) !important;
-            cursor: pointer !important;
-            opacity: 1 !important;
-          }
-          .ui-dialog-titlebar-close:hover {
-            background: rgba(255,255,255,0.3) !important;
-          }
-          .ui-dialog-titlebar-close .ui-icon,
-          .ui-dialog-titlebar-close .ui-button-icon {
-            background: none !important;
-          }
-          .ui-dialog-titlebar-close::before {
-            content: "✕" !important;
             color: white !important;
-            font-size: 18px !important;
+            font-size: 20px !important;
             font-weight: bold !important;
+            cursor: pointer !important;
+            width: 30px !important;
+            height: 30px !important;
             display: flex !important;
             align-items: center !important;
             justify-content: center !important;
-            width: 100% !important;
-            height: 100% !important;
-          }
-          .ui-dialog-titlebar-close .ui-button-icon-space,
-          .ui-dialog-titlebar-close span {
-            display: none !important;
+            background: rgba(255,255,255,0.15) !important;
+            border-radius: 4px !important;
+            pointer-events: none !important;
           }
           .ui-dialog-content { 
             padding: 0 !important; 

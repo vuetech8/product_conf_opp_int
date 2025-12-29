@@ -41,6 +41,12 @@ body.path-participant .page-breadcum {
   z-index: 1;
 }
 
+/* Disable ::before overlay for conference admin header (it has its own gradient) */
+.dashboard-header.conference-admin-header::before {
+  display: none !important;
+  content: none !important;
+}
+
 /* Breadcrumb on Banner */
 .breadcrumb-on-banner {
   position: absolute;

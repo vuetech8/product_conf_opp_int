@@ -767,12 +767,12 @@ avt_conference.view_reviews:
     _permission: 'access admin dashboard'
   methods: [GET]
 
-# Assign reviewer form
+# View/Assign reviewer form
 avt_conference.assign_reviewer:
-  path: '/conference-admin/reviews/assign/{submission_id}/{conference_id}'
+  path: '/conference-admin/reviews/view/{submission_id}/{conference_id}'
   defaults:
     _form: '\Drupal\avt_conference\Form\AssignReviewerForm'
-    _title: 'Assign Reviewers'
+    _title: 'View Abstract'
   requirements:
     _permission: 'access admin dashboard'
   methods: [GET, POST]
@@ -839,15 +839,16 @@ avt_conference.bulk_assign_reviewer:
     _admin_route: TRUE
   methods: [GET, POST]
 
-# Admin: Make decision on abstract
+# Admin: Make decision on abstract (DEPRECATED - redirects to view page)
+# Decision form is now integrated into the View Abstract page
 avt_conference.admin_decision:
   path: '/conference-admin/abstract/{abstract_id}/decision'
   defaults:
-    _form: '\Drupal\avt_conference\Form\AdminDecisionForm'
+    _controller: '\Drupal\avt_conference\Controller\AdminAbstractsController::redirectToViewAbstract'
     _title: 'Make Decision'
   requirements:
     _permission: 'access admin dashboard'
-  methods: [GET, POST]
+  methods: [GET]
 
 # Export abstract to PDF
 avt_conference.abstract_export_pdf:
