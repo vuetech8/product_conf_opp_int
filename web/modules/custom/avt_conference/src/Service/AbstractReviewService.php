@@ -247,10 +247,8 @@ class AbstractReviewService {
    *   Array with review data:
    *   - quality_rating: 1-5
    *   - originality_rating: 1-5
-   *   - relevance_rating: 1-5
-   *   - clarity_rating: 1-5
-   *   - overall_rating: 1-5 (or auto-calculated)
-   *   - recommendation: accept/minor_revision/major_revision/reject
+   *   - overall_marks: 1-10 decimal (e.g., 7.5)
+   *   - recommendation: accept/reject
    *   - reviewer_comments: Detailed feedback
    *   - confidential_comments: Admin-only comments (optional)
    *   - review_duration: Time spent in seconds (optional)
@@ -259,27 +257,8 @@ class AbstractReviewService {
    *   TRUE on success, FALSE on failure.
    */
   public function submitReview($review_id, array $review_data) {
-    // Auto-calculate overall rating only if at least one criteria rating is provided
-    if (empty($review_data['overall_rating'])) {
-      $ratings = array_filter([
-        $review_data['quality_rating'] ?? NULL,
-        $review_data['originality_rating'] ?? NULL,
-        $review_data['relevance_rating'] ?? NULL,
-        $review_data['clarity_rating'] ?? NULL,
-      ], function($val) { return $val !== NULL && $val !== ''; });
-      
-      if (!empty($ratings)) {
-        $review_data['overall_rating'] = round(array_sum($ratings) / count($ratings));
-      }
-    }
-
-    // Only include ratings that have values (not NULL or empty string)
+    // Build update fields
     $fields = [
-      'quality_rating' => !empty($review_data['quality_rating']) ? $review_data['quality_rating'] : NULL,
-      'originality_rating' => !empty($review_data['originality_rating']) ? $review_data['originality_rating'] : NULL,
-      'relevance_rating' => !empty($review_data['relevance_rating']) ? $review_data['relevance_rating'] : NULL,
-      'clarity_rating' => !empty($review_data['clarity_rating']) ? $review_data['clarity_rating'] : NULL,
-      'overall_rating' => !empty($review_data['overall_rating']) ? $review_data['overall_rating'] : NULL,
       'recommendation' => $review_data['recommendation'] ?? NULL,
       'reviewer_comments' => $review_data['reviewer_comments'] ?? NULL,
       'confidential_comments' => $review_data['confidential_comments'] ?? NULL,
@@ -289,6 +268,11 @@ class AbstractReviewService {
       'status' => 'completed',
       'updated_at' => time(),
     ];
+
+    // Add overall_marks if provided (new 1-10 decimal field)
+    if (isset($review_data['overall_marks']) && $review_data['overall_marks'] !== '' && $review_data['overall_marks'] !== NULL) {
+      $fields['overall_marks'] = floatval($review_data['overall_marks']);
+    }
 
     try {
       $updated = $this->database->update('avt_conference_abstract_reviews')
@@ -326,7 +310,7 @@ class AbstractReviewService {
     try {
       $fields = [
         'status' => 'declined',
-        'confidential_comments' => $reason,
+        'decline_reason' => $reason,
         'updated_at' => time(),
       ];
 

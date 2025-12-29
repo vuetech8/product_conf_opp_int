@@ -646,132 +646,6 @@ avt_conference.email_template_settings:
   requirements:
     _permission: 'administer site configuration'
 
-# Payment Gateway Configuration routes
-entity.payment_gateway_config.collection:
-  path: '/admin/conference/payment-gateways'
-  defaults:
-    _entity_list: 'payment_gateway_config'
-    _title: 'Payment Gateway Configurations'
-  requirements:
-    _permission: 'administer site configuration'
-
-entity.payment_gateway_config.add_form:
-  path: '/admin/conference/payment-gateways/add'
-  defaults:
-    _entity_form: 'payment_gateway_config.add'
-    _title: 'Add Payment Gateway'
-  requirements:
-    _permission: 'administer site configuration'
-
-entity.payment_gateway_config.edit_form:
-  path: '/admin/conference/payment-gateways/{payment_gateway_config}/edit'
-  defaults:
-    _entity_form: 'payment_gateway_config.edit'
-    _title: 'Edit Payment Gateway'
-  requirements:
-    _permission: 'administer site configuration'
-
-entity.payment_gateway_config.delete_form:
-  path: '/admin/conference/payment-gateways/{payment_gateway_config}/delete'
-  defaults:
-    _entity_form: 'payment_gateway_config.delete'
-    _title: 'Delete Payment Gateway'
-  requirements:
-    _permission: 'administer site configuration'
-
-# Payment processing routes
-avt_conference.payment_page:
-  path: '/conference/{conference}/registration/{submission_id}/payment'
-  defaults:
-    _controller: '\Drupal\avt_conference\Controller\PaymentController::paymentPage'
-    _title: 'Payment'
-  requirements:
-    _permission: 'access user dashboard'
-    _user_is_logged_in: 'TRUE'
-  options:
-    parameters:
-      conference:
-        type: entity:node
-
-avt_conference.initiate_payment:
-  path: '/conference/{conference}/registration/{submission_id}/payment/initiate'
-  defaults:
-    _controller: '\Drupal\avt_conference\Controller\PaymentController::initiatePayment'
-  requirements:
-    _permission: 'access user dashboard'
-    _user_is_logged_in: 'TRUE'
-  methods: [POST]
-  options:
-    parameters:
-      conference:
-        type: entity:node
-
-avt_conference.payment_callback:
-  path: '/conference/payment/callback/{gateway_type}'
-  defaults:
-    _controller: '\Drupal\avt_conference\Controller\PaymentController::paymentCallback'
-    _title: 'Payment Callback'
-  requirements:
-    _access: 'TRUE'
-  methods: [GET, POST]
-
-avt_conference.upload_payment_proof:
-  path: '/conference/payment/{transaction_id}/upload-proof'
-  defaults:
-    _controller: '\Drupal\avt_conference\Controller\PaymentController::uploadPaymentProof'
-    _title: 'Upload Payment Proof'
-  requirements:
-    _permission: 'access user dashboard'
-    _user_is_logged_in: 'TRUE'
-
-# Payment Reports and Admin Interface
-avt_conference.payment_dashboard:
-  path: '/admin/conference/payments/dashboard'
-  defaults:
-    _controller: '\Drupal\avt_conference\Controller\PaymentReportsController::dashboard'
-    _title: 'Payment Dashboard'
-  requirements:
-    _permission: 'administer site configuration'
-
-avt_conference.payment_transactions:
-  path: '/admin/conference/payments/transactions'
-  defaults:
-    _controller: '\Drupal\avt_conference\Controller\PaymentReportsController::transactionsList'
-    _title: 'Payment Transactions'
-  requirements:
-    _permission: 'administer site configuration'
-
-avt_conference.transaction_details:
-  path: '/admin/conference/payments/transaction/{transaction_id}'
-  defaults:
-    _controller: '\Drupal\avt_conference\Controller\PaymentReportsController::transactionDetails'
-    _title: 'Transaction Details'
-  requirements:
-    _permission: 'administer site configuration'
-
-avt_conference.export_transactions:
-  path: '/admin/conference/payments/export'
-  defaults:
-    _controller: '\Drupal\avt_conference\Controller\PaymentReportsController::exportTransactions'
-  requirements:
-    _permission: 'administer site configuration'
-
-avt_conference.verify_payment:
-  path: '/admin/conference/payments/transaction/{transaction_id}/verify'
-  defaults:
-    _form: '\Drupal\avt_conference\Form\VerifyPaymentForm'
-    _title: 'Verify Payment'
-  requirements:
-    _permission: 'administer site configuration'
-
-avt_conference.reject_payment:
-  path: '/admin/conference/payments/transaction/{transaction_id}/reject'
-  defaults:
-    _form: '\Drupal\avt_conference\Form\RejectPaymentForm'
-    _title: 'Reject Payment'
-  requirements:
-    _permission: 'administer site configuration'
-
 # Abstract Review System Routes
 
 # Admin review management dashboard
@@ -1030,6 +904,30 @@ avt_conference.remove_report_manager:
   defaults:
     _form: '\Drupal\avt_conference\Form\RemoveReportManagerForm'
     _title: 'Remove Report Manager'
+  requirements:
+    _role: 'conference_admin'
+  methods: [GET, POST]
+
+# =============================================================================
+# PAYMENT VERIFICATION ADMIN ROUTES
+# =============================================================================
+
+# Admin: Payment Dashboard - List all payments for a conference
+avt_conference.admin_payment_dashboard:
+  path: '/conference-admin/conference/{node}/payments'
+  defaults:
+    _controller: '\Drupal\avt_conference\Controller\AdminPaymentController::paymentDashboard'
+    _title: 'Payment Verification'
+  requirements:
+    _role: 'conference_admin'
+  methods: [GET]
+
+# Admin: View/Verify single payment (combined view + verification form)
+avt_conference.admin_payment_view:
+  path: '/conference-admin/conference/{node}/payments/{submission_id}'
+  defaults:
+    _controller: '\Drupal\avt_conference\Controller\AdminPaymentController::viewPayment'
+    _title: 'Payment Details'
   requirements:
     _role: 'conference_admin'
   methods: [GET, POST]

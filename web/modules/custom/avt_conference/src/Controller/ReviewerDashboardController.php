@@ -136,7 +136,7 @@ class ReviewerDashboardController extends ControllerBase {
     
     return '
     <div class="row">
-      <div class="col-md-3">
+      <div class="col-md-4">
         <div class="card text-white bg-primary mb-3">
           <div class="card-body text-center">
             <h1>📊</h1>
@@ -145,7 +145,7 @@ class ReviewerDashboardController extends ControllerBase {
           </div>
         </div>
       </div>
-      <div class="col-md-3">
+      <div class="col-md-4">
         <div class="card text-white bg-warning mb-3">
           <div class="card-body text-center">
             <h1>⏳</h1>
@@ -154,21 +154,12 @@ class ReviewerDashboardController extends ControllerBase {
           </div>
         </div>
       </div>
-      <div class="col-md-3">
+      <div class="col-md-4">
         <div class="card text-white bg-success mb-3">
           <div class="card-body text-center">
             <h1>✅</h1>
             <h2 class="display-4">' . $completed . '</h2>
             <p class="card-text">Completed</p>
-          </div>
-        </div>
-      </div>
-      <div class="col-md-3">
-        <div class="card text-white bg-info mb-3">
-          <div class="card-body text-center">
-            <h1>⭐</h1>
-            <h2 class="display-4">' . $average . '</h2>
-            <p class="card-text">Avg Rating</p>
           </div>
         </div>
       </div>

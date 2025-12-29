@@ -67,10 +67,11 @@ class AbstractPdfExportController extends ControllerBase {
         $reviews_data[] = [
           'reviewer_name' => $review->reviewer_name ?? 'Unknown',
           'reviewer_email' => $review->reviewer_email ?? '',
-          'rating' => $review->overall_rating ?? 'N/A',
+          'overall_marks' => $review->overall_marks ?? NULL,
           'comments' => $review->reviewer_comments ?? '',
           'recommendation' => $review->recommendation ?? 'N/A',
-          'submitted_at' => $review->updated_at ? date('F j, Y, g:i a', $review->updated_at) : 'N/A',
+          'decline_reason' => $review->decline_reason ?? '',
+          'submitted_at' => $review->reviewed_at ? date('F j, Y, g:i a', $review->reviewed_at) : 'N/A',
         ];
       }
     }
@@ -240,6 +241,10 @@ class AbstractPdfExportController extends ControllerBase {
         .field-value {
           color: #333;
         }
+        .field-empty {
+          color: #999;
+          font-style: italic;
+        }
       </style>
     </head>
     <body>
@@ -270,10 +275,14 @@ class AbstractPdfExportController extends ControllerBase {
     
     // Dynamically output all submission fields from helper
     foreach ($formatted_fields as $field) {
+      $is_empty = $field['is_empty'] ?? ($field['value'] === '[Empty]');
+      $value_class = $is_empty ? 'field-empty' : 'field-value';
+      $display_value = $is_empty ? '(Empty)' : nl2br(htmlspecialchars($field['value']));
+      
       $html .= '
             <div class="field-row">
               <div class="field-label">' . htmlspecialchars($field['label']) . '</div>
-              <div class="field-value">' . nl2br(htmlspecialchars($field['value'])) . '</div>
+              <div class="' . $value_class . '">' . $display_value . '</div>
             </div>';
     }
     
@@ -288,21 +297,59 @@ class AbstractPdfExportController extends ControllerBase {
         <div class="section-title">Reviewer Feedback (' . count($reviews) . ' reviews)</div>';
       
       foreach ($reviews as $index => $review) {
+        // Get recommendation badge
+        $rec_badge = '';
+        switch ($review['recommendation']) {
+          case 'accept':
+            $rec_badge = '<span class="badge badge-success">Accept</span>';
+            break;
+          case 'reject':
+            $rec_badge = '<span class="badge badge-danger">Reject</span>';
+            break;
+          case 'decline':
+            $rec_badge = '<span class="badge badge-warning">Declined</span>';
+            break;
+          default:
+            $rec_badge = '<span class="badge badge-info">' . ucfirst(str_replace('_', ' ', $review['recommendation'])) . '</span>';
+        }
+        
+        // Overall marks display
+        $marks_display = '';
+        if (!empty($review['overall_marks'])) {
+          $marks_display = '<span class="badge badge-warning">' . number_format($review['overall_marks'], 1) . '/10</span>';
+        } else {
+          $marks_display = '<span style="color: #888;">N/A</span>';
+        }
+        
         $html .= '
         <div class="review-box">
-          <div class="review-header">Review #' . ($index + 1) . ' - ' . htmlspecialchars($review['reviewer_name']) . '</div>
+          <div class="review-header">Review #' . ($index + 1) . ' - ' . htmlspecialchars($review['reviewer_email']) . '</div>
           
-          <div style="margin-bottom: 6px;">
-            <strong>Rating:</strong> <span class="badge badge-warning">' . $review['rating'] . '/5</span>
-            ' . (isset($review['recommendation']) ? ' | <strong>Recommendation:</strong> <span class="badge badge-info">' . ucfirst(str_replace('_', ' ', $review['recommendation'])) . '</span>' : '') . '
-          </div>
-          
-          ' . (isset($review['comments']) && !empty($review['comments']) ? '
-          <div style="margin-bottom: 6px;">
-            <strong>Comments:</strong>
+          <div style="margin-bottom: 8px;">
+            <strong>Recommendation:</strong> ' . $rec_badge . '
+            &nbsp;&nbsp;|&nbsp;&nbsp;
+            <strong>Overall Marks:</strong> ' . $marks_display . '
+          </div>';
+        
+        // Show decline reason if declined
+        if ($review['recommendation'] === 'decline' && !empty($review['decline_reason'])) {
+          $html .= '
+          <div style="margin-bottom: 8px;">
+            <strong>Reason for Declining:</strong>
+            <div style="background: #fff3cd; padding: 8px; margin-top: 3px; border-left: 2px solid #ffc107; font-size: 9pt;">' . nl2br(htmlspecialchars($review['decline_reason'])) . '</div>
+          </div>';
+        }
+        
+        // Show feedback if available
+        if (!empty($review['comments'])) {
+          $html .= '
+          <div style="margin-bottom: 8px;">
+            <strong>Detailed Feedback:</strong>
             <div style="background: white; padding: 8px; margin-top: 3px; border-left: 2px solid #667eea; font-size: 9pt;">' . nl2br(htmlspecialchars($review['comments'])) . '</div>
-          </div>' : '') . '
-          
+          </div>';
+        }
+        
+        $html .= '
           <div style="font-size: 8pt; color: #888;">Submitted: ' . $review['submitted_at'] . '</div>
         </div>';
       }

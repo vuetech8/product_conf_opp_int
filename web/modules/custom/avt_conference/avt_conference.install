@@ -460,6 +460,85 @@ function avt_conference_schema() {
     ],
   ];
 
+  // Abstract decisions table - stores admin final decisions on abstracts
+  $schema['avt_conference_abstract_decisions'] = [
+    'description' => 'Stores final admin decisions on abstract submissions.',
+    'fields' => [
+      'id' => [
+        'type' => 'serial',
+        'unsigned' => TRUE,
+        'not null' => TRUE,
+        'description' => 'Primary Key: Unique decision ID.',
+      ],
+      'submission_id' => [
+        'type' => 'int',
+        'unsigned' => TRUE,
+        'not null' => TRUE,
+        'description' => 'Webform submission ID.',
+      ],
+      'conference_id' => [
+        'type' => 'int',
+        'unsigned' => TRUE,
+        'not null' => TRUE,
+        'description' => 'Conference node ID.',
+      ],
+      'decision' => [
+        'type' => 'varchar',
+        'length' => 20,
+        'not null' => TRUE,
+        'description' => 'Decision: accept or reject.',
+      ],
+      'presentation_type' => [
+        'type' => 'varchar',
+        'length' => 50,
+        'not null' => FALSE,
+        'description' => 'Presentation type: poster, oral, plenary, other (only for accepted).',
+      ],
+      'decision_comments' => [
+        'type' => 'text',
+        'size' => 'medium',
+        'not null' => FALSE,
+        'description' => 'Comments sent to the author.',
+      ],
+      'admin_uid' => [
+        'type' => 'int',
+        'unsigned' => TRUE,
+        'not null' => TRUE,
+        'description' => 'Admin user ID who made the decision.',
+      ],
+      'notification_sent' => [
+        'type' => 'int',
+        'size' => 'tiny',
+        'not null' => TRUE,
+        'default' => 0,
+        'description' => 'Whether email notification was sent (0=no, 1=yes).',
+      ],
+      'created' => [
+        'type' => 'int',
+        'unsigned' => TRUE,
+        'not null' => TRUE,
+        'description' => 'Unix timestamp when decision was first made.',
+      ],
+      'changed' => [
+        'type' => 'int',
+        'unsigned' => TRUE,
+        'not null' => TRUE,
+        'description' => 'Unix timestamp when decision was last changed.',
+      ],
+    ],
+    'primary key' => ['id'],
+    'unique keys' => [
+      'unique_submission' => ['submission_id'],
+    ],
+    'indexes' => [
+      'idx_conference' => ['conference_id'],
+      'idx_decision' => ['decision'],
+      'idx_presentation_type' => ['presentation_type'],
+      'idx_admin' => ['admin_uid'],
+      'idx_created' => ['created'],
+    ],
+  ];
+
   return $schema;
 }
 
@@ -1006,4 +1085,176 @@ function avt_conference_update_9018() {
   $schema_service->createTable('avt_conference_reviewer_conferences', $schema);
   
   return t('Created avt_conference_reviewer_conferences table for reviewer-conference assignments.');
+}
+
+/**
+ * Add overall_marks decimal field to abstract_reviews table for 1-10 decimal ratings.
+ */
+function avt_conference_update_9019() {
+  $database = \Drupal::database();
+  $schema_service = $database->schema();
+  $messages = [];
+  
+  // Add overall_marks field (decimal 1-10 with decimal support)
+  if (!$schema_service->fieldExists('avt_conference_abstract_reviews', 'overall_marks')) {
+    $schema_service->addField('avt_conference_abstract_reviews', 'overall_marks', [
+      'type' => 'numeric',
+      'precision' => 3,
+      'scale' => 1,
+      'not null' => FALSE,
+      'description' => 'Overall marks from 1.0 to 10.0 (decimal supported).',
+    ]);
+    $messages[] = t('Added overall_marks field to abstract_reviews table.');
+  }
+  
+  // Add decline_reason field for declined reviews
+  if (!$schema_service->fieldExists('avt_conference_abstract_reviews', 'decline_reason')) {
+    $schema_service->addField('avt_conference_abstract_reviews', 'decline_reason', [
+      'type' => 'text',
+      'size' => 'medium',
+      'not null' => FALSE,
+      'description' => 'Reason for declining to review.',
+    ]);
+    $messages[] = t('Added decline_reason field to abstract_reviews table.');
+  }
+  
+  return empty($messages) ? t('No changes needed.') : implode("\n", $messages);
+}
+
+/**
+ * Create avt_conference_abstract_decisions table for storing final admin decisions.
+ */
+function avt_conference_update_9020() {
+  $database = \Drupal::database();
+  $schema_service = $database->schema();
+  
+  if ($schema_service->tableExists('avt_conference_abstract_decisions')) {
+    return t('Table avt_conference_abstract_decisions already exists.');
+  }
+  
+  $schema = [
+    'description' => 'Stores final admin decisions on abstract submissions.',
+    'fields' => [
+      'id' => [
+        'type' => 'serial',
+        'unsigned' => TRUE,
+        'not null' => TRUE,
+        'description' => 'Primary Key: Unique decision ID.',
+      ],
+      'submission_id' => [
+        'type' => 'int',
+        'unsigned' => TRUE,
+        'not null' => TRUE,
+        'description' => 'Webform submission ID.',
+      ],
+      'conference_id' => [
+        'type' => 'int',
+        'unsigned' => TRUE,
+        'not null' => TRUE,
+        'description' => 'Conference node ID.',
+      ],
+      'decision' => [
+        'type' => 'varchar',
+        'length' => 20,
+        'not null' => TRUE,
+        'description' => 'Decision: accept or reject.',
+      ],
+      'presentation_type' => [
+        'type' => 'varchar',
+        'length' => 50,
+        'not null' => FALSE,
+        'description' => 'Presentation type: poster, oral, plenary, other (only for accepted).',
+      ],
+      'decision_comments' => [
+        'type' => 'text',
+        'size' => 'medium',
+        'not null' => FALSE,
+        'description' => 'Comments sent to the author.',
+      ],
+      'admin_uid' => [
+        'type' => 'int',
+        'unsigned' => TRUE,
+        'not null' => TRUE,
+        'description' => 'Admin user ID who made the decision.',
+      ],
+      'notification_sent' => [
+        'type' => 'int',
+        'size' => 'tiny',
+        'not null' => TRUE,
+        'default' => 0,
+        'description' => 'Whether email notification was sent (0=no, 1=yes).',
+      ],
+      'created' => [
+        'type' => 'int',
+        'unsigned' => TRUE,
+        'not null' => TRUE,
+        'description' => 'Unix timestamp when decision was first made.',
+      ],
+      'changed' => [
+        'type' => 'int',
+        'unsigned' => TRUE,
+        'not null' => TRUE,
+        'description' => 'Unix timestamp when decision was last changed.',
+      ],
+    ],
+    'primary key' => ['id'],
+    'unique keys' => [
+      'unique_submission' => ['submission_id'],
+    ],
+    'indexes' => [
+      'idx_conference' => ['conference_id'],
+      'idx_decision' => ['decision'],
+      'idx_presentation_type' => ['presentation_type'],
+      'idx_admin' => ['admin_uid'],
+      'idx_created' => ['created'],
+    ],
+  ];
+  
+  $schema_service->createTable('avt_conference_abstract_decisions', $schema);
+  
+  return t('Created avt_conference_abstract_decisions table for storing final admin decisions.');
+}
+
+/**
+ * Add admin_comments and rejection_reason fields to payment_transactions table.
+ */
+function avt_conference_update_9021() {
+  $database = \Drupal::database();
+  $schema_service = $database->schema();
+  $messages = [];
+  
+  // Add admin_comments field
+  if (!$schema_service->fieldExists('avt_conference_payment_transactions', 'admin_comments')) {
+    $schema_service->addField('avt_conference_payment_transactions', 'admin_comments', [
+      'type' => 'text',
+      'size' => 'medium',
+      'not null' => FALSE,
+      'description' => 'Admin comments for approval/rejection.',
+    ]);
+    $messages[] = t('Added admin_comments field to payment_transactions table.');
+  }
+  
+  // Add rejection_reason field
+  if (!$schema_service->fieldExists('avt_conference_payment_transactions', 'rejection_reason')) {
+    $schema_service->addField('avt_conference_payment_transactions', 'rejection_reason', [
+      'type' => 'text',
+      'size' => 'medium',
+      'not null' => FALSE,
+      'description' => 'Reason for payment rejection.',
+    ]);
+    $messages[] = t('Added rejection_reason field to payment_transactions table.');
+  }
+  
+  // Add submission_id field (webform submission ID)
+  if (!$schema_service->fieldExists('avt_conference_payment_transactions', 'submission_id')) {
+    $schema_service->addField('avt_conference_payment_transactions', 'submission_id', [
+      'type' => 'int',
+      'unsigned' => TRUE,
+      'not null' => FALSE,
+      'description' => 'Webform submission ID.',
+    ]);
+    $messages[] = t('Added submission_id field to payment_transactions table.');
+  }
+  
+  return empty($messages) ? t('No changes needed.') : implode("\n", $messages);
 }

@@ -298,6 +298,19 @@ class ConferenceAdminWebformController extends ControllerBase {
       throw new NotFoundHttpException();
     }
     
+    // Check if this is a payment webform - redirect to custom payment verification page
+    $form_type = $webform->getThirdPartySetting('avt_conference', 'form_type');
+    $conference_id = $webform->getThirdPartySetting('avt_conference', 'conference_id');
+    
+    if ($form_type === 'payment' && $conference_id) {
+      return new \Symfony\Component\HttpFoundation\RedirectResponse(
+        \Drupal\Core\Url::fromRoute('avt_conference.admin_payment_view', [
+          'node' => $conference_id,
+          'submission_id' => $webform_submission->id(),
+        ])->toString()
+      );
+    }
+    
     $build = [];
     $build['#attached']['library'][] = 'avt_conference/dashboard-styles';
     
@@ -340,6 +353,20 @@ class ConferenceAdminWebformController extends ControllerBase {
       throw new NotFoundHttpException();
     }
     
+    // Check if this is a payment webform - redirect to custom payment verification page (no edit allowed)
+    $form_type = $webform->getThirdPartySetting('avt_conference', 'form_type');
+    $conference_id = $webform->getThirdPartySetting('avt_conference', 'conference_id');
+    
+    if ($form_type === 'payment' && $conference_id) {
+      \Drupal::messenger()->addWarning(t('Payment submissions cannot be edited directly. Use the payment verification page.'));
+      return new \Symfony\Component\HttpFoundation\RedirectResponse(
+        \Drupal\Core\Url::fromRoute('avt_conference.admin_payment_view', [
+          'node' => $conference_id,
+          'submission_id' => $webform_submission->id(),
+        ])->toString()
+      );
+    }
+    
     // Get the submission form
     $form = \Drupal::service('entity.form_builder')->getForm($webform_submission, 'edit');
     
@@ -378,6 +405,16 @@ class ConferenceAdminWebformController extends ControllerBase {
     $build['#attached']['library'][] = 'avt_conference/dashboard-styles';
     
     $webform_id = $webform->id();
+    
+    // Check if this is a payment webform - redirect to custom payment dashboard
+    $form_type = $webform->getThirdPartySetting('avt_conference', 'form_type');
+    $conference_id = $webform->getThirdPartySetting('avt_conference', 'conference_id');
+    
+    if ($form_type === 'payment' && $conference_id) {
+      return new \Symfony\Component\HttpFoundation\RedirectResponse(
+        \Drupal\Core\Url::fromRoute('avt_conference.admin_payment_dashboard', ['node' => $conference_id])->toString()
+      );
+    }
     $webform_title = $webform->label();
     
     $build['header'] = [
