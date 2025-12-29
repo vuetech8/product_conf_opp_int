@@ -1507,17 +1507,6 @@ class OpportunityGuideController extends ControllerBase {
           </div>
         </div>
 
-        <div class="db-table-card">
-          <div class="db-table-header">
-            <span class="db-table-name">avt_post_review_cycles</span>
-            <span class="db-table-badge">Review Cycles</span>
-          </div>
-          <div class="db-table-content">
-            <p>Manages batch and quarterly review cycles</p>
-            <p><strong>Key fields:</strong> id, post_config_id, cycle_name, cycle_type, start_date, end_date, review_start_date, selection_limit, status</p>
-          </div>
-        </div>
-
         <h3>11.2 Reference Tables</h3>
         <div class="db-table-card">
           <div class="db-table-header">
@@ -1558,7 +1547,6 @@ class OpportunityGuideController extends ControllerBase {
           <li><code>avt_post_applying_config</code> - Post configurations</li>
           <li><code>avt_post_candidate_applications</code> - Applications</li>
           <li><code>avt_post_department_faculty</code> - Department-faculty mapping</li>
-          <li><code>avt_post_review_cycles</code> - Review cycles</li>
           <li><code>avt_opportunity_reference_approvals</code> - Reference approvals</li>
           <li><code>avt_reference_verification_tokens</code> - Verification tokens</li>
           <li><code>avt_reference_feedback</code> - Reference feedback</li>

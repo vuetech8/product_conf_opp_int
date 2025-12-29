@@ -57,12 +57,25 @@ class DatabaseManagementController extends ControllerBase {
         ->execute()
         ->fetchField();
 
+      // Create collapsible description with short summary
+      $short_desc = $table_info['short_description'] ?? $this->extractShortDescription($table_info['description']);
+      $full_desc = $table_info['description'];
+      
+      $description_html = '
+        <div class="desc-short">' . $short_desc . '</div>
+        <div class="desc-full" style="display:none;">' . $full_desc . '</div>
+        <button type="button" class="desc-toggle btn btn-sm btn-link" onclick="toggleDescription(this)">
+          <span class="show-text">Show Details ▼</span>
+          <span class="hide-text" style="display:none;">Hide Details ▲</span>
+        </button>
+      ';
+
       $rows[] = [
         'name' => $table_info['label'],
         'table' => $table_name,
         'description' => [
           'data' => [
-            '#markup' => $table_info['description'],
+            '#markup' => $description_html,
           ],
         ],
         'count' => $count,
@@ -148,6 +161,35 @@ class DatabaseManagementController extends ControllerBase {
       '#rows' => $rows,
       '#attributes' => ['class' => ['database-tables-list']],
       '#empty' => $this->t('No custom tables found.'),
+    ];
+
+    // Add inline JavaScript for toggle functionality
+    $build['#attached']['html_head'][] = [
+      [
+        '#tag' => 'script',
+        '#value' => '
+          function toggleDescription(btn) {
+            var container = btn.parentElement;
+            var shortDesc = container.querySelector(".desc-short");
+            var fullDesc = container.querySelector(".desc-full");
+            var showText = btn.querySelector(".show-text");
+            var hideText = btn.querySelector(".hide-text");
+            
+            if (fullDesc.style.display === "none") {
+              shortDesc.style.display = "none";
+              fullDesc.style.display = "block";
+              showText.style.display = "none";
+              hideText.style.display = "inline";
+            } else {
+              shortDesc.style.display = "block";
+              fullDesc.style.display = "none";
+              showText.style.display = "inline";
+              hideText.style.display = "none";
+            }
+          }
+        ',
+      ],
+      'database_toggle_script',
     ];
 
     $build['#attached']['library'][] = 'avt_opportunity/database-management';
@@ -344,15 +386,6 @@ class DatabaseManagementController extends ControllerBase {
           <strong>KEY FIELDS:</strong> post_config_id, entity_type (department/faculty), entity_id (term_id or user_id)',
         'sort_field' => 'id',
       ],
-      'avt_post_review_cycles' => [
-        'label' => 'Review Cycles',
-        'description' => '<strong>PURPOSE:</strong> For continuous/rolling admissions with custom review periods (currently not actively used).<br><br>
-          <strong>INSERT:</strong> Admin creates custom review cycle with name, dates, and status.<br><br>
-          <strong>UPDATE:</strong> Cycle dates or status change.<br><br>
-          <strong>DESIGNED FOR:</strong> Rolling admissions where applications are reviewed in custom-named cycles rather than automatic quarterly batches. Standard batch/period mode calculates quarters dynamically without needing this table.<br><br>
-          <strong>KEY FIELDS:</strong> post_config_id, cycle_name, review_start_date, review_end_date, status',
-        'sort_field' => 'id',
-      ],
       'avt_opportunity_reference_approvals' => [
         'label' => 'Reference Approvals',
         'description' => '<strong>PURPOSE:</strong> Tracks reference/recommendation requests and feedback for PDF applications.<br><br>
@@ -416,6 +449,31 @@ class DatabaseManagementController extends ControllerBase {
         'sort_field' => 'changed_at',
       ],
     ];
+  }
+
+  /**
+   * Extract short description from full description.
+   * 
+   * @param string $description
+   *   The full description HTML.
+   * 
+   * @return string
+   *   A short summary extracted from PURPOSE section.
+   */
+  protected function extractShortDescription($description) {
+    // Extract the PURPOSE section content
+    if (preg_match('/<strong>PURPOSE:<\/strong>\s*([^<]+)/i', $description, $matches)) {
+      $short = trim($matches[1]);
+      // Limit to reasonable length
+      if (strlen($short) > 100) {
+        $short = substr($short, 0, 100) . '...';
+      }
+      return $short;
+    }
+    // Fallback: just take first sentence
+    $text = strip_tags($description);
+    $sentences = preg_split('/(?<=[.!?])\s+/', $text, 2);
+    return $sentences[0] ?? substr($text, 0, 100) . '...';
   }
 
   /**
