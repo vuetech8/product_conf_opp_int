@@ -107,7 +107,7 @@
     @include all-section-padding-top-bttom();
     .block {
         background-color: #31849b;
-        padding: 25px;
+        padding: 15px;
         color: #fff;
         border-radius: 10px;
         text-align: center;
@@ -123,7 +123,7 @@
             background-color: #fff;
             border-radius: 50px;
             color: #fd9226;
-            margin-top: -50px;
+            margin-top: -40px;
             padding: 7px 50px;
             border: 1px solid #31849b;
             font-size: 1.3rem;
@@ -133,6 +133,12 @@
         .content {
             height: 250px;
             overflow: auto;
+            ul {
+                padding-left: 0px;
+                li {
+                    text-align: left;
+                }
+            }
         }
     }
 }
