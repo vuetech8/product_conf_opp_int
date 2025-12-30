@@ -518,6 +518,40 @@ function avt_opportunity_theme() {
       ],
       'template' => 'registration-thank-you',
     ],
+    'offer_accept' => [
+      'variables' => [
+        'webform_title' => NULL,
+        'name' => NULL,
+        'email' => NULL,
+        'post' => NULL,
+        'department' => NULL,
+        'submitted_on' => NULL,
+        'reference_id' => NULL,
+        'expires_date' => NULL,
+        'confirm_url' => NULL,
+      ],
+      'template' => 'offer-accept',
+    ],
+    'offer_decline' => [
+      'variables' => [
+        'webform_title' => NULL,
+        'name' => NULL,
+        'email' => NULL,
+        'post' => NULL,
+        'department' => NULL,
+        'submitted_on' => NULL,
+        'reference_id' => NULL,
+        'confirm_url' => NULL,
+      ],
+      'template' => 'offer-decline',
+    ],
+    'offer_error' => [
+      'variables' => [
+        'title' => NULL,
+        'message' => NULL,
+      ],
+      'template' => 'offer-error',
+    ],
   ];
 }
 
@@ -983,26 +1017,22 @@ function avt_opportunity_form_webform_settings_form_alter(&$form, FormStateInter
   $form['avt_opportunity_settings']['avt_opportunity_form_type'] = [
     '#type' => 'select',
     '#title' => t('Form Type'),
-    '#description' => t('Select "PDF Form" for Post-Doctoral Fellowship application forms. Select "Normal Form" for general applications. Select "Other" to disable all opportunity features.'),
+    '#description' => t('Select "General Form" for simple applications (only Reference Approval available). Select "PDF Form" for Post-Doctoral Fellowship with full post management features (department, faculty, category).'),
     '#options' => [
-      'other' => t('Other (No opportunity features)'),
+      'normal' => t('General Form (Simple Applications)'),
       'pdf' => t('PDF Form (Post-Doctoral Fellowship)'),
-      'normal' => t('Normal Form (General Applications)'),
     ],
-    '#default_value' => $avt_settings['form_type'] ?? 'other',
+    '#default_value' => $avt_settings['form_type'] ?? 'normal',
   ];
   
-  // --- Field Mapping Section ---
+  // --- Field Mapping Section (PDF Form Only - Post-based features) ---
   $form['avt_opportunity_settings']['field_mapping'] = [
     '#type' => 'fieldset',
-    '#title' => t('Field Mappings'),
-    '#description' => t('Map your webform fields to opportunity system features. Enable each feature and select the corresponding field from your form.'),
+    '#title' => t('Post-based Field Mappings (PDF Only)'),
+    '#description' => t('Map your webform fields for post-based features: post selection, department filtering, faculty mentor selection. <strong>These are only available for PDF Forms.</strong>'),
     '#states' => [
       'visible' => [
-        ':input[name="avt_opportunity_form_type"]' => [
-          ['value' => 'pdf'],
-          ['value' => 'normal'],
-        ],
+        ':input[name="avt_opportunity_form_type"]' => ['value' => 'pdf'],
       ],
     ],
   ];
@@ -1115,17 +1145,14 @@ function avt_opportunity_form_webform_settings_form_alter(&$form, FormStateInter
     ],
   ];
   
-  // --- Behavior Settings Section ---
+  // --- Behavior Settings Section (PDF Form Only - Post-related filtering) ---
   $form['avt_opportunity_settings']['behavior_settings'] = [
     '#type' => 'fieldset',
-    '#title' => t('Behavior Settings'),
-    '#description' => t('Configure how the opportunity system behaves for this form.'),
+    '#title' => t('Post Filtering Behavior (PDF Only)'),
+    '#description' => t('Configure post-based filtering for departments and faculty. <strong>These are only available for PDF Forms with post system.</strong>'),
     '#states' => [
       'visible' => [
-        ':input[name="avt_opportunity_form_type"]' => [
-          ['value' => 'pdf'],
-          ['value' => 'normal'],
-        ],
+        ':input[name="avt_opportunity_form_type"]' => ['value' => 'pdf'],
       ],
     ],
   ];
@@ -1166,30 +1193,33 @@ function avt_opportunity_form_webform_settings_form_alter(&$form, FormStateInter
     ],
   ];
   
-  $form['avt_opportunity_settings']['behavior_settings']['prevent_duplicate_applications'] = [
+  // --- Application Tracking Settings (Both General and PDF) ---
+  $form['avt_opportunity_settings']['tracking_settings'] = [
+    '#type' => 'fieldset',
+    '#title' => t('Application Tracking Settings'),
+    '#description' => t('Configure application tracking for lifecycle management, offer letters, and reporting. <strong>Available for both General and PDF forms.</strong>'),
+    // Always visible for both form types
+  ];
+  
+  $form['avt_opportunity_settings']['tracking_settings']['track_applications'] = [
+    '#type' => 'checkbox',
+    '#title' => t('Track applications in database'),
+    '#description' => t('Record applications for lifecycle management, status tracking, offer letters, and reporting. Required for submissions review and offer management.'),
+    '#default_value' => $avt_settings['track_applications'] ?? TRUE,
+  ];
+  
+  $form['avt_opportunity_settings']['tracking_settings']['prevent_duplicate_applications'] = [
     '#type' => 'checkbox',
     '#title' => t('Prevent duplicate applications'),
-    '#description' => t('Block candidates from submitting multiple applications for the same post (while their application is pending or under review).'),
+    '#description' => t('Block candidates from submitting multiple applications to this form (while their application is pending or under review).'),
     '#default_value' => $avt_settings['prevent_duplicate_applications'] ?? TRUE,
     '#states' => [
       'visible' => [
-        ':input[name="enable_post_selection"]' => ['checked' => TRUE],
+        ':input[name="track_applications"]' => ['checked' => TRUE],
       ],
     ],
   ];
-  
-  $form['avt_opportunity_settings']['behavior_settings']['track_applications'] = [
-    '#type' => 'checkbox',
-    '#title' => t('Track applications in database'),
-    '#description' => t('Record application details (candidate, post, department, faculty) for reporting and lifecycle management.'),
-    '#default_value' => $avt_settings['track_applications'] ?? TRUE,
-    '#states' => [
-      'visible' => [
-        ':input[name="enable_post_selection"]' => ['checked' => TRUE],
-      ],
-    ],
-  ];
-  
+
   // --- Reference Approval Settings Section ---
   // Get existing reference settings from third-party settings
   $reference_enabled = $webform->getThirdPartySetting('avt_opportunity', 'reference_enabled', FALSE);
@@ -1204,15 +1234,8 @@ function avt_opportunity_form_webform_settings_form_alter(&$form, FormStateInter
   $form['avt_opportunity_settings']['reference_settings'] = [
     '#type' => 'fieldset',
     '#title' => t('Reference Approval Settings'),
-    '#description' => t('Configure reference/recommendation collection for this form. Enable to allow admin to send feedback request emails to references listed in the application.'),
-    '#states' => [
-      'visible' => [
-        ':input[name="avt_opportunity_form_type"]' => [
-          ['value' => 'pdf'],
-          ['value' => 'normal'],
-        ],
-      ],
-    ],
+    '#description' => t('Configure reference/recommendation collection for this form. <strong>Available for both General and PDF forms.</strong>'),
+    // Reference settings are always visible for both General and PDF forms
   ];
   
   $form['avt_opportunity_settings']['reference_settings']['reference_enabled'] = [

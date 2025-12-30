@@ -52,6 +52,9 @@ class OfferManagementController extends ControllerBase {
 
   /**
    * Main dashboard showing all accepted candidates with filters.
+   * Main dashboard showing all accepted candidates with filters.
+   * Both PDF and General forms have offer management.
+   * PDF has post/batch filtering, General has simple form filtering.
    */
   public function dashboard(Request $request) {
     // Get filter parameters - step by step flow
@@ -67,10 +70,10 @@ class OfferManagementController extends ControllerBase {
     // Get statistics based on form type
     $stats = $this->getStatistics($filter_form_type);
     
-    // Build form type options
+    // Build form type options - Both PDF and General have offer management
     $form_type_options = '<option value="">-- Select Form Type --</option>';
-    $form_type_options .= '<option value="pdf"' . ($filter_form_type === 'pdf' ? ' selected' : '') . '>📄 PDF Submissions</option>';
-    $form_type_options .= '<option value="general"' . ($filter_form_type === 'general' ? ' selected' : '') . '>📝 General Forms</option>';
+    $form_type_options .= '<option value="pdf"' . ($filter_form_type === 'pdf' ? ' selected' : '') . '>📄 PDF Forms (with Posts)</option>';
+    $form_type_options .= '<option value="general"' . ($filter_form_type === 'general' ? ' selected' : '') . '>📋 General Forms (No Posts)</option>';
     
     // Lifecycle status options
     $lifecycle_statuses = [
@@ -99,7 +102,7 @@ class OfferManagementController extends ControllerBase {
     $batch_options = '<option value="">All Batches</option>';
     $show_batch = false;
     
-    // For General: Webform only
+    // For General: just webform selection (no posts)
     $general_form_options = '<option value="">-- Select Form --</option>';
     
     if ($is_pdf) {
@@ -134,7 +137,7 @@ class OfferManagementController extends ControllerBase {
     }
     
     if ($is_general) {
-      // Get general webforms that have accepted applications
+      // Get General webforms that have accepted applications
       $general_webforms = $this->getWebformsWithAcceptedApplications('general');
       foreach ($general_webforms as $wf) {
         $selected = ($filter_webform == $wf['webform_id']) ? ' selected' : '';
@@ -142,7 +145,7 @@ class OfferManagementController extends ControllerBase {
       }
     }
     
-    // Determine if we should show candidates
+    // Show candidates if form type is selected
     $show_candidates = !empty($filter_form_type);
     
     // Get candidates
@@ -169,7 +172,7 @@ class OfferManagementController extends ControllerBase {
         $app_status_badge = $this->getApplicationStatusBadge($candidate['application_status']);
         
         // For PDF show post + batch, for General just show form name
-        $post_display = htmlspecialchars($candidate['post_title']);
+        $post_display = htmlspecialchars($candidate['post_title'] ?? $candidate['webform_title'] ?? 'N/A');
         if ($is_pdf && !empty($candidate['batch_name'])) {
           $post_display .= '<br><small class="text-muted">' . htmlspecialchars($candidate['batch_name']) . '</small>';
         }
@@ -291,7 +294,7 @@ class OfferManagementController extends ControllerBase {
       // PDF: Form Type → Webform → Post → Batch (if applicable) → Status → Search
       $build['filters'] = $this->buildPdfFilters($filter_form_type, $filter_webform, $filter_post, $filter_batch, $filter_lifecycle, $filter_search, $form_type_options, $pdf_webform_options, $post_options, $batch_options, $lifecycle_options, $show_batch);
     } elseif ($is_general) {
-      // General: Form Type → Form → Status → Search
+      // General: Form Type → Form → Status → Search (no posts)
       $build['filters'] = $this->buildGeneralFilters($filter_form_type, $filter_webform, $filter_lifecycle, $filter_search, $form_type_options, $general_form_options, $lifecycle_options);
     } else {
       // No form type selected yet
@@ -356,7 +359,8 @@ class OfferManagementController extends ControllerBase {
             </div>
             <div class="col-md-8 d-flex align-items-center">
               <div class="alert alert-info mb-0 w-100">
-                <i class="bi bi-info-circle"></i> Select a form type to view accepted candidates
+                <i class="bi bi-info-circle"></i> Select a form type to view accepted candidates.
+                <br><small><strong>PDF Forms</strong> have post/batch filtering. <strong>General Forms</strong> have simple form filtering.</small>
               </div>
             </div>
           </form>

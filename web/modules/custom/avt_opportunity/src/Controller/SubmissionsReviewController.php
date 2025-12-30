@@ -97,9 +97,43 @@ class SubmissionsReviewController extends ControllerBase {
 
   /**
    * General Submissions Review Dashboard.
+   * 
+   * @deprecated General forms no longer use the post system.
+   * General forms only support Reference Approval feature.
    */
   public function generalSubmissions(Request $request) {
+    // Show deprecation notice and redirect info
+    $this->messenger()->addWarning($this->t('General Submissions Review is deprecated. General forms no longer use the post system - they only support Reference Approval.'));
     return $this->buildSubmissionsDashboard($request, 'normal');
+  }
+
+  /**
+   * Deprecated route handler for general submissions.
+   * Shows notice that General forms don't use post system.
+   */
+  public function generalSubmissionsDeprecated(Request $request) {
+    $build = [];
+    
+    $build['notice'] = [
+      '#markup' => '<div class="container py-4">
+        <div class="alert alert-warning">
+          <h4 class="alert-heading"><i class="bi bi-exclamation-triangle"></i> General Submissions Review Deprecated</h4>
+          <p>General forms no longer use the post-based submission tracking system.</p>
+          <hr>
+          <p class="mb-0"><strong>What changed:</strong></p>
+          <ul>
+            <li>General forms now only support <strong>Reference Approval</strong> feature</li>
+            <li>Post configuration, lifecycle management, and offer letters are <strong>PDF Form only</strong></li>
+            <li>General form submissions are managed directly through <a href="/admin/structure/webform">Webform Submissions</a></li>
+          </ul>
+          <hr>
+          <a href="/opportunity-admin/submissions/pdf" class="btn btn-primary">Go to PDF Submissions Review</a>
+          <a href="/admin/structure/webform" class="btn btn-outline-secondary ms-2">View All Webforms</a>
+        </div>
+      </div>',
+    ];
+    
+    return $build;
   }
 
   /**

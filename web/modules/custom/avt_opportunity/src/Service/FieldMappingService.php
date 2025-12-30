@@ -16,9 +16,11 @@ class FieldMappingService {
 
   /**
    * Default field mapping settings.
+   * Note: 'normal' (General Form) is now the default - only has reference approval.
+   * 'pdf' (PDF Form) has full post management features.
    */
   const DEFAULT_SETTINGS = [
-    'form_type' => 'other',
+    'form_type' => 'normal',  // Default to General Form
     'enable_post_selection' => FALSE,
     'post_field' => '',
     'enable_department_selection' => FALSE,
@@ -83,13 +85,17 @@ class FieldMappingService {
   }
 
   /**
-   * Check if this webform is a Normal form.
+   * Check if this webform is a Normal/General form.
+   * 
+   * General forms do NOT use the post system. They only support:
+   * - Reference Approval (email collection from references)
+   * All other features (department, faculty, category, post selection) are PDF-only.
    *
    * @param string|\Drupal\webform\Entity\Webform $webform
    *   The webform ID or entity.
    *
    * @return bool
-   *   TRUE if this is a Normal form.
+   *   TRUE if this is a Normal/General form.
    */
   public function isNormalForm($webform): bool {
     $settings = $this->getSettings($webform);

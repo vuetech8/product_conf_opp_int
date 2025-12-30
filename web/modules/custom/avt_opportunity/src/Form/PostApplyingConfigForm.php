@@ -8,6 +8,9 @@ use Symfony\Component\DependencyInjection\ContainerInterface;
 
 /**
  * Form for creating/editing post applying configurations.
+ * 
+ * Note: Post system is ONLY for PDF Forms (Post-Doctoral Fellowship).
+ * General Forms do not use the post system - they only have Reference Approval.
  */
 class PostApplyingConfigForm extends FormBase {
 
@@ -491,19 +494,15 @@ class PostApplyingConfigForm extends FormBase {
       'category_tid' => $form_state->getValue('category_tid') ?: NULL,
     ];
 
-    // Derive post_mode and post_type from category.
+    // Derive post_mode from category.
+    // Note: post_type is ALWAYS 'pdf' - Post system is only for PDF Forms.
+    // General Forms don't use the post system, only Reference Approval.
     $post_mode = 'batch';
-    $post_type = 'normal';
+    $post_type = 'pdf'; // Always PDF - post system is PDF only
     if ($data['category_tid']) {
       $term = \Drupal::entityTypeManager()->getStorage('taxonomy_term')->load($data['category_tid']);
       if ($term && $term->hasField('field_review_mode') && !$term->get('field_review_mode')->isEmpty()) {
         $post_mode = $term->get('field_review_mode')->value ?: 'batch';
-      }
-      if ($term) {
-        $name = strtolower($term->getName());
-        if (strpos($name, 'pdf') !== FALSE || strpos($name, 'fellowship') !== FALSE) {
-          $post_type = 'pdf';
-        }
       }
     }
     $data['post_mode'] = $post_mode;

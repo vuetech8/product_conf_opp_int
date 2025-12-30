@@ -860,6 +860,11 @@ function opportunity_bootstrap_theme_suggestions_page_alter(array &$suggestions,
   // Get the current path
   $current_path = \Drupal::service('path.current')->getPath();
   
+  // Add suggestion for offer response pages (minimal template - no header/footer)
+  if (strpos($current_path, '/opportunity/offer/') === 0) {
+    $suggestions[] = 'page__opportunity__offer';
+  }
+  
   // Add suggestions for admin opportunity pages (no banner)
   $admin_paths = [
     '/opportunity-admin/dashboard',

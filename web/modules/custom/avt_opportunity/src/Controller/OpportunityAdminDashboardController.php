@@ -126,14 +126,14 @@ class OpportunityAdminDashboardController extends ControllerBase {
       '#markup' => '<div class="row g-4">',
     ];
     
-    // Two-column layout for PDF and General actions
+    // Two-column layout for PDF actions and System Tools
     $build['actions_row'] = [
       '#markup' => '<div class="row g-4">
         <div class="col-lg-6">
           ' . $this->getQuickActions() . '
         </div>
         <div class="col-lg-6">
-          ' . $this->getGeneralActions() . '
+          ' . $this->getSystemToolsCard() . '
         </div>
       </div>',
     ];
@@ -213,15 +213,18 @@ class OpportunityAdminDashboardController extends ControllerBase {
   }
 
   /**
-   * Get general (non-PDF) actions card.
+   * Get System Tools card (replaces General Actions since General forms don't have post system).
    */
-  protected function getGeneralActions() {
+  /**
+   * Get General Submissions card (no post system, but has tracking, lifecycle, offers).
+   */
+  protected function getSystemToolsCard() {
     // Get General submission statistics
     $general_stats = $this->getGeneralSubmissionStats();
     
     $actions_html = '<div class="card shadow-sm mb-4">
-      <div class="card-header bg-secondary text-white d-flex justify-content-between align-items-center">
-        <span><i class="bi bi-gear"></i> General Opportunities</span>
+      <div class="card-header bg-info text-white d-flex justify-content-between align-items-center">
+        <span><i class="bi bi-clipboard-data"></i> General Submissions</span>
         <i class="bi bi-list-stars"></i>
       </div>
       <div class="card-body">
@@ -230,13 +233,7 @@ class OpportunityAdminDashboardController extends ControllerBase {
             <i class="bi bi-inbox-fill"></i> Review General Submissions
             ' . ($general_stats['pending'] > 0 ? '<span class="position-absolute top-0 start-100 translate-middle badge rounded-pill bg-danger">' . $general_stats['pending'] . '</span>' : '') . '
           </a>
-          <a href="/admin/content/opportunity/post-config/add" class="btn btn-secondary">
-            <i class="bi bi-plus-circle"></i> Create General Post
-          </a>
-          <a href="/admin/content/opportunity/post-config" class="btn btn-outline-secondary">
-            <i class="bi bi-list-check"></i> Manage General Posts
-          </a>
-          <a href="/admin/structure/webform" class="btn btn-outline-secondary">
+          <a href="/admin/structure/webform" class="btn btn-outline-info">
             <i class="bi bi-ui-checks"></i> Manage General Forms
           </a>';
     
@@ -254,10 +251,23 @@ class OpportunityAdminDashboardController extends ControllerBase {
     
     $actions_html .= '
         </div>
+        <div class="mt-3 p-2 bg-light rounded">
+          <small class="text-muted">
+            <i class="bi bi-info-circle"></i> General forms have tracking, lifecycle & offers. 
+            <strong>No post system</strong> - use PDF Forms for post-based applications.
+          </small>
+        </div>
       </div>
     </div>';
     
     return $actions_html;
+  }
+
+  /**
+   * Get general (non-PDF) actions card.
+   */
+  protected function getGeneralActions() {
+    return $this->getSystemToolsCard();
   }
 
   /**

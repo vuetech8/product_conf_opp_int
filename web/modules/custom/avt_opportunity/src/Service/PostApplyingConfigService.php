@@ -688,26 +688,20 @@ class PostApplyingConfigService {
   }
 
   /**
-   * Derive post type based on category term name (simple heuristic).
+   * Get post type.
+   * 
+   * Note: Post system is ONLY for PDF Forms. General forms don't use posts.
+   * Always returns 'pdf' since the post system is exclusively for PDF forms.
    *
    * @param int|null $category_tid
-   *   The category term ID.
+   *   The category term ID (unused, kept for backwards compatibility).
    *
    * @return string
-   *   'pdf' if category name contains PDF/Fellowship, otherwise 'normal'.
+   *   Always returns 'pdf' - post system is PDF only.
    */
   protected function derivePostTypeFromCategory($category_tid) {
-    if (!$category_tid) {
-      return 'normal';
-    }
-    $term = \Drupal::entityTypeManager()->getStorage('taxonomy_term')->load($category_tid);
-    if ($term) {
-      $name = strtolower($term->getName());
-      if (strpos($name, 'pdf') !== FALSE || strpos($name, 'fellowship') !== FALSE) {
-        return 'pdf';
-      }
-    }
-    return 'normal';
+    // Post system is PDF only - General forms don't use posts
+    return 'pdf';
   }
 
 }

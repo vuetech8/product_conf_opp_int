@@ -22,7 +22,7 @@ avt_opportunity.pdf_submissions_review:
     _permission: 'access opportunity admin dashboard'
   methods: [GET]
 
-# General Submissions Review Dashboard  
+# General Submissions Review Dashboard (No post system, but has tracking/lifecycle/offers)
 avt_opportunity.general_submissions_review:
   path: '/opportunity-admin/submissions/general'
   defaults:

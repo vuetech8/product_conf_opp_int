@@ -5,6 +5,7 @@ namespace Drupal\avt_opportunity\Controller;
 use Drupal\Core\Controller\ControllerBase;
 use Drupal\Core\Url;
 use Drupal\avt_opportunity\Service\OfferLetterService;
+use Drupal\webform\Entity\WebformSubmission;
 use Symfony\Component\DependencyInjection\ContainerInterface;
 use Symfony\Component\HttpFoundation\Request;
 
@@ -61,6 +62,10 @@ class OfferResponseController extends ControllerBase {
       ]));
     }
 
+    // Load submission data for display
+    $submission_data = $this->getSubmissionDetails($offer);
+    $offer['submission_details'] = $submission_data;
+
     // Show confirmation page
     if ($action === 'accept') {
       return $this->buildAcceptConfirmation($token, $offer);
@@ -73,100 +78,123 @@ class OfferResponseController extends ControllerBase {
   }
 
   /**
+   * Get submission details for display.
+   */
+  protected function getSubmissionDetails($offer) {
+    $details = [];
+    
+    if (!empty($offer['submission_id'])) {
+      $submission = WebformSubmission::load($offer['submission_id']);
+      if ($submission) {
+        $data = $submission->getData();
+        $webform = $submission->getWebform();
+        
+        // Get webform title
+        $details['webform_title'] = $webform->label();
+        
+        // Common fields to look for
+        $name_fields = ['name', 'full_name', 'applicant_name', 'candidate_name', 'first_name'];
+        $email_fields = ['email', 'email_address', 'applicant_email'];
+        $phone_fields = ['phone', 'mobile', 'phone_number', 'contact_number'];
+        $post_fields = ['post', 'post_title', 'position', 'applied_for', 'post_applied'];
+        $department_fields = ['department', 'dept', 'department_name'];
+        $date_fields = ['application_date', 'submission_date'];
+        
+        // Extract name
+        foreach ($name_fields as $field) {
+          if (!empty($data[$field])) {
+            $details['name'] = is_array($data[$field]) ? implode(' ', $data[$field]) : $data[$field];
+            break;
+          }
+        }
+        
+        // Extract email
+        foreach ($email_fields as $field) {
+          if (!empty($data[$field])) {
+            $details['email'] = $data[$field];
+            break;
+          }
+        }
+        
+        // Extract phone
+        foreach ($phone_fields as $field) {
+          if (!empty($data[$field])) {
+            $details['phone'] = $data[$field];
+            break;
+          }
+        }
+        
+        // Extract post/position
+        foreach ($post_fields as $field) {
+          if (!empty($data[$field])) {
+            $details['post'] = $data[$field];
+            break;
+          }
+        }
+        
+        // Extract department
+        foreach ($department_fields as $field) {
+          if (!empty($data[$field])) {
+            $details['department'] = $data[$field];
+            break;
+          }
+        }
+        
+        // Submission date
+        $details['submitted_on'] = date('F d, Y', $submission->getCreatedTime());
+        
+        // Submission ID for reference
+        $details['reference_id'] = 'APP-' . str_pad($submission->id(), 6, '0', STR_PAD_LEFT);
+      }
+    }
+    
+    return $details;
+  }
+
+  /**
    * Build accept confirmation page.
    */
   protected function buildAcceptConfirmation($token, $offer) {
-    $build = [
-      '#type' => 'container',
-      '#attributes' => [
-        'style' => 'max-width: 600px; margin: 40px auto; font-family: Arial, sans-serif;',
-      ],
-    ];
-
     $expires_date = date('F d, Y', $offer['expires_at']);
+    $confirm_url = Url::fromRoute('avt_opportunity.offer_response_confirm', ['token' => $token, 'action' => 'accept'])->toString();
+    
+    // Get submission details
+    $details = $offer['submission_details'] ?? [];
 
-    $build['card'] = [
-      '#markup' => '
-        <div style="background: #fff; border: 1px solid #ddd; border-radius: 12px; overflow: hidden; box-shadow: 0 4px 6px rgba(0,0,0,0.1);">
-          <div style="background: linear-gradient(135deg, #28a745 0%, #20c997 100%); color: white; padding: 30px; text-align: center;">
-            <div style="font-size: 48px; margin-bottom: 10px;">✅</div>
-            <h2 style="margin: 0;">Accept Offer</h2>
-          </div>
-          
-          <div style="padding: 30px;">
-            <p style="font-size: 16px; line-height: 1.6;">You are about to <strong>accept</strong> this offer.</p>
-            
-            <div style="background: #d4edda; border: 1px solid #c3e6cb; border-radius: 8px; padding: 15px; margin: 20px 0;">
-              <strong>⏰ Offer Valid Until:</strong> ' . $expires_date . '
-            </div>
-            
-            <p>By accepting, you confirm your intention to join the program. You will receive further instructions via email.</p>
-            
-            <form method="POST" action="' . Url::fromRoute('avt_opportunity.offer_response_confirm', ['token' => $token, 'action' => 'accept'])->toString() . '">
-              <div style="display: flex; gap: 15px; margin-top: 30px;">
-                <button type="submit" style="flex: 1; padding: 15px 30px; background: #28a745; color: white; border: none; border-radius: 8px; font-size: 16px; font-weight: bold; cursor: pointer;">
-                  ✅ Confirm Acceptance
-                </button>
-                <a href="javascript:history.back()" style="flex: 1; padding: 15px 30px; background: #6c757d; color: white; border: none; border-radius: 8px; font-size: 16px; font-weight: bold; text-decoration: none; text-align: center;">
-                  Go Back
-                </a>
-              </div>
-            </form>
-          </div>
-        </div>
-      ',
+    return [
+      '#theme' => 'offer_accept',
+      '#webform_title' => $details['webform_title'] ?? 'Opportunity',
+      '#name' => $details['name'] ?? '',
+      '#email' => $details['email'] ?? '',
+      '#post' => $details['post'] ?? '',
+      '#department' => $details['department'] ?? '',
+      '#submitted_on' => $details['submitted_on'] ?? '',
+      '#reference_id' => $details['reference_id'] ?? '',
+      '#expires_date' => $expires_date,
+      '#confirm_url' => $confirm_url,
     ];
-
-    return $build;
   }
 
   /**
    * Build reject confirmation page.
    */
   protected function buildRejectConfirmation($token, $offer) {
-    $build = [
-      '#type' => 'container',
-      '#attributes' => [
-        'style' => 'max-width: 600px; margin: 40px auto; font-family: Arial, sans-serif;',
-      ],
-    ];
+    $confirm_url = Url::fromRoute('avt_opportunity.offer_response_confirm', ['token' => $token, 'action' => 'reject'])->toString();
+    
+    // Get submission details
+    $details = $offer['submission_details'] ?? [];
 
-    $build['card'] = [
-      '#markup' => '
-        <div style="background: #fff; border: 1px solid #ddd; border-radius: 12px; overflow: hidden; box-shadow: 0 4px 6px rgba(0,0,0,0.1);">
-          <div style="background: linear-gradient(135deg, #dc3545 0%, #c82333 100%); color: white; padding: 30px; text-align: center;">
-            <div style="font-size: 48px; margin-bottom: 10px;">❌</div>
-            <h2 style="margin: 0;">Decline Offer</h2>
-          </div>
-          
-          <div style="padding: 30px;">
-            <p style="font-size: 16px; line-height: 1.6;">You are about to <strong>decline</strong> this offer.</p>
-            
-            <div style="background: #f8d7da; border: 1px solid #f5c6cb; border-radius: 8px; padding: 15px; margin: 20px 0;">
-              <strong>⚠️ Please Note:</strong> This action cannot be undone. You will not be able to accept this offer later.
-            </div>
-            
-            <form method="POST" action="' . Url::fromRoute('avt_opportunity.offer_response_confirm', ['token' => $token, 'action' => 'reject'])->toString() . '">
-              <div style="margin-bottom: 20px;">
-                <label style="display: block; margin-bottom: 8px; font-weight: bold;">Reason for declining (optional):</label>
-                <textarea name="rejection_reason" rows="3" style="width: 100%; padding: 10px; border: 1px solid #ddd; border-radius: 8px; font-size: 14px;" placeholder="Please let us know why you are declining..."></textarea>
-              </div>
-              
-              <div style="display: flex; gap: 15px; margin-top: 30px;">
-                <button type="submit" style="flex: 1; padding: 15px 30px; background: #dc3545; color: white; border: none; border-radius: 8px; font-size: 16px; font-weight: bold; cursor: pointer;">
-                  ❌ Confirm Decline
-                </button>
-                <a href="javascript:history.back()" style="flex: 1; padding: 15px 30px; background: #6c757d; color: white; border: none; border-radius: 8px; font-size: 16px; font-weight: bold; text-decoration: none; text-align: center;">
-                  Go Back
-                </a>
-              </div>
-            </form>
-          </div>
-        </div>
-      ',
+    return [
+      '#theme' => 'offer_decline',
+      '#webform_title' => $details['webform_title'] ?? 'Opportunity',
+      '#name' => $details['name'] ?? '',
+      '#email' => $details['email'] ?? '',
+      '#post' => $details['post'] ?? '',
+      '#department' => $details['department'] ?? '',
+      '#submitted_on' => $details['submitted_on'] ?? '',
+      '#reference_id' => $details['reference_id'] ?? '',
+      '#confirm_url' => $confirm_url,
     ];
-
-    return $build;
   }
 
   /**
@@ -174,24 +202,9 @@ class OfferResponseController extends ControllerBase {
    */
   protected function buildErrorPage($title, $message) {
     return [
-      '#type' => 'container',
-      '#attributes' => [
-        'style' => 'max-width: 600px; margin: 40px auto; font-family: Arial, sans-serif;',
-      ],
-      'card' => [
-        '#markup' => '
-          <div style="background: #fff; border: 1px solid #ddd; border-radius: 12px; overflow: hidden; box-shadow: 0 4px 6px rgba(0,0,0,0.1);">
-            <div style="background: #6c757d; color: white; padding: 30px; text-align: center;">
-              <div style="font-size: 48px; margin-bottom: 10px;">⚠️</div>
-              <h2 style="margin: 0;">' . $title . '</h2>
-            </div>
-            <div style="padding: 30px; text-align: center;">
-              <p style="font-size: 16px; line-height: 1.6;">' . $message . '</p>
-              <a href="/" style="display: inline-block; margin-top: 20px; padding: 12px 30px; background: #007bff; color: white; text-decoration: none; border-radius: 8px;">Return to Home</a>
-            </div>
-          </div>
-        ',
-      ],
+      '#theme' => 'offer_error',
+      '#title' => $title,
+      '#message' => $message,
     ];
   }
 
