@@ -46,13 +46,6 @@
             {{ item.title }}
           </a>
           <ul class="dropdown-menu">
-            {# Add parent as first item in dropdown for direct navigation #}
-            <li>
-              <a class="dropdown-item{% if is_active %} active{% endif %}" href="{{ item.url }}">
-                {{ item.title }}
-              </a>
-            </li>
-            <li><hr class="dropdown-divider"></li>
             {% for child in item.children %}
               {% set is_child_active = current_page_id == child.id %}
               {% set child_has_children = child.children is not empty %}
@@ -64,12 +57,6 @@
                     {{ child.title }}
                   </a>
                   <ul class="dropdown-menu">
-                    <li>
-                      <a class="dropdown-item{% if is_child_active %} active{% endif %}" href="{{ child.url }}">
-                        {{ child.title }}
-                      </a>
-                    </li>
-                    <li><hr class="dropdown-divider"></li>
                     {% for grandchild in child.children %}
                       {% set is_grandchild_active = current_page_id == grandchild.id %}
                       <li>
