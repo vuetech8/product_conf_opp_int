@@ -39,7 +39,7 @@ class ConferenceAdminCommitteeController extends ControllerBase {
     $build['actions'] = [
       '#markup' => '<div class="dashboard-section">
         <div class="admin-links mb-3">
-          <a href="/node/add/committee_member" class="btn btn-primary">➕ Add New Committee Member</a>
+          <a href="/node/add/conference_committee" class="btn btn-primary">➕ Add New Committee Member</a>
           <a href="/conference-admin/dashboard" class="btn btn-secondary">← Back to Dashboard</a>
         </div>
       </div>',
@@ -263,8 +263,8 @@ class ConferenceAdminCommitteeController extends ControllerBase {
           <td>' . $status . '</td>
           <td>
             <a href="/conference-admin/committee/' . $member->id() . '" class="btn btn-sm btn-info">View</a>
-            <a href="/conference-admin/committee/' . $member->id() . '/edit" class="btn btn-sm btn-primary">Edit</a>
-            <a href="/conference-admin/committee/' . $member->id() . '/delete" class="btn btn-sm btn-danger">Delete</a>
+            <a href="/node/' . $member->id() . '/edit" class="btn btn-sm btn-primary">Edit</a>
+            <a href="/node/' . $member->id() . '/delete" class="btn btn-sm btn-danger">Delete</a>
           </td>
         </tr>';
       }

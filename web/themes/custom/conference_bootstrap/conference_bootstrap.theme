@@ -1174,3 +1174,46 @@ function _conference_bootstrap_process_menu_items_recursive(&$items) {
   }
 }
 
+/**
+ * Implements hook_preprocess_user() to add role-based dashboard links.
+ */
+function conference_bootstrap_preprocess_user(&$variables) {
+  $user = $variables['user'];
+  $roles = $user->getRoles();
+  
+  // Hide force_password_change field from display
+  if (isset($variables['content']['force_password_change'])) {
+    unset($variables['content']['force_password_change']);
+  }
+  
+  // Determine the dashboard URL based on user roles (priority order)
+  $dashboard_url = NULL;
+  $dashboard_label = t('Go to Dashboard');
+  
+  if (in_array('administrator', $roles) || in_array('webmaster', $roles)) {
+    $dashboard_url = Url::fromRoute('avt_conference.admin_dashboard');
+    $dashboard_label = t('Admin Dashboard');
+  }
+  elseif (in_array('conference_admin', $roles)) {
+    $dashboard_url = Url::fromRoute('avt_conference.conference_admin_dashboard');
+    $dashboard_label = t('Conference Admin Dashboard');
+  }
+  elseif (in_array('reviewer', $roles)) {
+    $dashboard_url = Url::fromRoute('avt_conference.reviewer_dashboard');
+    $dashboard_label = t('Reviewer Dashboard');
+  }
+  elseif (in_array('participant', $roles)) {
+    $dashboard_url = Url::fromRoute('avt_conference.participant_dashboard');
+    $dashboard_label = t('Participant Dashboard');
+  }
+  else {
+    // Default to universal dashboard for authenticated users
+    $dashboard_url = Url::fromRoute('avt_conference.universal_dashboard');
+    $dashboard_label = t('Conference Portal');
+  }
+  
+  $variables['dashboard_url'] = $dashboard_url ? $dashboard_url->toString() : NULL;
+  $variables['dashboard_label'] = $dashboard_label;
+  $variables['user_roles'] = $roles;
+}
+

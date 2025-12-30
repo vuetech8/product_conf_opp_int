@@ -22,6 +22,325 @@
   opacity: 0.9;
 }
 
+/* ============================================
+   Webform Submission View Styles
+   ============================================ */
+
+/* Card styling for view */
+.webform-submission-view-card {
+  border-radius: 12px;
+  overflow: hidden;
+}
+
+.webform-submission-view-card .card-header {
+  background: linear-gradient(135deg, #0dcaf0 0%, #0aa2c0 100%) !important;
+  padding: 1rem 1.5rem;
+}
+
+.webform-submission-view {
+  padding: 1.5rem;
+}
+
+/* Style the webform submission data display */
+.webform-submission-view .webform-submission-data {
+  margin: 0;
+}
+
+/* Style each field row */
+.webform-submission-view .webform-submission-data__row,
+.webform-submission-view .webform-element {
+  display: flex;
+  flex-wrap: wrap;
+  padding: 1rem 1.25rem;
+  margin-bottom: 0;
+  background: #f8f9fa;
+  border-left: 4px solid #0dcaf0;
+  border-radius: 0 8px 8px 0;
+  margin-bottom: 0.75rem;
+  transition: all 0.2s ease;
+}
+
+.webform-submission-view .webform-submission-data__row:hover,
+.webform-submission-view .webform-element:hover {
+  background: #e7f6f8;
+  border-left-color: #0aa2c0;
+}
+
+/* Field label styling */
+.webform-submission-view .webform-submission-data__label,
+.webform-submission-view .webform-element--title-inline .label,
+.webform-submission-view .field__label {
+  flex: 0 0 250px;
+  font-weight: 600;
+  color: #212529;
+  font-size: 0.95rem;
+  text-transform: capitalize;
+  padding-right: 1rem;
+}
+
+/* Field value styling */
+.webform-submission-view .webform-submission-data__value,
+.webform-submission-view .webform-element--title-inline .value,
+.webform-submission-view .field__item {
+  flex: 1;
+  color: #495057;
+  font-size: 1rem;
+  min-width: 0;
+  word-break: break-word;
+}
+
+/* Empty values */
+.webform-submission-view .webform-submission-data__value:empty::after,
+.webform-submission-view .field__item:empty::after {
+  content: "[Empty]";
+  color: #adb5bd;
+  font-style: italic;
+}
+
+/* Section headers / Fieldset titles */
+.webform-submission-view h2,
+.webform-submission-view h3,
+.webform-submission-view .fieldset-legend,
+.webform-submission-view .webform-section-title {
+  font-size: 1.25rem;
+  font-weight: 700;
+  color: #fff;
+  background: linear-gradient(135deg, #6c757d 0%, #495057 100%);
+  padding: 0.75rem 1.25rem;
+  margin: 1.5rem 0 1rem 0;
+  border-radius: 8px;
+}
+
+.webform-submission-view h2:first-child,
+.webform-submission-view h3:first-child {
+  margin-top: 0;
+}
+
+/* Tables within submission view */
+.webform-submission-view table {
+  width: 100%;
+  border-collapse: collapse;
+  margin: 1rem 0;
+  background: #fff;
+  border-radius: 8px;
+  overflow: hidden;
+  box-shadow: 0 2px 8px rgba(0,0,0,0.08);
+}
+
+.webform-submission-view table th {
+  background: linear-gradient(135deg, #495057 0%, #343a40 100%);
+  color: #fff;
+  font-weight: 600;
+  padding: 1rem;
+  text-align: left;
+  font-size: 0.9rem;
+  text-transform: uppercase;
+  letter-spacing: 0.5px;
+}
+
+.webform-submission-view table td {
+  padding: 1rem;
+  border-bottom: 1px solid #e9ecef;
+  vertical-align: top;
+}
+
+.webform-submission-view table tbody tr:hover {
+  background: #f8f9fa;
+}
+
+.webform-submission-view table tbody tr:last-child td {
+  border-bottom: none;
+}
+
+/* Fieldsets */
+.webform-submission-view fieldset {
+  border: none;
+  background: #fff;
+  border-radius: 12px;
+  padding: 0;
+  margin: 1.5rem 0;
+  box-shadow: 0 2px 8px rgba(0,0,0,0.08);
+  overflow: hidden;
+}
+
+.webform-submission-view fieldset legend {
+  background: linear-gradient(135deg, #6366f1 0%, #4f46e5 100%);
+  color: #fff;
+  width: 100%;
+  padding: 1rem 1.5rem;
+  font-weight: 700;
+  font-size: 1.1rem;
+  margin: 0;
+  float: none;
+}
+
+.webform-submission-view fieldset .fieldset-wrapper {
+  padding: 1.5rem;
+}
+
+/* Details/Accordion elements */
+.webform-submission-view details {
+  border: 1px solid #dee2e6;
+  border-radius: 8px;
+  margin-bottom: 1rem;
+  overflow: hidden;
+}
+
+.webform-submission-view details summary {
+  background: linear-gradient(135deg, #f8f9fa 0%, #e9ecef 100%);
+  padding: 1rem 1.25rem;
+  cursor: pointer;
+  font-weight: 600;
+  color: #212529;
+  list-style: none;
+  display: flex;
+  align-items: center;
+  transition: all 0.2s ease;
+}
+
+.webform-submission-view details summary:hover {
+  background: linear-gradient(135deg, #e9ecef 0%, #dee2e6 100%);
+}
+
+.webform-submission-view details summary::-webkit-details-marker {
+  display: none;
+}
+
+.webform-submission-view details summary::before {
+  content: "▶";
+  margin-right: 0.75rem;
+  font-size: 0.8rem;
+  transition: transform 0.2s ease;
+}
+
+.webform-submission-view details[open] summary::before {
+  transform: rotate(90deg);
+}
+
+.webform-submission-view details[open] summary {
+  border-bottom: 1px solid #dee2e6;
+}
+
+.webform-submission-view details > .details-wrapper,
+.webform-submission-view details > div:not(:first-child) {
+  padding: 1.5rem;
+}
+
+/* File attachments */
+.webform-submission-view .file,
+.webform-submission-view a[href*="/system/files/"] {
+  display: inline-flex;
+  align-items: center;
+  padding: 0.5rem 1rem;
+  background: linear-gradient(135deg, #198754 0%, #157347 100%);
+  color: #fff;
+  text-decoration: none;
+  border-radius: 6px;
+  font-size: 0.9rem;
+  transition: all 0.2s ease;
+}
+
+.webform-submission-view .file:hover,
+.webform-submission-view a[href*="/system/files/"]:hover {
+  background: linear-gradient(135deg, #157347 0%, #146c43 100%);
+  transform: translateY(-1px);
+  box-shadow: 0 4px 12px rgba(25, 135, 84, 0.3);
+  color: #fff;
+}
+
+.webform-submission-view .file::before,
+.webform-submission-view a[href*="/system/files/"]::before {
+  content: "📎 ";
+}
+
+/* Links */
+.webform-submission-view a:not(.file):not([href*="/system/files/"]) {
+  color: #0d6efd;
+  text-decoration: none;
+  transition: color 0.2s ease;
+}
+
+.webform-submission-view a:not(.file):not([href*="/system/files/"]):hover {
+  color: #0a58ca;
+  text-decoration: underline;
+}
+
+/* Composite elements display */
+.webform-submission-view .webform-composite {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+  gap: 1rem;
+}
+
+.webform-submission-view .webform-composite > div {
+  background: #fff;
+  padding: 1rem;
+  border-radius: 8px;
+  border: 1px solid #e9ecef;
+}
+
+/* Address display */
+.webform-submission-view .address {
+  line-height: 1.8;
+}
+
+/* Multiple values list */
+.webform-submission-view ul,
+.webform-submission-view ol {
+  margin: 0;
+  padding-left: 1.5rem;
+}
+
+.webform-submission-view li {
+  padding: 0.25rem 0;
+  color: #495057;
+}
+
+/* Images */
+.webform-submission-view img {
+  max-width: 100%;
+  height: auto;
+  border-radius: 8px;
+  box-shadow: 0 2px 8px rgba(0,0,0,0.1);
+}
+
+/* Signature display */
+.webform-submission-view .webform-signature {
+  background: #fff;
+  border: 1px solid #dee2e6;
+  border-radius: 8px;
+  padding: 1rem;
+  display: inline-block;
+}
+
+/* Responsive adjustments */
+@media (max-width: 768px) {
+  .webform-submission-view {
+    padding: 1rem;
+  }
+  
+  .webform-submission-view .webform-submission-data__row,
+  .webform-submission-view .webform-element {
+    flex-direction: column;
+    padding: 0.75rem 1rem;
+  }
+  
+  .webform-submission-view .webform-submission-data__label,
+  .webform-submission-view .webform-element--title-inline .label,
+  .webform-submission-view .field__label {
+    flex: none;
+    width: 100%;
+    margin-bottom: 0.5rem;
+    padding-right: 0;
+    border-bottom: 1px solid #dee2e6;
+    padding-bottom: 0.5rem;
+  }
+  
+  .webform-submission-view .webform-composite {
+    grid-template-columns: 1fr;
+  }
+}
+
 /* Form elements sections */
 .form-elements {
   background: #f8f9fa;
@@ -134,5 +453,405 @@
   
   .action-buttons {
     flex-direction: column;
+  }
+}
+
+/* ============================================
+   Webform Submission Edit Form Styles
+   ============================================ */
+
+/* Card styling for edit form */
+.webform-submission-edit-card {
+  border-radius: 12px;
+  overflow: hidden;
+}
+
+.webform-submission-edit-card .card-header {
+  background: linear-gradient(135deg, #0d6efd 0%, #0a58ca 100%) !important;
+  padding: 1rem 1.5rem;
+}
+
+.webform-submission-edit-form {
+  padding: 2rem;
+}
+
+/* Form item styling */
+.webform-submission-edit-form .form-item,
+.webform-submission-edit-form .js-form-item {
+  margin-bottom: 1.5rem;
+  padding: 1rem;
+  background: #f8f9fa;
+  border-radius: 8px;
+  border-left: 4px solid #0d6efd;
+}
+
+.webform-submission-edit-form .form-item label,
+.webform-submission-edit-form .js-form-item label {
+  font-weight: 600;
+  color: #212529;
+  margin-bottom: 0.5rem;
+  display: block;
+  font-size: 0.95rem;
+  text-transform: capitalize;
+}
+
+.webform-submission-edit-form .form-item .description,
+.webform-submission-edit-form .js-form-item .description {
+  font-size: 0.85rem;
+  color: #6c757d;
+  margin-top: 0.5rem;
+  font-style: italic;
+}
+
+/* Text inputs */
+.webform-submission-edit-form input[type="text"],
+.webform-submission-edit-form input[type="email"],
+.webform-submission-edit-form input[type="tel"],
+.webform-submission-edit-form input[type="url"],
+.webform-submission-edit-form input[type="number"],
+.webform-submission-edit-form input[type="date"],
+.webform-submission-edit-form input[type="time"],
+.webform-submission-edit-form input[type="datetime-local"],
+.webform-submission-edit-form input[type="password"] {
+  width: 100%;
+  padding: 0.75rem 1rem;
+  font-size: 1rem;
+  line-height: 1.5;
+  color: #212529;
+  background-color: #fff;
+  border: 1px solid #ced4da;
+  border-radius: 0.5rem;
+  transition: border-color 0.15s ease-in-out, box-shadow 0.15s ease-in-out;
+}
+
+.webform-submission-edit-form input[type="text"]:focus,
+.webform-submission-edit-form input[type="email"]:focus,
+.webform-submission-edit-form input[type="tel"]:focus,
+.webform-submission-edit-form input[type="url"]:focus,
+.webform-submission-edit-form input[type="number"]:focus,
+.webform-submission-edit-form input[type="date"]:focus,
+.webform-submission-edit-form input[type="time"]:focus,
+.webform-submission-edit-form input[type="datetime-local"]:focus,
+.webform-submission-edit-form input[type="password"]:focus {
+  border-color: #0d6efd;
+  outline: 0;
+  box-shadow: 0 0 0 0.25rem rgba(13, 110, 253, 0.25);
+}
+
+/* Textarea */
+.webform-submission-edit-form textarea {
+  width: 100%;
+  padding: 0.75rem 1rem;
+  font-size: 1rem;
+  line-height: 1.5;
+  color: #212529;
+  background-color: #fff;
+  border: 1px solid #ced4da;
+  border-radius: 0.5rem;
+  min-height: 120px;
+  resize: vertical;
+  transition: border-color 0.15s ease-in-out, box-shadow 0.15s ease-in-out;
+}
+
+.webform-submission-edit-form textarea:focus {
+  border-color: #0d6efd;
+  outline: 0;
+  box-shadow: 0 0 0 0.25rem rgba(13, 110, 253, 0.25);
+}
+
+/* Select dropdowns */
+.webform-submission-edit-form select {
+  width: 100%;
+  padding: 0.75rem 2.5rem 0.75rem 1rem;
+  font-size: 1rem;
+  line-height: 1.5;
+  color: #212529;
+  background-color: #fff;
+  background-image: url("data:image/svg+xml,%3csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3e%3cpath fill='none' stroke='%23343a40' stroke-linecap='round' stroke-linejoin='round' stroke-width='2' d='M2 5l6 6 6-6'/%3e%3c/svg%3e");
+  background-repeat: no-repeat;
+  background-position: right 0.75rem center;
+  background-size: 16px 12px;
+  border: 1px solid #ced4da;
+  border-radius: 0.5rem;
+  appearance: none;
+  transition: border-color 0.15s ease-in-out, box-shadow 0.15s ease-in-out;
+}
+
+.webform-submission-edit-form select:focus {
+  border-color: #0d6efd;
+  outline: 0;
+  box-shadow: 0 0 0 0.25rem rgba(13, 110, 253, 0.25);
+}
+
+/* Checkboxes and Radios */
+.webform-submission-edit-form .form-type-checkbox,
+.webform-submission-edit-form .form-type-radio,
+.webform-submission-edit-form .js-form-type-checkbox,
+.webform-submission-edit-form .js-form-type-radio {
+  background: transparent;
+  border-left: none;
+  padding: 0.5rem 0;
+}
+
+.webform-submission-edit-form input[type="checkbox"],
+.webform-submission-edit-form input[type="radio"] {
+  width: 1.25rem;
+  height: 1.25rem;
+  margin-right: 0.5rem;
+  vertical-align: middle;
+  accent-color: #0d6efd;
+}
+
+.webform-submission-edit-form .form-checkboxes,
+.webform-submission-edit-form .form-radios {
+  display: flex;
+  flex-direction: column;
+  gap: 0.75rem;
+}
+
+.webform-submission-edit-form .form-checkboxes .form-item,
+.webform-submission-edit-form .form-radios .form-item {
+  background: #fff;
+  border: 1px solid #dee2e6;
+  border-left: 4px solid #0d6efd;
+  padding: 0.75rem 1rem;
+  margin-bottom: 0;
+  border-radius: 6px;
+  transition: all 0.2s ease;
+}
+
+.webform-submission-edit-form .form-checkboxes .form-item:hover,
+.webform-submission-edit-form .form-radios .form-item:hover {
+  background: #e7f1ff;
+  border-color: #0d6efd;
+}
+
+/* File uploads */
+.webform-submission-edit-form input[type="file"] {
+  width: 100%;
+  padding: 0.75rem;
+  font-size: 1rem;
+  color: #212529;
+  background-color: #fff;
+  border: 2px dashed #ced4da;
+  border-radius: 0.5rem;
+  cursor: pointer;
+  transition: all 0.2s ease;
+}
+
+.webform-submission-edit-form input[type="file"]:hover {
+  border-color: #0d6efd;
+  background-color: #f8f9fa;
+}
+
+/* Fieldsets */
+.webform-submission-edit-form fieldset {
+  border: 1px solid #dee2e6;
+  border-radius: 8px;
+  padding: 1.5rem;
+  margin-bottom: 1.5rem;
+  background: #fff;
+}
+
+.webform-submission-edit-form fieldset legend,
+.webform-submission-edit-form .fieldset-legend {
+  font-weight: 700;
+  font-size: 1.1rem;
+  color: #212529;
+  padding: 0 0.75rem;
+  width: auto;
+  float: none;
+  background: linear-gradient(135deg, #0d6efd 0%, #0a58ca 100%);
+  color: #fff;
+  border-radius: 6px;
+  padding: 0.5rem 1rem;
+  margin-bottom: 1rem;
+}
+
+/* Composite elements (name, address, etc.) */
+.webform-submission-edit-form .webform-composite-visible-title {
+  font-weight: 600;
+  color: #212529;
+  margin-bottom: 1rem;
+  padding-bottom: 0.5rem;
+  border-bottom: 2px solid #0d6efd;
+}
+
+.webform-submission-edit-form .webform-flexbox {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 1rem;
+}
+
+.webform-submission-edit-form .webform-flex {
+  flex: 1;
+  min-width: 200px;
+}
+
+/* Submit buttons */
+.webform-submission-edit-form .form-actions,
+.webform-submission-edit-form .webform-actions {
+  background: #f8f9fa;
+  padding: 1.5rem;
+  margin: 2rem -2rem -2rem -2rem;
+  border-top: 1px solid #dee2e6;
+  display: flex;
+  gap: 1rem;
+  flex-wrap: wrap;
+}
+
+.webform-submission-edit-form .form-actions input[type="submit"],
+.webform-submission-edit-form .form-actions button,
+.webform-submission-edit-form .webform-actions input[type="submit"],
+.webform-submission-edit-form .webform-actions button {
+  padding: 0.75rem 2rem;
+  font-size: 1rem;
+  font-weight: 600;
+  border-radius: 0.5rem;
+  border: none;
+  cursor: pointer;
+  transition: all 0.2s ease;
+}
+
+.webform-submission-edit-form .form-actions input[type="submit"].button--primary,
+.webform-submission-edit-form .form-actions button.button--primary,
+.webform-submission-edit-form .webform-actions input[type="submit"].button--primary,
+.webform-submission-edit-form .webform-actions button.button--primary,
+.webform-submission-edit-form input[type="submit"][value="Save"],
+.webform-submission-edit-form input[type="submit"].form-submit {
+  background: linear-gradient(135deg, #198754 0%, #157347 100%);
+  color: #fff;
+}
+
+.webform-submission-edit-form .form-actions input[type="submit"].button--primary:hover,
+.webform-submission-edit-form .form-actions button.button--primary:hover,
+.webform-submission-edit-form .webform-actions input[type="submit"].button--primary:hover,
+.webform-submission-edit-form .webform-actions button.button--primary:hover,
+.webform-submission-edit-form input[type="submit"][value="Save"]:hover,
+.webform-submission-edit-form input[type="submit"].form-submit:hover {
+  background: linear-gradient(135deg, #157347 0%, #146c43 100%);
+  transform: translateY(-2px);
+  box-shadow: 0 4px 12px rgba(25, 135, 84, 0.4);
+}
+
+.webform-submission-edit-form .form-actions input[type="submit"]:not(.button--primary),
+.webform-submission-edit-form .webform-actions input[type="submit"]:not(.button--primary) {
+  background: #6c757d;
+  color: #fff;
+}
+
+.webform-submission-edit-form .form-actions input[type="submit"]:not(.button--primary):hover,
+.webform-submission-edit-form .webform-actions input[type="submit"]:not(.button--primary):hover {
+  background: #5c636a;
+}
+
+/* Required field indicator */
+.webform-submission-edit-form .form-required::after {
+  content: " *";
+  color: #dc3545;
+  font-weight: bold;
+}
+
+/* Error states */
+.webform-submission-edit-form .form-item.error input,
+.webform-submission-edit-form .form-item.error select,
+.webform-submission-edit-form .form-item.error textarea,
+.webform-submission-edit-form .form-item--error input,
+.webform-submission-edit-form .form-item--error select,
+.webform-submission-edit-form .form-item--error textarea {
+  border-color: #dc3545;
+  box-shadow: 0 0 0 0.25rem rgba(220, 53, 69, 0.25);
+}
+
+.webform-submission-edit-form .form-item.error,
+.webform-submission-edit-form .form-item--error {
+  border-left-color: #dc3545;
+  background: #fff5f5;
+}
+
+/* Table styling within forms */
+.webform-submission-edit-form table {
+  width: 100%;
+  border-collapse: collapse;
+  margin: 1rem 0;
+}
+
+.webform-submission-edit-form table th,
+.webform-submission-edit-form table td {
+  padding: 0.75rem;
+  border: 1px solid #dee2e6;
+}
+
+.webform-submission-edit-form table th {
+  background: #f8f9fa;
+  font-weight: 600;
+}
+
+/* Submission info details */
+.webform-submission-edit-form details {
+  border: 1px solid #dee2e6;
+  border-radius: 8px;
+  margin-bottom: 1rem;
+  overflow: hidden;
+}
+
+.webform-submission-edit-form details summary {
+  background: #f8f9fa;
+  padding: 1rem;
+  cursor: pointer;
+  font-weight: 600;
+  list-style: none;
+}
+
+.webform-submission-edit-form details summary::-webkit-details-marker {
+  display: none;
+}
+
+.webform-submission-edit-form details summary::before {
+  content: "▶ ";
+  transition: transform 0.2s ease;
+}
+
+.webform-submission-edit-form details[open] summary::before {
+  content: "▼ ";
+}
+
+.webform-submission-edit-form details > div {
+  padding: 1rem;
+}
+
+/* Date and time pickers enhancement */
+.webform-submission-edit-form .container-inline {
+  display: flex;
+  gap: 0.5rem;
+  flex-wrap: wrap;
+  align-items: center;
+}
+
+/* Responsive adjustments */
+@media (max-width: 768px) {
+  .webform-submission-edit-form {
+    padding: 1rem;
+  }
+  
+  .webform-submission-edit-form .form-item,
+  .webform-submission-edit-form .js-form-item {
+    padding: 0.75rem;
+  }
+  
+  .webform-submission-edit-form .form-actions,
+  .webform-submission-edit-form .webform-actions {
+    margin: 1.5rem -1rem -1rem -1rem;
+    padding: 1rem;
+    flex-direction: column;
+  }
+  
+  .webform-submission-edit-form .form-actions input[type="submit"],
+  .webform-submission-edit-form .webform-actions input[type="submit"] {
+    width: 100%;
+  }
+  
+  .webform-submission-edit-form .webform-flex {
+    min-width: 100%;
   }
 }

@@ -1142,9 +1142,13 @@ class AbstractReviewHelper {
    */
   public static function getPresentationTypeLabels() {
     return [
-      'poster' => 'Poster Presentation',
+      'poster' => 'Poster',
       'oral' => 'Oral Contributory',
       'plenary' => 'Plenary',
+      'invited' => 'Invited',
+      'keynote' => 'Keynote',
+      'industry' => 'Industry',
+      'outreach' => 'Outreach',
       'other' => 'Other',
     ];
   }
