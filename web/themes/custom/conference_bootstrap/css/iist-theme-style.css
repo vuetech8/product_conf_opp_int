@@ -2338,7 +2338,7 @@ textarea {
 }
 .three-block .block {
   background-color: #31849b;
-  padding: 25px;
+  padding: 15px;
   color: #fff;
   border-radius: 10px;
   text-align: center;
@@ -2366,7 +2366,7 @@ textarea {
   background-color: #fff;
   border-radius: 50px;
   color: #fd9226;
-  margin-top: -50px;
+  margin-top: -40px;
   padding: 7px 50px;
   border: 1px solid #31849b;
   font-size: 1.3rem;
@@ -2375,6 +2375,12 @@ textarea {
 .three-block .block .content {
   height: 250px;
   overflow: auto;
+}
+.three-block .block .content ul {
+  padding-left: 0px;
+}
+.three-block .block .content ul li {
+  text-align: left;
 }
 
 .speaker-section {

@@ -271,7 +271,7 @@ body.no-scroll {
     width: 100%;
 } */
 .inside-banner-title-sticky {
-    top: 50px!important;
+    /* top: 50px!important; */
     background-color: #FFF;
     position: sticky;
     z-index: 1000;
