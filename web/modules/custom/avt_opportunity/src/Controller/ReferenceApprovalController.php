@@ -155,8 +155,13 @@ class ReferenceApprovalController extends ControllerBase {
       '#markup' => Markup::create('
         <div class="container py-5" style="max-width: 700px;">
           <div class="card shadow">
-            <div class="card-header bg-primary text-white">
-              <h4 class="mb-0"><i class="bi bi-person-check me-2"></i>Reference Feedback Form</h4>
+            <div class="card-header text-white py-3" style="background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);">
+              <div class="d-flex justify-content-between align-items-center">
+                <h4 class="mb-0"><i class="bi bi-person-check me-2"></i>Reference Feedback Form</h4>
+                <span class="badge bg-light text-primary">
+                  <i class="bi bi-envelope-paper"></i> Referee
+                </span>
+              </div>
             </div>
             <div class="card-body">
               <div class="alert alert-info mb-4">

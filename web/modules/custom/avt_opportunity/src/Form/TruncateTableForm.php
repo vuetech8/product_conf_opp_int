@@ -101,7 +101,6 @@ class TruncateTableForm extends ConfirmFormBase {
       'avt_post_applying_config',
       'avt_post_candidate_applications',
       'avt_post_department_faculty',
-      'avt_post_review_cycles',
       'avt_opportunity_reference_approvals',
     ];
 

@@ -240,18 +240,37 @@ class OfferManagementController extends ControllerBase {
       ',
     ];
     
+    // Get user role for display
+    $current_user = \Drupal::currentUser();
+    $user_name = $current_user->getDisplayName();
+    $user_roles = $current_user->getRoles();
+    $role_display = 'User';
+    $role_icon = 'bi-person';
+    if (in_array('administrator', $user_roles)) {
+      $role_display = 'Administrator';
+      $role_icon = 'bi-shield-check';
+    } elseif (in_array('opportunity_admin', $user_roles)) {
+      $role_display = 'Opportunity Admin';
+      $role_icon = 'bi-person-gear';
+    }
+    
     // Header
     $build['header'] = [
       '#markup' => Markup::create('
-        <div class="offer-header">
+        <div class="bg-gradient-primary text-white py-4 px-4 rounded-3 shadow-sm mb-4" style="background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);">
           <div class="d-flex justify-content-between align-items-center">
             <div>
-              <h3 class="mb-1">📋 Offer Management</h3>
-              <p class="mb-0 opacity-75">Manage offer emails, joining, and completion for accepted candidates</p>
+              <h1 class="display-6 fw-bold mb-2">📋 Offer Management</h1>
+              <p class="lead mb-0">Manage offer emails, joining, and completion for accepted candidates</p>
             </div>
-            <a href="/opportunity-admin/dashboard" class="btn btn-light">
-              ← Back to Dashboard
-            </a>
+            <div class="text-end">
+              <span class="badge bg-light text-primary fs-6 px-3 py-2 mb-2 d-block">
+                <i class="bi ' . $role_icon . '"></i> ' . $role_display . '
+              </span>
+              <a href="/opportunity-admin/dashboard" class="btn btn-light btn-sm">
+                <i class="bi bi-arrow-left me-1"></i> Dashboard
+              </a>
+            </div>
           </div>
         </div>
       '),
@@ -564,17 +583,33 @@ class OfferManagementController extends ControllerBase {
     $back_filters = $request->query->get('back_filters', '');
     $back_url = '/opportunity-admin/offer-management' . ($back_filters ? '?' . $back_filters : '');
     
+    // Get user role for display
+    $detail_user = \Drupal::currentUser();
+    $detail_user_roles = $detail_user->getRoles();
+    $detail_role_display = 'User';
+    $detail_role_icon = 'bi-person';
+    if (in_array('administrator', $detail_user_roles)) {
+      $detail_role_display = 'Administrator';
+      $detail_role_icon = 'bi-shield-check';
+    } elseif (in_array('opportunity_admin', $detail_user_roles)) {
+      $detail_role_display = 'Opportunity Admin';
+      $detail_role_icon = 'bi-person-gear';
+    }
+    
     // Header
     $build['header'] = [
       '#markup' => Markup::create('
         <div class="detail-header">
-          <div class="d-flex justify-content-between align-items-center">
+          <div class="d-flex justify-content-between align-items-center flex-wrap gap-2">
             <div>
               <a href="' . $back_url . '" class="btn btn-light btn-sm mb-2">← Back to List</a>
               <h4 class="mb-1">📋 Candidate: ' . htmlspecialchars($candidate_name) . '</h4>
               <p class="mb-0 opacity-75">' . htmlspecialchars($candidate_email) . '</p>
             </div>
             <div class="text-end">
+              <span class="badge bg-light text-primary mb-2 d-block">
+                <i class="bi ' . $detail_role_icon . '"></i> ' . $detail_role_display . '
+              </span>
               ' . $this->getLifecycleBadge($current_lifecycle, true) . '
             </div>
           </div>

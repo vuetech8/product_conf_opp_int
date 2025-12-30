@@ -57,12 +57,25 @@ class DatabaseManagementController extends ControllerBase {
         ->execute()
         ->fetchField();
 
+      // Create collapsible description with short summary
+      $short_desc = $table_info['short_description'] ?? $this->extractShortDescription($table_info['description']);
+      $full_desc = $table_info['description'];
+      
+      $description_html = '
+        <div class="desc-short">' . $short_desc . '</div>
+        <div class="desc-full" style="display:none;">' . $full_desc . '</div>
+        <button type="button" class="desc-toggle btn btn-sm btn-link" onclick="toggleDescription(this)">
+          <span class="show-text">Show Details ▼</span>
+          <span class="hide-text" style="display:none;">Hide Details ▲</span>
+        </button>
+      ';
+
       $rows[] = [
         'name' => $table_info['label'],
         'table' => $table_name,
         'description' => [
           'data' => [
-            '#markup' => $table_info['description'],
+            '#markup' => $description_html,
           ],
         ],
         'count' => $count,
@@ -91,17 +104,37 @@ class DatabaseManagementController extends ControllerBase {
 
     $build = [];
 
+    // Get user role for display
+    $current_user = \Drupal::currentUser();
+    $user_name = $current_user->getDisplayName();
+    $user_roles = $current_user->getRoles();
+    $role_display = 'User';
+    $role_icon = 'bi-person';
+    if (in_array('administrator', $user_roles)) {
+      $role_display = 'Administrator';
+      $role_icon = 'bi-shield-check';
+    } elseif (in_array('opportunity_admin', $user_roles)) {
+      $role_display = 'Opportunity Admin';
+      $role_icon = 'bi-person-gear';
+    }
+    
     $build['header'] = [
-      '#type' => 'container',
-      '#attributes' => ['class' => ['database-management-header']],
-    ];
-
-    $build['header']['title'] = [
-      '#markup' => '<h1>' . $this->t('🗄️ Database Table Management') . '</h1>',
-    ];
-
-    $build['header']['description'] = [
-      '#markup' => '<p class="description">' . $this->t('Manage custom database tables created by the AVT Opportunity module. View data, delete individual records, or empty entire tables.') . '</p>',
+      '#markup' => '<div class="bg-gradient-primary text-white py-4 px-4 rounded-3 shadow-sm mb-4" style="background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);">
+        <div class="d-flex justify-content-between align-items-center">
+          <div>
+            <h1 class="display-6 fw-bold mb-2">🗄️ Database Table Management</h1>
+            <p class="lead mb-0">Manage custom database tables created by the AVT Opportunity module</p>
+          </div>
+          <div class="text-end">
+            <span class="badge bg-light text-primary fs-6 px-3 py-2 mb-2 d-block">
+              <i class="bi ' . $role_icon . '"></i> ' . $role_display . '
+            </span>
+            <a href="/opportunity-admin/dashboard" class="btn btn-light btn-sm">
+              <i class="bi bi-arrow-left me-1"></i> Dashboard
+            </a>
+          </div>
+        </div>
+      </div>',
     ];
 
     $build['stats'] = [
@@ -148,6 +181,35 @@ class DatabaseManagementController extends ControllerBase {
       '#rows' => $rows,
       '#attributes' => ['class' => ['database-tables-list']],
       '#empty' => $this->t('No custom tables found.'),
+    ];
+
+    // Add inline JavaScript for toggle functionality
+    $build['#attached']['html_head'][] = [
+      [
+        '#tag' => 'script',
+        '#value' => '
+          function toggleDescription(btn) {
+            var container = btn.parentElement;
+            var shortDesc = container.querySelector(".desc-short");
+            var fullDesc = container.querySelector(".desc-full");
+            var showText = btn.querySelector(".show-text");
+            var hideText = btn.querySelector(".hide-text");
+            
+            if (fullDesc.style.display === "none") {
+              shortDesc.style.display = "none";
+              fullDesc.style.display = "block";
+              showText.style.display = "none";
+              hideText.style.display = "inline";
+            } else {
+              shortDesc.style.display = "block";
+              fullDesc.style.display = "none";
+              showText.style.display = "inline";
+              hideText.style.display = "none";
+            }
+          }
+        ',
+      ],
+      'database_toggle_script',
     ];
 
     $build['#attached']['library'][] = 'avt_opportunity/database-management';
@@ -344,26 +406,17 @@ class DatabaseManagementController extends ControllerBase {
           <strong>KEY FIELDS:</strong> post_config_id, entity_type (department/faculty), entity_id (term_id or user_id)',
         'sort_field' => 'id',
       ],
-      'avt_post_review_cycles' => [
-        'label' => 'Review Cycles',
-        'description' => '<strong>PURPOSE:</strong> For continuous/rolling admissions with custom review periods (currently not actively used).<br><br>
-          <strong>INSERT:</strong> Admin creates custom review cycle with name, dates, and status.<br><br>
-          <strong>UPDATE:</strong> Cycle dates or status change.<br><br>
-          <strong>DESIGNED FOR:</strong> Rolling admissions where applications are reviewed in custom-named cycles rather than automatic quarterly batches. Standard batch/period mode calculates quarters dynamically without needing this table.<br><br>
-          <strong>KEY FIELDS:</strong> post_config_id, cycle_name, review_start_date, review_end_date, status',
-        'sort_field' => 'id',
-      ],
       'avt_opportunity_reference_approvals' => [
         'label' => 'Reference Approvals',
         'description' => '<strong>PURPOSE:</strong> Tracks reference/recommendation requests and feedback for PDF applications.<br><br>
           <strong>WORKFLOW:</strong><br>
           1. Admin enables "Reference Approval System" in webform settings, selects composite field containing references<br>
           2. Candidate submits application with reference names/emails in composite field<br>
-          3. Admin views submission → sees Reference section → clicks "Create Reference Records"<br>
-          4. Admin clicks "Send Email" or "Send All Pending Emails" - emails sent with secure tokens<br>
+          3. Admin views submission detail → Reference records are auto-created from submission data<br>
+          4. Admin clicks "Send" or "Send All" to email references with secure feedback links<br>
           5. Reference clicks link → fills feedback form (Recommend/Don\'t Recommend + Comments + Optional File)<br>
           6. Status updates from pending → approved/rejected<br><br>
-          <strong>INSERT:</strong> Admin clicks "Create Reference Records" on submission detail page. Extracts references from composite field, generates unique tokens.<br><br>
+          <strong>INSERT:</strong> Automatically when admin views submission detail page. Extracts references from composite field, generates unique tokens.<br><br>
           <strong>UPDATE:</strong><br>
           • email_sent_at + email_sent_count when admin sends/resends email<br>
           • status, comments, file_id, submitted_at when reference submits feedback<br>
@@ -416,6 +469,31 @@ class DatabaseManagementController extends ControllerBase {
         'sort_field' => 'changed_at',
       ],
     ];
+  }
+
+  /**
+   * Extract short description from full description.
+   * 
+   * @param string $description
+   *   The full description HTML.
+   * 
+   * @return string
+   *   A short summary extracted from PURPOSE section.
+   */
+  protected function extractShortDescription($description) {
+    // Extract the PURPOSE section content
+    if (preg_match('/<strong>PURPOSE:<\/strong>\s*([^<]+)/i', $description, $matches)) {
+      $short = trim($matches[1]);
+      // Limit to reasonable length
+      if (strlen($short) > 100) {
+        $short = substr($short, 0, 100) . '...';
+      }
+      return $short;
+    }
+    // Fallback: just take first sentence
+    $text = strip_tags($description);
+    $sentences = preg_split('/(?<=[.!?])\s+/', $text, 2);
+    return $sentences[0] ?? substr($text, 0, 100) . '...';
   }
 
   /**

@@ -36,13 +36,6 @@ class PostApplyingHandler extends WebformHandlerBase {
   protected $formBehaviorService;
 
   /**
-   * The review cycle service.
-   *
-   * @var \Drupal\avt_opportunity\Service\ReviewCycleService
-   */
-  protected $reviewCycleService;
-
-  /**
    * The field mapping service.
    *
    * @var \Drupal\avt_opportunity\Service\FieldMappingService
@@ -56,7 +49,6 @@ class PostApplyingHandler extends WebformHandlerBase {
     $instance = parent::create($container, $configuration, $plugin_id, $plugin_definition);
     $instance->postConfigService = $container->get('avt_opportunity.post_config');
     $instance->formBehaviorService = $container->get('avt_opportunity.form_behavior');
-    $instance->reviewCycleService = $container->get('avt_opportunity.review_cycle');
     $instance->fieldMappingService = $container->get('avt_opportunity.field_mapping');
     return $instance;
   }

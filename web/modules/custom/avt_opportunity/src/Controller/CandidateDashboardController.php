@@ -88,6 +88,15 @@ class CandidateDashboardController extends ControllerBase {
       'candidate_dashboard_styles',
     ];
     
+    // Get user role for display
+    $user_roles = $current_user->getRoles();
+    $role_display = 'Candidate';
+    $role_icon = 'bi-person-badge';
+    if (in_array('administrator', $user_roles)) {
+      $role_display = 'Administrator';
+      $role_icon = 'bi-shield-check';
+    }
+    
     // Header with Bootstrap
     $build['header'] = [
       '#markup' => '<div class="bg-gradient-primary text-white py-4 px-4 rounded-3 shadow-sm mb-4">
@@ -98,7 +107,7 @@ class CandidateDashboardController extends ControllerBase {
           </div>
           <div class="text-end">
             <span class="badge bg-light text-primary fs-5 px-3 py-2">
-              <i class="bi bi-person-badge"></i> Candidate
+              <i class="bi ' . $role_icon . '"></i> ' . $role_display . '
             </span>
           </div>
         </div>

@@ -445,11 +445,6 @@ function avt_opportunity_schema() {
         'not null' => TRUE,
         'description' => 'Reference to avt_post_applying_config.id',
       ],
-      'review_cycle_id' => [
-        'type' => 'int',
-        'not null' => FALSE,
-        'description' => 'Reference to avt_post_review_cycles.id',
-      ],
       'submission_id' => [
         'type' => 'int',
         'not null' => TRUE,
@@ -501,7 +496,6 @@ function avt_opportunity_schema() {
     'indexes' => [
       'candidate_uid' => ['candidate_uid'],
       'post_config_id' => ['post_config_id'],
-      'review_cycle_id' => ['review_cycle_id'],
       'application_status' => ['application_status'],
       'batch_name' => ['batch_name'],
       'department_tid' => ['department_tid'],
@@ -539,86 +533,6 @@ function avt_opportunity_schema() {
       'post_config_id' => ['post_config_id'],
       'department_tid' => ['department_tid'],
       'faculty_uid' => ['faculty_uid'],
-    ],
-  ];
-
-  // Table 4: Post Review Cycles
-  $schema['avt_post_review_cycles'] = [
-    'description' => 'Stores review cycles for post applying configurations (quarterly or batch-based)',
-    'fields' => [
-      'id' => [
-        'type' => 'serial',
-        'not null' => TRUE,
-        'description' => 'Primary Key: Unique cycle ID.',
-      ],
-      'post_config_id' => [
-        'type' => 'int',
-        'not null' => TRUE,
-        'description' => 'Reference to avt_post_applying_config.id',
-      ],
-      'cycle_name' => [
-        'type' => 'varchar',
-        'length' => 100,
-        'not null' => TRUE,
-        'description' => 'Cycle identifier (e.g., Q1-2025, Jan-Mar 2025)',
-      ],
-      'cycle_type' => [
-        'type' => 'varchar',
-        'length' => 20,
-        'not null' => TRUE,
-        'default' => 'batch',
-        'description' => 'Cycle type: quarterly or batch',
-      ],
-      'start_date' => [
-        'type' => 'int',
-        'not null' => TRUE,
-        'description' => 'Unix timestamp when cycle starts.',
-      ],
-      'end_date' => [
-        'type' => 'int',
-        'not null' => TRUE,
-        'description' => 'Unix timestamp when cycle ends.',
-      ],
-      'review_start_date' => [
-        'type' => 'int',
-        'not null' => FALSE,
-        'description' => 'Unix timestamp when admin starts reviewing applications.',
-      ],
-      'review_end_date' => [
-        'type' => 'int',
-        'not null' => FALSE,
-        'description' => 'Unix timestamp when selections are finalized.',
-      ],
-      'selection_limit' => [
-        'type' => 'int',
-        'not null' => FALSE,
-        'description' => 'Maximum number of selections for this cycle.',
-      ],
-      'status' => [
-        'type' => 'varchar',
-        'length' => 20,
-        'not null' => TRUE,
-        'default' => 'pending',
-        'description' => 'Status: pending, active, reviewing, completed, cancelled',
-      ],
-      'created_at' => [
-        'type' => 'int',
-        'not null' => TRUE,
-        'description' => 'Unix timestamp when created.',
-      ],
-      'updated_at' => [
-        'type' => 'int',
-        'not null' => TRUE,
-        'description' => 'Unix timestamp when last updated.',
-      ],
-    ],
-    'primary key' => ['id'],
-    'indexes' => [
-      'post_config_id' => ['post_config_id'],
-      'start_date' => ['start_date'],
-      'end_date' => ['end_date'],
-      'status' => ['status'],
-      'cycle_type' => ['cycle_type'],
     ],
   ];
 
@@ -1114,6 +1028,9 @@ function avt_opportunity_update_9002() {
 
 /**
  * Add post_mode field and create review cycles table.
+ * 
+ * NOTE: Review cycles feature was removed in update_9021.
+ * This update hook is kept for historical purposes only.
  */
 function avt_opportunity_update_9003() {
   $database = \Drupal::database();
@@ -1145,24 +1062,9 @@ function avt_opportunity_update_9003() {
       ->execute();
   }
   
-  // Step 2: Create avt_post_review_cycles table
-  if (!$schema->tableExists('avt_post_review_cycles')) {
-    $schema->createTable('avt_post_review_cycles', $module_schema['avt_post_review_cycles']);
-  }
+  // NOTE: Steps 2 & 3 created review_cycles table/field - removed by update_9021
   
-  // Step 3: Add review_cycle_id to avt_post_candidate_applications (if table exists and field doesn't)
-  if ($schema->tableExists('avt_post_candidate_applications') && !$schema->fieldExists('avt_post_candidate_applications', 'review_cycle_id')) {
-    $schema->addField('avt_post_candidate_applications', 'review_cycle_id', [
-      'type' => 'int',
-      'not null' => FALSE,
-      'description' => 'Reference to avt_post_review_cycles.id',
-    ]);
-    
-    // Add index
-    $schema->addIndex('avt_post_candidate_applications', 'review_cycle_id', ['review_cycle_id'], []);
-  }
-  
-  return t('Added post_mode field and created review cycles table.');
+  return t('Added post_mode field.');
 }
 
 /**
@@ -1790,8 +1692,8 @@ function avt_opportunity_update_9014() {
       'type' => 'varchar',
       'length' => 30,
       'not null' => TRUE,
-      'default' => 'not_applicable',
-      'description' => 'Lifecycle status: not_applicable, offer_sent, offer_accepted, offer_rejected, joined, in_progress, completed, discontinued',
+      'default' => 'waiting',
+      'description' => 'Lifecycle status: waiting, offer_sent, offer_accept, offer_reject, joined, completed, not_joined, discontinued',
     ]);
 
     // Add index
@@ -2454,4 +2356,38 @@ function avt_opportunity_update_9020() {
   }
   
   return t('Added missing lifecycle columns: @columns', ['@columns' => implode(', ', $columns_added)]);
+}
+
+/**
+ * Remove review cycles feature (unused table and column).
+ */
+function avt_opportunity_update_9021() {
+  $schema = \Drupal::database()->schema();
+  $changes = [];
+  
+  // Drop review_cycle_id index from avt_post_candidate_applications
+  if ($schema->tableExists('avt_post_candidate_applications')) {
+    if ($schema->indexExists('avt_post_candidate_applications', 'review_cycle_id')) {
+      $schema->dropIndex('avt_post_candidate_applications', 'review_cycle_id');
+      $changes[] = 'Dropped index review_cycle_id from avt_post_candidate_applications';
+    }
+    
+    // Drop review_cycle_id column
+    if ($schema->fieldExists('avt_post_candidate_applications', 'review_cycle_id')) {
+      $schema->dropField('avt_post_candidate_applications', 'review_cycle_id');
+      $changes[] = 'Dropped column review_cycle_id from avt_post_candidate_applications';
+    }
+  }
+  
+  // Drop avt_post_review_cycles table
+  if ($schema->tableExists('avt_post_review_cycles')) {
+    $schema->dropTable('avt_post_review_cycles');
+    $changes[] = 'Dropped table avt_post_review_cycles';
+  }
+  
+  if (empty($changes)) {
+    return t('Review cycles feature already removed.');
+  }
+  
+  return t('Removed review cycles feature: @changes', ['@changes' => implode(', ', $changes)]);
 }

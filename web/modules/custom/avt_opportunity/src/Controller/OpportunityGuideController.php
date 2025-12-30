@@ -18,14 +18,13 @@ use Drupal\Core\Database\Database;
  * - Post Configuration & Management
  * - Submission Review System (PDF & General)
  * - Application Status & Lifecycle Management
- * - Reference Approval System
- * - Review Cycle Management
+ * - Reference Approval System (Auto-create records)
  * - Offer Letter System
  * - User Roles & Permissions
  * - Developer Documentation
  * 
- * @version 4.1
- * @updated 2025-12-28
+ * @version 4.2
+ * @updated 2025-01-01
  */
 class OpportunityGuideController extends ControllerBase {
 
@@ -280,11 +279,6 @@ class OpportunityGuideController extends ControllerBase {
           </div>
           <div class="govt-step-card completed">
             <div class="govt-step-number">✓</div>
-            <div class="govt-step-title">Review Cycles</div>
-            <div class="govt-step-desc">Batch & quarterly cycles</div>
-          </div>
-          <div class="govt-step-card completed">
-            <div class="govt-step-number">✓</div>
             <div class="govt-step-title">Candidate Portal</div>
             <div class="govt-step-desc">Dashboard & applications</div>
           </div>
@@ -301,11 +295,39 @@ class OpportunityGuideController extends ControllerBase {
         </div>
       </div>',
     ];
+    
+    // Get user role for display
+    $current_user = \Drupal::currentUser();
+    $user_roles = $current_user->getRoles();
+    $role_display = 'User';
+    $role_icon = 'bi-person';
+    if (in_array('administrator', $user_roles)) {
+      $role_display = 'Administrator';
+      $role_icon = 'bi-shield-check';
+    } elseif (in_array('opportunity_admin', $user_roles)) {
+      $role_display = 'Opportunity Admin';
+      $role_icon = 'bi-person-gear';
+    } elseif (in_array('candidate', $user_roles)) {
+      $role_display = 'Candidate';
+      $role_icon = 'bi-person-badge';
+    }
 
     $build['header'] = [
-      '#markup' => '<div class="guide-header">
-        <h1>📖 IIST Opportunity Management System - Complete Guide</h1>
-        <p>Comprehensive documentation for candidates, administrators, and developers.</p>
+      '#markup' => '<div class="bg-gradient-primary text-white py-4 px-4 rounded-3 shadow-sm mb-4" style="background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);">
+        <div class="d-flex justify-content-between align-items-center">
+          <div>
+            <h1 class="display-6 fw-bold mb-2">📖 IIST Opportunity Management System</h1>
+            <p class="lead mb-0">Complete Guide for Candidates, Administrators, and Developers</p>
+          </div>
+          <div class="text-end">
+            <span class="badge bg-light text-primary fs-6 px-3 py-2 mb-2 d-block">
+              <i class="bi ' . $role_icon . '"></i> ' . $role_display . '
+            </span>
+            <a href="/opportunity-admin/dashboard" class="btn btn-light btn-sm">
+              <i class="bi bi-arrow-left me-1"></i> Dashboard
+            </a>
+          </div>
+        </div>
       </div>',
     ];
 
@@ -897,38 +919,31 @@ class OpportunityGuideController extends ControllerBase {
               <p>Status tracking & offers</p>
             </div>
           </a>
-          <a href="#review-cycles" class="quick-link-card">
-            <div class="quick-link-icon">📅</div>
-            <div class="quick-link-content">
-              <h4>8. Review Cycles</h4>
-              <p>Batch & quarterly periods</p>
-            </div>
-          </a>
           <a href="#offer-letters" class="quick-link-card">
             <div class="quick-link-icon">📨</div>
             <div class="quick-link-content">
-              <h4>9. Offer Letter System</h4>
+              <h4>8. Offer Letter System</h4>
               <p>Send, track & confirm offers</p>
             </div>
           </a>
           <a href="#user-roles" class="quick-link-card">
             <div class="quick-link-icon">🔐</div>
             <div class="quick-link-content">
-              <h4>10. User Roles & Permissions</h4>
+              <h4>9. User Roles & Permissions</h4>
               <p>Access control configuration</p>
             </div>
           </a>
           <a href="#database-schema" class="quick-link-card">
             <div class="quick-link-icon">🗄️</div>
             <div class="quick-link-content">
-              <h4>11. Database Schema</h4>
+              <h4>10. Database Schema</h4>
               <p>12 custom tables reference</p>
             </div>
           </a>
           <a href="#developer-docs" class="quick-link-card">
             <div class="quick-link-icon">💻</div>
             <div class="quick-link-content">
-              <h4>12. Developer Documentation</h4>
+              <h4>11. Developer Documentation</h4>
               <p>Services, APIs & routes</p>
             </div>
           </a>
@@ -955,7 +970,7 @@ class OpportunityGuideController extends ControllerBase {
               <li>Department-specific posts</li>
               <li>Faculty mentor assignment</li>
               <li>Reference verification required</li>
-              <li>Batch-based review cycles</li>
+              <li>Batch-based intake periods</li>
             </ul>
           </div>
           
@@ -965,7 +980,7 @@ class OpportunityGuideController extends ControllerBase {
             <ul>
               <li>Category-based classification</li>
               <li>Flexible review periods</li>
-              <li>Quarterly review cycles</li>
+              <li>Rolling application periods</li>
               <li>Simplified workflow</li>
             </ul>
           </div>
@@ -996,7 +1011,7 @@ class OpportunityGuideController extends ControllerBase {
         <ul>
           <li>✅ Two application types: PDF & General</li>
           <li>✅ Automated reference verification via email</li>
-          <li>✅ Batch & quarterly review cycles</li>
+          <li>✅ Batch-based application periods</li>
           <li>✅ Offer letter generation & tracking</li>
           <li>✅ Complete lifecycle management</li>
           <li>✅ Bulk status updates</li>
@@ -1136,7 +1151,6 @@ class OpportunityGuideController extends ControllerBase {
           <a href="/opportunity-admin/submissions/general" class="govt-btn govt-btn-primary">📋 General Submissions</a>
           <a href="/admin/content/opportunity/post-config" class="govt-btn govt-btn-secondary">⚙️ Post Configuration</a>
           <a href="/admin/content/opportunity/lifecycle" class="govt-btn govt-btn-success">🔄 Lifecycle Management</a>
-          <a href="/admin/content/opportunity/review-cycles" class="govt-btn govt-btn-warning">📅 Review Cycles</a>
           <a href="/opportunity-admin/offer-management" class="govt-btn govt-btn-success">📨 Offer Management</a>
           <a href="/opportunity-admin/email-templates" class="govt-btn govt-btn-secondary">📧 Email Templates</a>
           <a href="/admin/content/opportunity/database" class="govt-btn govt-btn-secondary">🗄️ Database</a>
@@ -1158,7 +1172,7 @@ class OpportunityGuideController extends ControllerBase {
         <table class="guide-table">
           <tr><th>Mode</th><th>Description</th><th>Use Case</th></tr>
           <tr><td><strong>Batch</strong></td><td>Fixed batch periods (e.g., Jan-Mar 2025)</td><td>Semester-based intake</td></tr>
-          <tr><td><strong>Period/Continuous</strong></td><td>Quarterly review cycles</td><td>Rolling applications</td></tr>
+          <tr><td><strong>Period/Continuous</strong></td><td>Continuous rolling periods</td><td>Rolling applications</td></tr>
         </table>
 
         <h3>4.3 Creating a New Post</h3>
@@ -1212,7 +1226,7 @@ class OpportunityGuideController extends ControllerBase {
         <h3>5.3 Filter Options</h3>
         <ul>
           <li><strong>Post:</strong> Filter by specific post configuration</li>
-          <li><strong>Batch/Period:</strong> Filter by batch name or review cycle</li>
+          <li><strong>Batch/Period:</strong> Filter by batch name or period</li>
           <li><strong>Application Status:</strong> Submitted, Accepted, Rejected</li>
           <li><strong>Lifecycle Status:</strong> Not Applicable, Offer Sent, Joined, Completed, Discontinued</li>
           <li><strong>Date Range:</strong> Filter by submission date</li>
@@ -1270,9 +1284,9 @@ class OpportunityGuideController extends ControllerBase {
           <div class="workflow-steps">
             <div class="workflow-step">Candidate submits application with references</div>
             <span class="workflow-arrow">→</span>
-            <div class="workflow-step">Admin creates reference records</div>
+            <div class="workflow-step">Reference records auto-created when admin views submission</div>
             <span class="workflow-arrow">→</span>
-            <div class="workflow-step">System sends email with unique token</div>
+            <div class="workflow-step">Admin sends verification email with unique token</div>
             <span class="workflow-arrow">→</span>
             <div class="workflow-step">Reference clicks link & submits feedback</div>
             <span class="workflow-arrow">→</span>
@@ -1282,10 +1296,10 @@ class OpportunityGuideController extends ControllerBase {
 
         <h3>6.2 Admin Actions</h3>
         <ul>
-          <li><strong>Create Records:</strong> Auto-extract reference details from submission</li>
+          <li><strong>Auto-Create Records:</strong> Reference records are automatically created when admin views the submission detail page (no manual action needed)</li>
           <li><strong>Send Email:</strong> Send verification request to individual reference</li>
+          <li><strong>Resend Email:</strong> Resend email if already sent</li>
           <li><strong>Send All:</strong> Send to all pending references for a submission</li>
-          <li><strong>Regenerate Token:</strong> Create new token for expired links</li>
         </ul>
 
         <h3>6.3 Reference Feedback Form (Public)</h3>
@@ -1375,39 +1389,8 @@ class OpportunityGuideController extends ControllerBase {
         </table>
       </section>
 
-      <section id="review-cycles" class="guide-section">
-        <h2>📅 8. Review Cycles</h2>
-        <p><strong>Access:</strong> <code>/admin/content/opportunity/review-cycles</code></p>
-        
-        <h3>8.1 Cycle Types</h3>
-        <table class="guide-table">
-          <tr><th>Type</th><th>Description</th><th>Example</th></tr>
-          <tr><td><strong>Batch</strong></td><td>Fixed named batches</td><td>January 2025, March 2025</td></tr>
-          <tr><td><strong>Quarterly</strong></td><td>Q1-Q4 per year</td><td>Q1 2025, Q2 2025</td></tr>
-        </table>
-
-        <h3>8.2 Generate Quarterly Cycles</h3>
-        <p>Auto-generate all 4 quarters for a year:</p>
-        <ol>
-          <li>Select the post configuration</li>
-          <li>Click "Generate Quarterly Cycles"</li>
-          <li>Enter the year</li>
-          <li>System creates Q1, Q2, Q3, Q4 cycles</li>
-        </ol>
-
-        <h3>8.3 Cycle Fields</h3>
-        <ul>
-          <li><strong>Cycle Name:</strong> Display name (e.g., "Q1 2025")</li>
-          <li><strong>Start Date:</strong> Applications open</li>
-          <li><strong>End Date:</strong> Applications close</li>
-          <li><strong>Review Start:</strong> When review begins</li>
-          <li><strong>Selection Limit:</strong> Max selections per cycle</li>
-          <li><strong>Status:</strong> Active/Inactive</li>
-        </ul>
-      </section>
-
       <section id="offer-letters" class="guide-section">
-        <h2>📨 9. Offer Letter System</h2>
+        <h2>📨 8. Offer Letter System</h2>
         
         <h3>9.1 Sending Offers</h3>
         <p>For accepted PDF applications:</p>
@@ -1447,9 +1430,9 @@ class OpportunityGuideController extends ControllerBase {
       </section>
 
       <section id="user-roles" class="guide-section">
-        <h2>🔐 10. User Roles & Permissions</h2>
+        <h2>🔐 9. User Roles & Permissions</h2>
         
-        <h3>10.1 Defined Roles</h3>
+        <h3>9.1 Defined Roles</h3>
         <table class="guide-table">
           <tr><th>Role</th><th>Machine Name</th><th>Purpose</th></tr>
           <tr><td><span class="role-badge role-candidate">Candidate</span></td><td>candidate</td><td>Apply & track applications</td></tr>
@@ -1457,7 +1440,7 @@ class OpportunityGuideController extends ControllerBase {
           <tr><td><span class="role-badge role-faculty">Faculty</span></td><td>faculty</td><td>Listed as mentors</td></tr>
         </table>
 
-        <h3>10.2 Key Permissions</h3>
+        <h3>9.2 Key Permissions</h3>
         <table class="guide-table">
           <tr><th>Permission</th><th>Role</th><th>Description</th></tr>
           <tr><td><code>access candidate dashboard</code></td><td>Candidate</td><td>Access candidate portal</td></tr>
@@ -1466,7 +1449,7 @@ class OpportunityGuideController extends ControllerBase {
           <tr><td><code>access opportunity content</code></td><td>All</td><td>View opportunity listings</td></tr>
         </table>
 
-        <h3>10.3 Admin Capabilities</h3>
+        <h3>9.3 Admin Capabilities</h3>
         <ul>
           <li>✅ Create/edit/delete post configurations</li>
           <li>✅ Review all submissions</li>
@@ -1474,17 +1457,16 @@ class OpportunityGuideController extends ControllerBase {
           <li>✅ Send reference verification emails</li>
           <li>✅ Manage lifecycle status</li>
           <li>✅ Send offer letters</li>
-          <li>✅ Generate review cycles</li>
           <li>✅ Export data to CSV</li>
           <li>✅ Access database management</li>
         </ul>
       </section>
 
       <section id="database-schema" class="guide-section">
-        <h2>🗄️ 11. Database Schema</h2>
+        <h2>🗄️ 10. Database Schema</h2>
         <p>The system uses 12 custom database tables:</p>
         
-        <h3>11.1 Core Tables</h3>
+        <h3>10.1 Core Tables</h3>
         <div class="db-table-card">
           <div class="db-table-header">
             <span class="db-table-name">avt_post_applying_config</span>
@@ -1507,18 +1489,7 @@ class OpportunityGuideController extends ControllerBase {
           </div>
         </div>
 
-        <div class="db-table-card">
-          <div class="db-table-header">
-            <span class="db-table-name">avt_post_review_cycles</span>
-            <span class="db-table-badge">Review Cycles</span>
-          </div>
-          <div class="db-table-content">
-            <p>Manages batch and quarterly review cycles</p>
-            <p><strong>Key fields:</strong> id, post_config_id, cycle_name, cycle_type, start_date, end_date, review_start_date, selection_limit, status</p>
-          </div>
-        </div>
-
-        <h3>11.2 Reference Tables</h3>
+        <h3>10.2 Reference Tables</h3>
         <div class="db-table-card">
           <div class="db-table-header">
             <span class="db-table-name">avt_opportunity_reference_approvals</span>
@@ -1530,7 +1501,7 @@ class OpportunityGuideController extends ControllerBase {
           </div>
         </div>
 
-        <h3>11.3 Tracking Tables</h3>
+        <h3>10.3 Tracking Tables</h3>
         <div class="db-table-card">
           <div class="db-table-header">
             <span class="db-table-name">avt_opportunity_status_history</span>
@@ -1553,12 +1524,11 @@ class OpportunityGuideController extends ControllerBase {
           </div>
         </div>
 
-        <h3>11.4 All Tables List</h3>
+        <h3>10.4 All Tables List</h3>
         <ol>
           <li><code>avt_post_applying_config</code> - Post configurations</li>
           <li><code>avt_post_candidate_applications</code> - Applications</li>
           <li><code>avt_post_department_faculty</code> - Department-faculty mapping</li>
-          <li><code>avt_post_review_cycles</code> - Review cycles</li>
           <li><code>avt_opportunity_reference_approvals</code> - Reference approvals</li>
           <li><code>avt_reference_verification_tokens</code> - Verification tokens</li>
           <li><code>avt_reference_feedback</code> - Reference feedback</li>
@@ -1569,7 +1539,7 @@ class OpportunityGuideController extends ControllerBase {
           <li><code>avt_opportunity_documents</code> - Generated documents</li>
         </ol>
 
-        <h3>11.5 Database Management Interface</h3>
+        <h3>10.5 Database Management Interface</h3>
         <p><strong>Access:</strong> <code>/admin/content/opportunity/database</code></p>
         <p><strong>Permission:</strong> Administrator only</p>
         <div class="info-box warning">
@@ -1586,20 +1556,19 @@ class OpportunityGuideController extends ControllerBase {
       </section>
 
       <section id="developer-docs" class="guide-section">
-        <h2>💻 12. Developer Documentation</h2>
+        <h2>💻 11. Developer Documentation</h2>
         
-        <h3>12.1 Services</h3>
+        <h3>11.1 Services</h3>
         <table class="guide-table">
           <tr><th>Service</th><th>Purpose</th></tr>
           <tr><td><code>LifecycleManagementService</code></td><td>Status updates, history, statistics</td></tr>
           <tr><td><code>ReferenceApprovalService</code></td><td>Reference emails, tokens, feedback</td></tr>
-          <tr><td><code>ReviewCycleService</code></td><td>Cycle management, quarterly generation</td></tr>
           <tr><td><code>OfferLetterService</code></td><td>Offer creation, acceptance, rejection</td></tr>
           <tr><td><code>PostApplyingConfigService</code></td><td>Post config CRUD, application recording</td></tr>
           <tr><td><code>SubmissionDetailsService</code></td><td>Extract submission data, formatting</td></tr>
         </table>
 
-        <h3>12.2 Key Routes</h3>
+        <h3>11.2 Key Routes</h3>
         <table class="guide-table">
           <tr><th>Path</th><th>Controller</th><th>Purpose</th></tr>
           <tr><td>/candidate/dashboard</td><td>CandidateDashboard</td><td>Candidate home</td></tr>
@@ -1614,13 +1583,13 @@ class OpportunityGuideController extends ControllerBase {
           <tr><td>/opportunity-admin/settings-overview</td><td>OpportunityAdminDashboard</td><td>Settings overview</td></tr>
         </table>
 
-        <h3>12.3 AJAX Endpoints</h3>
+        <h3>11.3 AJAX Endpoints</h3>
         <ul>
           <li><code>/avt-opportunity/ajax/departments</code> - Get departments dropdown</li>
           <li><code>/avt-opportunity/ajax/faculty</code> - Get faculty by department</li>
         </ul>
 
-        <h3>12.4 Module Structure</h3>
+        <h3>11.4 Module Structure</h3>
         <pre style="background:#f8fafc;padding:15px;border-radius:8px;overflow-x:auto;">
 avt_opportunity/
 ├── src/
@@ -1631,7 +1600,6 @@ avt_opportunity/
 │   │   ├── LifecycleManagementController.php
 │   │   ├── PostApplyingAdminController.php
 │   │   ├── ReferenceApprovalController.php
-│   │   ├── ReviewCycleAdminController.php
 │   │   ├── OfferResponseController.php
 │   │   ├── OfferManagementController.php
 │   │   ├── DatabaseManagementController.php
@@ -1639,12 +1607,10 @@ avt_opportunity/
 │   ├── Service/
 │   │   ├── LifecycleManagementService.php
 │   │   ├── ReferenceApprovalService.php
-│   │   ├── ReviewCycleService.php
 │   │   ├── OfferLetterService.php
 │   │   └── PostApplyingConfigService.php
 │   ├── Form/
 │   │   ├── PostApplyingConfigForm.php
-│   │   ├── ReviewCycleForm.php
 │   │   ├── SendOfferForm.php
 │   │   ├── LifecycleStatusUpdateForm.php
 │   │   └── EmailTemplateSettingsForm.php
@@ -1665,7 +1631,6 @@ avt_opportunity/
           <a href="/opportunity-admin/submissions/general" class="govt-btn govt-btn-secondary">📋 General Submissions</a>
           <a href="/admin/content/opportunity/post-config" class="govt-btn govt-btn-secondary">⚙️ Post Configuration</a>
           <a href="/admin/content/opportunity/lifecycle" class="govt-btn govt-btn-success">🔄 Lifecycle Management</a>
-          <a href="/admin/content/opportunity/review-cycles" class="govt-btn govt-btn-warning">📅 Review Cycles</a>
           <a href="/opportunity-admin/offer-management" class="govt-btn govt-btn-success">📨 Offer Management</a>
           <a href="/opportunity-admin/email-templates" class="govt-btn govt-btn-secondary">📧 Email Templates</a>
           <a href="/admin/content/opportunity/database" class="govt-btn govt-btn-secondary">🗄️ Database Management</a>

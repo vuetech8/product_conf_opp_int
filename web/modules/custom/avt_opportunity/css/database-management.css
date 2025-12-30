@@ -64,9 +64,54 @@
 
 /* Description column - allow HTML and better formatting */
 .database-tables-list td:nth-child(3) {
-  max-width: 600px;
+  max-width: 500px;
   line-height: 1.5;
   font-size: 0.9em;
+}
+
+/* Short description styling */
+.desc-short {
+  color: #495057;
+  padding: 5px 0;
+}
+
+/* Full description styling */
+.desc-full {
+  color: #495057;
+  padding: 10px;
+  background: #f8f9fa;
+  border-radius: 5px;
+  margin-top: 5px;
+  border-left: 3px solid #667eea;
+}
+
+.desc-full strong {
+  color: #333;
+  display: inline-block;
+  margin-top: 8px;
+}
+
+.desc-full strong:first-child {
+  margin-top: 0;
+}
+
+/* Toggle button styling */
+.desc-toggle {
+  padding: 2px 8px;
+  font-size: 0.8em;
+  color: #667eea;
+  background: transparent;
+  border: 1px solid #667eea;
+  border-radius: 3px;
+  cursor: pointer;
+  margin-top: 8px;
+  display: inline-block;
+  transition: all 0.2s;
+}
+
+.desc-toggle:hover {
+  background: #667eea;
+  color: white;
 }
 
 .database-tables-list td:nth-child(3) strong {

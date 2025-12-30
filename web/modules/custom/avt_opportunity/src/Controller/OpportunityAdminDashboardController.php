@@ -67,6 +67,21 @@ class OpportunityAdminDashboardController extends ControllerBase {
       'admin_dashboard_styles',
     ];
     
+    // Get user role for display
+    $user_roles = $current_user->getRoles();
+    $role_display = 'User';
+    $role_icon = 'bi-person';
+    if (in_array('administrator', $user_roles)) {
+      $role_display = 'Administrator';
+      $role_icon = 'bi-shield-check';
+    } elseif (in_array('opportunity_admin', $user_roles)) {
+      $role_display = 'Opportunity Admin';
+      $role_icon = 'bi-person-gear';
+    } elseif (in_array('candidate', $user_roles)) {
+      $role_display = 'Candidate';
+      $role_icon = 'bi-person-badge';
+    }
+    
     // Header with Bootstrap
     $build['header'] = [
       '#markup' => '<div class="bg-gradient-primary text-white py-4 px-4 rounded-3 shadow-sm mb-4">
@@ -77,7 +92,7 @@ class OpportunityAdminDashboardController extends ControllerBase {
           </div>
           <div class="text-end">
             <span class="badge bg-light text-primary fs-5 px-3 py-2">
-              <i class="bi bi-shield-check"></i> Administrator
+              <i class="bi ' . $role_icon . '"></i> ' . $role_display . '
             </span>
           </div>
         </div>
@@ -198,7 +213,7 @@ class OpportunityAdminDashboardController extends ControllerBase {
           <a href="/admin/content/opportunity/post-config" class="btn btn-outline-primary">
             <i class="bi bi-list-check"></i> Manage PDF Posts
           </a>
-          <a href="/admin/structure/webform" class="btn btn-outline-primary">
+          <a href="/admin/webform" class="btn btn-outline-primary">
             <i class="bi bi-ui-checks"></i> Manage PDF Form
           </a>
           <a href="/admin/structure/taxonomy/manage/opportunity_categories/overview" class="btn btn-outline-primary">
@@ -759,18 +774,37 @@ class OpportunityAdminDashboardController extends ControllerBase {
       'settings_overview_styles',
     ];
     
-    // Back link
-    $build['back_link'] = [
-      '#markup' => '<a href="/opportunity-admin" class="back-link">
-        <i class="bi bi-arrow-left"></i> Back to Dashboard
-      </a>',
-    ];
+    // Get user role for display
+    $current_user = \Drupal::currentUser();
+    $user_name = $current_user->getDisplayName();
+    $user_roles = $current_user->getRoles();
+    $role_display = 'User';
+    $role_icon = 'bi-person';
+    if (in_array('administrator', $user_roles)) {
+      $role_display = 'Administrator';
+      $role_icon = 'bi-shield-check';
+    } elseif (in_array('opportunity_admin', $user_roles)) {
+      $role_display = 'Opportunity Admin';
+      $role_icon = 'bi-person-gear';
+    }
     
     // Header
     $build['header'] = [
-      '#markup' => '<div class="settings-header">
-        <h1><i class="bi bi-gear-fill"></i> ⚙️ Settings Overview</h1>
-        <p>Manage system configuration and settings for the Opportunity Management System</p>
+      '#markup' => '<div class="bg-gradient-primary text-white py-4 px-4 rounded-3 shadow-sm mb-4" style="background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);">
+        <div class="d-flex justify-content-between align-items-center">
+          <div>
+            <h1 class="display-6 fw-bold mb-2">⚙️ Settings Overview</h1>
+            <p class="lead mb-0">Manage system configuration for the Opportunity Management System</p>
+          </div>
+          <div class="text-end">
+            <span class="badge bg-light text-primary fs-6 px-3 py-2 mb-2 d-block">
+              <i class="bi ' . $role_icon . '"></i> ' . $role_display . '
+            </span>
+            <a href="/opportunity-admin/dashboard" class="btn btn-light btn-sm">
+              <i class="bi bi-arrow-left me-1"></i> Dashboard
+            </a>
+          </div>
+        </div>
       </div>',
     ];
     
