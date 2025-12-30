@@ -557,10 +557,15 @@
           <label for="resend-reason">Reason for Resending: *</label>
           <select name="reason" id="resend-reason" class="form-control" required>
             <option value="">-- Select a reason --</option>
-            {% set reason_options = config.get('resend_reason_options')|split("\n") %}
+            {% set reason_options = config.get('resend_reasons')|split("\n") %}
             {% for reason in reason_options %}
               {% if reason|trim %}
-                <option value="{{ reason|trim }}">{{ reason|trim }}</option>
+                {% set parts = reason|split('|') %}
+                {% if parts|length > 1 %}
+                  <option value="{{ parts[0]|trim }}">{{ parts[1]|trim }}</option>
+                {% else %}
+                  <option value="{{ reason|trim }}">{{ reason|trim }}</option>
+                {% endif %}
               {% endif %}
             {% endfor %}
           </select>
