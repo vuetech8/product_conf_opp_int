@@ -251,66 +251,6 @@ class PaymentService {
   }
 
   /**
-   * Processes a Razorpay payment.
-   *
-   * @param array $payment_data
-   *   Payment data from Razorpay.
-   * @param object $gateway_config
-   *   Gateway configuration.
-   *
-   * @return array
-   *   Result with status and message.
-   */
-  public function processRazorpayPayment(array $payment_data, $gateway_config) {
-    // TODO: Implement Razorpay payment processing
-    // This will require the Razorpay PHP SDK
-    return [
-      'status' => 'pending',
-      'message' => $this->t('Razorpay integration pending implementation'),
-    ];
-  }
-
-  /**
-   * Processes a PayPal payment.
-   *
-   * @param array $payment_data
-   *   Payment data from PayPal.
-   * @param object $gateway_config
-   *   Gateway configuration.
-   *
-   * @return array
-   *   Result with status and message.
-   */
-  public function processPayPalPayment(array $payment_data, $gateway_config) {
-    // TODO: Implement PayPal payment processing
-    // This will require the PayPal PHP SDK
-    return [
-      'status' => 'pending',
-      'message' => $this->t('PayPal integration pending implementation'),
-    ];
-  }
-
-  /**
-   * Processes a Stripe payment.
-   *
-   * @param array $payment_data
-   *   Payment data from Stripe.
-   * @param object $gateway_config
-   *   Gateway configuration.
-   *
-   * @return array
-   *   Result with status and message.
-   */
-  public function processStripePayment(array $payment_data, $gateway_config) {
-    // TODO: Implement Stripe payment processing
-    // This will require the Stripe PHP SDK
-    return [
-      'status' => 'pending',
-      'message' => $this->t('Stripe integration pending implementation'),
-    ];
-  }
-
-  /**
    * Verifies offline payment proof.
    *
    * @param int $transaction_id

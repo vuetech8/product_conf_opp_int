@@ -83,17 +83,14 @@ class ParticipantDashboardController extends ControllerBase {
     
     // Header with Bootstrap
     $build['header'] = [
-      '#markup' => '<div class="bg-gradient-primary text-white py-4 px-4 rounded-3 shadow-sm mb-4">
-        <div class="d-flex justify-content-between align-items-center">
-          <div>
-            <h1 class="display-5 fw-bold mb-2">👋 Welcome, ' . htmlspecialchars($user_name) . '</h1>
-            <p class="lead mb-0">Discover conferences, register, and manage your participation</p>
-          </div>
-          <div class="text-end">
-            <span class="badge bg-light text-primary fs-5 px-3 py-2">
-              <i class="bi bi-ticket-perforated"></i> Participant
-            </span>
-          </div>
+      '#markup' => '<div class="dashboard-header participant-header">
+        <div class="title-block">
+          <h1>👋 Welcome, ' . htmlspecialchars($user_name) . '</h1>
+          <p>Discover conferences, register, and manage your participation</p>
+        </div>
+        <div class="dashboard-role-badge">
+          <span class="role-icon">🎫</span>
+          <span class="role-text">Participant</span>
         </div>
       </div>',
     ];
@@ -484,6 +481,15 @@ class ParticipantDashboardController extends ControllerBase {
       ? '<span class="badge bg-success fs-6"><i class="bi bi-check-circle-fill"></i> Registered</span>'
       : '<span class="badge bg-warning text-dark fs-6"><i class="bi bi-exclamation-triangle-fill"></i> Not Registered</span>';
     
+    // Get registration number if registered
+    $registration_number_display = '';
+    if ($has_registered) {
+      $registration_data = \Drupal\avt_conference\Helper\AbstractReviewHelper::getRegistrationData($node->id(), $uid);
+      if ($registration_data && !empty($registration_data['registration_number'])) {
+        $registration_number_display = '<div class="mt-1"><small class="text-muted">Reg No: <strong>' . htmlspecialchars($registration_data['registration_number']) . '</strong></small></div>';
+      }
+    }
+    
     $output .= '<div class="card shadow-sm mb-4 border-primary">
       <div class="card-body bg-light">
         <div class="row g-3 align-items-center">
@@ -502,6 +508,7 @@ class ParticipantDashboardController extends ControllerBase {
               <div>
                 <div class="mb-1">' . $registration_status_badge . '</div>
                 <div class="text-muted small">Registration Status</div>
+                ' . $registration_number_display . '
               </div>
             </div>
           </div>
@@ -718,6 +725,7 @@ class ParticipantDashboardController extends ControllerBase {
       $abstract_status_info = NULL;
       $can_edit_abstract = FALSE;
       $status_display = [];
+      $abstract_number = NULL; // Auto-generated abstract number
       // Only treat as abstract if explicitly marked with type='abstract' (not detected from name)
       $is_abstract = ($form_info['type'] === 'abstract');
       
@@ -741,12 +749,24 @@ class ParticipantDashboardController extends ControllerBase {
             
             // Get the submission ID for version history link
             $submission_id = $abstract_submission->webform_submission_id;
+            
+            // Get abstract number from submission
+            $abstract_number = $abstract_submission->abstract_number ?? NULL;
           } else {
             // Abstract submitted but not tracked yet (legacy submission)
             $status_icon = '📋';
             $status_text = 'Submitted (Processing)';
             $status_class = 'submitted';
             $submission_id = $this->getLatestSubmissionId($webform->id(), $uid, $nid);
+            
+            // Try to get abstract number from webform submission
+            if ($submission_id) {
+              $ws = \Drupal::entityTypeManager()->getStorage('webform_submission')->load($submission_id);
+              if ($ws) {
+                $ws_data = $ws->getData();
+                $abstract_number = $ws_data['abstract_number'] ?? NULL;
+              }
+            }
           }
         } catch (\Exception $e) {
           // Service not available - show generic submitted status
@@ -850,12 +870,14 @@ class ParticipantDashboardController extends ControllerBase {
       // Status badge and message
       if ($abstract_status_info && !empty($status_display)) {
         // Abstract with workflow tracking - show detailed status
+        $abstract_number_display = !empty($abstract_number) ? '<br><small class="text-primary fw-bold">Abstract No: ' . htmlspecialchars($abstract_number) . '</small>' : '';
         $output .= '<div class="mb-3">
               <div class="d-flex align-items-center mb-2">
                 <span class="fs-3 me-2">' . $status_display['icon'] . '</span>
                 <div>
                   <span class="badge bg-' . $status_display['color'] . ' fs-6">' . $status_display['text'] . '</span>
-                  <br><small class="text-muted">Version ' . $abstract_status_info->version_number . ' • Submitted ' . date('M j, Y', $abstract_status_info->created_at) . '</small>
+                  ' . $abstract_number_display . '
+                  <br><small class="text-muted">Submitted ' . date('M j, Y', $abstract_status_info->created_at) . '</small>
                 </div>
               </div>
               <div class="alert alert-' . $status_display['color'] . ' p-2 small mb-2">
@@ -864,11 +886,13 @@ class ParticipantDashboardController extends ControllerBase {
             </div>';
       } elseif ($is_abstract && $completed) {
         // Abstract submitted but not in workflow (legacy or processing)
+        $abstract_number_display = !empty($abstract_number) ? '<br><small class="text-primary fw-bold">Abstract No: ' . htmlspecialchars($abstract_number) . '</small>' : '';
         $output .= '<div class="mb-3">
               <div class="d-flex align-items-center mb-2">
                 <span class="fs-3 me-2">📋</span>
                 <div>
                   <span class="badge bg-info fs-6">' . $status_icon . ' ' . $status_text . '</span>
+                  ' . $abstract_number_display . '
                 </div>
               </div>
               <div class="alert alert-info p-2 small mb-2">

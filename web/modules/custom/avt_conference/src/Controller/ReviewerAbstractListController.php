@@ -113,13 +113,11 @@ class ReviewerAbstractListController extends ControllerBase {
    * Get abstracts assigned to reviewer, grouped by conference.
    */
   protected function getAssignedAbstractsByConference($uid) {
-    // Query to get all assigned abstracts with their details
+    // Query to get all assigned reviews
+    // submission_id now references webform_submission directly (old table removed)
     $query = $this->database->select('avt_conference_abstract_reviews', 'r');
-    $query->join('avt_conference_abstract_submissions', 'a', 'r.submission_id = a.id');
-    $query->fields('r', ['id', 'submission_id', 'status', 'assigned_at', 'reviewed_at', 'overall_rating']);
-    $query->fields('a', ['conference_id', 'abstract_title', 'author_uid', 'version_number', 'submitted_at']);
+    $query->fields('r', ['id', 'submission_id', 'conference_id', 'status', 'assigned_at', 'reviewed_at', 'overall_rating', 'recommendation', 'overall_marks']);
     $query->condition('r.reviewer_uid', $uid);
-    $query->condition('a.is_latest_version', 1);
     $query->orderBy('r.assigned_at', 'DESC');
 
     $results = $query->execute()->fetchAll();
@@ -128,9 +126,28 @@ class ReviewerAbstractListController extends ControllerBase {
       return [];
     }
 
+    // Enrich results with webform submission data
+    $enriched_results = [];
+    foreach ($results as $row) {
+      // Load webform submission to get abstract details
+      $submission = $this->entityTypeManager->getStorage('webform_submission')->load($row->submission_id);
+      if (!$submission) {
+        continue;
+      }
+      
+      $data = $submission->getData();
+      $row->abstract_title = $data['title'] ?? ($data['abstract_title'] ?? 'Untitled');
+      $row->author_uid = $submission->getOwnerId();
+      $row->version_number = 1;
+      $row->submitted_at = $submission->getCreatedTime();
+      $row->webform_submission_id = $row->submission_id;
+      
+      $enriched_results[] = $row;
+    }
+
     // Group by conference
     $conferences = [];
-    foreach ($results as $row) {
+    foreach ($enriched_results as $row) {
       $conference_id = $row->conference_id;
       
       if (!isset($conferences[$conference_id])) {
@@ -186,9 +203,8 @@ class ReviewerAbstractListController extends ControllerBase {
     $html .= '<th>Title</th>';
     $html .= '<th>Author</th>';
     $html .= '<th>Assigned</th>';
-    $html .= '<th>Status</th>';
-    $html .= '<th>My Rating</th>';
-    $html .= '<th>Quick Review</th>';
+    $html .= '<th>Reviewer Decision</th>';
+    $html .= '<th>My Marks</th>';
     $html .= '<th>Actions</th>';
     $html .= '</tr>';
     $html .= '</thead>';
@@ -202,73 +218,42 @@ class ReviewerAbstractListController extends ControllerBase {
       // Format dates
       $assigned_date = date('M j, Y', $abstract->assigned_at);
 
-      // Status badge
-      $status_badge = $this->getStatusBadge($abstract->status);
+      // Status badge - show recommendation if completed
+      $status_badge = $this->getStatusBadge($abstract->status, $abstract->recommendation ?? NULL);
 
-      // Rating
-      $rating = $abstract->overall_rating ? $abstract->overall_rating . '/5 ⭐' : 'Not rated';
+      // Overall marks (using new 1-10 scale)
+      $marks = isset($abstract->overall_marks) && $abstract->overall_marks ? number_format($abstract->overall_marks, 1) . '/10 ⭐' : '-';
 
       // Review button/link
       $review_url = Url::fromRoute('avt_conference.abstract_review', [
         'abstract_id' => $abstract->submission_id,
       ])->toString();
 
-      // Load webform submission to get abstract data
-      $abstract_submission = $this->database->select('avt_conference_abstract_submissions', 'a')
-        ->fields('a', ['webform_submission_id'])
-        ->condition('id', $abstract->submission_id)
-        ->execute()
-        ->fetchObject();
-      
-      $webform_submission_id = $abstract_submission ? $abstract_submission->webform_submission_id : null;
-      $webform_submission = $webform_submission_id ? $this->entityTypeManager->getStorage('webform_submission')->load($webform_submission_id) : null;
+      // Load webform submission to get abstract data (submission_id is now the webform_submission_id)
+      $webform_submission = $this->entityTypeManager->getStorage('webform_submission')->load($abstract->submission_id);
       $submission_data = $webform_submission ? $webform_submission->getData() : [];
       $full_abstract_text = $submission_data['abstract'] ?? 'Abstract text not available.';
       $authors = $submission_data['authors'] ?? 'Not specified';
       $affiliation = $submission_data['affiliation'] ?? 'Not specified';
       $keywords = $submission_data['keywords'] ?? 'Not specified';
 
-      // Quick Review buttons (only show if pending)
-      $quick_review_html = '';
-      if ($abstract->status === 'pending') {
-        $quick_review_html = '
-          <button type="button" class="btn btn-sm btn-success quick-review-btn" 
-                  data-review-id="' . $abstract->id . '" 
-                  data-recommendation="accept" 
-                  data-abstract-title="' . htmlspecialchars($abstract->abstract_title) . '"
-                  onclick="submitQuickReview(this)" 
-                  title="Quick Accept">
-            ✅ Accept
-          </button>
-          <button type="button" class="btn btn-sm btn-danger quick-review-btn ms-1" 
-                  data-review-id="' . $abstract->id . '" 
-                  data-recommendation="reject" 
-                  data-abstract-title="' . htmlspecialchars($abstract->abstract_title) . '"
-                  onclick="submitQuickReview(this)" 
-                  title="Quick Reject">
-            ❌ Reject
-          </button>';
-      } else {
-        $quick_review_html = '<span class="text-muted small">Completed</span>';
-      }
-
-      // Action buttons
-      $action_buttons = '<button type="button" class="btn btn-sm btn-info me-1 view-abstract-btn" data-bs-toggle="modal" data-bs-target="#abstractModal_' . $abstract->id . '"><i class="bi bi-eye"></i> View</button>';
-      
+      // Action button - Click here to review if pending, View (green) if completed
+      $action_button = '';
       if ($abstract->status === 'completed') {
-        $action_buttons .= '<a href="' . $review_url . '" class="btn btn-sm btn-outline-success"><i class="bi bi-file-text"></i> View Review</a>';
+        $action_button = '<a href="' . $review_url . '" class="btn btn-sm btn-success"><i class="bi bi-check-circle"></i> View Review</a>';
+      } elseif ($abstract->status === 'declined') {
+        $action_button = '<span class="badge bg-secondary">Declined</span>';
       } else {
-        $action_buttons .= '<a href="' . $review_url . '" class="btn btn-sm btn-primary"><i class="bi bi-pencil-square"></i> Detailed Review</a>';
+        $action_button = '<a href="' . $review_url . '" class="btn btn-sm btn-primary"><i class="bi bi-pencil-square"></i> Click here to Review</a>';
       }
 
       $html .= '<tr>';
-      $html .= '<td><strong>' . htmlspecialchars(substr($abstract->abstract_title, 0, 60)) . '...</strong></td>';
+      $html .= '<td><strong>' . htmlspecialchars(substr($abstract->abstract_title, 0, 60)) . (strlen($abstract->abstract_title) > 60 ? '...' : '') . '</strong></td>';
       $html .= '<td>' . htmlspecialchars($author_name) . '</td>';
       $html .= '<td><small>' . $assigned_date . '</small></td>';
       $html .= '<td>' . $status_badge . '</td>';
-      $html .= '<td>' . $rating . '</td>';
-      $html .= '<td>' . $quick_review_html . '</td>';
-      $html .= '<td>' . $action_buttons . '</td>';
+      $html .= '<td>' . $marks . '</td>';
+      $html .= '<td>' . $action_button . '</td>';
       $html .= '</tr>';
 
       // Abstract View Modal
@@ -315,7 +300,7 @@ class ReviewerAbstractListController extends ControllerBase {
             </div>
             <div class="modal-footer">
               <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Close</button>
-              ' . ($abstract->status === 'pending' ? '
+              ' . ($abstract->status !== 'completed' && $abstract->status !== 'declined' ? '
               <a href="' . $review_url . '" class="btn btn-primary">📝 Go to Review Form</a>
               ' : '') . '
             </div>
@@ -334,15 +319,34 @@ class ReviewerAbstractListController extends ControllerBase {
 
   /**
    * Get status badge HTML.
+   * 
+   * @param string $status
+   *   The review status (pending, completed, declined, etc.)
+   * @param string|null $recommendation
+   *   The reviewer's recommendation (accept, reject, decline) - shown when completed.
    */
-  protected function getStatusBadge($status) {
+  protected function getStatusBadge($status, $recommendation = NULL) {
+    // If review is completed, show the actual recommendation
+    if ($status === 'completed' && $recommendation) {
+      $recommendation_badges = [
+        'accept' => '<span class="badge bg-success">✅ Accepted</span>',
+        'reject' => '<span class="badge bg-danger">❌ Rejected</span>',
+      ];
+      return $recommendation_badges[$recommendation] ?? '<span class="badge bg-success">✅ Completed</span>';
+    }
+    
+    // If declined
+    if ($status === 'declined') {
+      return '<span class="badge bg-secondary">🚫 Declined</span>';
+    }
+    
+    // Default status badges
     $badges = [
       'pending' => '<span class="badge bg-warning text-dark">⏳ Pending</span>',
-      'completed' => '<span class="badge bg-success">✅ Completed</span>',
       'in_progress' => '<span class="badge bg-info">🔄 In Progress</span>',
     ];
 
-    return $badges[$status] ?? '<span class="badge bg-secondary">' . $status . '</span>';
+    return $badges[$status] ?? '<span class="badge bg-secondary">' . ucfirst($status) . '</span>';
   }
 
   /**

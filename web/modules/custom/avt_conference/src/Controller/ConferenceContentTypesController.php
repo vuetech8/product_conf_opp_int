@@ -18,9 +18,15 @@ class ConferenceContentTypesController extends ControllerBase {
     $build = [];
 
     $build['header'] = [
-      '#markup' => '<div class="content-types-header">
-        <h1>🏗️ Conference Content Type Generator</h1>
-        <p>Set up the required content types for your conference management system. Follow the instructions below to create each content type manually.</p>
+      '#markup' => '<div class="dashboard-header conference-admin-header">
+        <div class="title-block">
+          <h1>🏗️ Conference Content Type Generator</h1>
+          <p>Set up the required content types for your conference management system</p>
+        </div>
+        <div class="dashboard-role-badge">
+          <span class="role-icon">🎯</span>
+          <span class="role-text">System Admin</span>
+        </div>
       </div>',
     ];
 

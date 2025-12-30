@@ -17,6 +17,445 @@ use Drupal\Core\Render\Markup;
 class AbstractReviewHelper {
 
   /**
+   * Get comprehensive abstract data for display.
+   * 
+   * This is a centralized function to get all abstract submission data
+   * formatted for display. Use this in both web views and PDF exports
+   * to ensure consistency.
+   * 
+   * @param int $submission_id
+   *   The webform submission ID.
+   * 
+   * @return array|null
+   *   Array containing:
+   *   - submission: The webform submission entity
+   *   - data: Raw submission data
+   *   - fields: Formatted fields for display (label => value pairs)
+   *   - meta: Metadata (id, submitter, email, created, etc.)
+   *   - conference: Conference info (name, dates, venue)
+   *   - status: Status info (abstract_status, admin_decision, etc.)
+   *   Or NULL if submission not found.
+   */
+  public static function getAbstractData($submission_id, $include_empty = TRUE) {
+    $submission = \Drupal::entityTypeManager()
+      ->getStorage('webform_submission')
+      ->load($submission_id);
+    
+    if (!$submission) {
+      return NULL;
+    }
+    
+    $data = $submission->getData();
+    $webform = $submission->getWebform();
+    $elements = $webform ? $webform->getElementsDecodedAndFlattened() : [];
+    
+    // Get submitter info
+    $submitter = $submission->getOwner();
+    $submitter_name = $submitter ? $submitter->getDisplayName() : 'Unknown';
+    $submitter_email = $submitter ? $submitter->getEmail() : '';
+    
+    // Get conference info
+    $conference_id = $data['conference_id'] ?? NULL;
+    $conference = NULL;
+    $conference_info = [
+      'id' => $conference_id,
+      'name' => 'Conference',
+      'start_date' => NULL,
+      'end_date' => NULL,
+      'date_display' => '',
+      'venue' => '',
+    ];
+    
+    if ($conference_id) {
+      $conference = \Drupal::entityTypeManager()
+        ->getStorage('node')
+        ->load($conference_id);
+      
+      if ($conference) {
+        $conference_info['name'] = $conference->getTitle();
+        $conference_info['start_date'] = $conference->hasField('field_start_date') ? $conference->get('field_start_date')->value : NULL;
+        $conference_info['end_date'] = $conference->hasField('field_end_date') ? $conference->get('field_end_date')->value : NULL;
+        $conference_info['venue'] = $conference->hasField('field_venue') ? $conference->get('field_venue')->value : '';
+        
+        // Format dates
+        if ($conference_info['start_date'] && $conference_info['end_date']) {
+          $conference_info['date_display'] = date('M j, Y', strtotime($conference_info['start_date'])) . ' - ' . date('M j, Y', strtotime($conference_info['end_date']));
+        } elseif ($conference_info['start_date']) {
+          $conference_info['date_display'] = date('M j, Y', strtotime($conference_info['start_date']));
+        }
+      }
+    }
+    
+    // Build formatted fields array - render ALL webform elements in order
+    $formatted_fields = [];
+    foreach ($elements as $field_key => $element) {
+      // Skip non-input elements (containers, markup, actions, etc.)
+      $element_type = $element['#type'] ?? '';
+      $skip_types = ['webform_markup', 'processed_text', 'container', 'fieldset', 'details', 'webform_actions', 'webform_wizard_page', 'hidden'];
+      if (in_array($element_type, $skip_types)) {
+        continue;
+      }
+      
+      // Skip file fields (need special handling)
+      $file_types = ['managed_file', 'webform_document_file', 'webform_image_file', 'webform_attachment_pdf'];
+      if (in_array($element_type, $file_types)) {
+        // Still include file fields but mark them differently
+        $field_label = $element['#title'] ?? ucwords(str_replace(['_', '-'], ' ', $field_key));
+        $field_value = $data[$field_key] ?? NULL;
+        $formatted_fields[] = [
+          'key' => $field_key,
+          'label' => $field_label,
+          'value' => !empty($field_value) ? '[File Uploaded]' : '[Empty]',
+          'is_long' => FALSE,
+          'is_empty' => empty($field_value),
+          'is_file' => TRUE,
+        ];
+        continue;
+      }
+      
+      // Get value from submission data
+      $field_value = $data[$field_key] ?? NULL;
+      
+      // Get field label from webform element
+      $field_label = $element['#title'] ?? ucwords(str_replace(['_', '-'], ' ', $field_key));
+      
+      // Handle different field types
+      $display_value = '';
+      if (!empty($field_value)) {
+        if (is_array($field_value)) {
+          $display_value = implode(', ', array_filter($field_value));
+        } else {
+          $display_value = $field_value;
+        }
+      }
+      
+      // Skip empty values if not including them
+      if (empty($display_value) && !$include_empty) {
+        continue;
+      }
+      
+      $formatted_fields[] = [
+        'key' => $field_key,
+        'label' => $field_label,
+        'value' => !empty($display_value) ? $display_value : '[Empty]',
+        'is_long' => strlen($display_value) > 200 || strpos($display_value, "\n") !== false,
+        'is_empty' => empty($display_value),
+        'is_file' => FALSE,
+      ];
+    }
+    
+    // Get abstract title
+    $abstract_title = $data['abstract_title'] ?? $data['title'] ?? 'Untitled';
+    
+    // Get abstract number (auto-generated unique identifier)
+    $abstract_number = $data['abstract_number'] ?? NULL;
+    
+    return [
+      'submission' => $submission,
+      'data' => $data,
+      'fields' => $formatted_fields,
+      'meta' => [
+        'submission_id' => $submission_id,
+        'abstract_number' => $abstract_number,
+        'title' => $abstract_title,
+        'author_name' => $submitter_name,
+        'author_email' => $submitter_email,
+        'created' => $submission->getCreatedTime(),
+        'changed' => $submission->getChangedTime(),
+        'created_formatted' => date('M j, Y, g:i a', $submission->getCreatedTime()),
+        'changed_formatted' => date('M j, Y, g:i a', $submission->getChangedTime()),
+      ],
+      'conference' => [
+        'id' => $conference_info['id'],
+        'title' => $conference_info['name'],
+        'name' => $conference_info['name'],
+        'start_date' => $conference_info['start_date'],
+        'end_date' => $conference_info['end_date'],
+        'date_display' => $conference_info['date_display'],
+        'venue' => $conference_info['venue'],
+      ],
+      'status' => [
+        'current' => $data['abstract_status'] ?? 'pending',
+        'decision' => $data['admin_decision'] ?? NULL,
+        'decision_comments' => $data['decision_comments'] ?? '',
+      ],
+    ];
+  }
+
+  /**
+   * Generate a unique registration number for a conference.
+   * 
+   * Format: CONF{conference_id}-REG{sequential_padded}
+   * Example: CONF76-REG0001, CONF76-REG0002
+   * 
+   * @param int $conference_id
+   *   The conference node ID.
+   * 
+   * @return string
+   *   The generated registration number.
+   */
+  public static function generateRegistrationNumber($conference_id) {
+    // Get the count of existing registration submissions for this conference
+    $count = self::getRegistrationCount($conference_id);
+    $next_number = $count + 1;
+    
+    // Format: CONF{id}-REG{4-digit padded number}
+    return 'CONF' . $conference_id . '-REG' . str_pad($next_number, 4, '0', STR_PAD_LEFT);
+  }
+
+  /**
+   * Generate a unique abstract number for a conference.
+   * 
+   * Format: CONF{conference_id}-ABS{sequential_padded}
+   * Example: CONF76-ABS0001, CONF76-ABS0002
+   * 
+   * @param int $conference_id
+   *   The conference node ID.
+   * 
+   * @return string
+   *   The generated abstract number.
+   */
+  public static function generateAbstractNumber($conference_id) {
+    // Get the count of existing abstract submissions for this conference
+    $count = self::getAbstractCount($conference_id);
+    $next_number = $count + 1;
+    
+    // Format: CONF{id}-ABS{4-digit padded number}
+    return 'CONF' . $conference_id . '-ABS' . str_pad($next_number, 4, '0', STR_PAD_LEFT);
+  }
+
+  /**
+   * Get count of registration submissions for a conference.
+   * 
+   * @param int $conference_id
+   *   The conference node ID.
+   * 
+   * @return int
+   *   Number of existing registration submissions.
+   */
+  public static function getRegistrationCount($conference_id) {
+    // Get registration webform for this conference
+    $webform = avt_conference_get_form_by_type($conference_id, 'registration');
+    if (!$webform) {
+      return 0;
+    }
+    
+    $storage = \Drupal::entityTypeManager()->getStorage('webform_submission');
+    $query = $storage->getQuery()
+      ->condition('webform_id', $webform->id())
+      ->accessCheck(FALSE);
+    
+    return (int) $query->count()->execute();
+  }
+
+  /**
+   * Get count of abstract submissions for a conference.
+   * 
+   * @param int $conference_id
+   *   The conference node ID.
+   * 
+   * @return int
+   *   Number of existing abstract submissions.
+   */
+  public static function getAbstractCount($conference_id) {
+    // Get abstract webform for this conference
+    $webform = avt_conference_get_form_by_type($conference_id, 'abstract');
+    if (!$webform) {
+      return 0;
+    }
+    
+    $storage = \Drupal::entityTypeManager()->getStorage('webform_submission');
+    $query = $storage->getQuery()
+      ->condition('webform_id', $webform->id())
+      ->accessCheck(FALSE);
+    
+    return (int) $query->count()->execute();
+  }
+
+  /**
+   * Get registration data for a user in a conference.
+   * 
+   * @param int $conference_id
+   *   The conference node ID.
+   * @param int $uid
+   *   The user ID.
+   * 
+   * @return array|null
+   *   Registration data including registration_number, or NULL if not registered.
+   */
+  public static function getRegistrationData($conference_id, $uid) {
+    // Get registration webform for this conference
+    $webform = avt_conference_get_form_by_type($conference_id, 'registration');
+    if (!$webform) {
+      return NULL;
+    }
+    
+    $storage = \Drupal::entityTypeManager()->getStorage('webform_submission');
+    $query = $storage->getQuery()
+      ->condition('webform_id', $webform->id())
+      ->condition('uid', $uid)
+      ->accessCheck(FALSE)
+      ->range(0, 1);
+    
+    $result = $query->execute();
+    if (empty($result)) {
+      return NULL;
+    }
+    
+    $submission_id = reset($result);
+    $submission = $storage->load($submission_id);
+    if (!$submission) {
+      return NULL;
+    }
+    
+    $data = $submission->getData();
+    $user = \Drupal::entityTypeManager()->getStorage('user')->load($uid);
+    
+    return [
+      'submission_id' => $submission_id,
+      'registration_number' => $data['registration_number'] ?? NULL,
+      'registration_status' => $data['registration_status'] ?? 'pending',
+      'user_name' => $user ? $user->getDisplayName() : 'Unknown',
+      'user_email' => $user ? $user->getEmail() : '',
+      'registered_at' => $submission->getCreatedTime(),
+      'registered_at_formatted' => date('M j, Y, g:i a', $submission->getCreatedTime()),
+      'data' => $data,
+    ];
+  }
+
+  /**
+   * Check if a user can edit their abstract submission.
+   * 
+   * Editing is allowed until the abstract is accepted or rejected by conference admin.
+   * Editable statuses: pending, under_review
+   * Not editable: accepted, rejected
+   * 
+   * @param int $submission_id
+   *   The webform submission ID.
+   * @param int $uid
+   *   The user ID trying to edit.
+   * 
+   * @return bool
+   *   TRUE if user can edit, FALSE otherwise.
+   */
+  public static function canEditAbstract($submission_id, $uid) {
+    $submission = \Drupal::entityTypeManager()
+      ->getStorage('webform_submission')
+      ->load($submission_id);
+    
+    if (!$submission) {
+      return FALSE;
+    }
+    
+    // Check if user owns this submission
+    if ($submission->getOwnerId() != $uid) {
+      return FALSE;
+    }
+    
+    $data = $submission->getData();
+    $status = $data['abstract_status'] ?? 'pending';
+    
+    // Allow editing only when not yet decided
+    // Editable: pending, under_review
+    // Not editable: accepted, rejected
+    $editable_statuses = ['pending', 'under_review'];
+    
+    return in_array($status, $editable_statuses);
+  }
+
+  /**
+   * Check if a user can edit their registration submission.
+   * 
+   * Editing is allowed until the registration is approved by conference admin.
+   * Editable statuses: pending
+   * Not editable: approved, rejected
+   * 
+   * @param int $submission_id
+   *   The webform submission ID.
+   * @param int $uid
+   *   The user ID trying to edit.
+   * 
+   * @return bool
+   *   TRUE if user can edit, FALSE otherwise.
+   */
+  public static function canEditRegistration($submission_id, $uid) {
+    $submission = \Drupal::entityTypeManager()
+      ->getStorage('webform_submission')
+      ->load($submission_id);
+    
+    if (!$submission) {
+      return FALSE;
+    }
+    
+    // Check if user owns this submission
+    if ($submission->getOwnerId() != $uid) {
+      return FALSE;
+    }
+    
+    $data = $submission->getData();
+    $status = $data['registration_status'] ?? 'pending';
+    
+    // Allow editing only when not yet approved
+    // Editable: pending
+    // Not editable: approved, rejected
+    return $status === 'pending';
+  }
+
+  /**
+   * Get abstract submission for a user in a conference.
+   * 
+   * @param int $conference_id
+   *   The conference node ID.
+   * @param int $uid
+   *   The user ID.
+   * 
+   * @return array|null
+   *   Abstract data including abstract_number, status, or NULL if not submitted.
+   */
+  public static function getAbstractSubmissionData($conference_id, $uid) {
+    // Get abstract webform for this conference
+    $webform = avt_conference_get_form_by_type($conference_id, 'abstract');
+    if (!$webform) {
+      return NULL;
+    }
+    
+    $storage = \Drupal::entityTypeManager()->getStorage('webform_submission');
+    $query = $storage->getQuery()
+      ->condition('webform_id', $webform->id())
+      ->condition('uid', $uid)
+      ->accessCheck(FALSE)
+      ->sort('created', 'DESC')
+      ->range(0, 1);
+    
+    $result = $query->execute();
+    if (empty($result)) {
+      return NULL;
+    }
+    
+    $submission_id = reset($result);
+    $submission = $storage->load($submission_id);
+    if (!$submission) {
+      return NULL;
+    }
+    
+    $data = $submission->getData();
+    $user = \Drupal::entityTypeManager()->getStorage('user')->load($uid);
+    
+    return [
+      'submission_id' => $submission_id,
+      'abstract_number' => $data['abstract_number'] ?? NULL,
+      'abstract_status' => $data['abstract_status'] ?? 'pending',
+      'abstract_title' => $data['abstract_title'] ?? $data['title'] ?? 'Untitled',
+      'can_edit' => self::canEditAbstract($submission_id, $uid),
+      'user_name' => $user ? $user->getDisplayName() : 'Unknown',
+      'user_email' => $user ? $user->getEmail() : '',
+      'submitted_at' => $submission->getCreatedTime(),
+      'submitted_at_formatted' => date('M j, Y, g:i a', $submission->getCreatedTime()),
+      'data' => $data,
+    ];
+  }
+
+  /**
    * Check if an abstract submission exists.
    * 
    * @param int $submission_id
@@ -491,6 +930,223 @@ class AbstractReviewHelper {
     } else {
       return Markup::create('<span style="color: #28a745;">' . $days . ' day(s) remaining</span><br><small>' . $date . '</small>');
     }
+  }
+
+  // =========================================================================
+  // ABSTRACT DECISION METHODS (Custom Table: avt_conference_abstract_decisions)
+  // =========================================================================
+
+  /**
+   * Get decision for a submission from custom table.
+   *
+   * @param int $submission_id
+   *   The webform submission ID.
+   *
+   * @return object|null
+   *   Decision record object or NULL if not found.
+   */
+  public static function getDecision($submission_id) {
+    return \Drupal::database()->select('avt_conference_abstract_decisions', 'd')
+      ->fields('d')
+      ->condition('submission_id', $submission_id)
+      ->execute()
+      ->fetchObject();
+  }
+
+  /**
+   * Save or update a decision for a submission.
+   *
+   * @param int $submission_id
+   *   The webform submission ID.
+   * @param int $conference_id
+   *   The conference node ID.
+   * @param string $decision
+   *   The decision: 'accept' or 'reject'.
+   * @param string $presentation_type
+   *   The presentation type (only for accepted): poster, oral, plenary, other.
+   * @param string $decision_comments
+   *   Comments to send to the author.
+   * @param int $admin_uid
+   *   The admin user ID making the decision.
+   * @param bool $notification_sent
+   *   Whether email notification was sent.
+   *
+   * @return int
+   *   The decision record ID.
+   */
+  public static function saveDecision($submission_id, $conference_id, $decision, $presentation_type, $decision_comments, $admin_uid, $notification_sent = FALSE) {
+    $database = \Drupal::database();
+    $now = time();
+    
+    // Check if decision already exists
+    $existing = self::getDecision($submission_id);
+    
+    if ($existing) {
+      // Update existing decision
+      $database->update('avt_conference_abstract_decisions')
+        ->fields([
+          'decision' => $decision,
+          'presentation_type' => $decision === 'accept' ? $presentation_type : NULL,
+          'decision_comments' => $decision_comments,
+          'admin_uid' => $admin_uid,
+          'notification_sent' => $notification_sent ? 1 : 0,
+          'changed' => $now,
+        ])
+        ->condition('id', $existing->id)
+        ->execute();
+      
+      return $existing->id;
+    } else {
+      // Insert new decision
+      return $database->insert('avt_conference_abstract_decisions')
+        ->fields([
+          'submission_id' => $submission_id,
+          'conference_id' => $conference_id,
+          'decision' => $decision,
+          'presentation_type' => $decision === 'accept' ? $presentation_type : NULL,
+          'decision_comments' => $decision_comments,
+          'admin_uid' => $admin_uid,
+          'notification_sent' => $notification_sent ? 1 : 0,
+          'created' => $now,
+          'changed' => $now,
+        ])
+        ->execute();
+    }
+  }
+
+  /**
+   * Delete a decision for a submission.
+   *
+   * @param int $submission_id
+   *   The webform submission ID.
+   *
+   * @return int
+   *   Number of deleted records.
+   */
+  public static function deleteDecision($submission_id) {
+    return \Drupal::database()->delete('avt_conference_abstract_decisions')
+      ->condition('submission_id', $submission_id)
+      ->execute();
+  }
+
+  /**
+   * Check if a submission has a decision.
+   *
+   * @param int $submission_id
+   *   The webform submission ID.
+   *
+   * @return bool
+   *   TRUE if decision exists, FALSE otherwise.
+   */
+  public static function hasDecision($submission_id) {
+    return self::getDecision($submission_id) !== NULL;
+  }
+
+  /**
+   * Get all decisions for a conference.
+   *
+   * @param int $conference_id
+   *   The conference node ID.
+   * @param string|null $decision_filter
+   *   Optional filter: 'accept' or 'reject'.
+   * @param string|null $presentation_type_filter
+   *   Optional filter: 'poster', 'oral', 'plenary', 'other'.
+   *
+   * @return array
+   *   Array of decision records.
+   */
+  public static function getConferenceDecisions($conference_id, $decision_filter = NULL, $presentation_type_filter = NULL) {
+    $query = \Drupal::database()->select('avt_conference_abstract_decisions', 'd')
+      ->fields('d')
+      ->condition('conference_id', $conference_id);
+    
+    if ($decision_filter) {
+      $query->condition('decision', $decision_filter);
+    }
+    
+    if ($presentation_type_filter) {
+      $query->condition('presentation_type', $presentation_type_filter);
+    }
+    
+    $query->orderBy('created', 'DESC');
+    
+    return $query->execute()->fetchAll();
+  }
+
+  /**
+   * Get decision statistics for a conference.
+   *
+   * @param int $conference_id
+   *   The conference node ID.
+   *
+   * @return array
+   *   Array with counts:
+   *   - total: Total decisions made
+   *   - accepted: Number accepted
+   *   - rejected: Number rejected
+   *   - by_presentation_type: Array of counts per presentation type
+   */
+  public static function getDecisionStats($conference_id) {
+    $database = \Drupal::database();
+    
+    // Get total counts by decision
+    $results = $database->select('avt_conference_abstract_decisions', 'd')
+      ->fields('d', ['decision'])
+      ->condition('conference_id', $conference_id)
+      ->execute()
+      ->fetchAll();
+    
+    $stats = [
+      'total' => count($results),
+      'accepted' => 0,
+      'rejected' => 0,
+      'by_presentation_type' => [
+        'poster' => 0,
+        'oral' => 0,
+        'plenary' => 0,
+        'other' => 0,
+      ],
+    ];
+    
+    foreach ($results as $row) {
+      if ($row->decision === 'accept') {
+        $stats['accepted']++;
+      } else {
+        $stats['rejected']++;
+      }
+    }
+    
+    // Get presentation type breakdown for accepted
+    $presentation_results = $database->select('avt_conference_abstract_decisions', 'd')
+      ->fields('d', ['presentation_type'])
+      ->condition('conference_id', $conference_id)
+      ->condition('decision', 'accept')
+      ->isNotNull('presentation_type')
+      ->execute()
+      ->fetchAll();
+    
+    foreach ($presentation_results as $row) {
+      if (isset($stats['by_presentation_type'][$row->presentation_type])) {
+        $stats['by_presentation_type'][$row->presentation_type]++;
+      }
+    }
+    
+    return $stats;
+  }
+
+  /**
+   * Get presentation type labels.
+   *
+   * @return array
+   *   Array of presentation type key => label pairs.
+   */
+  public static function getPresentationTypeLabels() {
+    return [
+      'poster' => 'Poster Presentation',
+      'oral' => 'Oral Contributory',
+      'plenary' => 'Plenary',
+      'other' => 'Other',
+    ];
   }
 
 }

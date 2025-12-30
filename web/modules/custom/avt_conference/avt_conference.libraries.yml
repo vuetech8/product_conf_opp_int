@@ -82,6 +82,8 @@ landing-page:
     js/conference-landing.js: {}
   dependencies:
     - core/drupal
+    - core/jquery
+    - core/once
 
 frontend:
   version: 1.x
@@ -132,3 +134,48 @@ database-management:
       css/database-management.css: {}
   dependencies:
     - core/drupal
+
+abstract-review-admin:
+  version: 1.x
+  css:
+    theme:
+      css/abstract-review-admin.css: {}
+  dependencies:
+    - core/drupal
+
+payment-verification:
+  version: 1.x
+  css:
+    theme:
+      css/payment-verification.css: {}
+  js:
+    js/payment-verification.js: {}
+  dependencies:
+    - core/drupal
+    - core/jquery
+    - core/once
+
+participants-management:
+  version: 1.x
+  css:
+    theme:
+      css/participants-management.css: {}
+  js:
+    js/participants-management.js: {}
+  dependencies:
+    - core/drupal
+    - core/jquery
+    - core/once
+    - core/drupalSettings
+
+conference-menu:
+  version: 1.x
+  css:
+    theme:
+      css/conference-menu.css: {}
+  js:
+    js/conference-menu.js: {}
+  dependencies:
+    - core/drupal
+    - core/jquery
+    - core/once

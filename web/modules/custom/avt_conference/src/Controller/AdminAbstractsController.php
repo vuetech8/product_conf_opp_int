@@ -278,11 +278,11 @@ class AdminAbstractsController extends ControllerBase {
     $html = '<div class="row mb-4">';
 
     $cards = [
-      ['label' => 'Total Submissions', 'count' => $stats['total'], 'icon' => '📊', 'bg' => 'primary'],
-      ['label' => 'Pending', 'count' => $stats['pending'], 'icon' => '⏳', 'bg' => 'warning'],
-      ['label' => 'Under Review', 'count' => $stats['under_review'], 'icon' => '🔍', 'bg' => 'info'],
+      ['label' => 'Total Submissions', 'count' => $stats['total'], 'icon' => '📊', 'bg' => 'dark'],
+      ['label' => 'Pending', 'count' => $stats['pending'], 'icon' => '⏳', 'bg' => 'secondary'],
+      ['label' => 'Under Review', 'count' => $stats['under_review'], 'icon' => '🔍', 'bg' => 'secondary'],
       ['label' => 'Reviewed', 'count' => $stats['reviewed'], 'icon' => '✅', 'bg' => 'success'],
-      ['label' => 'Needs Decision', 'count' => $stats['reviewed'], 'icon' => '⚖️', 'bg' => 'danger'],
+      ['label' => 'Needs Decision', 'count' => $stats['reviewed'], 'icon' => '⚖️', 'bg' => 'warning'],
       ['label' => 'Accepted', 'count' => $stats['accepted'], 'icon' => '🎉', 'bg' => 'success'],
     ];
 
@@ -313,12 +313,12 @@ class AdminAbstractsController extends ControllerBase {
     $html .= '<thead class="table-dark">';
     $html .= '<tr>';
     $html .= '<th><input type="checkbox" id="select-all-abstracts" title="Select All"></th>';
-    $html .= '<th>ID</th>';
+    $html .= '<th>Abstract No</th>';
     $html .= '<th>Title</th>';
-    $html .= '<th>Author</th>';
+    $html .= '<th>Presenter</th>';
     $html .= '<th>Status</th>';
-    $html .= '<th>Review Progress</th>';
-    $html .= '<th>Avg Rating</th>';
+    $html .= '<th>Reviewer Decision</th>';
+    $html .= '<th>Avg Marks</th>';
     $html .= '<th>Submitted</th>';
     $html .= '<th>Actions</th>';
     $html .= '</tr>';
@@ -326,68 +326,54 @@ class AdminAbstractsController extends ControllerBase {
     $html .= '<tbody>';
 
     foreach ($submissions as $submission) {
-      // Load author
+      // Load author (presenter)
       $author = $this->entityTypeManager->getStorage('user')->load($submission->author_uid);
       $author_name = $author ? $author->getDisplayName() : 'Unknown';
 
-      // Review progress
-      $review_progress = $submission->reviews_completed . '/' . $submission->total_reviewers_assigned;
-      $progress_class = $submission->reviews_completed == $submission->total_reviewers_assigned && $submission->total_reviewers_assigned > 0 ? 'text-success' : 'text-warning';
+      // Get reviewer decisions summary
+      $reviewer_decision = $this->getReviewerDecisionSummary($submission->webform_submission_id);
 
-      // Average rating
-      $avg_rating = !empty($submission->average_rating) ? number_format($submission->average_rating, 1) . '/5' : 'N/A';
+      // Average marks (using new 1-10 scale)
+      $avg_marks = $this->getAverageMarks($submission->webform_submission_id);
 
       // Actions
       $actions = '';
 
-      // Check if abstract is accepted - make it view-only
+      // Check abstract status for button styling
       $is_accepted = ($submission->status === 'accepted' || $submission->admin_decision === 'accept');
+      $is_rejected = ($submission->status === 'rejected' || $submission->admin_decision === 'reject');
 
-      // Assign/Manage/View reviewers button
-      $assign_url = Url::fromRoute('avt_conference.assign_reviewer', [
+      // Single View button - color based on status
+      $view_url = Url::fromRoute('avt_conference.assign_reviewer', [
         'submission_id' => $submission->webform_submission_id,
         'conference_id' => $submission->conference_id,
       ])->toString();
       
       if ($is_accepted) {
-        // View-only mode for accepted abstracts
-        $actions .= '<a href="' . $assign_url . '" class="btn btn-sm btn-success me-1" title="View Details (Read-Only)">
+        // Green for accepted
+        $actions .= '<a href="' . $view_url . '" class="btn btn-sm btn-success me-1" title="View Details">
+          👁️ View
+        </a>';
+      } elseif ($is_rejected) {
+        // Red for rejected
+        $actions .= '<a href="' . $view_url . '" class="btn btn-sm btn-danger me-1" title="View Details">
           👁️ View
         </a>';
       } else {
-        // Normal assign/manage mode
-        $assign_button_text = $submission->total_reviewers_assigned > 0 ? '👥 Manage' : '👤 Assign';
-        $actions .= '<a href="' . $assign_url . '" class="btn btn-sm btn-primary me-1" title="Assign/Manage Reviewers">
-          ' . $assign_button_text . '
-        </a>';
-      }
-
-      // View Submission
-      $view_url = Url::fromRoute('entity.webform_submission.canonical', [
-        'webform_submission' => $submission->webform_submission_id,
-      ])->toString();
-      $actions .= '<a href="' . $view_url . '" class="btn btn-sm btn-outline-info me-1" title="View Submission">
-        👁️ View
-      </a>';
-
-      // Make decision (only if NOT accepted and has completed reviews)
-      if (!$is_accepted && ($submission->status === 'reviewed' || ($submission->reviews_completed > 0 && $submission->reviews_completed == $submission->total_reviewers_assigned))) {
-        $decision_url = Url::fromRoute('avt_conference.admin_decision', [
-          'abstract_id' => $submission->id,
-        ])->toString();
-        $actions .= '<a href="' . $decision_url . '" class="btn btn-sm btn-warning me-1" title="Make Decision">
-          ⚖️ Decide
+        // Blue (default) for pending/under review - Decision button
+        $actions .= '<a href="' . $view_url . '" class="btn btn-sm btn-primary me-1" title="Make Decision">
+          ⚖️ Decision
         </a>';
       }
 
       $html .= '<tr>';
       $html .= '<td><input type="checkbox" class="abstract-checkbox" data-abstract-id="' . $submission->id . '" data-submission-id="' . $submission->webform_submission_id . '" data-conference-id="' . $conference_id . '"></td>';
-      $html .= '<td>' . $submission->id . '</td>';
-      $html .= '<td><strong>' . htmlspecialchars(substr($submission->abstract_title, 0, 50)) . '...</strong></td>';
+      $html .= '<td><strong>' . ($submission->abstract_number ? htmlspecialchars($submission->abstract_number) : '#' . $submission->id) . '</strong></td>';
+      $html .= '<td><strong>' . htmlspecialchars(substr($submission->abstract_title, 0, 50)) . (strlen($submission->abstract_title) > 50 ? '...' : '') . '</strong></td>';
       $html .= '<td>' . htmlspecialchars($author_name) . '</td>';
       $html .= '<td>' . $this->abstractStatus->getStatusBadge($submission->status) . '</td>';
-      $html .= '<td class="' . $progress_class . '"><strong>' . $review_progress . '</strong></td>';
-      $html .= '<td>' . $avg_rating . '</td>';
+      $html .= '<td>' . $reviewer_decision . '</td>';
+      $html .= '<td>' . $avg_marks . '</td>';
       $html .= '<td><small>' . date('M j, Y', $submission->submitted_at) . '</small></td>';
       $html .= '<td class="text-nowrap">' . $actions . '</td>';
       $html .= '</tr>';
@@ -398,6 +384,142 @@ class AdminAbstractsController extends ControllerBase {
     $html .= '</div>';
 
     return $html;
+  }
+
+  /**
+   * Get reviewer decision summary for an abstract.
+   */
+  protected function getReviewerDecisionSummary($submission_id) {
+    $database = \Drupal::database();
+    
+    // Get all reviews for this submission
+    $reviews = $database->select('avt_conference_abstract_reviews', 'r')
+      ->fields('r', ['recommendation', 'status'])
+      ->condition('submission_id', $submission_id)
+      ->execute()
+      ->fetchAll();
+
+    if (empty($reviews)) {
+      return '<span class="badge bg-secondary">No Reviewers</span>';
+    }
+
+    $accept = 0;
+    $reject = 0;
+    $declined = 0;
+    $pending = 0;
+
+    foreach ($reviews as $review) {
+      if ($review->status === 'completed') {
+        if ($review->recommendation === 'accept') {
+          $accept++;
+        } elseif ($review->recommendation === 'reject') {
+          $reject++;
+        }
+      } elseif ($review->status === 'declined') {
+        $declined++;
+      } else {
+        $pending++;
+      }
+    }
+
+    $total = count($reviews);
+    $completed = $accept + $reject;
+    
+    $html = '';
+    if ($accept > 0) {
+      $html .= '<span class="badge bg-success me-1">✅ ' . $accept . '</span>';
+    }
+    if ($reject > 0) {
+      $html .= '<span class="badge bg-danger me-1">❌ ' . $reject . '</span>';
+    }
+    if ($declined > 0) {
+      $html .= '<span class="badge bg-warning text-dark me-1">⚠️ ' . $declined . '</span>';
+    }
+    if ($pending > 0) {
+      $html .= '<span class="badge bg-info me-1">⏳ ' . $pending . '</span>';
+    }
+
+    if (empty($html)) {
+      $html = '<span class="badge bg-secondary">Awaiting</span>';
+    }
+
+    return $html;
+  }
+
+  /**
+   * Get average marks for an abstract (1-10 scale).
+   */
+  protected function getAverageMarks($submission_id) {
+    $database = \Drupal::database();
+    
+    // Get all completed reviews with marks for this submission
+    $result = $database->select('avt_conference_abstract_reviews', 'r')
+      ->fields('r', ['overall_marks'])
+      ->condition('submission_id', $submission_id)
+      ->condition('status', 'completed')
+      ->isNotNull('overall_marks')
+      ->execute()
+      ->fetchAll();
+
+    if (empty($result)) {
+      return '<span class="text-muted">-</span>';
+    }
+
+    $total_marks = 0;
+    $count = 0;
+
+    foreach ($result as $review) {
+      if ($review->overall_marks) {
+        $total_marks += (float) $review->overall_marks;
+        $count++;
+      }
+    }
+
+    if ($count === 0) {
+      return '<span class="text-muted">-</span>';
+    }
+
+    $avg = $total_marks / $count;
+    
+    // Color code based on average
+    if ($avg >= 7) {
+      $badge_class = 'bg-success';
+    } elseif ($avg >= 5) {
+      $badge_class = 'bg-warning text-dark';
+    } else {
+      $badge_class = 'bg-danger';
+    }
+
+    return '<span class="badge ' . $badge_class . '">' . number_format($avg, 1) . '/10</span>';
+  }
+
+  /**
+   * Redirect old decision page to the new view page.
+   *
+   * The decision form is now integrated into the View Abstract page.
+   */
+  public function redirectToViewAbstract($abstract_id) {
+    // Load the webform submission to get the conference ID
+    $submission = $this->entityTypeManager
+      ->getStorage('webform_submission')
+      ->load($abstract_id);
+    
+    if ($submission) {
+      $data = $submission->getData();
+      $conference_id = $data['conference_id'] ?? NULL;
+      
+      if ($conference_id) {
+        $this->messenger()->addStatus($this->t('The decision form has been moved to the View Abstract page.'));
+        return $this->redirect('avt_conference.assign_reviewer_form', [
+          'submission_id' => $abstract_id,
+          'conference_id' => $conference_id,
+        ]);
+      }
+    }
+    
+    // Fallback to admin dashboard if we can't determine the conference
+    $this->messenger()->addWarning($this->t('Could not determine the conference for this abstract.'));
+    return $this->redirect('avt_conference.admin_dashboard');
   }
 
 }

@@ -460,6 +460,85 @@ function avt_conference_schema() {
     ],
   ];
 
+  // Abstract decisions table - stores admin final decisions on abstracts
+  $schema['avt_conference_abstract_decisions'] = [
+    'description' => 'Stores final admin decisions on abstract submissions.',
+    'fields' => [
+      'id' => [
+        'type' => 'serial',
+        'unsigned' => TRUE,
+        'not null' => TRUE,
+        'description' => 'Primary Key: Unique decision ID.',
+      ],
+      'submission_id' => [
+        'type' => 'int',
+        'unsigned' => TRUE,
+        'not null' => TRUE,
+        'description' => 'Webform submission ID.',
+      ],
+      'conference_id' => [
+        'type' => 'int',
+        'unsigned' => TRUE,
+        'not null' => TRUE,
+        'description' => 'Conference node ID.',
+      ],
+      'decision' => [
+        'type' => 'varchar',
+        'length' => 20,
+        'not null' => TRUE,
+        'description' => 'Decision: accept or reject.',
+      ],
+      'presentation_type' => [
+        'type' => 'varchar',
+        'length' => 50,
+        'not null' => FALSE,
+        'description' => 'Presentation type: poster, oral, plenary, other (only for accepted).',
+      ],
+      'decision_comments' => [
+        'type' => 'text',
+        'size' => 'medium',
+        'not null' => FALSE,
+        'description' => 'Comments sent to the author.',
+      ],
+      'admin_uid' => [
+        'type' => 'int',
+        'unsigned' => TRUE,
+        'not null' => TRUE,
+        'description' => 'Admin user ID who made the decision.',
+      ],
+      'notification_sent' => [
+        'type' => 'int',
+        'size' => 'tiny',
+        'not null' => TRUE,
+        'default' => 0,
+        'description' => 'Whether email notification was sent (0=no, 1=yes).',
+      ],
+      'created' => [
+        'type' => 'int',
+        'unsigned' => TRUE,
+        'not null' => TRUE,
+        'description' => 'Unix timestamp when decision was first made.',
+      ],
+      'changed' => [
+        'type' => 'int',
+        'unsigned' => TRUE,
+        'not null' => TRUE,
+        'description' => 'Unix timestamp when decision was last changed.',
+      ],
+    ],
+    'primary key' => ['id'],
+    'unique keys' => [
+      'unique_submission' => ['submission_id'],
+    ],
+    'indexes' => [
+      'idx_conference' => ['conference_id'],
+      'idx_decision' => ['decision'],
+      'idx_presentation_type' => ['presentation_type'],
+      'idx_admin' => ['admin_uid'],
+      'idx_created' => ['created'],
+    ],
+  ];
+
   return $schema;
 }
 
@@ -922,3 +1001,468 @@ function avt_conference_update_9017() {
   return implode("\n", $messages);
 }
 
+/**
+ * Create avt_conference_reviewer_conferences table for reviewer-conference assignments.
+ */
+function avt_conference_update_9018() {
+  $database = \Drupal::database();
+  $schema_service = $database->schema();
+  
+  // Check if table already exists
+  if ($schema_service->tableExists('avt_conference_reviewer_conferences')) {
+    return t('Table avt_conference_reviewer_conferences already exists.');
+  }
+  
+  // Create the table
+  $schema = [
+    'description' => 'Maps reviewers to conferences they can review for.',
+    'fields' => [
+      'id' => [
+        'type' => 'serial',
+        'not null' => TRUE,
+        'description' => 'Primary Key: Unique ID.',
+      ],
+      'reviewer_uid' => [
+        'type' => 'int',
+        'unsigned' => TRUE,
+        'not null' => TRUE,
+        'description' => 'User ID of the reviewer.',
+      ],
+      'conference_id' => [
+        'type' => 'int',
+        'unsigned' => TRUE,
+        'not null' => TRUE,
+        'description' => 'Conference node ID.',
+      ],
+      'status' => [
+        'type' => 'varchar',
+        'length' => 20,
+        'not null' => TRUE,
+        'default' => 'active',
+        'description' => 'Status: active, inactive.',
+      ],
+      'expertise_areas' => [
+        'type' => 'text',
+        'size' => 'medium',
+        'description' => 'Reviewer expertise areas for this conference (JSON).',
+      ],
+      'max_abstracts' => [
+        'type' => 'int',
+        'unsigned' => TRUE,
+        'default' => 10,
+        'description' => 'Maximum abstracts this reviewer can be assigned.',
+      ],
+      'assigned_at' => [
+        'type' => 'int',
+        'unsigned' => TRUE,
+        'not null' => TRUE,
+        'description' => 'Unix timestamp when assigned.',
+      ],
+      'assigned_by_uid' => [
+        'type' => 'int',
+        'unsigned' => TRUE,
+        'not null' => TRUE,
+        'description' => 'User ID of admin who assigned.',
+      ],
+      'notes' => [
+        'type' => 'text',
+        'size' => 'medium',
+        'description' => 'Admin notes about this reviewer.',
+      ],
+    ],
+    'primary key' => ['id'],
+    'indexes' => [
+      'idx_reviewer' => ['reviewer_uid'],
+      'idx_conference' => ['conference_id'],
+      'idx_reviewer_conference' => ['reviewer_uid', 'conference_id'],
+      'idx_status' => ['status'],
+    ],
+    'unique keys' => [
+      'unique_reviewer_conference' => ['reviewer_uid', 'conference_id'],
+    ],
+  ];
+  
+  $schema_service->createTable('avt_conference_reviewer_conferences', $schema);
+  
+  return t('Created avt_conference_reviewer_conferences table for reviewer-conference assignments.');
+}
+
+/**
+ * Add overall_marks decimal field to abstract_reviews table for 1-10 decimal ratings.
+ */
+function avt_conference_update_9019() {
+  $database = \Drupal::database();
+  $schema_service = $database->schema();
+  $messages = [];
+  
+  // Add overall_marks field (decimal 1-10 with decimal support)
+  if (!$schema_service->fieldExists('avt_conference_abstract_reviews', 'overall_marks')) {
+    $schema_service->addField('avt_conference_abstract_reviews', 'overall_marks', [
+      'type' => 'numeric',
+      'precision' => 3,
+      'scale' => 1,
+      'not null' => FALSE,
+      'description' => 'Overall marks from 1.0 to 10.0 (decimal supported).',
+    ]);
+    $messages[] = t('Added overall_marks field to abstract_reviews table.');
+  }
+  
+  // Add decline_reason field for declined reviews
+  if (!$schema_service->fieldExists('avt_conference_abstract_reviews', 'decline_reason')) {
+    $schema_service->addField('avt_conference_abstract_reviews', 'decline_reason', [
+      'type' => 'text',
+      'size' => 'medium',
+      'not null' => FALSE,
+      'description' => 'Reason for declining to review.',
+    ]);
+    $messages[] = t('Added decline_reason field to abstract_reviews table.');
+  }
+  
+  return empty($messages) ? t('No changes needed.') : implode("\n", $messages);
+}
+
+/**
+ * Create avt_conference_abstract_decisions table for storing final admin decisions.
+ */
+function avt_conference_update_9020() {
+  $database = \Drupal::database();
+  $schema_service = $database->schema();
+  
+  if ($schema_service->tableExists('avt_conference_abstract_decisions')) {
+    return t('Table avt_conference_abstract_decisions already exists.');
+  }
+  
+  $schema = [
+    'description' => 'Stores final admin decisions on abstract submissions.',
+    'fields' => [
+      'id' => [
+        'type' => 'serial',
+        'unsigned' => TRUE,
+        'not null' => TRUE,
+        'description' => 'Primary Key: Unique decision ID.',
+      ],
+      'submission_id' => [
+        'type' => 'int',
+        'unsigned' => TRUE,
+        'not null' => TRUE,
+        'description' => 'Webform submission ID.',
+      ],
+      'conference_id' => [
+        'type' => 'int',
+        'unsigned' => TRUE,
+        'not null' => TRUE,
+        'description' => 'Conference node ID.',
+      ],
+      'decision' => [
+        'type' => 'varchar',
+        'length' => 20,
+        'not null' => TRUE,
+        'description' => 'Decision: accept or reject.',
+      ],
+      'presentation_type' => [
+        'type' => 'varchar',
+        'length' => 50,
+        'not null' => FALSE,
+        'description' => 'Presentation type: poster, oral, plenary, other (only for accepted).',
+      ],
+      'decision_comments' => [
+        'type' => 'text',
+        'size' => 'medium',
+        'not null' => FALSE,
+        'description' => 'Comments sent to the author.',
+      ],
+      'admin_uid' => [
+        'type' => 'int',
+        'unsigned' => TRUE,
+        'not null' => TRUE,
+        'description' => 'Admin user ID who made the decision.',
+      ],
+      'notification_sent' => [
+        'type' => 'int',
+        'size' => 'tiny',
+        'not null' => TRUE,
+        'default' => 0,
+        'description' => 'Whether email notification was sent (0=no, 1=yes).',
+      ],
+      'created' => [
+        'type' => 'int',
+        'unsigned' => TRUE,
+        'not null' => TRUE,
+        'description' => 'Unix timestamp when decision was first made.',
+      ],
+      'changed' => [
+        'type' => 'int',
+        'unsigned' => TRUE,
+        'not null' => TRUE,
+        'description' => 'Unix timestamp when decision was last changed.',
+      ],
+    ],
+    'primary key' => ['id'],
+    'unique keys' => [
+      'unique_submission' => ['submission_id'],
+    ],
+    'indexes' => [
+      'idx_conference' => ['conference_id'],
+      'idx_decision' => ['decision'],
+      'idx_presentation_type' => ['presentation_type'],
+      'idx_admin' => ['admin_uid'],
+      'idx_created' => ['created'],
+    ],
+  ];
+  
+  $schema_service->createTable('avt_conference_abstract_decisions', $schema);
+  
+  return t('Created avt_conference_abstract_decisions table for storing final admin decisions.');
+}
+
+/**
+ * Add admin_comments and rejection_reason fields to payment_transactions table.
+ */
+function avt_conference_update_9021() {
+  $database = \Drupal::database();
+  $schema_service = $database->schema();
+  $messages = [];
+  
+  // Add admin_comments field
+  if (!$schema_service->fieldExists('avt_conference_payment_transactions', 'admin_comments')) {
+    $schema_service->addField('avt_conference_payment_transactions', 'admin_comments', [
+      'type' => 'text',
+      'size' => 'medium',
+      'not null' => FALSE,
+      'description' => 'Admin comments for approval/rejection.',
+    ]);
+    $messages[] = t('Added admin_comments field to payment_transactions table.');
+  }
+  
+  // Add rejection_reason field
+  if (!$schema_service->fieldExists('avt_conference_payment_transactions', 'rejection_reason')) {
+    $schema_service->addField('avt_conference_payment_transactions', 'rejection_reason', [
+      'type' => 'text',
+      'size' => 'medium',
+      'not null' => FALSE,
+      'description' => 'Reason for payment rejection.',
+    ]);
+    $messages[] = t('Added rejection_reason field to payment_transactions table.');
+  }
+  
+  // Add submission_id field (webform submission ID)
+  if (!$schema_service->fieldExists('avt_conference_payment_transactions', 'submission_id')) {
+    $schema_service->addField('avt_conference_payment_transactions', 'submission_id', [
+      'type' => 'int',
+      'unsigned' => TRUE,
+      'not null' => FALSE,
+      'description' => 'Webform submission ID.',
+    ]);
+    $messages[] = t('Added submission_id field to payment_transactions table.');
+  }
+  
+  // Add receipt_fid field (money receipt file ID)
+  if (!$schema_service->fieldExists('avt_conference_payment_transactions', 'receipt_fid')) {
+    $schema_service->addField('avt_conference_payment_transactions', 'receipt_fid', [
+      'type' => 'int',
+      'unsigned' => TRUE,
+      'not null' => FALSE,
+      'description' => 'File ID for money receipt uploaded by admin.',
+    ]);
+    $messages[] = t('Added receipt_fid field to payment_transactions table.');
+  }
+  
+  return empty($messages) ? t('No changes needed.') : implode("\n", $messages);
+}
+
+/**
+ * Create required private directories for file uploads.
+ */
+function avt_conference_update_9022() {
+  $messages = [];
+  
+  // Get the file system service
+  $file_system = \Drupal::service('file_system');
+  
+  // Define directories to create (relative to private://)
+  $directories = [
+    'private://payment_receipts' => 'Payment receipts directory',
+    'private://payment_proofs' => 'Payment proofs directory',
+  ];
+  
+  foreach ($directories as $uri => $description) {
+    // Check if directory exists
+    $real_path = $file_system->realpath($uri);
+    
+    if (!$real_path || !is_dir($real_path)) {
+      // Try to create the directory
+      if ($file_system->prepareDirectory($uri, \Drupal\Core\File\FileSystemInterface::CREATE_DIRECTORY | \Drupal\Core\File\FileSystemInterface::MODIFY_PERMISSIONS)) {
+        $messages[] = t('Created @desc at @uri', ['@desc' => $description, '@uri' => $uri]);
+      }
+      else {
+        $messages[] = t('WARNING: Could not create @desc at @uri. Please create manually.', ['@desc' => $description, '@uri' => $uri]);
+      }
+    }
+    else {
+      // Directory exists, check if writable
+      if (!is_writable($real_path)) {
+        @chmod($real_path, 0775);
+        if (is_writable($real_path)) {
+          $messages[] = t('Fixed permissions for @desc at @uri', ['@desc' => $description, '@uri' => $uri]);
+        }
+        else {
+          $messages[] = t('WARNING: @desc at @uri is not writable. Please fix permissions manually.', ['@desc' => $description, '@uri' => $uri]);
+        }
+      }
+      else {
+        $messages[] = t('@desc already exists and is writable.', ['@desc' => $description]);
+      }
+    }
+  }
+  
+  return implode("\n", $messages);
+}
+
+/**
+ * Helper function to ensure required directories exist.
+ * Can be called from anywhere in the module.
+ */
+function _avt_conference_ensure_directories() {
+  $file_system = \Drupal::service('file_system');
+  
+  $directories = [
+    'private://payment_receipts',
+    'private://payment_proofs',
+    'private://certificates',
+  ];
+  
+  foreach ($directories as $uri) {
+    $file_system->prepareDirectory($uri, \Drupal\Core\File\FileSystemInterface::CREATE_DIRECTORY | \Drupal\Core\File\FileSystemInterface::MODIFY_PERMISSIONS);
+  }
+}
+
+/**
+ * Implements hook_requirements().
+ */
+function avt_conference_requirements($phase) {
+  $requirements = [];
+  
+  if ($phase == 'runtime') {
+    $file_system = \Drupal::service('file_system');
+    
+    // Check private file path is configured
+    $private_path = $file_system->realpath('private://');
+    
+    if (!$private_path) {
+      $requirements['avt_conference_private_path'] = [
+        'title' => t('AVT Conference: Private File Path'),
+        'value' => t('Not configured'),
+        'description' => t('The private file path is not configured. Please set $settings[\'file_private_path\'] in settings.php. Payment receipts cannot be uploaded without this.'),
+        'severity' => REQUIREMENT_ERROR,
+      ];
+    }
+    else {
+      // Check payment_receipts directory
+      $receipts_uri = 'private://payment_receipts';
+      $receipts_path = $file_system->realpath($receipts_uri);
+      
+      if (!$receipts_path || !is_dir($receipts_path)) {
+        // Try to create it
+        if (!$file_system->prepareDirectory($receipts_uri, \Drupal\Core\File\FileSystemInterface::CREATE_DIRECTORY | \Drupal\Core\File\FileSystemInterface::MODIFY_PERMISSIONS)) {
+          $requirements['avt_conference_receipts_dir'] = [
+            'title' => t('AVT Conference: Payment Receipts Directory'),
+            'value' => t('Missing'),
+            'description' => t('The payment receipts directory could not be created at @path. Please create it manually and ensure it is writable.', ['@path' => $private_path . '/payment_receipts']),
+            'severity' => REQUIREMENT_WARNING,
+          ];
+        }
+      }
+      elseif (!is_writable($receipts_path)) {
+        $requirements['avt_conference_receipts_dir'] = [
+          'title' => t('AVT Conference: Payment Receipts Directory'),
+          'value' => t('Not writable'),
+          'description' => t('The payment receipts directory at @path is not writable. Please fix permissions (chmod 775).', ['@path' => $receipts_path]),
+          'severity' => REQUIREMENT_WARNING,
+        ];
+      }
+    }
+  }
+  
+  return $requirements;
+}
+
+/**
+ * Create certificates table and directory.
+ */
+function avt_conference_update_9023() {
+  $database = \Drupal::database();
+  $schema_service = $database->schema();
+  $messages = [];
+
+  // Create certificates table if not exists
+  if (!$schema_service->tableExists('avt_conference_certificates')) {
+    $schema = [
+      'description' => 'Stores participant certificates for conferences.',
+      'fields' => [
+        'id' => [
+          'type' => 'serial',
+          'not null' => TRUE,
+          'description' => 'Primary Key.',
+        ],
+        'user_id' => [
+          'type' => 'int',
+          'unsigned' => TRUE,
+          'not null' => TRUE,
+          'description' => 'The participant user ID.',
+        ],
+        'conference_id' => [
+          'type' => 'int',
+          'unsigned' => TRUE,
+          'not null' => TRUE,
+          'description' => 'The conference node ID.',
+        ],
+        'certificate_fid' => [
+          'type' => 'int',
+          'unsigned' => TRUE,
+          'not null' => FALSE,
+          'description' => 'File ID of the certificate.',
+        ],
+        'uploaded_by' => [
+          'type' => 'int',
+          'unsigned' => TRUE,
+          'not null' => TRUE,
+          'description' => 'User ID who uploaded the certificate.',
+        ],
+        'created' => [
+          'type' => 'int',
+          'not null' => TRUE,
+          'default' => 0,
+          'description' => 'Unix timestamp of creation.',
+        ],
+        'changed' => [
+          'type' => 'int',
+          'not null' => TRUE,
+          'default' => 0,
+          'description' => 'Unix timestamp of last change.',
+        ],
+      ],
+      'primary key' => ['id'],
+      'unique keys' => [
+        'user_conference' => ['user_id', 'conference_id'],
+      ],
+      'indexes' => [
+        'idx_user' => ['user_id'],
+        'idx_conference' => ['conference_id'],
+        'idx_created' => ['created'],
+      ],
+    ];
+
+    $schema_service->createTable('avt_conference_certificates', $schema);
+    $messages[] = t('Created avt_conference_certificates table.');
+  }
+
+  // Create certificates directory
+  $file_system = \Drupal::service('file_system');
+  $cert_uri = 'private://certificates';
+  
+  if ($file_system->prepareDirectory($cert_uri, \Drupal\Core\File\FileSystemInterface::CREATE_DIRECTORY | \Drupal\Core\File\FileSystemInterface::MODIFY_PERMISSIONS)) {
+    $messages[] = t('Created certificates directory.');
+  }
+
+  return empty($messages) ? t('No changes needed.') : implode("\n", $messages);
+}

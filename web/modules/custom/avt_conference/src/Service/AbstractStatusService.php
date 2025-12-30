@@ -289,11 +289,112 @@ class AbstractStatusService {
   }
 
   /**
-   * @deprecated Submissions table removed.
+   * Get abstract submissions for a conference.
+   * 
+   * This queries webform submissions directly and builds the expected data structure.
+   *
+   * @param int $conference_id
+   *   The conference node ID.
+   * @param string|null $status
+   *   Optional status filter.
+   *
+   * @return array
+   *   Array of submission objects.
    */
   public function getSubmissionsByConference($conference_id, $status = NULL) {
-    // Return empty array as this table no longer exists
-    return [];
+    $submissions = [];
+    
+    try {
+      // Get the abstract webform for this conference
+      $abstract_webform = avt_conference_get_form_by_type($conference_id, 'abstract');
+      
+      if (!$abstract_webform) {
+        return [];
+      }
+      
+      $webform_id = $abstract_webform->id();
+      
+      // Query webform submissions for this webform
+      $query = $this->entityTypeManager->getStorage('webform_submission')->getQuery()
+        ->condition('webform_id', $webform_id)
+        ->accessCheck(FALSE)
+        ->sort('created', 'DESC');
+      
+      $submission_ids = $query->execute();
+      
+      if (empty($submission_ids)) {
+        return [];
+      }
+      
+      $webform_submissions = $this->entityTypeManager->getStorage('webform_submission')->loadMultiple($submission_ids);
+      
+      foreach ($webform_submissions as $ws) {
+        $data = $ws->getData();
+        
+        // Get review data from our custom table
+        $review_stats = $this->getReviewStats($ws->id());
+        
+        // Determine status from webform data or reviews
+        $submission_status = $data['abstract_status'] ?? 'pending';
+        
+        // If reviews exist and all completed, status might be 'reviewed'
+        if ($review_stats['total_reviews'] > 0 && $review_stats['total_reviews'] == $review_stats['completed_reviews']) {
+          if ($submission_status == 'under_review') {
+            $submission_status = 'reviewed';
+          }
+        }
+        // If reviews assigned but not complete, status is 'under_review'
+        elseif ($review_stats['total_reviews'] > 0 && $submission_status == 'pending') {
+          $submission_status = 'under_review';
+        }
+        
+        // Get admin decision if any
+        $admin_decision = $data['admin_decision'] ?? NULL;
+        if ($admin_decision == 'accept') {
+          $submission_status = 'accepted';
+        }
+        elseif ($admin_decision == 'reject') {
+          $submission_status = 'rejected';
+        }
+        
+        // Apply status filter
+        if ($status !== NULL && $submission_status !== $status) {
+          continue;
+        }
+        
+        // Build submission object
+        $abstract_title = $data['title'] ?? ($data['abstract_title'] ?? 'Untitled');
+        $abstract_number = $data['abstract_number'] ?? NULL;
+        $submission = (object) [
+          'id' => $ws->id(),
+          'webform_submission_id' => $ws->id(),
+          'webform_id' => $webform_id,
+          'conference_id' => $conference_id,
+          'author_uid' => $ws->getOwnerId(),
+          'title' => $abstract_title,
+          'abstract_title' => $abstract_title,  // Alias for backward compatibility
+          'abstract_number' => $abstract_number, // Auto-generated unique ID
+          'status' => $submission_status,
+          'admin_decision' => $admin_decision,
+          'total_reviewers_assigned' => $review_stats['total_reviews'],
+          'reviews_completed' => $review_stats['completed_reviews'],
+          'average_rating' => $review_stats['average_rating'],
+          'created' => $ws->getCreatedTime(),
+          'submitted_at' => $ws->getCreatedTime(),  // Alias for backward compatibility
+          'changed' => $ws->getChangedTime(),
+          'version_number' => 1,
+        ];
+        
+        $submissions[] = $submission;
+      }
+    }
+    catch (\Exception $e) {
+      \Drupal::logger('avt_conference')->error('Error getting submissions by conference: @error', [
+        '@error' => $e->getMessage(),
+      ]);
+    }
+    
+    return $submissions;
   }
 
   /**

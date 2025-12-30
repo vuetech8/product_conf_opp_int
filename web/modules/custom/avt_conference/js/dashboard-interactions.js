@@ -147,6 +147,28 @@
       });
     }
   };
+
+  Drupal.behaviors.shareLinkCopy = {
+    attach: function (context) {
+      const buttons = once('share-link-copy', '.copy-url-btn', context);
+      buttons.forEach(function(button) {
+        button.addEventListener('click', function() {
+          const targetId = button.getAttribute('data-copy-target');
+          if (!targetId) {
+            return;
+          }
+
+          const input = document.getElementById(targetId);
+          if (!input) {
+            return;
+          }
+
+          const textToCopy = input.value || input.getAttribute('value') || '';
+          copyTextToClipboard(textToCopy, input, button);
+        });
+      });
+    }
+  };
   
   /**
    * Refresh dashboard statistics via AJAX.
@@ -166,6 +188,57 @@
         }
       });
     }
+  }
+
+  function copyTextToClipboard(text, input, button) {
+    if (navigator.clipboard && window.isSecureContext) {
+      navigator.clipboard.writeText(text).then(function() {
+        showCopySuccess(button);
+      }).catch(function() {
+        fallbackCopy(input, button);
+      });
+    } else {
+      fallbackCopy(input, button);
+    }
+  }
+
+  function fallbackCopy(input, button) {
+    try {
+      input.select();
+      input.setSelectionRange(0, 99999);
+      const successful = document.execCommand('copy');
+      if (successful) {
+        showCopySuccess(button);
+      } else {
+        showCopyError(button);
+      }
+    } catch (err) {
+      showCopyError(button);
+    }
+  }
+
+  function showCopySuccess(button) {
+    const originalText = button.innerHTML;
+    button.innerHTML = '✅ Copied!';
+    button.classList.remove('btn-primary');
+    button.classList.add('btn-success');
+    setTimeout(function() {
+      button.innerHTML = originalText;
+      button.classList.remove('btn-success');
+      button.classList.add('btn-primary');
+    }, 2000);
+  }
+
+  function showCopyError(button) {
+    const originalText = button.innerHTML;
+    button.innerHTML = '❌ Failed';
+    button.classList.remove('btn-primary');
+    button.classList.add('btn-danger');
+    setTimeout(function() {
+      button.innerHTML = originalText;
+      button.classList.remove('btn-danger');
+      button.classList.add('btn-primary');
+    }, 2000);
   }
   
   /**

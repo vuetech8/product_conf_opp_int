@@ -1,0 +1,95 @@
+{#
+/**
+ * @file
+ * Template for Conference Dynamic Menu.
+ *
+ * Available variables:
+ * - menu_items: Array of menu items with hierarchical structure
+ * - conference: The conference node
+ * - current_page_id: The current page node ID for active state
+ */
+#}
+
+{% if menu_items %}
+<nav class="conference-dynamic-menu" aria-label="{{ 'Conference Navigation'|t }}">
+  <ul class="conference-menu-list nav">
+    {% for item in menu_items %}
+      {% set is_active = current_page_id == item.id %}
+      {% set has_children = item.children is not empty %}
+      {% set has_active_child = false %}
+      
+      {# Check if any child is active #}
+      {% if has_children %}
+        {% for child in item.children %}
+          {% if current_page_id == child.id %}
+            {% set has_active_child = true %}
+          {% endif %}
+          {% if child.children is not empty %}
+            {% for grandchild in child.children %}
+              {% if current_page_id == grandchild.id %}
+                {% set has_active_child = true %}
+              {% endif %}
+            {% endfor %}
+          {% endif %}
+        {% endfor %}
+      {% endif %}
+      
+      <li class="nav-item{% if has_children %} dropdown{% endif %}{% if is_active or has_active_child %} active{% endif %}">
+        {% if has_children %}
+          {# Parent item with dropdown #}
+          <a class="nav-link dropdown-toggle{% if is_active or has_active_child %} active{% endif %}" 
+             href="{{ item.url }}" 
+             role="button" 
+             data-bs-toggle="dropdown" 
+             aria-expanded="false"
+             {% if is_active %}aria-current="page"{% endif %}>
+            {{ item.title }}
+          </a>
+          <ul class="dropdown-menu">
+            {% for child in item.children %}
+              {% set is_child_active = current_page_id == child.id %}
+              {% set child_has_children = child.children is not empty %}
+              
+              {% if child_has_children %}
+                {# Nested dropdown (submenu) #}
+                <li class="dropdown-submenu">
+                  <a class="dropdown-item dropdown-toggle{% if is_child_active %} active{% endif %}" href="{{ child.url }}">
+                    {{ child.title }}
+                  </a>
+                  <ul class="dropdown-menu">
+                    {% for grandchild in child.children %}
+                      {% set is_grandchild_active = current_page_id == grandchild.id %}
+                      <li>
+                        <a class="dropdown-item{% if is_grandchild_active %} active{% endif %}" 
+                           href="{{ grandchild.url }}"
+                           {% if is_grandchild_active %}aria-current="page"{% endif %}>
+                          {{ grandchild.title }}
+                        </a>
+                      </li>
+                    {% endfor %}
+                  </ul>
+                </li>
+              {% else %}
+                <li>
+                  <a class="dropdown-item{% if is_child_active %} active{% endif %}" 
+                     href="{{ child.url }}"
+                     {% if is_child_active %}aria-current="page"{% endif %}>
+                    {{ child.title }}
+                  </a>
+                </li>
+              {% endif %}
+            {% endfor %}
+          </ul>
+        {% else %}
+          {# Simple menu item without children #}
+          <a class="nav-link{% if is_active %} active{% endif %}" 
+             href="{{ item.url }}"
+             {% if is_active %}aria-current="page"{% endif %}>
+            {{ item.title }}
+          </a>
+        {% endif %}
+      </li>
+    {% endfor %}
+  </ul>
+</nav>
+{% endif %}

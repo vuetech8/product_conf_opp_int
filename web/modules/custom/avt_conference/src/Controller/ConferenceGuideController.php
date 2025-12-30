@@ -17,14 +17,20 @@ class ConferenceGuideController extends ControllerBase {
     $build = [];
 
     $build['header'] = [
-      '#markup' => '<div class="guide-header">
-        <h1>📖 AVT Conference Management System - User Guide</h1>
-        <p>Complete setup and usage instructions for managing academic conferences.</p>
-        <div class="quick-links">
-          <a href="#quick-start" class="btn btn-primary">🚀 Quick Start</a>
-          <a href="/admin/conference" class="btn btn-secondary">📊 Admin Dashboard</a>
-          <a href="/organizer/conference-dashboard" class="btn btn-info">👨‍💼 Organizer Dashboard</a>
+      '#markup' => '<div class="dashboard-header conference-admin-header">
+        <div class="title-block">
+          <h1>📖 AVT Conference Management System</h1>
+          <p>Complete setup and usage instructions for managing academic conferences</p>
         </div>
+        <div class="dashboard-role-badge">
+          <span class="role-icon">📚</span>
+          <span class="role-text">User Guide</span>
+        </div>
+      </div>
+      <div class="quick-links mb-4">
+        <a href="#quick-start" class="btn btn-primary">🚀 Quick Start</a>
+        <a href="/admin/conference" class="btn btn-secondary">📊 Admin Dashboard</a>
+        <a href="/organizer/conference-dashboard" class="btn btn-info">👨‍💼 Organizer Dashboard</a>
       </div>',
     ];
 
@@ -2550,9 +2556,15 @@ lando drush pm:security</code></pre>
     $build['#attached']['library'][] = 'avt_conference/guide';
 
     $build['header'] = [
-      '#markup' => '<div class="guide-header">
-        <h1>📚 Conference Management System - Documentation</h1>
-        <p>Complete guide, setup instructions, and navigation help</p>
+      '#markup' => '<div class="dashboard-header conference-admin-header">
+        <div class="title-block">
+          <h1>📚 Conference Management System - Documentation</h1>
+          <p>Complete guide, setup instructions, and navigation help</p>
+        </div>
+        <div class="dashboard-role-badge">
+          <span class="role-icon">📚</span>
+          <span class="role-text">Documentation</span>
+        </div>
       </div>',
     ];
 

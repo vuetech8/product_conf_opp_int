@@ -33,12 +33,14 @@ class ConferenceRegistrationController extends ControllerBase {
     
     // Dashboard header
     $build['header'] = [
-      '#markup' => '<div class="conference-dashboard-header">
-        <h1>Conference Dashboard</h1>
-        <h2>' . $node->getTitle() . '</h2>
-        <div class="user-info">
-          <p>Welcome, <strong>' . $current_user->getAccountName() . '</strong></p>
-          <p class="conference-dates">' . $this->getConferenceDates($node) . '</p>
+      '#markup' => '<div class="dashboard-header participant-header">
+        <div class="title-block">
+          <h1>🎪 ' . htmlspecialchars($node->getTitle()) . '</h1>
+          <p>Welcome, ' . htmlspecialchars($current_user->getAccountName()) . ' • ' . $this->getConferenceDates($node) . '</p>
+        </div>
+        <div class="dashboard-role-badge">
+          <span class="role-icon">👤</span>
+          <span class="role-text">Participant</span>
         </div>
       </div>',
     ];
@@ -311,24 +313,64 @@ class ConferenceRegistrationController extends ControllerBase {
       $submission_id = reset($existing_submissions);
       $submission = $submission_storage->load($submission_id);
       
+      // Get submission data
+      $data = $submission->getData();
+      
+      // Check if user can edit (pending status)
+      $can_edit = \Drupal\avt_conference\Helper\AbstractReviewHelper::canEditRegistration($submission_id, $this->currentUser()->id());
+      $registration_status = $data['registration_status'] ?? 'pending';
+      $registration_number = $data['registration_number'] ?? NULL;
+      
+      // Status badge based on registration status
+      $status_badge = '';
+      $status_message = '';
+      if ($registration_status === 'approved') {
+        $status_badge = '<span class="badge bg-success fs-6"><i class="bi bi-check-circle me-1"></i>Approved</span>';
+        $status_message = 'Your registration has been approved by the conference administrator.';
+      } elseif ($registration_status === 'rejected') {
+        $status_badge = '<span class="badge bg-danger fs-6"><i class="bi bi-x-circle me-1"></i>Rejected</span>';
+        $status_message = 'Your registration has been rejected. Please contact the conference administrator for more information.';
+      } else {
+        $status_badge = '<span class="badge bg-warning text-dark fs-6"><i class="bi bi-clock me-1"></i>Pending Approval</span>';
+        $status_message = 'Your registration is pending approval from the conference administrator. You can still edit your submission.';
+      }
+      
+      // Registration number display
+      $reg_number_html = $registration_number 
+        ? '<span class="badge bg-primary fs-6 ms-2"><i class="bi bi-hash me-1"></i>' . htmlspecialchars($registration_number) . '</span>'
+        : '';
+      
+      // Edit button (only show if can edit)
+      $edit_button = '';
+      if ($can_edit) {
+        $edit_button = '<a href="/participant/conference/' . $node->id() . '/register/edit" class="btn btn-warning">
+            <i class="bi bi-pencil-square"></i> Edit Registration
+          </a>';
+      }
+      
       // Show the existing submission
       $build['message'] = [
-        '#markup' => '<div class="alert alert-success border-success shadow-sm mb-4">
-          <div class="d-flex align-items-center mb-3">
-            <i class="bi bi-check-circle-fill fs-3 text-success me-3"></i>
-            <div>
-              <h4 class="alert-heading mb-1">Registration Already Completed</h4>
-              <p class="mb-0 text-dark">You have already registered for this conference. Your submitted information is shown below.</p>
+        '#markup' => '<div class="alert ' . ($registration_status === 'rejected' ? 'alert-danger' : ($registration_status === 'approved' ? 'alert-success' : 'alert-info')) . ' border shadow-sm mb-4">
+          <div class="d-flex align-items-center justify-content-between mb-3">
+            <div class="d-flex align-items-center">
+              <i class="bi bi-' . ($registration_status === 'approved' ? 'check-circle-fill text-success' : ($registration_status === 'rejected' ? 'x-circle-fill text-danger' : 'hourglass-split text-warning')) . ' fs-3 me-3"></i>
+              <div>
+                <h4 class="alert-heading mb-1">Registration Status ' . $status_badge . $reg_number_html . '</h4>
+                <p class="mb-0">' . $status_message . '</p>
+              </div>
             </div>
           </div>
-          <a href="/participant/conference/' . $node->id() . '" class="btn btn-info">
-            <i class="bi bi-arrow-left"></i> Return to Conference Dashboard
-          </a>
+          <div class="d-flex gap-2">
+            <a href="/participant/conference/' . $node->id() . '" class="btn btn-outline-primary">
+              <i class="bi bi-arrow-left"></i> Return to Dashboard
+            </a>
+            ' . $edit_button . '
+          </div>
         </div>',
       ];
       
-      // Get submission data
-      $data = $submission->getData();
+      // Fields to skip in display
+      $skip_fields = ['conference_id', 'registration_number', 'registration_status'];
       
       // Display the submitted data in a styled card
       $build['submission_card'] = [
@@ -343,7 +385,7 @@ class ConferenceRegistrationController extends ControllerBase {
       // Build styled fields
       $fields_html = '';
       foreach ($data as $key => $value) {
-        if (empty($value)) continue;
+        if (empty($value) || in_array($key, $skip_fields)) continue;
         
         // Format the label
         $label = ucwords(str_replace('_', ' ', $key));
@@ -403,11 +445,126 @@ class ConferenceRegistrationController extends ControllerBase {
         ]));
     
     $build['header'] = [
-      '#markup' => '<div class="registration-header">
-        <h1>Register for ' . $node->getTitle() . '</h1>
-        <p>Please complete the registration form below.</p>
+      '#markup' => '<div class="dashboard-header participant-header">
+        <div class="title-block">
+          <h1>📋 Register for ' . htmlspecialchars($node->getTitle()) . '</h1>
+          <p>Please complete the registration form below</p>
+        </div>
+        <div class="dashboard-role-badge">
+          <span class="role-icon">👤</span>
+          <span class="role-text">Registration</span>
+        </div>
       </div>',
     ];
+    
+    $build['webform'] = \Drupal::formBuilder()->getForm($webform_submission_form);
+    
+    $build['#attached']['library'][] = 'avt_conference/frontend';
+    
+    return $build;
+  }
+
+  /**
+   * Conference registration edit form page.
+   */
+  public function conferenceRegisterEdit(NodeInterface $node) {
+    $build = [];
+    
+    // Check if user is logged in
+    if ($this->currentUser()->isAnonymous()) {
+      return $this->redirect('user.login', [], ['query' => ['destination' => \Drupal::request()->getRequestUri()]]);
+    }
+    
+    // Check if conference has registration form
+    $webform = avt_conference_get_form_by_type($node->id(), 'registration');
+    if (!$webform) {
+      $build['no_form'] = [
+        '#markup' => '<div class="alert alert-warning">
+          <h3>Registration Not Available</h3>
+          <p>This conference does not have registration enabled.</p>
+          <a href="/participant/conference/' . $node->id() . '">← Return to Conference Dashboard</a>
+        </div>',
+      ];
+      $build['#attached']['library'][] = 'avt_conference/frontend';
+      return $build;
+    }
+    
+    // Find user's existing submission
+    $submission_storage = \Drupal::entityTypeManager()->getStorage('webform_submission');
+    $query = $submission_storage->getQuery()
+      ->condition('webform_id', $webform->id())
+      ->condition('uid', $this->currentUser()->id())
+      ->condition('entity_type', 'node')
+      ->condition('entity_id', $node->id())
+      ->accessCheck(FALSE);
+    
+    $existing_submissions = $query->execute();
+    
+    if (empty($existing_submissions)) {
+      // No existing submission - redirect to register
+      return $this->redirect('avt_conference.conference_register', ['node' => $node->id()]);
+    }
+    
+    $submission_id = reset($existing_submissions);
+    $submission = $submission_storage->load($submission_id);
+    
+    // Check if user can edit
+    $can_edit = \Drupal\avt_conference\Helper\AbstractReviewHelper::canEditRegistration($submission_id, $this->currentUser()->id());
+    
+    if (!$can_edit) {
+      $data = $submission->getData();
+      $status = $data['registration_status'] ?? 'pending';
+      
+      $message = 'You cannot edit this registration.';
+      if ($status === 'approved') {
+        $message = 'Your registration has been approved. Editing is no longer allowed.';
+      } elseif ($status === 'rejected') {
+        $message = 'Your registration has been rejected. Please contact the conference administrator.';
+      }
+      
+      $build['no_edit'] = [
+        '#markup' => '<div class="alert alert-warning">
+          <h3>Editing Not Allowed</h3>
+          <p>' . $message . '</p>
+          <a href="/participant/conference/' . $node->id() . '/register" class="btn btn-primary">
+            <i class="bi bi-arrow-left"></i> View Registration
+          </a>
+        </div>',
+      ];
+      $build['#attached']['library'][] = 'avt_conference/frontend';
+      return $build;
+    }
+    
+    // Get registration data for display
+    $data = $submission->getData();
+    $registration_number = $data['registration_number'] ?? NULL;
+    
+    // Build header
+    $reg_display = $registration_number ? ' (' . htmlspecialchars($registration_number) . ')' : '';
+    $build['header'] = [
+      '#markup' => '<div class="dashboard-header participant-header mb-4">
+        <div class="title-block">
+          <h1>✏️ Edit Registration' . $reg_display . '</h1>
+          <p>Update your registration details below</p>
+        </div>
+        <div class="dashboard-role-badge">
+          <span class="role-icon">👤</span>
+          <span class="role-text">Participant</span>
+        </div>
+      </div>
+      <div class="mb-3">
+        <a href="/participant/conference/' . $node->id() . '" class="btn btn-outline-secondary">← Back to Dashboard</a>
+      </div>
+      <div class="alert alert-info">
+        <i class="bi bi-info-circle-fill me-2"></i>
+        <strong>Note:</strong> You can edit your registration until it is approved by the conference administrator.
+      </div>',
+    ];
+    
+    // Build edit form using existing submission
+    $webform_submission_form = \Drupal::entityTypeManager()
+      ->getFormObject('webform_submission', 'edit')
+      ->setEntity($submission);
     
     $build['webform'] = \Drupal::formBuilder()->getForm($webform_submission_form);
     
@@ -477,21 +634,78 @@ class ConferenceRegistrationController extends ControllerBase {
       // Get abstract tracking info from database
       $abstract_submission = $latest_abstract ?? $abstractStatusService->getLatestByWebformSubmission($submission->id());
       
-      // Show the existing submission - Simple header with back button
-      $build['header'] = [
-        '#markup' => '<div class="mb-4">
-          <a href="/participant/conference/' . $node->id() . '" class="btn btn-outline-primary">
-            <i class="bi bi-arrow-left me-2"></i>Back to Conference Dashboard
-          </a>
-        </div>',
-      ];
-      
       // Get submission data
       $data = $submission->getData();
+      
+      // Check if user can edit (pending/under_review status)
+      $can_edit = \Drupal\avt_conference\Helper\AbstractReviewHelper::canEditAbstract($submission->id(), $this->currentUser()->id());
+      $abstract_status = $data['abstract_status'] ?? 'pending';
+      $abstract_number = $data['abstract_number'] ?? NULL;
+      
+      // Status badge based on abstract status
+      $status_badge = '';
+      $status_message = '';
+      $alert_class = 'alert-info';
+      if ($abstract_status === 'accepted') {
+        $status_badge = '<span class="badge bg-success fs-6"><i class="bi bi-check-circle me-1"></i>Accepted</span>';
+        $status_message = 'Congratulations! Your abstract has been accepted.';
+        $alert_class = 'alert-success';
+      } elseif ($abstract_status === 'rejected') {
+        $status_badge = '<span class="badge bg-danger fs-6"><i class="bi bi-x-circle me-1"></i>Rejected</span>';
+        $status_message = 'Your abstract has been rejected. Please contact the conference administrator for more information.';
+        $alert_class = 'alert-danger';
+      } elseif ($abstract_status === 'under_review') {
+        $status_badge = '<span class="badge bg-primary fs-6"><i class="bi bi-search me-1"></i>Under Review</span>';
+        $status_message = 'Your abstract is currently being reviewed. You can still edit until a decision is made.';
+        $alert_class = 'alert-primary';
+      } else {
+        $status_badge = '<span class="badge bg-warning text-dark fs-6"><i class="bi bi-clock me-1"></i>Pending</span>';
+        $status_message = 'Your abstract is pending review assignment. You can still edit your submission.';
+        $alert_class = 'alert-warning';
+      }
+      
+      // Abstract number display
+      $abs_number_html = $abstract_number 
+        ? ' (' . htmlspecialchars($abstract_number) . ')'
+        : '';
+      
+      // Edit button (only show if can edit)
+      $edit_button = '';
+      if ($can_edit) {
+        $edit_button = '<a href="/participant/conference/' . $node->id() . '/abstract/edit" class="btn btn-warning">
+            <i class="bi bi-pencil-square"></i> Edit Abstract
+          </a>';
+      }
+      
+      // Show the existing submission - Header with status
+      $build['header'] = [
+        '#markup' => '<div class="dashboard-header participant-header mb-4">
+          <div class="title-block">
+            <h1>📄 Abstract Status' . $abs_number_html . '</h1>
+            <p>' . $status_message . '</p>
+          </div>
+          <div class="dashboard-role-badge">
+            <span class="role-icon">👤</span>
+            <span class="role-text">Participant</span>
+          </div>
+        </div>
+        <div class="d-flex justify-content-between align-items-center mb-4">
+          <div class="d-flex gap-2">
+            <a href="/participant/conference/' . $node->id() . '" class="btn btn-outline-secondary">
+              <i class="bi bi-arrow-left"></i> Return to Dashboard
+            </a>
+            ' . $edit_button . '
+          </div>
+          ' . $status_badge . '
+        </div>',
+      ];
       
       // Abstract submissions are now managed directly through webform submissions
       // No need to check custom table
       $abstract_record = NULL;
+      
+      // Fields to skip in display
+      $skip_fields = ['conference_id', 'abstract_number', 'abstract_status', 'admin_decision', 'decision_comments'];
       
       // Start two-column layout
       $build['layout_start'] = [
@@ -562,7 +776,7 @@ class ConferenceRegistrationController extends ControllerBase {
       // Build styled fields
       $fields_html = '';
       foreach ($data as $key => $value) {
-        if (empty($value)) continue;
+        if (empty($value) || in_array($key, $skip_fields)) continue;
         
         // Format the label
         $label = ucwords(str_replace('_', ' ', $key));
@@ -921,17 +1135,14 @@ class ConferenceRegistrationController extends ControllerBase {
     
     // Build header for new submission
     $build['header'] = [
-      '#markup' => '<div class="abstract-header mb-4">
-        <div class="card border-0 shadow-sm">
-          <div class="card-header text-white py-3" style="background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);">
-            <h1 class="mb-0 h3 fw-bold d-flex align-items-center">
-              <i class="bi bi-file-earmark-text me-3"></i>
-              Submit Abstract for ' . $node->getTitle() . '
-            </h1>
-          </div>
-          <div class="card-body">
-            <p class="mb-0">Please complete the abstract submission form below.</p>
-          </div>
+      '#markup' => '<div class="dashboard-header participant-header mb-4">
+        <div class="title-block">
+          <h1>📄 Submit Abstract for ' . htmlspecialchars($node->getTitle()) . '</h1>
+          <p>Please complete the abstract submission form below</p>
+        </div>
+        <div class="dashboard-role-badge">
+          <span class="role-icon">👤</span>
+          <span class="role-text">Participant</span>
         </div>
       </div>',
     ];
@@ -944,6 +1155,118 @@ class ConferenceRegistrationController extends ControllerBase {
     
     // Build webform
     $build['webform'] = $webform->getSubmissionForm($webform_values);
+    
+    $build['#attached']['library'][] = 'avt_conference/frontend';
+    
+    return $build;
+  }
+
+  /**
+   * Conference abstract edit form page.
+   */
+  public function conferenceAbstractEdit(NodeInterface $node) {
+    $build = [];
+    
+    // Check if user is logged in
+    if ($this->currentUser()->isAnonymous()) {
+      return $this->redirect('user.login', [], ['query' => ['destination' => \Drupal::request()->getRequestUri()]]);
+    }
+    
+    // Check if conference has abstract form
+    $webform = avt_conference_get_form_by_type($node->id(), 'abstract');
+    if (!$webform) {
+      $build['no_form'] = [
+        '#markup' => '<div class="alert alert-warning">
+          <h3>Abstract Submission Not Available</h3>
+          <p>This conference does not have abstract submission enabled.</p>
+          <a href="/participant/conference/' . $node->id() . '">← Return to Conference Dashboard</a>
+        </div>',
+      ];
+      $build['#attached']['library'][] = 'avt_conference/frontend';
+      return $build;
+    }
+    
+    // Find user's existing submission
+    $submission_storage = \Drupal::entityTypeManager()->getStorage('webform_submission');
+    $query = $submission_storage->getQuery()
+      ->condition('webform_id', $webform->id())
+      ->condition('uid', $this->currentUser()->id())
+      ->condition('entity_type', 'node')
+      ->condition('entity_id', $node->id())
+      ->accessCheck(FALSE)
+      ->sort('created', 'DESC')
+      ->range(0, 1);
+    
+    $existing_submissions = $query->execute();
+    
+    if (empty($existing_submissions)) {
+      // No existing submission - redirect to abstract form
+      return $this->redirect('avt_conference.conference_abstract', ['node' => $node->id()]);
+    }
+    
+    $submission_id = reset($existing_submissions);
+    $submission = $submission_storage->load($submission_id);
+    
+    // Check if user can edit
+    $can_edit = \Drupal\avt_conference\Helper\AbstractReviewHelper::canEditAbstract($submission_id, $this->currentUser()->id());
+    
+    if (!$can_edit) {
+      $data = $submission->getData();
+      $status = $data['abstract_status'] ?? 'pending';
+      
+      $message = 'You cannot edit this abstract.';
+      if ($status === 'accepted') {
+        $message = 'Your abstract has been accepted. Editing is no longer allowed.';
+      } elseif ($status === 'rejected') {
+        $message = 'Your abstract has been rejected. Please contact the conference administrator.';
+      }
+      
+      $build['no_edit'] = [
+        '#markup' => '<div class="alert alert-warning">
+          <h3>Editing Not Allowed</h3>
+          <p>' . $message . '</p>
+          <a href="/participant/conference/' . $node->id() . '/abstract" class="btn btn-primary">
+            <i class="bi bi-arrow-left"></i> View Abstract
+          </a>
+        </div>',
+      ];
+      $build['#attached']['library'][] = 'avt_conference/frontend';
+      return $build;
+    }
+    
+    // Get abstract data for display
+    $data = $submission->getData();
+    $abstract_number = $data['abstract_number'] ?? NULL;
+    $abstract_title = $data['abstract_title'] ?? $data['title'] ?? 'Your Abstract';
+    
+    // Build header
+    $abs_display = $abstract_number ? ' (' . htmlspecialchars($abstract_number) . ')' : '';
+    $build['header'] = [
+      '#markup' => '<div class="dashboard-header participant-header mb-4">
+        <div class="title-block">
+          <h1>✏️ Edit Abstract' . $abs_display . '</h1>
+          <p>Update your abstract details below</p>
+        </div>
+        <div class="dashboard-role-badge">
+          <span class="role-icon">👤</span>
+          <span class="role-text">Participant</span>
+        </div>
+      </div>
+      <div class="mb-3">
+        <a href="/participant/conference/' . $node->id() . '/abstract" class="btn btn-outline-secondary">← Back to Abstract</a>
+      </div>
+      <div class="alert alert-info mb-4">
+        <i class="bi bi-info-circle-fill me-2"></i>
+        <strong>Note:</strong> You can edit your abstract until it is accepted or rejected by the conference administrator.
+      </div>',
+    ];
+    
+    // Build edit form using existing submission
+    $webform_submission_form = \Drupal::entityTypeManager()
+      ->getFormObject('webform_submission', 'edit')
+      ->setEntity($submission);
+    
+    $build['webform'] = \Drupal::formBuilder()->getForm($webform_submission_form);
     
     $build['#attached']['library'][] = 'avt_conference/frontend';
     
@@ -1082,22 +1405,19 @@ class ConferenceRegistrationController extends ControllerBase {
     
     // Build header for resubmission
     $build['header'] = [
-      '#markup' => '<div class="abstract-header mb-4">
-        <div class="card border-0 shadow-sm">
-          <div class="card-header text-white py-3" style="background: linear-gradient(135deg, #f093fb 0%, #f5576c 100%);">
-            <h1 class="mb-0 h3 fw-bold d-flex align-items-center">
-              <i class="bi bi-pencil-square me-3"></i>
-              Edit & Resubmit Abstract
-            </h1>
-          </div>
-          <div class="card-body">
-            <p class="mb-0">Make the required changes to your abstract based on the feedback received. A new version will be created when you submit.</p>
-            <div class="alert alert-info mt-3 mb-0">
-              <i class="bi bi-info-circle-fill me-2"></i>
-              This will create <strong>Version ' . ($existing_abstract->version_number + 1) . '</strong> of your abstract. The previous version will be preserved for reference.
-            </div>
-          </div>
+      '#markup' => '<div class="dashboard-header participant-header mb-4">
+        <div class="title-block">
+          <h1>✏️ Edit & Resubmit Abstract</h1>
+          <p>Version ' . ($existing_abstract->version_number + 1) . ' - Make changes based on feedback</p>
         </div>
+        <div class="dashboard-role-badge">
+          <span class="role-icon">👤</span>
+          <span class="role-text">Participant</span>
+        </div>
+      </div>
+      <div class="alert alert-info mb-4">
+        <i class="bi bi-info-circle-fill me-2"></i>
+        Make the required changes to your abstract based on the feedback received. A new version will be created when you submit.
       </div>',
     ];
     
@@ -1456,9 +1776,15 @@ class ConferenceRegistrationController extends ControllerBase {
     
     // Build the submission form
     $build['header'] = [
-      '#markup' => '<div class="form-header">
-        <h1>' . $title . ' for ' . $node->getTitle() . '</h1>
-        <p>' . $description . '</p>
+      '#markup' => '<div class="dashboard-header participant-header">
+        <div class="title-block">
+          <h1>📋 ' . htmlspecialchars($title) . ' for ' . htmlspecialchars($node->getTitle()) . '</h1>
+          <p>' . htmlspecialchars($description) . '</p>
+        </div>
+        <div class="dashboard-role-badge">
+          <span class="role-icon">👤</span>
+          <span class="role-text">Participant</span>
+        </div>
       </div>',
     ];
     
@@ -1666,9 +1992,15 @@ class ConferenceRegistrationController extends ControllerBase {
     
     // Build the submission form
     $build['header'] = [
-      '#markup' => '<div class="form-header mb-4">
-        <h1>' . htmlspecialchars($webform->label()) . ' for ' . $node->getTitle() . '</h1>
-        <p class="text-muted">' . htmlspecialchars($webform->getDescription() ?: 'Please complete the form below.') . '</p>
+      '#markup' => '<div class="dashboard-header participant-header mb-4">
+        <div class="title-block">
+          <h1>📋 ' . htmlspecialchars($webform->label()) . ' for ' . htmlspecialchars($node->getTitle()) . '</h1>
+          <p>' . htmlspecialchars($webform->getDescription() ?: 'Please complete the form below.') . '</p>
+        </div>
+        <div class="dashboard-role-badge">
+          <span class="role-icon">👤</span>
+          <span class="role-text">Participant</span>
+        </div>
       </div>',
     ];
     

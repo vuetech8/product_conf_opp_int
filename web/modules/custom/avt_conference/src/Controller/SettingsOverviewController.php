@@ -19,10 +19,14 @@ class SettingsOverviewController extends ControllerBase {
     
     // Header
     $build['header'] = [
-      '#markup' => '<div class="dashboard-header settings-header">
+      '#markup' => '<div class="dashboard-header conference-admin-header">
         <div class="title-block">
           <h1>⚙️ Conference System Settings</h1>
           <p>Manage all conference system configurations from this central location</p>
+        </div>
+        <div class="dashboard-role-badge">
+          <span class="role-icon">🎯</span>
+          <span class="role-text">System Admin</span>
         </div>
       </div>',
     ];

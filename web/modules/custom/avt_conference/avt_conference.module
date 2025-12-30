@@ -13,7 +13,7 @@ use Drupal\user\Entity\User;
 /**
  * Global constant for development mode.
  * Set to TRUE to skip email sending (useful for local development).
- * Set to FALSE for production to enable email sending.
+ * Set to FALSE for production to enable email sending. THis is for development
  */
 define('AVT_CONFERENCE_DEVELOPMENT_MODE', FALSE);
 
@@ -304,6 +304,14 @@ function avt_conference_theme() {
       ],
       'template' => 'user-dashboard-simple',
     ],
+    'conference_dynamic_menu' => [
+      'variables' => [
+        'menu_items' => [],
+        'conference' => NULL,
+        'current_page_id' => NULL,
+      ],
+      'template' => 'conference-dynamic-menu',
+    ],
   ];
 }
 
@@ -350,6 +358,171 @@ function avt_conference_preprocess_node(&$variables) {
  * Implements hook_form_alter().
  */
 function avt_conference_form_alter(&$form, FormStateInterface $form_state, $form_id) {
+  // User edit form customizations - Add role selection for conference_admin and conference assignment for reviewers
+  if ($form_id === 'user_form') {
+    $current_user_account = \Drupal::currentUser();
+    $current_user_entity = User::load($current_user_account->id());
+    
+    // Check roles using entity, not account proxy
+    $is_full_admin = $current_user_entity ? $current_user_entity->hasRole('administrator') : FALSE;
+    $is_conference_admin = $current_user_entity ? $current_user_entity->hasRole('conference_admin') : FALSE;
+    
+    // Get the user being edited
+    $user_entity = $form_state->getFormObject()->getEntity();
+    $editing_user_id = $user_entity->id();
+    
+    // For conference admins (who are NOT full administrators) - restrict role options
+    if ($is_conference_admin && !$is_full_admin) {
+      // Roles that conference admin CAN assign
+      $allowed_roles = ['participant', 'reviewer', 'report_manager'];
+      
+      // Check if roles field exists
+      if (isset($form['account']['roles'])) {
+        // IMPORTANT: Force access to TRUE (core sets it to FALSE without 'administer permissions')
+        $form['account']['roles']['#access'] = TRUE;
+        
+        // Limit to only allowed roles
+        if (isset($form['account']['roles']['#options'])) {
+          $form['account']['roles']['#options'] = array_intersect_key(
+            $form['account']['roles']['#options'],
+            array_flip($allowed_roles)
+          );
+        }
+        
+        // Filter default values to only allowed roles
+        if (isset($form['account']['roles']['#default_value'])) {
+          $form['account']['roles']['#default_value'] = array_intersect(
+            $form['account']['roles']['#default_value'],
+            $allowed_roles
+          );
+        }
+      } else {
+        // Create the roles field since it doesn't exist
+        $role_storage = \Drupal::entityTypeManager()->getStorage('user_role');
+        $all_roles = $role_storage->loadMultiple();
+        $role_options = [];
+        
+        foreach ($allowed_roles as $role_id) {
+          if (isset($all_roles[$role_id])) {
+            $role_options[$role_id] = $all_roles[$role_id]->label();
+          }
+        }
+        
+        // Get edited user's current roles
+        $default_roles = [];
+        if ($user_entity) {
+          $user_roles = $user_entity->getRoles(TRUE);
+          $default_roles = array_intersect($user_roles, $allowed_roles);
+        }
+        
+        // Create account container if it doesn't exist
+        if (!isset($form['account'])) {
+          $form['account'] = [
+            '#type' => 'container',
+            '#weight' => -10,
+          ];
+        }
+        
+        // Add roles field inside account
+        $form['account']['roles'] = [
+          '#type' => 'checkboxes',
+          '#title' => t('Roles'),
+          '#options' => $role_options,
+          '#default_value' => $default_roles,
+          '#description' => t('Select the roles for this user.'),
+          '#weight' => 10,
+        ];
+      }
+    }
+    
+    // Add Conference Reviewer Assignment section (for admins and conference admins)
+    if ($is_full_admin || $is_conference_admin) {
+      // Load current conference assignments for this user
+      $database = \Drupal::database();
+      $current_assignments = [];
+      
+      if ($database->schema()->tableExists('avt_conference_reviewer_conferences')) {
+        $current_assignments = $database->select('avt_conference_reviewer_conferences', 'rc')
+          ->fields('rc', ['conference_id'])
+          ->condition('reviewer_uid', $editing_user_id)
+          ->condition('status', 'active')
+          ->execute()
+          ->fetchCol();
+      }
+      
+      // Load all conferences for options
+      $conference_options = [];
+      $query = \Drupal::entityQuery('node')
+        ->condition('type', 'conference')
+        ->condition('status', 1)
+        ->sort('title', 'ASC')
+        ->accessCheck(FALSE);
+      
+      // For conference admins, only show their assigned conferences
+      if ($is_conference_admin && !$is_full_admin) {
+        $accessible_ids = avt_conference_get_accessible_conference_ids($current_user_account);
+        if (!empty($accessible_ids)) {
+          $query->condition('nid', $accessible_ids, 'IN');
+        }
+      }
+      
+      $conference_ids = $query->execute();
+      
+      if (!empty($conference_ids)) {
+        $conferences = Node::loadMultiple($conference_ids);
+        foreach ($conferences as $conference) {
+          $conference_options[$conference->id()] = $conference->getTitle();
+        }
+      }
+      
+      if (!empty($conference_options)) {
+        $form['conference_reviewer_assignment'] = [
+          '#type' => 'details',
+          '#title' => t('📋 Conference Reviewer Assignment'),
+          '#description' => t('Assign this user as a reviewer for specific conferences. They will appear in the reviewer list when assigning abstracts for selected conferences.'),
+          '#open' => TRUE,
+          '#weight' => 50,
+          '#states' => [
+            'visible' => [
+              ':input[name="roles[reviewer]"]' => ['checked' => TRUE],
+            ],
+          ],
+        ];
+        
+        $form['conference_reviewer_assignment']['assigned_conferences'] = [
+          '#type' => 'checkboxes',
+          '#title' => t('Assigned Conferences'),
+          '#options' => $conference_options,
+          '#default_value' => $current_assignments,
+          '#description' => t('Select the conferences this reviewer can review abstracts for. They will appear in the "Reviewers (This Conference)" filter during abstract assignment.'),
+        ];
+        
+        $form['conference_reviewer_assignment']['reviewer_notes'] = [
+          '#type' => 'textarea',
+          '#title' => t('Reviewer Notes'),
+          '#description' => t('Optional notes about this reviewer (expertise, availability, etc.)'),
+          '#rows' => 2,
+        ];
+        
+        // Load existing notes if any
+        if (!empty($current_assignments)) {
+          $notes = $database->select('avt_conference_reviewer_conferences', 'rc')
+            ->fields('rc', ['notes'])
+            ->condition('reviewer_uid', $editing_user_id)
+            ->range(0, 1)
+            ->execute()
+            ->fetchField();
+          if ($notes) {
+            $form['conference_reviewer_assignment']['reviewer_notes']['#default_value'] = $notes;
+          }
+        }
+        
+        // Add custom submit handler
+        $form['actions']['submit']['#submit'][] = 'avt_conference_user_form_reviewer_submit';
+      }
+    }
+  }
+  
   // User registration form customizations
   if ($form_id === 'user_register_form') {
     // Ensure password field is available
@@ -363,12 +536,29 @@ function avt_conference_form_alter(&$form, FormStateInterface $form_state, $form
       ];
     }
     
-    // Hide roles field from regular users
+    // Customize roles field based on current user
     if (isset($form['account']['roles'])) {
       $current_user = \Drupal::currentUser();
-      if (!$current_user->hasPermission('administer users')) {
+      
+      // For conference_admin role - show only participant, reviewer, report_manager options
+      if ($current_user->hasRole('conference_admin') && !$current_user->hasRole('administrator')) {
+        // Ensure roles field is visible
+        $form['account']['roles']['#access'] = TRUE;
+        
+        // Limit to only these roles
+        $allowed_roles = ['participant', 'reviewer', 'report_manager'];
+        if (isset($form['account']['roles']['#options'])) {
+          $form['account']['roles']['#options'] = array_intersect_key(
+            $form['account']['roles']['#options'],
+            array_flip($allowed_roles)
+          );
+        }
+      }
+      // Hide roles completely from regular users (no admin permissions and not conference_admin)
+      elseif (!$current_user->hasPermission('administer users')) {
         $form['account']['roles']['#access'] = FALSE;
       }
+      // Administrator can see all roles (no changes needed)
     }
     
     // CRITICAL: Disable Drupal's default account notification emails
@@ -602,6 +792,153 @@ function avt_conference_user_register_form_submit($form, FormStateInterface $for
   
   // Redirect to thank you page
   $form_state->setRedirect('avt_conference.registration_thank_you', [], ['query' => ['email' => $email]]);
+}
+
+/**
+ * Custom submit handler for user form - saves reviewer conference assignments.
+ */
+function avt_conference_user_form_reviewer_submit($form, FormStateInterface $form_state) {
+  $user_entity = $form_state->getFormObject()->getEntity();
+  $user_id = $user_entity->id();
+  $current_user = \Drupal::currentUser();
+  $database = \Drupal::database();
+  
+  // Check if table exists
+  if (!$database->schema()->tableExists('avt_conference_reviewer_conferences')) {
+    \Drupal::messenger()->addWarning(t('Conference reviewer table not found. Please run database updates.'));
+    return;
+  }
+  
+  // Get selected conferences
+  $selected_conferences = array_filter($form_state->getValue('assigned_conferences') ?? []);
+  $reviewer_notes = $form_state->getValue('reviewer_notes') ?? '';
+  
+  // Get current assignments
+  $current_assignments = $database->select('avt_conference_reviewer_conferences', 'rc')
+    ->fields('rc', ['conference_id'])
+    ->condition('reviewer_uid', $user_id)
+    ->execute()
+    ->fetchCol();
+  
+  // Find conferences to add
+  $to_add = array_diff($selected_conferences, $current_assignments);
+  
+  // Find conferences to remove (set inactive)
+  $to_remove = array_diff($current_assignments, $selected_conferences);
+  
+  // Add new assignments
+  foreach ($to_add as $conference_id) {
+    // Check if exists but inactive
+    $existing = $database->select('avt_conference_reviewer_conferences', 'rc')
+      ->fields('rc', ['id'])
+      ->condition('reviewer_uid', $user_id)
+      ->condition('conference_id', $conference_id)
+      ->execute()
+      ->fetchField();
+    
+    if ($existing) {
+      // Reactivate
+      $database->update('avt_conference_reviewer_conferences')
+        ->fields([
+          'status' => 'active',
+          'assigned_at' => time(),
+          'assigned_by_uid' => $current_user->id(),
+          'notes' => $reviewer_notes,
+        ])
+        ->condition('id', $existing)
+        ->execute();
+    } else {
+      // Insert new
+      $database->insert('avt_conference_reviewer_conferences')
+        ->fields([
+          'reviewer_uid' => $user_id,
+          'conference_id' => $conference_id,
+          'status' => 'active',
+          'assigned_at' => time(),
+          'assigned_by_uid' => $current_user->id(),
+          'notes' => $reviewer_notes,
+        ])
+        ->execute();
+    }
+  }
+  
+  // Deactivate removed assignments
+  if (!empty($to_remove)) {
+    $database->update('avt_conference_reviewer_conferences')
+      ->fields(['status' => 'inactive'])
+      ->condition('reviewer_uid', $user_id)
+      ->condition('conference_id', $to_remove, 'IN')
+      ->execute();
+  }
+  
+  // Update notes for remaining active assignments
+  if (!empty($selected_conferences)) {
+    $database->update('avt_conference_reviewer_conferences')
+      ->fields(['notes' => $reviewer_notes])
+      ->condition('reviewer_uid', $user_id)
+      ->condition('conference_id', $selected_conferences, 'IN')
+      ->execute();
+  }
+  
+  // Ensure user has reviewer role if assigned to at least one conference
+  if (!empty($selected_conferences) && !$user_entity->hasRole('reviewer')) {
+    $user_entity->addRole('reviewer');
+    $user_entity->save();
+    \Drupal::messenger()->addStatus(t('Reviewer role has been automatically assigned.'));
+  }
+  
+  // Log the changes
+  $added_count = count($to_add);
+  $removed_count = count($to_remove);
+  
+  if ($added_count > 0 || $removed_count > 0) {
+    \Drupal::logger('avt_conference')->notice('Reviewer @username conference assignments updated: @added added, @removed removed by @admin', [
+      '@username' => $user_entity->getAccountName(),
+      '@added' => $added_count,
+      '@removed' => $removed_count,
+      '@admin' => $current_user->getAccountName(),
+    ]);
+    
+    \Drupal::messenger()->addStatus(t('Conference reviewer assignments updated successfully.'));
+  }
+}
+
+/**
+ * Custom submit handler for user form - saves roles assigned by conference admin.
+ */
+function avt_conference_user_form_roles_submit($form, FormStateInterface $form_state) {
+  $user_entity = $form_state->getFormObject()->getEntity();
+  
+  // Get the selected roles from our custom field
+  $selected_roles = array_filter($form_state->getValue(['conference_roles', 'roles']) ?? []);
+  
+  // Allowed roles that conference admin can manage
+  $allowed_roles = ['participant', 'reviewer', 'report_manager'];
+  
+  // Get user's current roles
+  $current_roles = $user_entity->getRoles(TRUE);
+  
+  // Remove allowed roles that are no longer selected
+  foreach ($allowed_roles as $role_id) {
+    if (in_array($role_id, $current_roles) && !in_array($role_id, $selected_roles)) {
+      $user_entity->removeRole($role_id);
+    }
+  }
+  
+  // Add newly selected roles
+  foreach ($selected_roles as $role_id) {
+    if (in_array($role_id, $allowed_roles) && !$user_entity->hasRole($role_id)) {
+      $user_entity->addRole($role_id);
+    }
+  }
+  
+  // Save the user
+  $user_entity->save();
+  
+  \Drupal::logger('avt_conference')->notice('Roles updated for user @username by conference admin @admin', [
+    '@username' => $user_entity->getAccountName(),
+    '@admin' => \Drupal::currentUser()->getAccountName(),
+  ]);
 }
 
 /**
@@ -1443,6 +1780,12 @@ function avt_conference_mail($key, &$message, $params) {
       
       $message['headers']['Content-Type'] = 'text/html; charset=UTF-8';
       break;
+      
+    case 'reviewer_welcome':
+      // Welcome email for self-registered reviewers
+      $message['subject'] = $params['subject'];
+      $message['body'][] = $params['body'];
+      break;
   }
   
   $message['headers']['Content-Type'] = 'text/plain; charset=UTF-8';
@@ -1679,4 +2022,65 @@ function avt_conference_get_default_removal_email($params, $site_name) {
       </div>
     </div>
   ';
+}
+
+/**
+ * Implements hook_webform_submission_presave().
+ * 
+ * Auto-generates registration numbers and abstract numbers when submissions are created.
+ */
+function avt_conference_webform_submission_presave(\Drupal\webform\WebformSubmissionInterface $webform_submission) {
+  // Only process new submissions (not updates)
+  if (!$webform_submission->isNew()) {
+    return;
+  }
+  
+  $webform = $webform_submission->getWebform();
+  if (!$webform) {
+    return;
+  }
+  
+  // Get conference settings from webform
+  $conference_id = $webform->getThirdPartySetting('avt_conference', 'conference_id');
+  $form_type = $webform->getThirdPartySetting('avt_conference', 'form_type');
+  
+  if (!$conference_id || !$form_type) {
+    return;
+  }
+  
+  $data = $webform_submission->getData();
+  
+  // Generate registration number for registration forms
+  if ($form_type === 'registration' && empty($data['registration_number'])) {
+    $registration_number = \Drupal\avt_conference\Helper\AbstractReviewHelper::generateRegistrationNumber($conference_id);
+    $data['registration_number'] = $registration_number;
+    $data['conference_id'] = $conference_id;
+    // Set default status for new registrations
+    if (empty($data['registration_status'])) {
+      $data['registration_status'] = 'pending';
+    }
+    $webform_submission->setData($data);
+    
+    \Drupal::logger('avt_conference')->notice('Generated registration number @num for conference @conf', [
+      '@num' => $registration_number,
+      '@conf' => $conference_id,
+    ]);
+  }
+  
+  // Generate abstract number for abstract forms
+  if ($form_type === 'abstract' && empty($data['abstract_number'])) {
+    $abstract_number = \Drupal\avt_conference\Helper\AbstractReviewHelper::generateAbstractNumber($conference_id);
+    $data['abstract_number'] = $abstract_number;
+    $data['conference_id'] = $conference_id;
+    // Set default status for new abstracts
+    if (empty($data['abstract_status'])) {
+      $data['abstract_status'] = 'pending';
+    }
+    $webform_submission->setData($data);
+    
+    \Drupal::logger('avt_conference')->notice('Generated abstract number @num for conference @conf', [
+      '@num' => $abstract_number,
+      '@conf' => $conference_id,
+    ]);
+  }
 }

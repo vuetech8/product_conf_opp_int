@@ -67,38 +67,69 @@ class AdminReviewController extends ControllerBase {
     $stats = AbstractReviewHelper::getConferenceReviewStatistics($conference_id);
 
     $build['header'] = [
-      '#markup' => '<h1>' . $this->t('Review Management: @conference', [
-        '@conference' => $conference->getTitle(),
-      ]) . '</h1>',
+      '#markup' => '<div class="dashboard-header conference-admin-header">
+        <div class="title-block">
+          <h1>📊 Review Management</h1>
+          <p>' . htmlspecialchars($conference->getTitle()) . '</p>
+        </div>
+        <div class="dashboard-role-badge">
+          <span class="role-icon">🎯</span>
+          <span class="role-text">Conference Admin</span>
+        </div>
+      </div>',
     ];
 
     // Statistics cards
     $build['statistics'] = [
       '#markup' => '
-        <div class="admin-stats-grid" style="display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 20px; margin: 30px 0;">
-          <div class="stat-card" style="padding: 20px; background: linear-gradient(135deg, #667eea 0%, #764ba2 100%); color: white; border-radius: 8px; box-shadow: 0 4px 6px rgba(0,0,0,0.1);">
-            <div class="stat-value" style="font-size: 2.5em; font-weight: bold; margin-bottom: 5px;">' . $stats['total_submissions'] . '</div>
-            <div class="stat-label" style="font-size: 0.9em; opacity: 0.9;">Total Submissions</div>
+        <div class="row g-3 mb-4">
+          <div class="col-md-4 col-lg-2">
+            <div class="card border-0 shadow-sm h-100 bg-dark text-white">
+              <div class="card-body text-center py-4">
+                <h2 class="display-4 fw-bold mb-1">' . $stats['total_submissions'] . '</h2>
+                <p class="mb-0 opacity-75">📊 Total Submissions</p>
+              </div>
+            </div>
           </div>
-          <div class="stat-card" style="padding: 20px; background: linear-gradient(135deg, #f093fb 0%, #f5576c 100%); color: white; border-radius: 8px; box-shadow: 0 4px 6px rgba(0,0,0,0.1);">
-            <div class="stat-value" style="font-size: 2.5em; font-weight: bold; margin-bottom: 5px;">' . $stats['reviewed_submissions'] . '</div>
-            <div class="stat-label" style="font-size: 0.9em; opacity: 0.9;">Reviewed Submissions</div>
+          <div class="col-md-4 col-lg-2">
+            <div class="card border-0 shadow-sm h-100 bg-secondary text-white">
+              <div class="card-body text-center py-4">
+                <h2 class="display-4 fw-bold mb-1">' . $stats['reviewed_submissions'] . '</h2>
+                <p class="mb-0 opacity-75">✅ Reviewed</p>
+              </div>
+            </div>
           </div>
-          <div class="stat-card" style="padding: 20px; background: linear-gradient(135deg, #4facfe 0%, #00f2fe 100%); color: white; border-radius: 8px; box-shadow: 0 4px 6px rgba(0,0,0,0.1);">
-            <div class="stat-value" style="font-size: 2.5em; font-weight: bold; margin-bottom: 5px;">' . $stats['total_reviews'] . '</div>
-            <div class="stat-label" style="font-size: 0.9em; opacity: 0.9;">Total Reviews</div>
+          <div class="col-md-4 col-lg-2">
+            <div class="card border-0 shadow-sm h-100 bg-info text-white">
+              <div class="card-body text-center py-4">
+                <h2 class="display-4 fw-bold mb-1">' . $stats['total_reviews'] . '</h2>
+                <p class="mb-0 opacity-75">📝 Total Reviews</p>
+              </div>
+            </div>
           </div>
-          <div class="stat-card" style="padding: 20px; background: linear-gradient(135deg, #43e97b 0%, #38f9d7 100%); color: white; border-radius: 8px; box-shadow: 0 4px 6px rgba(0,0,0,0.1);">
-            <div class="stat-value" style="font-size: 2.5em; font-weight: bold; margin-bottom: 5px;">' . $stats['completed_reviews'] . '</div>
-            <div class="stat-label" style="font-size: 0.9em; opacity: 0.9;">Completed Reviews</div>
+          <div class="col-md-4 col-lg-2">
+            <div class="card border-0 shadow-sm h-100 bg-success text-white">
+              <div class="card-body text-center py-4">
+                <h2 class="display-4 fw-bold mb-1">' . $stats['completed_reviews'] . '</h2>
+                <p class="mb-0 opacity-75">🎉 Completed</p>
+              </div>
+            </div>
           </div>
-          <div class="stat-card" style="padding: 20px; background: linear-gradient(135deg, #fa709a 0%, #fee140 100%); color: white; border-radius: 8px; box-shadow: 0 4px 6px rgba(0,0,0,0.1);">
-            <div class="stat-value" style="font-size: 2.5em; font-weight: bold; margin-bottom: 5px;">' . $stats['pending_reviews'] . '</div>
-            <div class="stat-label" style="font-size: 0.9em; opacity: 0.9;">Pending Reviews</div>
+          <div class="col-md-4 col-lg-2">
+            <div class="card border-0 shadow-sm h-100 bg-warning text-dark">
+              <div class="card-body text-center py-4">
+                <h2 class="display-4 fw-bold mb-1">' . $stats['pending_reviews'] . '</h2>
+                <p class="mb-0 opacity-75">⏳ Pending</p>
+              </div>
+            </div>
           </div>
-          <div class="stat-card" style="padding: 20px; background: linear-gradient(135deg, #30cfd0 0%, #330867 100%); color: white; border-radius: 8px; box-shadow: 0 4px 6px rgba(0,0,0,0.1);">
-            <div class="stat-value" style="font-size: 2.5em; font-weight: bold; margin-bottom: 5px;">' . number_format($stats['average_rating'], 2) . '</div>
-            <div class="stat-label" style="font-size: 0.9em; opacity: 0.9;">Average Rating</div>
+          <div class="col-md-4 col-lg-2">
+            <div class="card border-0 shadow-sm h-100 bg-primary text-white">
+              <div class="card-body text-center py-4">
+                <h2 class="display-4 fw-bold mb-1">' . number_format($stats['average_rating'], 2) . '</h2>
+                <p class="mb-0 opacity-75">⭐ Avg Rating</p>
+              </div>
+            </div>
           </div>
         </div>
       ',
@@ -236,7 +267,16 @@ class AdminReviewController extends ControllerBase {
     $build = [];
 
     $build['header'] = [
-      '#markup' => '<h1>' . $this->t('Select Conference') . '</h1>',
+      '#markup' => '<div class="dashboard-header conference-admin-header">
+        <div class="title-block">
+          <h1>🎪 Select Conference</h1>
+          <p>Choose a conference to manage reviews</p>
+        </div>
+        <div class="dashboard-role-badge">
+          <span class="role-icon">🎯</span>
+          <span class="role-text">Conference Admin</span>
+        </div>
+      </div>',
     ];
 
     // Get all conferences
@@ -321,9 +361,16 @@ class AdminReviewController extends ControllerBase {
     $abstract_title = $data['abstract_title'] ?? $data['title'] ?? 'Abstract #' . $submission_id;
 
     $build['header'] = [
-      '#markup' => '<h1>' . $this->t('Reviews for: @title', [
-        '@title' => $abstract_title,
-      ]) . '</h1>',
+      '#markup' => '<div class="dashboard-header conference-admin-header">
+        <div class="title-block">
+          <h1>📝 Reviews for Abstract</h1>
+          <p>' . htmlspecialchars($abstract_title) . '</p>
+        </div>
+        <div class="dashboard-role-badge">
+          <span class="role-icon">🎯</span>
+          <span class="role-text">Conference Admin</span>
+        </div>
+      </div>',
     ];
 
     // Abstract information
@@ -358,11 +405,13 @@ class AdminReviewController extends ControllerBase {
     $progress = AbstractReviewHelper::getReviewProgress($submission_id);
     
     $build['progress'] = [
-      '#markup' => '<div class="review-progress" style="margin: 20px 0; padding: 20px; background: #e7f3ff; border-radius: 8px;">
-        <h3>' . $this->t('Review Progress') . '</h3>
-        <p><strong>' . $progress['completed'] . '</strong> of <strong>' . $progress['total'] . '</strong> reviews completed (' . $progress['percentage'] . '%)</p>
-        <div style="height: 30px; background: #e0e0e0; border-radius: 15px; overflow: hidden;">
-          <div style="width: ' . $progress['percentage'] . '%; height: 100%; background: linear-gradient(90deg, #4facfe 0%, #00f2fe 100%); transition: width 0.3s;"></div>
+      '#markup' => '<div class="card border-0 shadow-sm mb-4">
+        <div class="card-body">
+          <h5 class="card-title">' . $this->t('Review Progress') . '</h5>
+          <p><strong>' . $progress['completed'] . '</strong> of <strong>' . $progress['total'] . '</strong> reviews completed (' . $progress['percentage'] . '%)</p>
+          <div class="progress" style="height: 25px;">
+            <div class="progress-bar bg-info" role="progressbar" style="width: ' . $progress['percentage'] . '%;" aria-valuenow="' . $progress['percentage'] . '" aria-valuemin="0" aria-valuemax="100">' . $progress['percentage'] . '%</div>
+          </div>
         </div>
       </div>',
     ];

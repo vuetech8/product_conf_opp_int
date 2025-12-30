@@ -5,6 +5,7 @@ namespace Drupal\avt_conference\Controller;
 use Drupal\Core\Controller\ControllerBase;
 use Drupal\Core\Link;
 use Drupal\Core\Url;
+use Drupal\Core\Render\Markup;
 use Drupal\node\Entity\Node;
 use Drupal\user\Entity\User;
 use Drupal\webform\Entity\Webform;
@@ -44,7 +45,6 @@ class ConferenceAdminDashboardController extends ControllerBase {
           <span class="role-icon">🎯</span>
           <span class="role-text">Conference Admin</span>
         </div>
-        
       </div>',
     ];
     
@@ -54,53 +54,53 @@ class ConferenceAdminDashboardController extends ControllerBase {
     $build['statistics'] = [
       '#markup' => '<div class="dashboard-section">
         <h2>📊 Overview</h2>
-        <div class="stats-grid">
-          <div class="stat-card stat-card-primary">
-            <div class="stat-icon">🎪</div>
-            <div class="stat-content">
-              <div class="stat-number">' . $stats['conferences'] . '</div>
-              <div class="stat-label">My Conferences</div>
-              <div class="stat-detail">Total assigned</div>
+        <div class="row g-3">
+          <div class="col-md-4 col-lg-2">
+            <div class="card border-0 shadow-sm h-100 bg-dark text-white">
+              <div class="card-body text-center py-4 text-white">
+                <h2 class="display-4 fw-bold mb-1 text-white">' . $stats['conferences'] . '</h2>
+                <p class="mb-0 opacity-75">🎪 My Conferences</p>
+              </div>
             </div>
           </div>
-          <div class="stat-card stat-card-success">
-            <div class="stat-icon">🎤</div>
-            <div class="stat-content">
-              <div class="stat-number">' . $stats['speakers'] . '</div>
-              <div class="stat-label">Total Speakers</div>
-              <div class="stat-detail">Across all conferences</div>
+          <div class="col-md-4 col-lg-2">
+            <div class="card border-0 shadow-sm h-100 bg-success text-white">
+              <div class="card-body text-center py-4">
+                <h2 class="display-4 fw-bold mb-1">' . $stats['speakers'] . '</h2>
+                <p class="mb-0 opacity-75">🎤 Total Speakers</p>
+              </div>
             </div>
           </div>
-          <div class="stat-card stat-card-info">
-            <div class="stat-icon">👥</div>
-            <div class="stat-content">
-              <div class="stat-number">' . $stats['committee'] . '</div>
-              <div class="stat-label">Committee Members</div>
-              <div class="stat-detail">Across all conferences</div>
+          <div class="col-md-4 col-lg-2">
+            <div class="card border-0 shadow-sm h-100 bg-info text-white">
+              <div class="card-body text-center py-4">
+                <h2 class="display-4 fw-bold mb-1">' . $stats['committee'] . '</h2>
+                <p class="mb-0 opacity-75">👥 Committee Members</p>
+              </div>
             </div>
           </div>
-          <div class="stat-card stat-card-warning">
-            <div class="stat-icon">📋</div>
-            <div class="stat-content">
-              <div class="stat-number">' . $stats['webforms'] . '</div>
-              <div class="stat-label">My Webforms</div>
-              <div class="stat-detail">Linked to my conferences</div>
+          <div class="col-md-4 col-lg-2">
+            <div class="card border-0 shadow-sm h-100 bg-warning text-dark">
+              <div class="card-body text-center py-4">
+                <h2 class="display-4 fw-bold mb-1">' . $stats['webforms'] . '</h2>
+                <p class="mb-0 opacity-75">📋 My Webforms</p>
+              </div>
             </div>
           </div>
-          <div class="stat-card stat-card-danger">
-            <div class="stat-icon">📝</div>
-            <div class="stat-content">
-              <div class="stat-number">' . $stats['submissions'] . '</div>
-              <div class="stat-label">Total Submissions</div>
-              <div class="stat-detail">All webform responses</div>
+          <div class="col-md-4 col-lg-2">
+            <div class="card border-0 shadow-sm h-100 bg-danger text-white">
+              <div class="card-body text-center py-4">
+                <h2 class="display-4 fw-bold mb-1">' . $stats['submissions'] . '</h2>
+                <p class="mb-0 opacity-75">📝 Total Submissions</p>
+              </div>
             </div>
           </div>
-          <div class="stat-card stat-card-secondary">
-            <div class="stat-icon">✅</div>
-            <div class="stat-content">
-              <div class="stat-number">' . $stats['active_conferences'] . '</div>
-              <div class="stat-label">Active Conferences</div>
-              <div class="stat-detail">Currently published</div>
+          <div class="col-md-4 col-lg-2">
+            <div class="card border-0 shadow-sm h-100 bg-secondary text-white">
+              <div class="card-body text-center py-4">
+                <h2 class="display-4 fw-bold mb-1">' . $stats['active_conferences'] . '</h2>
+                <p class="mb-0 opacity-75">✅ Active Conferences</p>
+              </div>
             </div>
           </div>
         </div>
@@ -186,6 +186,34 @@ class ConferenceAdminDashboardController extends ControllerBase {
           </p>
         </div>
       </div>',
+    ];
+    
+    // Get the reviewer registration URL
+    $reviewer_url = Url::fromRoute('avt_conference.reviewer_registration', [], ['absolute' => TRUE])->toString();
+    
+    $build['share_links'] = [
+      '#markup' => Markup::create('<div class="dashboard-section">
+        <h2>🔗 Share Registration Links</h2>
+        <p class="text-muted mb-3">Share these links with users to allow them to register for specific roles.</p>
+        <div class="share-links-grid">
+          <div class="share-link-card">
+            <div class="share-link-icon">👨‍🔬</div>
+            <div class="share-link-content">
+              <h4>Reviewer Registration</h4>
+              <p>Share this link with potential reviewers to let them self-register.</p>
+              <div class="share-link-url-container">
+                <input type="hidden" class="share-link-url" id="reviewer-url" value="' . htmlspecialchars($reviewer_url) . '" readonly>
+                <button type="button" class="btn btn-sm btn-primary copy-url-btn" data-copy-target="reviewer-url">
+                  📋 Copy
+                </button>
+              </div>
+              <div class="share-link-actions mt-2">
+                <a href="' . htmlspecialchars($reviewer_url) . '" target="_blank" class="btn btn-sm btn-outline-secondary">🔗 Open Link</a>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>'),
     ];
 
     return $build;
