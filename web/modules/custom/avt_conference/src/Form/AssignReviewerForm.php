@@ -504,9 +504,13 @@ class AssignReviewerForm extends FormBase {
         '#title' => $this->t('🎤 Type of Presentation'),
         '#options' => [
           '' => '- Select Presentation Type -',
-          'poster' => 'Poster Presentation',
+          'poster' => 'Poster',
           'oral' => 'Oral Contributory',
           'plenary' => 'Plenary',
+          'invited' => 'Invited',
+          'keynote' => 'Keynote',
+          'industry' => 'Industry',
+          'outreach' => 'Outreach',
           'other' => 'Other',
         ],
         '#default_value' => $presentation_type ?? '',
@@ -577,9 +581,13 @@ class AssignReviewerForm extends FormBase {
         '#title' => $this->t('🎤 Type of Presentation'),
         '#options' => [
           '' => '- Select Presentation Type -',
-          'poster' => 'Poster Presentation',
+          'poster' => 'Poster',
           'oral' => 'Oral Contributory',
           'plenary' => 'Plenary',
+          'invited' => 'Invited',
+          'keynote' => 'Keynote',
+          'industry' => 'Industry',
+          'outreach' => 'Outreach',
           'other' => 'Other',
         ],
         '#default_value' => '',
@@ -913,9 +921,13 @@ class AssignReviewerForm extends FormBase {
     
     // Presentation type labels
     $presentation_labels = [
-      'poster' => 'Poster Presentation',
+      'poster' => 'Poster',
       'oral' => 'Oral Contributory',
       'plenary' => 'Plenary',
+      'invited' => 'Invited',
+      'keynote' => 'Keynote',
+      'industry' => 'Industry',
+      'outreach' => 'Outreach',
       'other' => 'Other',
     ];
     $presentation_display = $presentation_labels[$presentation_type] ?? '';

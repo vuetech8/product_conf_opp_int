@@ -244,7 +244,7 @@ class ConferenceAdminDashboardController extends ControllerBase {
     $build['actions'] = [
       '#markup' => '<div class="dashboard-section">
         <div class="admin-links mb-3">
-          <a href="/node/conference/add" class="btn btn-primary">➕ Create Conference</a>
+          <a href="/node/add/conference" class="btn btn-primary">➕ Create Conference</a>
           <a href="/conference-admin/dashboard" class="btn btn-secondary">← Back to Dashboard</a>
         </div>
       </div>',

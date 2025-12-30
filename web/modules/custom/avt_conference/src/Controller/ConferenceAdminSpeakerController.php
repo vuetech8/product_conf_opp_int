@@ -259,8 +259,8 @@ class ConferenceAdminSpeakerController extends ControllerBase {
         <td class="text-center">
           <div class="btn-group btn-group-sm" role="group">
             <a href="/conference-admin/speaker/' . $speaker->id() . '" class="btn btn-outline-info" title="View">👁️</a>
-            <a href="/conference-admin/speaker/' . $speaker->id() . '/edit" class="btn btn-outline-primary" title="Edit">✏️</a>
-            <a href="/conference-admin/speaker/' . $speaker->id() . '/delete" class="btn btn-outline-danger" title="Delete">🗑️</a>
+            <a href="/node/' . $speaker->id() . '/edit" class="btn btn-outline-primary" title="Edit">✏️</a>
+            <a href="/node/' . $speaker->id() . '/delete" class="btn btn-outline-danger" title="Delete">🗑️</a>
           </div>
         </td>
       </tr>';

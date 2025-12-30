@@ -254,7 +254,7 @@ class ConferenceAdminContentController extends ControllerBase {
             <a href="/conference-admin/committee" class="text-decoration-none">
               <div class="card border-0 shadow-sm h-100 bg-info text-white">
                 <div class="card-body text-center py-4">
-                  <h2 class="display-4 fw-bold mb-1">' . $stats['committee'] . '</h2>
+                  <h2 class="display-4 fw-bold mb-1 text-white">' . $stats['committee'] . '</h2>
                   <p class="mb-0 opacity-75">👥 Committee</p>
                 </div>
               </div>
@@ -284,7 +284,7 @@ class ConferenceAdminContentController extends ControllerBase {
             <a href="/conference-admin/conference/' . $conference_id . '/abstracts" class="text-decoration-none">
               <div class="card border-0 shadow-sm h-100 bg-primary text-white">
                 <div class="card-body text-center py-4">
-                  <h2 class="display-4 fw-bold mb-1">' . $stats['abstracts'] . '</h2>
+                  <h2 class="display-4 fw-bold mb-1 text-white">' . $stats['abstracts'] . '</h2>
                   <p class="mb-0 opacity-75">📄 Abstracts</p>
                 </div>
               </div>
@@ -294,7 +294,7 @@ class ConferenceAdminContentController extends ControllerBase {
             <a href="/conference-admin/conference/' . $conference_id . '/participants" class="text-decoration-none">
               <div class="card border-0 shadow-sm h-100 bg-dark text-white">
                 <div class="card-body text-center py-4">
-                  <h2 class="display-4 fw-bold mb-1">' . $participant_counts['total'] . '</h2>
+                  <h2 class="display-4 fw-bold mb-1 text-white">' . $participant_counts['total'] . '</h2>
                   <p class="mb-0 opacity-75">👤 Participants</p>
                 </div>
               </div>
@@ -666,7 +666,7 @@ class ConferenceAdminContentController extends ControllerBase {
     
     $card = '<div class="card h-100 shadow-sm ' . $border_color . ' border-2">
         <div class="card-header bg-' . $badge_color . ' bg-opacity-10 border-bottom">
-          <h4 class="mb-0">' . $icon . ' ' . htmlspecialchars($webform['label']) . '</h4>
+          <h5 class="mb-0 text-white">' . $icon . ' ' . htmlspecialchars($webform['label']) . '</h5>
         </div>
         <div class="card-body">
           <div class="text-center mb-3 p-3 bg-light rounded">
