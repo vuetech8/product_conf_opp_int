@@ -2375,6 +2375,13 @@ textarea {
 .three-block .block .content {
   height: 250px;
   overflow: auto;
+  width: 100%;
+  display: -webkit-box;
+  display: -ms-flexbox;
+  display: flex;
+  -webkit-box-align: start;
+      -ms-flex-align: start;
+          align-items: flex-start;
 }
 .three-block .block .content ul {
   padding-left: 0px;

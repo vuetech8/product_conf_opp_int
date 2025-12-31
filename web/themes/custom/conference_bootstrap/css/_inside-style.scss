@@ -133,6 +133,9 @@
         .content {
             height: 250px;
             overflow: auto;
+            width: 100%;
+            display: flex;
+            align-items: flex-start;
             ul {
                 padding-left: 0px;
                 li {
