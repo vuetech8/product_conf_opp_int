@@ -113,6 +113,15 @@ function avt_conference_user_insert($account) {
     return;
   }
   
+  // Skip email verification for reviewers - they register through a separate controlled process
+  if ($account->hasRole('reviewer')) {
+    \Drupal::logger('avt_conference')->info('Reviewer @username (@uid) registered - skipping email verification', [
+      '@username' => $account->getAccountName(),
+      '@uid' => $account->id(),
+    ]);
+    return;
+  }
+  
   $uid = $account->id();
   $account = User::load($uid);
   
@@ -1785,6 +1794,12 @@ function avt_conference_mail($key, &$message, $params) {
       // Welcome email for self-registered reviewers
       $message['subject'] = $params['subject'];
       $message['body'][] = $params['body'];
+      break;
+      
+    case 'bulk_notification':
+      // Bulk email to participants from admin
+      $message['subject'] = $params['subject'];
+      $message['body'][] = $params['message'];
       break;
   }
   

@@ -286,8 +286,8 @@ class ParticipantsController extends ControllerBase {
 
     // Actions
     $actions_html = '<div class="btn-group btn-group-sm">
-      <a href="/conference-admin/conference/' . $conference_id . '/participants/' . $uid . '/profile" class="btn btn-outline-primary" title="View Profile">👁️</a>
-      <button type="button" class="btn btn-outline-info single-email-btn" data-uid="' . $uid . '" data-email="' . htmlspecialchars($participant['email']) . '" title="Send Email">📧</button>
+      <a href="/conference-admin/conference/' . $conference_id . '/participants/' . $uid . '/profile" class="btn btn-dark btn-outline-primary" title="View Profile">👁️</a>
+      <button type="button" class="btn btn-secondary btn-outline-info single-email-btn" data-uid="' . $uid . '" data-email="' . htmlspecialchars($participant['email']) . '" title="Send Email">📧</button>
     </div>';
 
     return '<tr data-uid="' . $uid . '">

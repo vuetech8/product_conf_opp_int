@@ -313,15 +313,20 @@ class ConferenceAdminWebformController extends ControllerBase {
     
     $build = [];
     $build['#attached']['library'][] = 'avt_conference/dashboard-styles';
+    $build['#attached']['library'][] = 'avt_conference/webforms';
     
+    // Get submitter info
     $user = User::load($webform_submission->getOwnerId());
     $user_name = $user ? $user->getDisplayName() : 'Anonymous';
+    $user_email = $user ? $user->getEmail() : 'N/A';
+    $created = date('F j, Y, g:i a', $webform_submission->getCreatedTime());
+    $changed = date('F j, Y, g:i a', $webform_submission->getChangedTime());
     
     $build['header'] = [
       '#markup' => '<div class="dashboard-header conference-admin-header">
         <div class="title-block">
           <h1>👁️ Submission #' . $webform_submission->id() . '</h1>
-          <p>' . $webform->label() . ' - Submitted by ' . $user_name . '</p>
+          <p>' . htmlspecialchars($webform->label()) . ' - Submitted by ' . htmlspecialchars($user_name) . '</p>
         </div>
         <div class="dashboard-role-badge">
           <span class="role-icon">🎯</span>
@@ -331,15 +336,58 @@ class ConferenceAdminWebformController extends ControllerBase {
     ];
     
     $build['actions'] = [
-      '#markup' => '<div class="admin-actions mb-3">
-        <a href="/conference-admin/webforms/' . $webform->id() . '/submission/' . $webform_submission->id() . '/edit" class="btn btn-primary">✏️ Edit</a>
+      '#markup' => '<div class="admin-actions mb-4">
+        <a href="/conference-admin/webforms/' . $webform->id() . '/submission/' . $webform_submission->id() . '/edit" class="btn btn-primary"><i class="bi bi-pencil me-1"></i> Edit</a>
         <a href="/conference-admin/webforms/' . $webform->id() . '" class="btn btn-secondary">← Back to Webform</a>
       </div>',
+    ];
+    
+    // Submission meta info card
+    $build['meta_info'] = [
+      '#markup' => Markup::create('<div class="card border-0 shadow-sm mb-4">
+        <div class="card-header bg-light">
+          <h5 class="mb-0 fw-bold">📋 Submission Information</h5>
+        </div>
+        <div class="card-body">
+          <div class="row g-3">
+            <div class="col-md-3">
+              <label class="form-label text-muted text-uppercase small fw-bold">Submission ID</label>
+              <div class="fw-semibold"><span class="badge bg-primary fs-6">#' . $webform_submission->id() . '</span></div>
+            </div>
+            <div class="col-md-3">
+              <label class="form-label text-muted text-uppercase small fw-bold">Submitted By</label>
+              <div class="fw-semibold">' . htmlspecialchars($user_name) . '</div>
+              <small class="text-muted">' . htmlspecialchars($user_email) . '</small>
+            </div>
+            <div class="col-md-3">
+              <label class="form-label text-muted text-uppercase small fw-bold">Created</label>
+              <div class="fw-semibold">' . $created . '</div>
+            </div>
+            <div class="col-md-3">
+              <label class="form-label text-muted text-uppercase small fw-bold">Last Updated</label>
+              <div class="fw-semibold">' . $changed . '</div>
+            </div>
+          </div>
+        </div>
+      </div>'),
+    ];
+    
+    // Wrap the submission view in a styled card
+    $build['submission_wrapper_start'] = [
+      '#markup' => '<div class="card border-0 shadow-sm mb-4 webform-submission-view-card">
+        <div class="card-header bg-info text-white">
+          <h5 class="mb-0 fw-bold">📝 Submission Data</h5>
+        </div>
+        <div class="card-body webform-submission-view">',
     ];
     
     // Render submission data
     $view_builder = \Drupal::entityTypeManager()->getViewBuilder('webform_submission');
     $build['submission'] = $view_builder->view($webform_submission);
+    
+    $build['submission_wrapper_end'] = [
+      '#markup' => '</div></div>',
+    ];
     
     return $build;
   }
@@ -370,14 +418,22 @@ class ConferenceAdminWebformController extends ControllerBase {
     // Get the submission form
     $form = \Drupal::service('entity.form_builder')->getForm($webform_submission, 'edit');
     
+    // Get submitter info
+    $user = User::load($webform_submission->getOwnerId());
+    $user_name = $user ? $user->getDisplayName() : 'Anonymous';
+    $user_email = $user ? $user->getEmail() : 'N/A';
+    $created = date('F j, Y, g:i a', $webform_submission->getCreatedTime());
+    $changed = date('F j, Y, g:i a', $webform_submission->getChangedTime());
+    
     $build = [];
     $build['#attached']['library'][] = 'avt_conference/dashboard-styles';
+    $build['#attached']['library'][] = 'avt_conference/webforms';
     
     $build['header'] = [
       '#markup' => '<div class="dashboard-header conference-admin-header">
         <div class="title-block">
           <h1>✏️ Edit Submission #' . $webform_submission->id() . '</h1>
-          <p>' . $webform->label() . '</p>
+          <p>' . htmlspecialchars($webform->label()) . '</p>
         </div>
         <div class="dashboard-role-badge">
           <span class="role-icon">🎯</span>
@@ -386,11 +442,55 @@ class ConferenceAdminWebformController extends ControllerBase {
       </div>',
     ];
     
+    // Submission meta info card
+    $build['meta_info'] = [
+      '#markup' => Markup::create('<div class="card border-0 shadow-sm mb-4">
+        <div class="card-header bg-light">
+          <h5 class="mb-0 fw-bold">📋 Submission Information</h5>
+        </div>
+        <div class="card-body">
+          <div class="row g-3">
+            <div class="col-md-3">
+              <label class="form-label text-muted text-uppercase small fw-bold">Submission ID</label>
+              <div class="fw-semibold"><span class="badge bg-primary fs-6">#' . $webform_submission->id() . '</span></div>
+            </div>
+            <div class="col-md-3">
+              <label class="form-label text-muted text-uppercase small fw-bold">Submitted By</label>
+              <div class="fw-semibold">' . htmlspecialchars($user_name) . '</div>
+              <small class="text-muted">' . htmlspecialchars($user_email) . '</small>
+            </div>
+            <div class="col-md-3">
+              <label class="form-label text-muted text-uppercase small fw-bold">Created</label>
+              <div class="fw-semibold">' . $created . '</div>
+            </div>
+            <div class="col-md-3">
+              <label class="form-label text-muted text-uppercase small fw-bold">Last Updated</label>
+              <div class="fw-semibold">' . $changed . '</div>
+            </div>
+          </div>
+        </div>
+      </div>'),
+    ];
+    
+    // Wrap the form in a styled card
+    $build['form_wrapper_start'] = [
+      '#markup' => '<div class="card border-0 shadow-sm mb-4 webform-submission-edit-card">
+        <div class="card-header bg-primary text-white">
+          <h5 class="mb-0 fw-bold">📝 Edit Form Data</h5>
+        </div>
+        <div class="card-body webform-submission-edit-form">',
+    ];
+    
     $build['form'] = $form;
+    
+    $build['form_wrapper_end'] = [
+      '#markup' => '</div></div>',
+    ];
     
     $build['links'] = [
       '#markup' => '<div class="admin-links mt-3">
         <a href="/conference-admin/webforms/' . $webform->id() . '/submission/' . $webform_submission->id() . '" class="btn btn-secondary">← Back to Submission</a>
+        <a href="/conference-admin/webforms/' . $webform->id() . '" class="btn btn-outline-secondary">← Back to Webform</a>
       </div>',
     ];
     
