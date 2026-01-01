@@ -2385,6 +2385,7 @@ textarea {
   /* Firefox */
   scrollbar-width: thin;
   scrollbar-color: #00556d #31849b;
+  padding-right: 5px;
 }
 .three-block .block .content ::-webkit-scrollbar {
   width: 8px;
