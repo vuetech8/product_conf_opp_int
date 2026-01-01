@@ -2874,20 +2874,30 @@ textarea {
   font-family: "Lato-Bold";
 }
 
-.address-block .item {
+.address-block .col-12 {
+  display: -webkit-box;
+  display: -ms-flexbox;
+  display: flex;
+  gap: 20px;
+  -ms-flex-wrap: wrap;
+      flex-wrap: wrap;
+}
+.address-block .col-12 .item {
   background-color: #b6dbf2;
-  height: 100%;
   padding: 15px;
   border-radius: 10px;
   -webkit-box-shadow: 3px 2px 5px 2px #ccc;
           box-shadow: 3px 2px 5px 2px #ccc;
+  -webkit-box-flex: 32%;
+      -ms-flex: 32%;
+          flex: 32%;
 }
-.address-block .item h2 {
+.address-block .col-12 .item h2 {
   font-size: 1.5rem;
   color: #31849b;
   font-family: "Lato-Bold";
 }
-.address-block .item ul {
+.address-block .col-12 .item ul {
   padding-left: 0px;
 }
 

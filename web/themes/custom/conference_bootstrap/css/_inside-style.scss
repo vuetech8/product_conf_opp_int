@@ -630,19 +630,25 @@
 }
 
 .address-block {
-    .item {
-        background-color: #b6dbf2;
-        height: 100%;
-        padding: 15px;
-        border-radius: 10px;
-        box-shadow: 3px 2px 5px 2px #ccc;
-        h2 {
-            font-size: 1.5rem;
-            color: #31849b;
-            font-family: f.$lato-bold;
-        }
-        ul {
-            padding-left: 0px;
+    .col-12 {
+        display: flex;
+        gap: 20px;
+        flex-wrap: wrap;
+        .item {
+            background-color: #b6dbf2;
+
+            padding: 15px;
+            border-radius: 10px;
+            box-shadow: 3px 2px 5px 2px #ccc;
+            flex: 32%;
+            h2 {
+                font-size: 1.5rem;
+                color: #31849b;
+                font-family: f.$lato-bold;
+            }
+            ul {
+                padding-left: 0px;
+            }
         }
     }
 }
