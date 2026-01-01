@@ -2874,7 +2874,7 @@ textarea {
   font-family: "Lato-Bold";
 }
 
-.address-block .item .block {
+.address-block .item {
   background-color: #b6dbf2;
   height: 100%;
   padding: 15px;
@@ -2882,12 +2882,12 @@ textarea {
   -webkit-box-shadow: 3px 2px 5px 2px #ccc;
           box-shadow: 3px 2px 5px 2px #ccc;
 }
-.address-block .item .block h2 {
+.address-block .item h2 {
   font-size: 1.5rem;
   color: #31849b;
   font-family: "Lato-Bold";
 }
-.address-block .item .block ul {
+.address-block .item ul {
   padding-left: 0px;
 }
 
