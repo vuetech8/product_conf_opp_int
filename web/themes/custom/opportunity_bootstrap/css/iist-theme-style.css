@@ -2591,17 +2591,17 @@ textarea {
   border-radius: 8px;
 }
 
-.webform-submission-form ul {
+.webform-submission-form .js-form-item ul {
   padding: 0px;
   margin: 0px;
   list-style-type: none;
 }
-.webform-submission-form ul li {
+.webform-submission-form .js-form-item ul li {
   display: -webkit-box;
   display: -ms-flexbox;
   display: flex;
 }
-.webform-submission-form ul li::before {
+.webform-submission-form .js-form-item ul li::before {
   content: "\f231";
   font-family: bootstrap-icons !important;
   color: #FD9226;
