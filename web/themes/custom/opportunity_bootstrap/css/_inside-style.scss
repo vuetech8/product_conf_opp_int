@@ -482,6 +482,9 @@
     .js-form-submit {
         width: auto;
     }
+    .webform-multiple-add {
+        display: none;
+    }
     .js-form-item {
         ul {
             @include unorder-list();

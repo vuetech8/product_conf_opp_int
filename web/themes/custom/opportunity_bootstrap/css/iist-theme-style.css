@@ -2600,6 +2600,9 @@ textarea {
 .webform-submission-form .js-form-submit {
   width: auto;
 }
+.webform-submission-form .webform-multiple-add {
+  display: none;
+}
 .webform-submission-form .js-form-item ul {
   padding: 0px;
   margin: 0px;
