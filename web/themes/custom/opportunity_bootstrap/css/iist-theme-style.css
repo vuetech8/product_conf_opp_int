@@ -2597,6 +2597,9 @@ textarea {
 .webform-submission-form .form-number {
   display: none;
 }
+.webform-submission-form .js-form-submit {
+  width: auto;
+}
 .webform-submission-form .js-form-item ul {
   padding: 0px;
   margin: 0px;

@@ -479,6 +479,9 @@
     .form-number {
         display: none;
     }
+    .js-form-submit {
+        width: auto;
+    }
     .js-form-item {
         ul {
             @include unorder-list();
