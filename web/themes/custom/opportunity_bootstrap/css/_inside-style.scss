@@ -476,6 +476,7 @@
     ul {
         @include unorder-list();
         li {
+            display: flex;
             &::before {
                 content: "\f231";
                 font-family: bootstrap-icons !important;

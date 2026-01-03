@@ -2596,6 +2596,11 @@ textarea {
   margin: 0px;
   list-style-type: none;
 }
+.webform-submission-form ul li {
+  display: -webkit-box;
+  display: -ms-flexbox;
+  display: flex;
+}
 .webform-submission-form ul li::before {
   content: "\f231";
   font-family: bootstrap-icons !important;
