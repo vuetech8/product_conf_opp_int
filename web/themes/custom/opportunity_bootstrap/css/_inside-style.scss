@@ -474,10 +474,13 @@
 }
 .webform-submission-form {
     ul {
+        @include unorder-list();
         li {
-            content: "\f231";
-            font-family: bootstrap-icons !important;
-            color: c.$iist-primary-color;
+            &::before {
+                content: "\f231";
+                font-family: bootstrap-icons !important;
+                color: c.$iist-primary-color;
+            }
         }
     }
     .form-actions {
