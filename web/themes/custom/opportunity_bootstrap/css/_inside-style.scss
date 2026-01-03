@@ -485,6 +485,9 @@
     .webform-multiple-add {
         display: none;
     }
+    .tabledrag-toggle-weight {
+        color: #fff;
+    }
     .js-form-item {
         ul {
             @include unorder-list();
