@@ -473,6 +473,12 @@
     }
 }
 .webform-submission-form {
+    .field-suffix {
+        display: none;
+    }
+    .form-number {
+        display: none;
+    }
     .js-form-item {
         ul {
             @include unorder-list();
@@ -494,4 +500,8 @@
             background-color: c.$iist-secondary-color;
         }
     }
+}
+
+.webform-multiple-table td input[type="image"] {
+    float: left;
 }

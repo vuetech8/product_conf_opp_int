@@ -2591,6 +2591,12 @@ textarea {
   border-radius: 8px;
 }
 
+.webform-submission-form .field-suffix {
+  display: none;
+}
+.webform-submission-form .form-number {
+  display: none;
+}
 .webform-submission-form .js-form-item ul {
   padding: 0px;
   margin: 0px;
@@ -2612,6 +2618,10 @@ textarea {
   width: fit-content;
   gap: 10px;
   background-color: #31849b;
+}
+
+.webform-multiple-table td input[type=image] {
+  float: left;
 }
 
 .card-grid .view-content {
