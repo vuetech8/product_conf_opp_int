@@ -2611,6 +2611,7 @@ textarea {
   width: -moz-fit-content;
   width: fit-content;
   gap: 10px;
+  background-color: #31849b;
 }
 
 .card-grid .view-content {
