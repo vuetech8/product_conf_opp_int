@@ -473,17 +473,17 @@
     }
 }
 .webform-submission-form {
+    ul {
+        li {
+            content: "\f231";
+            font-family: bootstrap-icons !important;
+            color: c.$iist-primary-color;
+        }
+    }
     .form-actions {
-        .webform-button--draft {
+        .btn-primary {
             width: fit-content;
             gap: 10px;
-            ul {
-                li {
-                    content: "\f231";
-                    font-family: bootstrap-icons !important;
-                    color: c.$iist-primary-color;
-                }
-            }
         }
     }
 }

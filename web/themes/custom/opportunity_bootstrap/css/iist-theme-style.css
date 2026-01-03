@@ -2591,16 +2591,16 @@ textarea {
   border-radius: 8px;
 }
 
-.webform-submission-form .form-actions .webform-button--draft {
+.webform-submission-form ul li {
+  content: "\f231";
+  font-family: bootstrap-icons !important;
+  color: #FD9226;
+}
+.webform-submission-form .form-actions .btn-primary {
   width: -webkit-fit-content;
   width: -moz-fit-content;
   width: fit-content;
   gap: 10px;
-}
-.webform-submission-form .form-actions .webform-button--draft ul li {
-  content: "\f231";
-  font-family: bootstrap-icons !important;
-  color: #FD9226;
 }
 
 .card-grid .view-content {
