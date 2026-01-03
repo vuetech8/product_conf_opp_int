@@ -96,13 +96,29 @@ class TopicApprovalService {
         return NULL;
       }
 
-      // Ensure academic year is in the allowed values list
+      // Get academic year and ensure taxonomy term exists
       $academic_year = $data['academic_year'] ?? NULL;
+      $academic_year_tid = NULL;
+      
+      $this->logger->info('Topic approval - Raw academic_year from submission: @year', [
+        '@year' => $academic_year ?? 'NULL',
+      ]);
+      
       if ($academic_year) {
-        $this->ensureAcademicYearExists($academic_year);
+        // Clean the year value (remove underscores, keep only digits)
+        $year_value = preg_replace('/[^0-9]/', '', trim($academic_year));
+        
+        $this->logger->info('Topic approval - Cleaned year value: @year', [
+          '@year' => $year_value,
+        ]);
+        
+        $academic_year_tid = $this->ensureAcademicYearExists($year_value);
+        
+        $this->logger->info('Topic approval - Term ID returned: @tid', [
+          '@tid' => $academic_year_tid ?? 'NULL',
+        ]);
       }
-      echo $academic_year;
-      die();
+      
       // Create the node
       $node_storage = $this->entityTypeManager->getStorage('node');
       $node = $node_storage->create([
@@ -114,7 +130,7 @@ class TopicApprovalService {
           'value' => $data['project_description'],
           'format' => 'basic_html',
         ],
-        'field_academic_year' => $academic_year,
+        'field_academic_year' => $academic_year_tid ? ['target_id' => $academic_year_tid] : NULL,
         'field_department' => $data['department'],
         'field_faculty_supervisor' => $data['faculty_supervisor'],
         'field_eligibility_criteria' => [
@@ -125,6 +141,14 @@ class TopicApprovalService {
       ]);
 
       $node->save();
+      
+      // Log field value after save
+      $saved_year_field = $node->get('field_academic_year');
+      $this->logger->info('Topic approval - Node @nid saved. Academic year field: empty=@empty, tid=@tid', [
+        '@nid' => $node->id(),
+        '@empty' => $saved_year_field->isEmpty() ? 'YES' : 'NO',
+        '@tid' => $saved_year_field->isEmpty() ? 'NULL' : $saved_year_field->target_id,
+      ]);
 
       // Update submission status
       $submission->setElementData('approval_status', 'approved');
@@ -256,82 +280,53 @@ class TopicApprovalService {
   }
 
   /**
-   * Ensure the academic year exists in the field's allowed values.
-   * Stores year as simple numeric value (e.g., 2025, 20251, 20252).
+   * Ensure the academic year exists as a taxonomy term.
+   * Creates a new term in the internship_year vocabulary if it doesn't exist.
    *
-   * @param string $academic_year
+   * @param string $year_value
    *   The academic year value (e.g., '2025', '20251').
+   *
+   * @return int|null
+   *   The taxonomy term ID, or NULL if creation failed.
    */
-  protected function ensureAcademicYearExists($academic_year) {
-    // Clean and normalize: Keep only digits (e.g., '2025', '20251')
-    // This ensures consistent storage format for filtering
-    $normalized_year = preg_replace('/[^0-9]/', '', trim($academic_year));
-    
-    // Load the field storage config
-    $field_storage = $this->entityTypeManager
-      ->getStorage('field_storage_config')
-      ->load('node.field_academic_year');
-    
-    if (!$field_storage) {
-      $this->logger->error('Field storage for field_academic_year not found');
-      return;
-    }
-    
-    // Get current allowed values
-    $settings = $field_storage->getSettings();
-    $allowed_values = $settings['allowed_values'] ?? [];
-    
-    // Ensure allowed_values is an array and normalize structure
-    if (!is_array($allowed_values)) {
-      $allowed_values = [];
-    }
-    
-    // Normalize all values to array format
-    $normalized_values = [];
-    foreach ($allowed_values as $item) {
-      if (is_array($item) && isset($item['value'])) {
-        $normalized_values[] = $item;
-      }
-    }
-    $allowed_values = $normalized_values;
-    
-    // Check if the value already exists
-    $value_exists = FALSE;
-    foreach ($allowed_values as $allowed_value) {
-      if ($allowed_value['value'] === $normalized_year) {
-        $value_exists = TRUE;
-        break;
-      }
-    }
-    
-    // Add the new academic year if it doesn't exist
-    if (!$value_exists) {
-      // Create display label (e.g., '2025', '20251', '20252')
-      $display_label = $normalized_year;
-      
-      // Simply append the new value (cannot modify existing values when field has data)
-      $allowed_values[] = [
-        'value' => $normalized_year,
-        'label' => $display_label,
-      ];
-      
-      // IMPORTANT: Only save if we're truly adding a NEW value
-      // Do not modify or reorder existing values
-      try {
-        $settings['allowed_values'] = $allowed_values;
-        $field_storage->setSettings($settings);
-        $field_storage->save();
-        
-        $this->logger->info('Added academic year @year to field_academic_year allowed values (Topic approved)', [
-          '@year' => $display_label,
+  protected function ensureAcademicYearExists($year_value) {
+    try {
+      // Check if term already exists
+      $existing_terms = $this->entityTypeManager
+        ->getStorage('taxonomy_term')
+        ->loadByProperties([
+          'vid' => 'internship_year',
+          'name' => $year_value,
         ]);
+      
+      if (!empty($existing_terms)) {
+        // Term exists, return its ID
+        $term = reset($existing_terms);
+        return $term->id();
       }
-      catch (\Exception $e) {
-        $this->logger->error('Failed to add academic year @year: @error', [
-          '@year' => $display_label,
-          '@error' => $e->getMessage(),
+      
+      // Create new taxonomy term
+      $term = $this->entityTypeManager
+        ->getStorage('taxonomy_term')
+        ->create([
+          'vid' => 'internship_year',
+          'name' => $year_value,
         ]);
-      }
+      
+      $term->save();
+      
+      $this->logger->info('Created internship year term "@year" (Topic approval)', [
+        '@year' => $year_value,
+      ]);
+      
+      return $term->id();
+    }
+    catch (\Exception $e) {
+      $this->logger->error('Failed to create internship year term "@year": @error', [
+        '@year' => $year_value,
+        '@error' => $e->getMessage(),
+      ]);
+      return NULL;
     }
   }
 

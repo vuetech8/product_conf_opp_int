@@ -263,6 +263,13 @@ class DeanTopicReviewController extends ControllerBase {
     }
 
     try {
+      // Get or create taxonomy term for academic year
+      $academic_year_value = preg_replace('/[^0-9]/', '', trim($submission->academic_year));
+      $academic_year_tid = $this->ensureAcademicYearTerm($academic_year_value);
+      // echo $academic_year_value;
+      // echo '<br />';
+      // echo $academic_year_tid;
+      // die();
       // Create internship_topic node
       $node_storage = $this->entityTypeManager->getStorage('node');
       $node = $node_storage->create([
@@ -271,7 +278,7 @@ class DeanTopicReviewController extends ControllerBase {
         'uid' => $submission->faculty_uid,
         'status' => 1, // Published
         'field_topic_code' => $submission->topic_code,
-        'field_academic_year' => $submission->academic_year,
+        'field_academic_year' => $academic_year_tid ? ['target_id' => $academic_year_tid] : NULL,
         'field_department' => $submission->department_tid,
         'field_project_description' => [
           'value' => $submission->project_description,
@@ -695,6 +702,57 @@ class DeanTopicReviewController extends ControllerBase {
       'success' => true,
       'topic' => $topic_data,
     ]);
+  }
+
+  /**
+   * Ensure the academic year exists as a taxonomy term.
+   * Creates a new term in the internship_year vocabulary if it doesn't exist.
+   *
+   * @param string $year_value
+   *   The academic year value (e.g., '2025', '20251').
+   *
+   * @return int|null
+   *   The taxonomy term ID, or NULL if creation failed.
+   */
+  protected function ensureAcademicYearTerm($year_value) {
+    try {
+      // Check if term already exists
+      $existing_terms = $this->entityTypeManager
+        ->getStorage('taxonomy_term')
+        ->loadByProperties([
+          'vid' => 'internship_year',
+          'name' => $year_value,
+        ]);
+      
+      if (!empty($existing_terms)) {
+        // Term exists, return its ID
+        $term = reset($existing_terms);
+        return $term->id();
+      }
+      
+      // Create new taxonomy term
+      $term = $this->entityTypeManager
+        ->getStorage('taxonomy_term')
+        ->create([
+          'vid' => 'internship_year',
+          'name' => $year_value,
+        ]);
+      
+      $term->save();
+      
+      \Drupal::logger('avt_internship')->info('Created internship year term "@year" (Dean approval)', [
+        '@year' => $year_value,
+      ]);
+      
+      return $term->id();
+    }
+    catch (\Exception $e) {
+      \Drupal::logger('avt_internship')->error('Failed to create internship year term "@year": @error', [
+        '@year' => $year_value,
+        '@error' => $e->getMessage(),
+      ]);
+      return NULL;
+    }
   }
 
 }
