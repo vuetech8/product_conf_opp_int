@@ -2901,6 +2901,17 @@ textarea {
   padding-left: 0px;
 }
 
+.webform-submission-form .form-actions .webform-button--draft {
+  width: -webkit-fit-content;
+  width: -moz-fit-content;
+  width: fit-content;
+  gap: 10px;
+}
+.webform-submission-form .form-actions .webform-button--draft ul li {
+  content: "\f231";
+  font-family: bootstrap-icons !important;
+}
+
 .card-grid .view-content {
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(370px, 1fr));

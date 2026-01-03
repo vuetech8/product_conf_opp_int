@@ -652,3 +652,18 @@
         }
     }
 }
+
+.webform-submission-form {
+    .form-actions {
+        .webform-button--draft {
+            width: fit-content;
+            gap: 10px;
+            ul {
+                li {
+                    content: "\f231";
+                    font-family: bootstrap-icons !important;
+                }
+            }
+        }
+    }
+}
