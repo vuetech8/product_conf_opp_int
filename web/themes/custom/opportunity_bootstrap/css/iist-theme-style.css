@@ -2600,6 +2600,7 @@ textarea {
 .webform-submission-form .form-actions .webform-button--draft ul li {
   content: "\f231";
   font-family: bootstrap-icons !important;
+  color: #FD9226;
 }
 
 .card-grid .view-content {
