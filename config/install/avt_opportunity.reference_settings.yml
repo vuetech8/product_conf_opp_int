@@ -1,0 +1,42 @@
+reference_link_expiry_days: 14
+reminder_email_subject: 'Reference Approval Request for Opportunity Application'
+reminder_email_body: |
+  <p>Dear <strong>[referee_name]</strong>,</p>
+  
+  <p>You have been requested to provide a reference approval for an opportunity application at IIST.</p>
+  
+  <p><strong>Candidate Details:</strong></p>
+  <ul>
+    <li><strong>Name:</strong> [applicant_name]</li>
+    <li><strong>Email:</strong> [applicant_email]</li>
+    <li><strong>Application:</strong> [webform_title]</li>
+  </ul>
+  
+  <p>Please click the button below to review and approve/reject the application:</p>
+  
+  <div style="text-align: center; margin: 30px 0;">
+    <a href="[approval_link]" style="display: inline-block; padding: 15px 30px; background-color: #007bff; color: white; text-decoration: none; border-radius: 5px; font-weight: bold;">
+      Review Application
+    </a>
+  </div>
+  
+  <p>If the button doesn't work, please copy and paste this link into your browser:</p>
+  <p style="word-break: break-all; color: #007bff;">[approval_link]</p>
+  
+  <p>This link will expire on <strong>[expiry_date]</strong> ([expiry_days] days from now).</p>
+  
+  <p>Thank you for your time and consideration.</p>
+confirmation_email_subject: 'Reference Approval Confirmation'
+confirmation_email_body: |
+  <p>Dear <strong>[referee_name]</strong>,</p>
+  
+  <p>Thank you for submitting your reference approval.</p>
+  
+  <div style="background-color: #f8f9fa; padding: 20px; border-radius: 5px; margin: 20px 0;">
+    <p style="margin: 0;"><strong>Your Decision:</strong> <span style="color: [decision_color]; font-weight: bold;">[decision_text]</span></p>
+    <p style="margin: 10px 0 0 0;"><strong>Submitted on:</strong> [submission_date]</p>
+  </div>
+  
+  <p>The candidate will be notified of your response.</p>
+  
+  <p>Thank you for your time and consideration.</p>

@@ -1,9 +1,24 @@
 avt_opportunity.admin:
-  title: 'Opportunity Management'
+  title: '💼 Opportunity Management'
   description: 'Manage opportunity system settings and content'
   parent: system.admin_content
   route_name: avt_opportunity.admin_dashboard
   weight: -10
+
+# Dashboard menu links in toolbar for quick access
+avt_opportunity.candidate_menu:
+  title: '🎓 Candidate Dashboard'
+  description: 'Manage your opportunity applications'
+  route_name: avt_opportunity.candidate_dashboard
+  parent: system.admin
+  weight: -12
+
+avt_opportunity.opportunity_admin_menu:
+  title: '🎯 Opportunity Admin Dashboard'
+  description: 'Opportunity administrator management dashboard'
+  route_name: avt_opportunity.opportunity_admin_dashboard
+  parent: system.admin
+  weight: -14
 
 avt_opportunity.user_guide:
   title: '📚 User Guide & Documentation'
@@ -26,9 +41,37 @@ avt_opportunity.webforms:
   route_name: avt_opportunity.webforms
   weight: -2
 
+avt_opportunity.post_config:
+  title: '📋 Post Applying Configurations'
+  description: 'Manage post configurations, batches, and application tracking'
+  parent: avt_opportunity.admin
+  route_name: avt_opportunity.post_config_list
+  weight: -1
+
 avt_opportunity.settings:
   title: 'Settings'
   description: 'Configure opportunity system settings'
   parent: avt_opportunity.admin
   route_name: avt_opportunity.settings
   weight: 10
+
+avt_opportunity.email_templates:
+  title: '📧 Email Templates'
+  description: 'Configure email templates for all notifications'
+  parent: avt_opportunity.admin
+  route_name: avt_opportunity.email_template_settings
+  weight: 11
+
+avt_opportunity.lifecycle_management:
+  title: '🔄 Lifecycle Management'
+  description: 'Manage candidate lifecycle status (joined, completed, etc.)'
+  parent: avt_opportunity.admin
+  route_name: avt_opportunity.lifecycle_management
+  weight: 5
+
+avt_opportunity.database_management:
+  title: '🗄️ Database Management'
+  description: 'View and manage custom database tables'
+  parent: avt_opportunity.admin
+  route_name: avt_opportunity.database.list
+  weight: 15

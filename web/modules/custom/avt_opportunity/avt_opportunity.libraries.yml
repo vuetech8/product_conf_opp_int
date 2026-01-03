@@ -46,3 +46,70 @@ registration-thank-you:
       css/registration-thank-you.css: {}
   dependencies:
     - core/drupal
+
+submissions-review:
+  css:
+    theme:
+      css/submissions-review.css: {}
+  js:
+    js/submissions-review.js: {}
+  dependencies:
+    - core/drupal
+
+admin-styles:
+  css:
+    theme:
+      css/admin-styles.css: {}
+  dependencies:
+    - core/drupal
+
+post-applying-ajax:
+  js:
+    js/post-applying-ajax.js: {}
+  dependencies:
+    - core/drupal
+    - core/jquery
+    - core/once
+    - core/drupal.ajax
+
+category-field-visibility:
+  js:
+    js/category-field-visibility.js: {}
+  dependencies:
+    - core/drupal
+    - core/jquery
+    - core/once
+    - core/drupalSettings
+
+cascading-dropdowns:
+  js:
+    js/cascading-dropdowns.js: {}
+  dependencies:
+    - core/drupal
+    - core/jquery
+    - core/once
+    - core/drupalSettings
+
+database-management:
+  css:
+    theme:
+      css/database-management.css: {}
+  dependencies:
+    - core/drupal
+    - core/drupal.dialog.ajax
+
+post-config-form:
+  css:
+    theme:
+      css/post-config-form.css: {}
+  js:
+    js/post-config-form.js: {}
+  dependencies:
+    - core/drupal
+    - core/jquery
+    - core/once
+
+bootstrap-icons:
+  css:
+    base:
+      https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css: { type: external, minified: true }

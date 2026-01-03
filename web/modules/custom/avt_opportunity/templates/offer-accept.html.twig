@@ -1,0 +1,112 @@
+{#
+/**
+ * @file
+ * Template for offer accept confirmation page.
+ *
+ * Available variables:
+ * - webform_title: The webform/opportunity title
+ * - name: Applicant's name
+ * - email: Applicant's email
+ * - post: Position applied for
+ * - department: Department name
+ * - submitted_on: Application submission date
+ * - reference_id: Application reference ID
+ * - expires_date: Offer expiry date
+ * - confirm_url: Form action URL
+ */
+#}
+
+<div style="min-height: 100vh; background: linear-gradient(135deg, #f5f7fa 0%, #e4e8ec 100%); display: flex; align-items: center; justify-content: center; padding: 40px 20px;">
+  <div style="max-width: 550px; width: 100%; background: #fff; border-radius: 20px; box-shadow: 0 20px 60px rgba(0,0,0,0.15); overflow: hidden;">
+    
+    {# Header #}
+    <div style="background: linear-gradient(135deg, #198754 0%, #20c997 100%); color: #fff; padding: 35px 30px; text-align: center;">
+      <div style="width: 80px; height: 80px; background: rgba(255,255,255,0.2); border-radius: 50%; margin: 0 auto 15px; display: flex; align-items: center; justify-content: center;">
+        <span style="font-size: 40px;">✓</span>
+      </div>
+      <h1 style="margin: 0; font-size: 26px; font-weight: 700;">Accept Offer</h1>
+      {% if webform_title %}
+        <p style="margin: 10px 0 0; opacity: 0.9; font-size: 14px;">{{ webform_title }}</p>
+      {% endif %}
+    </div>
+    
+    {# Body #}
+    <div style="padding: 30px;">
+      
+      {# Application Details Card #}
+      <div style="background: #f8f9fa; border-radius: 12px; padding: 20px; margin-bottom: 25px; border: 1px solid #e9ecef;">
+        <h4 style="margin: 0 0 15px; font-size: 13px; color: #6c757d; text-transform: uppercase; letter-spacing: 1px; font-weight: 600;">
+          📋 Your Application Details
+        </h4>
+        
+        {% if reference_id %}
+          <div style="display: flex; justify-content: space-between; align-items: center; padding: 10px 0; border-bottom: 1px solid #e9ecef;">
+            <span style="color: #6c757d; font-size: 14px;">Reference ID</span>
+            <span style="font-weight: 600; color: #333; background: #e9ecef; padding: 4px 10px; border-radius: 6px; font-family: monospace;">{{ reference_id }}</span>
+          </div>
+        {% endif %}
+        
+        {% if name %}
+          <div style="display: flex; justify-content: space-between; align-items: center; padding: 10px 0; border-bottom: 1px solid #e9ecef;">
+            <span style="color: #6c757d; font-size: 14px;">Name</span>
+            <span style="font-weight: 600; color: #333;">{{ name }}</span>
+          </div>
+        {% endif %}
+        
+        {% if email %}
+          <div style="display: flex; justify-content: space-between; align-items: center; padding: 10px 0; border-bottom: 1px solid #e9ecef;">
+            <span style="color: #6c757d; font-size: 14px;">Email</span>
+            <span style="font-weight: 600; color: #333;">{{ email }}</span>
+          </div>
+        {% endif %}
+        
+        {% if post %}
+          <div style="display: flex; justify-content: space-between; align-items: center; padding: 10px 0; border-bottom: 1px solid #e9ecef;">
+            <span style="color: #6c757d; font-size: 14px;">Position</span>
+            <span style="font-weight: 600; color: #333;">{{ post }}</span>
+          </div>
+        {% endif %}
+        
+        {% if department %}
+          <div style="display: flex; justify-content: space-between; align-items: center; padding: 10px 0; border-bottom: 1px solid #e9ecef;">
+            <span style="color: #6c757d; font-size: 14px;">Department</span>
+            <span style="font-weight: 600; color: #333;">{{ department }}</span>
+          </div>
+        {% endif %}
+        
+        {% if submitted_on %}
+          <div style="display: flex; justify-content: space-between; align-items: center; padding: 10px 0;">
+            <span style="color: #6c757d; font-size: 14px;">Applied On</span>
+            <span style="font-weight: 600; color: #333;">{{ submitted_on }}</span>
+          </div>
+        {% endif %}
+      </div>
+      
+      {# Offer Valid Until #}
+      <div style="background: linear-gradient(135deg, #d1e7dd 0%, #badbcc 100%); border-radius: 12px; padding: 18px 20px; margin-bottom: 25px; display: flex; align-items: center; gap: 15px;">
+        <div style="width: 50px; height: 50px; background: rgba(25, 135, 84, 0.15); border-radius: 12px; display: flex; align-items: center; justify-content: center;">
+          <span style="font-size: 24px;">📅</span>
+        </div>
+        <div>
+          <strong style="display: block; font-size: 11px; color: #0f5132; text-transform: uppercase; letter-spacing: 0.5px;">Offer Valid Until</strong>
+          <span style="font-size: 20px; font-weight: 700; color: #0f5132;">{{ expires_date }}</span>
+        </div>
+      </div>
+      
+      {# Action Buttons #}
+      <form method="POST" action="{{ confirm_url }}">
+        <button type="submit" style="display: block; width: 100%; padding: 18px 24px; font-size: 16px; font-weight: 600; text-align: center; border-radius: 12px; cursor: pointer; margin-bottom: 12px; border: none; background: linear-gradient(135deg, #198754 0%, #20c997 100%); color: #fff; transition: transform 0.2s, box-shadow 0.2s;">
+          ✓ Confirm Acceptance
+        </button>
+        <a href="javascript:history.back()" style="display: block; width: 100%; padding: 18px 24px; font-size: 16px; font-weight: 600; text-align: center; border-radius: 12px; cursor: pointer; text-decoration: none; background: #f8f9fa; color: #6c757d; border: 1px solid #dee2e6; box-sizing: border-box;">
+          ← Go Back
+        </a>
+      </form>
+    </div>
+    
+    {# Footer #}
+    <div style="background: #f8f9fa; padding: 15px 30px; text-align: center; color: #6c757d; font-size: 12px; border-top: 1px solid #e9ecef;">
+      🔒 This is a secure page
+    </div>
+  </div>
+</div>

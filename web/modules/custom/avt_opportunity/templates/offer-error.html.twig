@@ -1,0 +1,37 @@
+{#
+/**
+ * @file
+ * Template for offer error page.
+ *
+ * Available variables:
+ * - title: Error title
+ * - message: Error message
+ */
+#}
+
+<div style="min-height: 100vh; background: linear-gradient(135deg, #f5f7fa 0%, #e4e8ec 100%); display: flex; align-items: center; justify-content: center; padding: 40px 20px;">
+  <div style="max-width: 500px; width: 100%; background: #fff; border-radius: 20px; box-shadow: 0 20px 60px rgba(0,0,0,0.15); overflow: hidden;">
+    
+    {# Header #}
+    <div style="background: linear-gradient(135deg, #6c757d 0%, #495057 100%); color: #fff; padding: 40px 30px; text-align: center;">
+      <div style="width: 80px; height: 80px; background: rgba(255,255,255,0.2); border-radius: 50%; margin: 0 auto 15px; display: flex; align-items: center; justify-content: center;">
+        <span style="font-size: 40px;">⚠</span>
+      </div>
+      <h1 style="margin: 0; font-size: 26px; font-weight: 700;">{{ title }}</h1>
+    </div>
+    
+    {# Body #}
+    <div style="padding: 35px 30px; text-align: center;">
+      <p style="font-size: 16px; color: #555; margin-bottom: 30px; line-height: 1.6;">{{ message }}</p>
+      
+      <a href="/" style="display: inline-block; padding: 16px 40px; font-size: 16px; font-weight: 600; text-align: center; border-radius: 12px; cursor: pointer; text-decoration: none; background: linear-gradient(135deg, #0d6efd 0%, #0b5ed7 100%); color: #fff;">
+        🏠 Return to Home
+      </a>
+    </div>
+    
+    {# Footer #}
+    <div style="background: #f8f9fa; padding: 15px 30px; text-align: center; color: #6c757d; font-size: 12px; border-top: 1px solid #e9ecef;">
+      🔒 This is a secure page
+    </div>
+  </div>
+</div>

@@ -1,0 +1,89 @@
+{#
+/**
+ * @file
+ * Admin submissions page template without hero banner/slider.
+ *
+ * This template is used for submission review pages like:
+ * - /opportunity-admin/submissions/pdf
+ * - /opportunity-admin/submissions/pdf/{id}
+ * - /opportunity-admin/submissions/general
+ * - /opportunity-admin/submissions/general/{id}
+ *
+ * Excludes the hero slider for clean admin interface.
+ */
+#}
+<div id="page-wrapper">
+  <div id="page">
+    {% include '@opportunity_bootstrap/partials/header.html.twig' %}
+    
+    {# Skip hero-banner for admin pages #}
+    
+    {% if page.highlighted %}
+    <div class="highlighted">
+      <aside class="{{ container }} section clearfix" role="complementary">
+        {{ page.highlighted }}
+      </aside>
+    </div>
+    {% endif %}
+    
+    {% if page.featured_top %}
+    {% block featured %}
+    <div class="featured-top">
+      <aside class="featured-top__inner section clearfix" role="complementary">
+        {{ page.featured_top }}
+      </aside>
+    </div>
+    {% endblock %}
+    {% endif %}
+    
+    <div id="main-wrapper" class="layout-main-wrapper">
+      {% block content %}
+      <div id="main">
+        <div class="row-offcanvas row-offcanvas-left clearfix">
+        {% set container = "" %}
+        {% set pagebody = "" %}
+        {% if container_included %}
+          {% set container = "container-fluid" %}
+          {% set pagebody = "page-body" %}
+        {% endif %}
+        
+        {% if page.breadcrumb %}
+          <div class="page-breadcum">
+            {{ page.breadcrumb }}
+          </div>
+        {% endif %}
+        
+        <main class="{{ pagebody }}">
+          <section class="section {{ container }}">
+            <a id="main-content" tabindex="-1"></a>
+            {{ page.content }}
+          </section>
+        </main>
+        
+        {% if page.sidebar_second %}
+        <div{{ sidebar_second_attributes }}>
+          <aside class="section" role="complementary">
+            {{ page.sidebar_second }}
+          </aside>
+        </div>
+        {% endif %}
+        </div>
+      </div>
+      {% endblock %}
+    </div>
+    
+    {% if page.featured_bottom_first %}
+    <div class="featured-bottom">
+      <aside>
+        <div class="featured-bottom-first featured-bottom-first-bg">
+          <div class="{{ container }} clearfix" role="complementary">
+            {{ page.featured_bottom_first }}
+          </div>
+        </div>
+      </aside>
+    </div>
+    {% endif %}
+    
+    {% include '@opportunity_bootstrap/partials/footer.html.twig' %}
+  </div>
+</div>

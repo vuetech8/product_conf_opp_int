@@ -121,8 +121,7 @@ class OpportunityAdminController extends ControllerBase {
     ];
 
     // Left Column - Quick Actions
-    $build['quick_actions'] = [
-      '#markup' => '<div class="govt-dashboard-section">
+    $quick_actions_html = '<div class="govt-dashboard-section">
         <div class="govt-section-header">
           <h2 class="govt-section-title">⚡ Quick Actions</h2>
         </div>
@@ -133,20 +132,41 @@ class OpportunityAdminController extends ControllerBase {
               ' . Link::createFromRoute('Create Opportunity', 'node.add', ['node_type' => 'opportunity'])->toString() . '
             </div>
             <div class="govt-action-card">
-              <div class="govt-action-icon">👥</div>
-              ' . Link::createFromRoute('Manage Users', 'entity.user.collection')->toString() . '
+              <div class="govt-action-icon">📋</div>
+              ' . Link::createFromRoute('PDF Submissions Review', 'avt_opportunity.pdf_submissions_review')->toString() . '
             </div>
-            <div class="govt-action-card">
-              <div class="govt-action-icon">📊</div>
-              ' . Link::createFromRoute('View Reports', 'system.admin_reports')->toString() . '
+            <div class="govt-action-card" style="border-left: 4px solid #28a745;">
+              <div class="govt-action-icon">🔄</div>
+              ' . Link::createFromRoute('Lifecycle Management', 'avt_opportunity.lifecycle_management')->toString() . '
+              <small style="display: block; color: #666; margin-top: 5px;">Offer Letters, Joining, Completion</small>
             </div>
             <div class="govt-action-card">
               <div class="govt-action-icon">⚙️</div>
               ' . Link::createFromRoute('System Settings', 'avt_opportunity.settings')->toString() . '
+            </div>';
+    
+    // Add Database Management and Faculty Sync for administrators only
+    $current_user = \Drupal::currentUser();
+    if ($current_user->hasPermission('administer site configuration')) {
+      $quick_actions_html .= '
+            <div class="govt-action-card">
+              <div class="govt-action-icon">🗄️</div>
+              ' . Link::createFromRoute('Database Management', 'avt_opportunity.database.list')->toString() . '
             </div>
+            <div class="govt-action-card">
+              <div class="govt-action-icon">👥</div>
+              ' . Link::createFromRoute('Faculty Sync', 'avt_faculty_sync_api.sync_form')->toString() . '
+              <small style="display: block; color: #666; margin-top: 5px;">Sync from External API</small>
+            </div>';
+    }
+    
+    $quick_actions_html .= '
           </div>
         </div>
-      </div>',
+      </div>';
+    
+    $build['quick_actions'] = [
+      '#markup' => $quick_actions_html,
     ];
 
     // Right Column - System Status

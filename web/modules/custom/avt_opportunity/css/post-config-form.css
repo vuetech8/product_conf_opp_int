@@ -1,0 +1,154 @@
+/**
+ * @file
+ * Styles for Post Configuration Form.
+ */
+
+/* Faculty search input */
+.faculty-search-wrapper {
+  position: relative;
+}
+
+.faculty-search-input {
+  width: 100%;
+  padding: 10px 15px;
+  border: 1px solid #dee2e6;
+  border-radius: 8px;
+  font-size: 0.95rem;
+  transition: border-color 0.2s, box-shadow 0.2s;
+}
+
+.faculty-search-input:focus {
+  border-color: #3b82f6;
+  box-shadow: 0 0 0 3px rgba(59, 130, 246, 0.1);
+  outline: none;
+}
+
+.faculty-search-input::placeholder {
+  color: #adb5bd;
+}
+
+/* Selected count */
+#faculty-selected-count {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  transition: background 0.2s;
+}
+
+/* Action buttons */
+.faculty-actions {
+  display: flex;
+  gap: 10px;
+}
+
+.faculty-actions button {
+  border: 1px solid #dee2e6;
+  background: #fff;
+  border-radius: 4px;
+  transition: all 0.2s;
+}
+
+.faculty-actions button:hover {
+  background: #f8f9fa;
+}
+
+#faculty-select-all:hover {
+  border-color: #3b82f6;
+  color: #3b82f6;
+}
+
+#faculty-deselect-all:hover {
+  border-color: #dc3545;
+  color: #dc3545;
+}
+
+/* Checkboxes wrapper */
+.faculty-checkboxes-wrapper {
+  background: #fff;
+}
+
+.faculty-checkboxes-wrapper .form-item {
+  margin: 0;
+  padding: 8px 12px;
+  border-bottom: 1px solid #f1f3f5;
+  transition: background 0.15s;
+}
+
+.faculty-checkboxes-wrapper .form-item:last-child {
+  border-bottom: none;
+}
+
+.faculty-checkboxes-wrapper .form-item:hover {
+  background: #f8f9fa;
+}
+
+.faculty-checkboxes-wrapper .form-item label {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  cursor: pointer;
+  margin: 0;
+  font-weight: normal;
+}
+
+.faculty-checkboxes-wrapper .form-item input[type="checkbox"] {
+  width: 18px;
+  height: 18px;
+  cursor: pointer;
+  accent-color: #3b82f6;
+}
+
+/* Checked state styling */
+.faculty-checkboxes-wrapper .form-item input[type="checkbox"]:checked + label,
+.faculty-checkboxes-wrapper .form-item:has(input:checked) {
+  background: #e8f4fd;
+}
+
+/* No faculty message */
+.faculty-no-results {
+  animation: fadeIn 0.3s ease;
+}
+
+@keyframes fadeIn {
+  from {
+    opacity: 0;
+    transform: translateY(-10px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+/* Department checkboxes styling */
+#edit-department-filter .form-item {
+  margin-bottom: 8px;
+}
+
+#edit-department-filter label {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  cursor: pointer;
+}
+
+#edit-department-filter input[type="checkbox"] {
+  width: 18px;
+  height: 18px;
+  accent-color: #3b82f6;
+}
+
+/* Responsive adjustments */
+@media (max-width: 768px) {
+  .faculty-actions {
+    flex-direction: column;
+  }
+  
+  .faculty-actions button {
+    width: 100%;
+  }
+  
+  .faculty-checkboxes-wrapper {
+    max-height: 250px;
+  }
+}

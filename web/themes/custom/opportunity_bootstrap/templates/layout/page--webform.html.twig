@@ -70,6 +70,23 @@
 <div id="page-wrapper has-webform">
   <div id="page">
     {% include '@opportunity_bootstrap/partials/header.html.twig' %}
+    
+    {# Simple banner for webform pages - no slider #}
+    <section class="inside-banner">
+      <div class="hero-slider-section">
+        <div class="inside-banner">
+          {% if banner_title %}
+            <div class="inside-banner-title">
+              <div class="container-fluid">
+                <h2>{{ banner_title }}</h2>
+              </div>
+            </div>
+          {% endif %}
+          {{ drupal_entity('block_content', 161) }}
+        </div>
+      </div>
+    </section>
+    
     {% if page.highlighted %}
     <div class="highlighted">
       <aside class="{{ container }} section clearfix" role="complementary">
@@ -90,7 +107,6 @@
       {% block content %}
       <div id="main">
         <div class="row row-offcanvas row-offcanvas-left clearfix">
-          {% include '@opportunity_bootstrap/partials/hero-banner.html.twig' %}
           {% if page.sidebar_first %}
           <div{{ sidebar_first_attributes }}>
             <aside class="section" role="complementary">

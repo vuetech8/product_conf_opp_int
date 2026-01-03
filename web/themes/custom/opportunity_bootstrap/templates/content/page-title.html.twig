@@ -12,10 +12,14 @@
  *   displayed after the main title tag that appears in the template.
  *
  * @see template_preprocess_page_title()
+ * Hide header title
  */
 #}
+{#
 {{ title_prefix }}
-{% if title %}
+{% set current_path = path('<current>') %}
+{% if title and not (is_front or current_path starts with '/admin') %}
   <h1{{ title_attributes.addClass('title') }}>{{ title }}</h1>
 {% endif %}
 {{ title_suffix }}
+#}

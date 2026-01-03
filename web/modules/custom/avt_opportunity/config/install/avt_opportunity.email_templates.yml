@@ -1,0 +1,297 @@
+# Verification Email (user registration)
+verification_email_subject: 'Verify Your Email Address - IIST Opportunity Portal'
+verification_email_body: '<div style="font-family: Arial, sans-serif; max-width: 600px; margin: 0 auto; padding: 20px; border: 1px solid #ddd; border-radius: 8px;">
+  <div style="background: linear-gradient(135deg, #667eea 0%, #764ba2 100%); color: white; padding: 20px; text-align: center; border-radius: 5px;">
+    <h2 style="margin: 0;">✉️ Verify Your Email Address</h2>
+  </div>
+  
+  <div style="padding: 30px 20px;">
+    <p style="font-size: 16px;">Dear <strong>[candidate_name]</strong>,</p>
+    
+    <p>Welcome to <strong>[site_name]</strong>!</p>
+    
+    <p>Your account has been created successfully. To activate your account and start using our services, please verify your email address by clicking the button below:</p>
+    
+    <div style="text-align: center; margin: 30px 0;">
+      <a href="[verification_url]" style="display: inline-block; padding: 15px 40px; background: #28a745; color: white; text-decoration: none; border-radius: 5px; font-weight: bold; font-size: 16px;">Verify Email Address</a>
+    </div>
+    
+    <div style="background: #f8f9fa; padding: 15px; border-left: 4px solid #ffc107; margin: 20px 0;">
+      <p style="margin: 0; font-size: 14px;">⏰ <strong>Important:</strong> This verification link will expire in <strong>24 hours</strong>.</p>
+    </div>
+    
+    <p style="font-size: 14px; color: #666;">If the button does not work, copy and paste this link into your browser:</p>
+    <p style="word-break: break-all; font-size: 12px; color: #007bff;">[verification_url]</p>
+    
+    <hr style="border: none; border-top: 1px solid #ddd; margin: 30px 0;">
+    
+    <p style="font-size: 13px; color: #666;">If you did not create this account, please ignore this email or contact us if you have concerns.</p>
+    
+    <p style="margin-top: 30px;">Best regards,<br><strong>[site_name] Team</strong></p>
+  </div>
+  
+  <div style="background: #f8f9fa; padding: 15px; text-align: center; border-radius: 5px; margin-top: 20px;">
+    <p style="margin: 0; font-size: 12px; color: #999;">This is an automated email. Please do not reply to this message.</p>
+  </div>
+</div>'
+
+# Reference Request Email
+reference_email_subject: 'Reference Request for [candidate_name] - IIST Opportunity Program'
+reference_email_body: '<div style="font-family: Arial, sans-serif; max-width: 600px; margin: 0 auto; padding: 20px; border: 1px solid #ddd; border-radius: 8px;">
+  <div style="background: linear-gradient(135deg, #667eea 0%, #764ba2 100%); color: white; padding: 20px; text-align: center; border-radius: 5px;">
+    <h2 style="margin: 0;">Reference Request</h2>
+  </div>
+  
+  <div style="padding: 30px 20px;">
+    <p>Dear <strong>[referee_name]</strong>,</p>
+    
+    <p>You have been listed as a reference by <strong>[candidate_name]</strong> ([candidate_email]) who has applied for an opportunity at <strong>[site_name]</strong>.</p>
+    
+    <div style="background: #f8f9fa; padding: 20px; border-left: 4px solid #667eea; margin: 20px 0;">
+      <h4 style="margin-top: 0;">Application Details</h4>
+      <p><strong>Post Applied:</strong> [post_title]</p>
+      <p><strong>Department:</strong> [department_name]</p>
+    </div>
+    
+    <p>We kindly request you to provide your feedback on the candidate''s suitability for this opportunity.</p>
+    
+    <div style="text-align: center; margin: 30px 0;">
+      <a href="[feedback_url]" style="display: inline-block; padding: 15px 40px; background: #007bff; color: white; text-decoration: none; border-radius: 5px; font-weight: bold; font-size: 16px;">Provide Reference Feedback</a>
+    </div>
+    
+    <div style="background: #fff3cd; padding: 15px; border-left: 4px solid #ffc107; margin: 20px 0;">
+      <p style="margin: 0; font-size: 14px;">⏰ <strong>Important:</strong> This link will expire in <strong>[expiry_days] days</strong>.</p>
+    </div>
+    
+    <p style="font-size: 14px; color: #666;">If the button does not work, copy and paste this link into your browser:</p>
+    <p style="word-break: break-all; font-size: 12px; color: #007bff;">[feedback_url]</p>
+    
+    <hr style="border: none; border-top: 1px solid #ddd; margin: 30px 0;">
+    
+    <p>Thank you for your time and support.</p>
+    
+    <p>Best regards,<br><strong>[site_name]</strong></p>
+  </div>
+</div>'
+reference_link_expiry_days: 14
+
+# Reference Confirmation Email (sent to referee after they submit)
+reference_confirmation_subject: 'Reference Feedback Submitted Successfully'
+reference_confirmation_body: '<div style="font-family: Arial, sans-serif; max-width: 600px; margin: 0 auto; padding: 20px; border: 1px solid #ddd; border-radius: 8px;">
+  <div style="background: linear-gradient(135deg, #28a745 0%, #20c997 100%); color: white; padding: 20px; text-align: center; border-radius: 5px;">
+    <h2 style="margin: 0;">✓ Reference Feedback Submitted</h2>
+  </div>
+  
+  <div style="padding: 30px 20px;">
+    <p>Dear <strong>[referee_name]</strong>,</p>
+    
+    <p>Thank you for submitting your reference feedback. Your response has been recorded successfully.</p>
+    
+    <div style="background: #f8f9fa; padding: 20px; border-left: 4px solid [decision_color]; margin: 20px 0;">
+      <h4 style="margin-top: 0;">Feedback Summary</h4>
+      <p><strong>Candidate:</strong> [candidate_name]</p>
+      <p><strong>Your Recommendation:</strong> <span style="color: [decision_color]; font-weight: bold;">[decision_text]</span></p>
+      <p><strong>Submitted On:</strong> [submission_date]</p>
+    </div>
+    
+    <p>The opportunity committee will review your feedback along with the complete application.</p>
+    
+    <hr style="border: none; border-top: 1px solid #ddd; margin: 30px 0;">
+    
+    <p>Thank you for your valuable time and support.</p>
+    
+    <p>Best regards,<br><strong>[site_name]</strong></p>
+  </div>
+</div>'
+
+# Offer Letter Email
+offer_email_subject: 'Offer Letter - IIST Opportunity Program'
+offer_email_body: '<div style="font-family: Arial, sans-serif; max-width: 600px; margin: 0 auto; padding: 20px; border: 1px solid #ddd; border-radius: 8px;">
+  <div style="background: linear-gradient(135deg, #667eea 0%, #764ba2 100%); color: white; padding: 20px; text-align: center; border-radius: 5px;">
+    <h2 style="margin: 0;">🎉 Congratulations! Offer Letter</h2>
+  </div>
+  
+  <div style="padding: 30px 20px;">
+    <p>Dear <strong>[candidate_name]</strong>,</p>
+    
+    <p>We are pleased to inform you that your application for <strong>[post_title]</strong> has been successful!</p>
+    
+    <div style="background: #d4edda; padding: 20px; border-left: 4px solid #28a745; margin: 20px 0;">
+      <h4 style="margin-top: 0; color: #155724;">Offer Details</h4>
+      <p><strong>Position:</strong> [post_title]</p>
+      <p><strong>Department:</strong> [department_name]</p>
+      <p><strong>Offer Valid Until:</strong> [expiry_date]</p>
+    </div>
+    
+    [custom_message]
+    
+    <p>Please review the attached offer letter and respond before the expiry date.</p>
+    
+    <div style="text-align: center; margin: 30px 0;">
+      <a href="[accept_url]" style="display: inline-block; padding: 15px 30px; background: #28a745; color: white; text-decoration: none; border-radius: 5px; font-weight: bold; margin: 5px;">✓ Accept Offer</a>
+      <a href="[decline_url]" style="display: inline-block; padding: 15px 30px; background: #dc3545; color: white; text-decoration: none; border-radius: 5px; font-weight: bold; margin: 5px;">✗ Decline Offer</a>
+    </div>
+    
+    <div style="background: #fff3cd; padding: 15px; border-left: 4px solid #ffc107; margin: 20px 0;">
+      <p style="margin: 0; font-size: 14px;">⏰ <strong>Important:</strong> This offer will expire on <strong>[expiry_date]</strong>. Please respond before the deadline.</p>
+    </div>
+    
+    <p>If you have any questions, please contact us.</p>
+    
+    <p>Best regards,<br><strong>[site_name]</strong></p>
+  </div>
+</div>'
+offer_expiry_days: 7
+offer_max_resends: 3
+
+# Offer Reminder Email
+reminder_email_subject: 'Reminder: Offer Letter Response Required - IIST Opportunity'
+reminder_email_body: '<div style="font-family: Arial, sans-serif; max-width: 600px; margin: 0 auto; padding: 20px; border: 1px solid #ddd; border-radius: 8px;">
+  <div style="background: #ffc107; color: #000; padding: 20px; text-align: center; border-radius: 5px;">
+    <h2 style="margin: 0;">⏰ Reminder: Offer Letter Pending Response</h2>
+  </div>
+  
+  <div style="padding: 30px 20px;">
+    <p>Dear <strong>[candidate_name]</strong>,</p>
+    
+    <p>This is a friendly reminder about your pending offer from <strong>[site_name]</strong>.</p>
+    
+    <div style="background: #fff3cd; padding: 20px; border-left: 4px solid #ffc107; margin: 20px 0;">
+      <h4 style="margin-top: 0; color: #856404;">Offer Details</h4>
+      <p><strong>Position:</strong> [post_title]</p>
+      <p><strong>Days Remaining:</strong> <span style="color: #dc3545; font-weight: bold;">[days_remaining] days</span></p>
+      <p><strong>Expires On:</strong> [expiry_date]</p>
+    </div>
+    
+    <p>Please respond to this offer as soon as possible to secure your position.</p>
+    
+    <div style="text-align: center; margin: 30px 0;">
+      <a href="[accept_url]" style="display: inline-block; padding: 15px 30px; background: #28a745; color: white; text-decoration: none; border-radius: 5px; font-weight: bold; margin: 5px;">✓ Accept Offer</a>
+      <a href="[decline_url]" style="display: inline-block; padding: 15px 30px; background: #dc3545; color: white; text-decoration: none; border-radius: 5px; font-weight: bold; margin: 5px;">✗ Decline Offer</a>
+    </div>
+    
+    <p>If you have any questions or need more time, please contact us immediately.</p>
+    
+    <p>Best regards,<br><strong>[site_name]</strong></p>
+  </div>
+</div>'
+
+# Acceptance Confirmation Email
+acceptance_email_subject: 'Offer Accepted - Welcome to IIST Opportunity Program'
+acceptance_email_body: '<div style="font-family: Arial, sans-serif; max-width: 600px; margin: 0 auto; padding: 20px; border: 1px solid #ddd; border-radius: 8px;">
+  <div style="background: #28a745; color: white; padding: 20px; text-align: center; border-radius: 5px;">
+    <h2 style="margin: 0;">✅ Offer Accepted Successfully!</h2>
+  </div>
+  
+  <div style="padding: 30px 20px;">
+    <p>Dear <strong>[candidate_name]</strong>,</p>
+    
+    <p>Thank you for accepting the offer for <strong>[post_title]</strong> at <strong>[site_name]</strong>!</p>
+    
+    <div style="background: #d4edda; padding: 20px; border-left: 4px solid #28a745; margin: 20px 0;">
+      <h4 style="margin-top: 0; color: #155724;">Next Steps</h4>
+      <ol style="margin-bottom: 0;">
+        <li>Keep this email for your records</li>
+        <li>Prepare all necessary documents</li>
+        <li>Wait for further communication regarding joining details</li>
+        <li>Contact the coordinator if you have any questions</li>
+      </ol>
+    </div>
+    
+    <p>We look forward to welcoming you!</p>
+    
+    <hr style="border: none; border-top: 1px solid #ddd; margin: 30px 0;">
+    
+    <p>Best regards,<br><strong>[site_name] Team</strong></p>
+  </div>
+</div>'
+
+# Rejection Notification Email (when candidate declines or is rejected)
+rejection_email_subject: 'Application Status Update - IIST Opportunity Program'
+rejection_email_body: '<div style="font-family: Arial, sans-serif; max-width: 600px; margin: 0 auto; padding: 20px; border: 1px solid #ddd; border-radius: 8px;">
+  <div style="background: #6c757d; color: white; padding: 20px; text-align: center; border-radius: 5px;">
+    <h2 style="margin: 0;">Application Status Update</h2>
+  </div>
+  
+  <div style="padding: 30px 20px;">
+    <p>Dear <strong>[candidate_name]</strong>,</p>
+    
+    <p>Thank you for your interest in the opportunity program at <strong>[site_name]</strong>.</p>
+    
+    <p>After careful review, we regret to inform you that we are unable to proceed with your application at this time.</p>
+    
+    <div style="background: #f8f9fa; padding: 20px; border-left: 4px solid #6c757d; margin: 20px 0;">
+      <p style="margin: 0;"><strong>Reason:</strong> [rejection_reason]</p>
+    </div>
+    
+    <p>We encourage you to apply again for future opportunities.</p>
+    
+    <hr style="border: none; border-top: 1px solid #ddd; margin: 30px 0;">
+    
+    <p>Best wishes for your academic and professional endeavors.</p>
+    
+    <p>Sincerely,<br><strong>[site_name]</strong></p>
+  </div>
+</div>'
+
+# Admin Notification - New Application
+admin_new_application_subject: 'New Opportunity Application Submitted - [candidate_name]'
+admin_new_application_body: '<div style="font-family: Arial, sans-serif; max-width: 600px; margin: 0 auto; padding: 20px; border: 1px solid #ddd; border-radius: 8px;">
+  <div style="background: #17a2b8; color: white; padding: 20px; text-align: center; border-radius: 5px;">
+    <h2 style="margin: 0;">📋 New Application Received</h2>
+  </div>
+  
+  <div style="padding: 30px 20px;">
+    <p>A new opportunity application has been submitted.</p>
+    
+    <div style="background: #f8f9fa; padding: 20px; border-left: 4px solid #17a2b8; margin: 20px 0;">
+      <h4 style="margin-top: 0;">Application Details</h4>
+      <p><strong>Applicant:</strong> [candidate_name]</p>
+      <p><strong>Email:</strong> [candidate_email]</p>
+      <p><strong>Post Applied:</strong> [post_title]</p>
+      <p><strong>Department:</strong> [department_name]</p>
+      <p><strong>Submitted:</strong> [submission_date]</p>
+    </div>
+    
+    <div style="text-align: center; margin: 30px 0;">
+      <a href="[dashboard_url]" style="display: inline-block; padding: 15px 40px; background: #007bff; color: white; text-decoration: none; border-radius: 5px; font-weight: bold;">View in Dashboard</a>
+    </div>
+  </div>
+</div>'
+
+# Faculty Notification - Candidate Selected as Mentor
+faculty_notification_subject: 'New Application - Candidate Selected You as Mentor'
+faculty_notification_body: '<div style="font-family: Arial, sans-serif; max-width: 600px; margin: 0 auto; padding: 20px; border: 1px solid #ddd; border-radius: 8px;">
+  <div style="background: linear-gradient(135deg, #667eea 0%, #764ba2 100%); color: white; padding: 20px; text-align: center; border-radius: 5px;">
+    <h2 style="margin: 0;">🎓 New Mentorship Request</h2>
+  </div>
+  
+  <div style="padding: 30px 20px;">
+    <p>Dear <strong>[faculty_name]</strong>,</p>
+    
+    <p>A candidate has applied for an opportunity and selected you as their proposed faculty mentor.</p>
+    
+    <div style="background: #f8f9fa; padding: 20px; border-left: 4px solid #667eea; margin: 20px 0;">
+      <h4 style="margin-top: 0;">Candidate Information</h4>
+      <p><strong>Name:</strong> [candidate_name]</p>
+      <p><strong>Email:</strong> [candidate_email]</p>
+      <p><strong>Post Applied:</strong> [post_title]</p>
+      <p><strong>Department:</strong> [department_name]</p>
+    </div>
+    
+    <p>Please review the application when it reaches the faculty review stage.</p>
+    
+    <div style="text-align: center; margin: 30px 0;">
+      <a href="[dashboard_url]" style="display: inline-block; padding: 15px 40px; background: #007bff; color: white; text-decoration: none; border-radius: 5px; font-weight: bold;">View in Dashboard</a>
+    </div>
+    
+    <p>Best regards,<br><strong>[site_name]</strong></p>
+  </div>
+</div>'
+
+# Global Email Settings
+from_name: 'IIST Opportunity Portal'
+from_email: ''
+reply_to_email: ''
+cc_admin_on_applications: false
+admin_email: ''

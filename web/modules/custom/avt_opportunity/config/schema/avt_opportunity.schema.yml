@@ -1,0 +1,101 @@
+avt_opportunity.email_templates:
+  type: config_object
+  label: 'Email Template Settings'
+  mapping:
+    # Verification Email
+    verification_email_subject:
+      type: string
+      label: 'Verification Email Subject'
+    verification_email_body:
+      type: text
+      label: 'Verification Email Body'
+    
+    # Reference Request Email
+    reference_email_subject:
+      type: string
+      label: 'Reference Email Subject'
+    reference_email_body:
+      type: text
+      label: 'Reference Email Body'
+    reference_link_expiry_days:
+      type: integer
+      label: 'Reference Link Expiry Days'
+    
+    # Reference Confirmation Email
+    reference_confirmation_subject:
+      type: string
+      label: 'Reference Confirmation Subject'
+    reference_confirmation_body:
+      type: text
+      label: 'Reference Confirmation Body'
+    
+    # Offer Letter Email
+    offer_email_subject:
+      type: string
+      label: 'Offer Email Subject'
+    offer_email_body:
+      type: text
+      label: 'Offer Email Body'
+    offer_expiry_days:
+      type: integer
+      label: 'Offer Expiry Days'
+    offer_max_resends:
+      type: integer
+      label: 'Maximum Resend Count'
+    
+    # Reminder Email
+    reminder_email_subject:
+      type: string
+      label: 'Reminder Email Subject'
+    reminder_email_body:
+      type: text
+      label: 'Reminder Email Body'
+    
+    # Acceptance Email
+    acceptance_email_subject:
+      type: string
+      label: 'Acceptance Email Subject'
+    acceptance_email_body:
+      type: text
+      label: 'Acceptance Email Body'
+    
+    # Rejection Email
+    rejection_email_subject:
+      type: string
+      label: 'Rejection Email Subject'
+    rejection_email_body:
+      type: text
+      label: 'Rejection Email Body'
+    
+    # Admin Notification Email
+    admin_new_application_subject:
+      type: string
+      label: 'Admin New Application Subject'
+    admin_new_application_body:
+      type: text
+      label: 'Admin New Application Body'
+    
+    # Faculty Notification Email
+    faculty_notification_subject:
+      type: string
+      label: 'Faculty Notification Subject'
+    faculty_notification_body:
+      type: text
+      label: 'Faculty Notification Body'
+    
+    # Global Settings
+    from_name:
+      type: string
+      label: 'From Name'
+    from_email:
+      type: email
+      label: 'From Email Address'
+    reply_to_email:
+      type: email
+      label: 'Reply-To Email'
+    cc_admin_on_applications:
+      type: boolean
+      label: 'CC Admin on Applications'
+    admin_email:
+      type: email
+      label: 'Admin Email Address'

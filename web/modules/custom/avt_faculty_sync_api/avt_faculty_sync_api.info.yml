@@ -1,0 +1,8 @@
+name: 'AVT Faculty Sync API'
+type: module
+description: 'Syncs faculty data from external API and creates Drupal user accounts for opportunity system access'
+core_version_requirement: ^10 || ^11
+package: 'AVT Opportunity'
+dependencies:
+  - drupal:user
+  - drupal:node

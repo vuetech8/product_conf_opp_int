@@ -71,4 +71,14 @@ section-styles:
     - core/drupal
     - opportunity_bootstrap/bootstrap-components
 
+# User authentication pages styles
+user-auth:
+  version: VERSION
+  css:
+    component:
+      css/user-auth.css: {}
+  dependencies:
+    - core/drupal
+    - opportunity_bootstrap/bootstrap-components
+
 
