@@ -169,7 +169,7 @@ class DeleteRecordForm extends ConfirmFormBase {
       'avt_internship_offer_tracking' => 'id',
       'avt_internship_faculty_reviews' => 'id',
       'avt_internship_topic_submissions' => 'id',
-      'avt_internship_submission_periods' => 'id',
+      'avt_internship_submission_periods' => 'period_id',
       'avt_internship_activity_log' => 'id',
     ];
 
