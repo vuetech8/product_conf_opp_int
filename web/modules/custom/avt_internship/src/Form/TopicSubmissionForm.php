@@ -92,7 +92,8 @@ class TopicSubmissionForm extends FormBase {
     // Use provided period or fallback to config
     if ($period) {
       $current_year = $period['academic_year'];
-      $internship_title = $period['program_name'];
+      // Support both 'program_name' (legacy) and 'internship_title' (current DB column)
+      $internship_title = $period['internship_title'] ?? $period['program_name'] ?? 'Internship Program';
       $period_id = $period['period_id'];
     }
     else {
@@ -452,18 +453,40 @@ class TopicSubmissionForm extends FormBase {
       return;
     }
 
-    // Check if submission period is active
-    $config = $this->configFactory->get('avt_internship.topic_settings');
-    $period_start = $config->get('period_start');
-    $period_end = $config->get('period_end');
+    // Check if submission period is active using the actual period data from database
+    $period_id = $form_state->getValue('period_id');
     $now = time();
+    
+    if ($period_id) {
+      // Fetch period data from database
+      $period = $this->database->select('avt_internship_submission_periods', 'p')
+        ->fields('p', ['submission_start', 'submission_end'])
+        ->condition('period_id', $period_id)
+        ->execute()
+        ->fetchAssoc();
+      
+      if ($period) {
+        $start_timestamp = strtotime($period['submission_start']);
+        $end_timestamp = strtotime($period['submission_end']);
+        
+        if ($now < $start_timestamp || $now > $end_timestamp) {
+          $form_state->setErrorByName('', $this->t('Topic submission period is not currently active.'));
+        }
+      }
+    }
+    else {
+      // Fallback to config-based validation if no period_id (legacy support)
+      $config = $this->configFactory->get('avt_internship.topic_settings');
+      $period_start = $config->get('period_start');
+      $period_end = $config->get('period_end');
 
-    if ($period_start && $period_end) {
-      $start_timestamp = strtotime($period_start);
-      $end_timestamp = strtotime($period_end);
+      if ($period_start && $period_end) {
+        $start_timestamp = strtotime($period_start);
+        $end_timestamp = strtotime($period_end);
 
-      if ($now < $start_timestamp || $now > $end_timestamp) {
-        $form_state->setErrorByName('', $this->t('Topic submission period is not currently active.'));
+        if ($now < $start_timestamp || $now > $end_timestamp) {
+          $form_state->setErrorByName('', $this->t('Topic submission period is not currently active.'));
+        }
       }
     }
     
