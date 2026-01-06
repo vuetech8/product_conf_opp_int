@@ -3,9 +3,12 @@ langcode: en-gb
 status: true
 dependencies:
   config:
+    - block_content.type.accordion
+    - core.entity_view_display.node.page.full
     - filter.format.basic_html
     - filter.format.full_html
     - filter.format.restricted_html
+    - node.type.page
     - workflows.workflow.editorial
   module:
     - avt_internship
@@ -17,10 +20,15 @@ dependencies:
     - entity_print
     - field_ui
     - filter
+    - layout_builder
+    - layout_builder_component_attributes
+    - layout_builder_styles
     - node
+    - quick_node_clone
     - system
     - toolbar
     - user_management
+    - views_ui
     - webform
 id: dean_sa
 label: 'Dean SA'
@@ -44,6 +52,7 @@ permissions:
   - 'administer block_content display'
   - 'administer comment form display'
   - 'administer contact_message display'
+  - 'administer layout builder component attributes'
   - 'administer node display'
   - 'administer node fields'
   - 'administer node form display'
@@ -51,21 +60,40 @@ permissions:
   - 'administer user display'
   - 'administer user form display'
   - 'administer users'
+  - 'administer views'
   - 'administer webform'
   - 'administer webform element access'
   - 'administer webform submission'
   - 'approve internship applications'
+  - 'clone own page content'
+  - 'clone page content'
+  - 'configure all page node layout overrides'
+  - 'configure any layout'
+  - 'configure editable page node layout overrides'
+  - 'create accordion block content'
+  - 'create and edit custom blocks'
+  - 'create page content'
   - 'create webform'
+  - 'delete any page content'
   - 'delete any webform'
   - 'delete any webform submission'
+  - 'delete own page content'
   - 'delete own webform'
   - 'delete own webform submission'
+  - 'edit any accordion block content'
+  - 'edit any page content'
   - 'edit any webform'
   - 'edit any webform submission'
+  - 'edit own page content'
   - 'edit own webform'
   - 'edit own webform submission'
+  - 'entity print access bundle accordion'
+  - 'entity print access bundle page'
   - 'entity print access bundle template_user_profile'
   - 'entity print access type webform_submission'
+  - 'manage layout builder component attributes'
+  - 'manage layout builder style groups'
+  - 'manage layout builder styles'
   - 'manage webform submissions'
   - 'use editorial transition archive'
   - 'use editorial transition archived_draft'

@@ -1,0 +1,11 @@
+uuid: 43db54a2-eb53-4408-a746-5f27d20704a8
+langcode: en-gb
+status: true
+dependencies:
+  config:
+    - taxonomy.vocabulary.internship_year
+id: taxonomy_term.internship_year
+target_entity_type_id: taxonomy_term
+target_bundle: internship_year
+default_langcode: site_default
+language_alterable: false

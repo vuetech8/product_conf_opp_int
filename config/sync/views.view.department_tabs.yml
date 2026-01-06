@@ -4,9 +4,11 @@ status: true
 dependencies:
   config:
     - taxonomy.vocabulary.department
+    - taxonomy.vocabulary.internship_year
+  content:
+    - 'taxonomy_term:internship_year:ec90ff16-3107-450c-a335-5386945484b6'
   module:
     - node
-    - options
     - taxonomy
     - user
 id: department_tabs
@@ -177,7 +179,18 @@ display:
       cache:
         type: tag
         options: {  }
-      empty: {  }
+      empty:
+        area_text_custom:
+          id: area_text_custom
+          table: views
+          field: area_text_custom
+          relationship: none
+          group_type: group
+          admin_label: ''
+          plugin_id: text_custom
+          empty: true
+          content: '<div class="alert alert-info">No topics available for the selected academic year.</div>'
+          tokenize: false
       sorts: {  }
       arguments: {  }
       filters:
@@ -201,17 +214,17 @@ display:
           plugin_id: bundle
           value:
             department: department
-        field_topic_status_value:
-          id: field_topic_status_value
-          table: node__field_topic_status
-          field: field_topic_status_value
+        field_academic_year_target_id:
+          id: field_academic_year_target_id
+          table: node__field_academic_year
+          field: field_academic_year_target_id
           relationship: reverse__node__field_department
           group_type: group
           admin_label: ''
-          plugin_id: list_field
+          plugin_id: taxonomy_index_tid
           operator: or
           value:
-            active: active
+            110: 110
           group: 1
           exposed: false
           expose:
@@ -242,6 +255,25 @@ display:
             default_group_multiple: {  }
             group_items: {  }
           reduce_duplicates: false
+          vid: internship_year
+          type: select
+          hierarchy: false
+          limit: true
+          error_message: true
+        status_1:
+          id: status_1
+          table: node_field_data
+          field: status
+          relationship: reverse__node__field_department
+          group_type: group
+          admin_label: ''
+          entity_type: node
+          entity_field: status
+          plugin_id: boolean
+          operator: '='
+          value: '1'
+          group: 1
+          exposed: false
       style:
         type: html_list
         options:
@@ -262,7 +294,7 @@ display:
         options:
           query_comment: ''
           disable_sql_rewrite: false
-          distinct: false
+          distinct: true
           replica: false
           query_tags: {  }
       relationships:

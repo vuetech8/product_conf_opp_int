@@ -1,0 +1,20 @@
+uuid: aa7d5acb-e953-4441-bb40-ab90b7c36c72
+langcode: en-gb
+status: true
+dependencies:
+  module:
+    - user
+id: user.field_current_student_under_me
+field_name: field_current_student_under_me
+entity_type: user
+type: integer
+settings:
+  unsigned: false
+  size: normal
+module: core
+locked: false
+cardinality: 1
+translatable: true
+indexes: {  }
+persist_with_no_fields: false
+custom_storage: false

@@ -1,0 +1,24 @@
+uuid: 3f0dea83-afd9-496f-8a90-54945c24c2bf
+langcode: en-gb
+status: true
+dependencies:
+  config:
+    - field.storage.user.field_current_student_under_me
+  module:
+    - user
+id: user.user.field_current_student_under_me
+field_name: field_current_student_under_me
+entity_type: user
+bundle: user
+label: 'Current Student Under Me'
+description: ''
+required: false
+translatable: false
+default_value: {  }
+default_value_callback: ''
+settings:
+  min: null
+  max: null
+  prefix: ''
+  suffix: ''
+field_type: integer

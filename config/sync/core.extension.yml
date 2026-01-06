@@ -6,7 +6,7 @@ module:
   admin_toolbar: 0
   admin_toolbar_tools: 0
   ajax_comments: 0
-  ajax_content_by_date: 0
+  ajax_content_by_date: null
   allowed_formats: 0
   announcements_feed: 0
   auto_assign_role: 0
@@ -65,7 +65,7 @@ module:
   history: 0
   image: 0
   image_captcha: 0
-  image_field_slider: 0
+  image_field_slider: null
   jquery_ui: 0
   jquery_ui_accordion: 0
   jquery_ui_datepicker: 0
@@ -104,7 +104,7 @@ module:
   page_cache: 0
   path: 0
   path_alias: 0
-  programme_courses_table: 0
+  programme_courses_table: null
   quick_node_clone: 0
   quicktabs: 0
   quicktabs_accordion: 0

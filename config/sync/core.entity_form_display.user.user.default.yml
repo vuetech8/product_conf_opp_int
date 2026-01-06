@@ -3,6 +3,7 @@ langcode: en
 status: true
 dependencies:
   config:
+    - field.field.user.user.field_current_student_under_me
     - field.field.user.user.field_department
     - field.field.user.user.field_department_code
     - field.field.user.user.field_force_password_change
@@ -24,6 +25,13 @@ content:
     weight: 0
     region: content
     settings: {  }
+    third_party_settings: {  }
+  field_current_student_under_me:
+    type: number
+    weight: 9
+    region: content
+    settings:
+      placeholder: ''
     third_party_settings: {  }
   field_department:
     type: entity_reference_autocomplete

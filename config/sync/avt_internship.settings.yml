@@ -8,3 +8,4 @@ enable_sms_notifications: true
 admin_notification_email: ''
 token_expiry_hours: 72
 max_login_attempts: 5
+summer_application_deadline: ''

@@ -540,7 +540,18 @@ display:
       cache:
         type: tag
         options: {  }
-      empty: {  }
+      empty:
+        area_text_custom:
+          id: area_text_custom
+          table: views
+          field: area_text_custom
+          relationship: none
+          group_type: group
+          admin_label: ''
+          plugin_id: text_custom
+          empty: true
+          content: '<div class="alert alert-info"><h4>No Topics Available</h4><p>There are no active internship topics available for the selected academic year.</p></div>'
+          tokenize: false
       sorts:
         field_department_target_id:
           id: field_department_target_id
@@ -631,6 +642,35 @@ display:
             default_group_multiple: {  }
             group_items: {  }
           reduce_duplicates: false
+        field_academic_year_target_id:
+          id: field_academic_year_target_id
+          table: node__field_academic_year
+          field: field_academic_year_target_id
+          relationship: none
+          group_type: group
+          admin_label: ''
+          plugin_id: taxonomy_index_tid
+          operator: or
+          value:
+            110: 110
+          group: 1
+          exposed: false
+          expose:
+            operator_id: ''
+            label: ''
+            description: ''
+            use_operator: false
+            operator: ''
+            identifier: ''
+            required: false
+            remember: false
+            multiple: false
+          reduce_duplicates: false
+          vid: internship_year
+          type: select
+          hierarchy: false
+          limit: true
+          error_message: true
       style:
         type: table
         options:

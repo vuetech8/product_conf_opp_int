@@ -86,22 +86,34 @@ class FacultyReviewForm extends FormBase {
     $webform_id = $webform->id();
     $data = $submission->getData();
 
-    // Check if all references are approved before allowing review
+    // Check if references allow review
+    // NEW LOGIC: Allow review if at least 1 reference is approved
+    // Block ONLY if ALL references are rejected
     $can_review = TRUE;
     $reference_approval_service = \Drupal::service('avt_internship.reference_approval');
     if ($reference_approval_service->webformHasReferenceApproval($webform_id)) {
       $approval_stats = $reference_approval_service->getSubmissionApprovalStats($submission_id);
       $expected_count = $reference_approval_service->countReferenceApprovalFields($webform_id);
       
-      // Block review if not all references are approved
-      // Must check: all references in DB approved AND matches expected count
-      if ($approval_stats['total'] > 0 && ($approval_stats['approved'] < $approval_stats['total'] || $approval_stats['approved'] < $expected_count)) {
-        $can_review = FALSE;
-        if ($approval_stats['rejected'] > 0) {
-          $this->messenger->addError('Cannot submit review: One or more references have been rejected.');
-        } else {
-          $this->messenger->addWarning('Cannot submit review yet: Waiting for all ' . $approval_stats['total'] . ' references to be approved. Currently ' . $approval_stats['approved'] . ' approved.');
+      if ($approval_stats['total'] > 0) {
+        // Block if ALL references have rejected
+        if ($approval_stats['rejected'] == $approval_stats['total']) {
+          $can_review = FALSE;
+          $this->messenger->addError('Cannot submit review: All references have been rejected.');
         }
+        // Block if no approvals yet and still waiting
+        elseif ($approval_stats['approved'] == 0 && $approval_stats['pending'] > 0) {
+          $can_review = FALSE;
+          $this->messenger->addWarning('Cannot submit review yet: Waiting for at least one reference to approve. Currently ' . $approval_stats['pending'] . ' reference(s) pending.');
+        }
+        // Allow if at least 1 approved (show info if some rejected/pending)
+        elseif ($approval_stats['approved'] > 0 && ($approval_stats['rejected'] > 0 || $approval_stats['pending'] > 0)) {
+          $this->messenger->addStatus('Reference status: ' . $approval_stats['approved'] . ' approved, ' . $approval_stats['rejected'] . ' rejected, ' . $approval_stats['pending'] . ' pending. Review is allowed.');
+        }
+      } elseif ($expected_count > 0) {
+        // No references submitted yet
+        $can_review = FALSE;
+        $this->messenger->addWarning('Cannot submit review yet: Waiting for references to be submitted.');
       }
     }
     

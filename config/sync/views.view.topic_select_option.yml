@@ -4,9 +4,14 @@ status: true
 dependencies:
   config:
     - node.type.internship_topic
+    - taxonomy.vocabulary.internship_year
+  content:
+    - 'taxonomy_term:internship_year:464dd881-e3fc-4e0d-8387-ced86330bbfe'
+    - 'taxonomy_term:internship_year:e63cf60a-85b9-4235-b51a-bafa52f2d763'
+    - 'taxonomy_term:internship_year:ec90ff16-3107-450c-a335-5386945484b6'
   module:
     - node
-    - options
+    - taxonomy
     - user
 id: topic_select_option
 label: 'topic select option'
@@ -223,7 +228,7 @@ display:
       tags: {  }
   entity_reference_1:
     id: entity_reference_1
-    display_title: 'topic 2024-25'
+    display_title: 'topic 2025'
     display_plugin: entity_reference
     position: 1
     display_options:
@@ -248,17 +253,17 @@ display:
           plugin_id: bundle
           value:
             internship_topic: internship_topic
-        field_academic_year_value:
-          id: field_academic_year_value
+        field_academic_year_target_id:
+          id: field_academic_year_target_id
           table: node__field_academic_year
-          field: field_academic_year_value
+          field: field_academic_year_target_id
           relationship: none
           group_type: group
           admin_label: ''
-          plugin_id: list_field
+          plugin_id: taxonomy_index_tid
           operator: or
           value:
-            '2024_25': '2024_25'
+            108: 108
           group: 1
           exposed: false
           expose:
@@ -289,6 +294,11 @@ display:
             default_group_multiple: {  }
             group_items: {  }
           reduce_duplicates: false
+          vid: internship_year
+          type: select
+          hierarchy: false
+          limit: true
+          error_message: true
       filter_groups:
         operator: AND
         groups:
@@ -321,7 +331,7 @@ display:
       tags: {  }
   entity_reference_2:
     id: entity_reference_2
-    display_title: 'topic 2025-26'
+    display_title: 'topic 2024'
     display_plugin: entity_reference
     position: 1
     display_options:
@@ -346,17 +356,17 @@ display:
           plugin_id: bundle
           value:
             internship_topic: internship_topic
-        field_academic_year_value:
-          id: field_academic_year_value
+        field_academic_year_target_id:
+          id: field_academic_year_target_id
           table: node__field_academic_year
-          field: field_academic_year_value
+          field: field_academic_year_target_id
           relationship: none
           group_type: group
           admin_label: ''
-          plugin_id: list_field
+          plugin_id: taxonomy_index_tid
           operator: or
           value:
-            '2025_26': '2025_26'
+            109: 109
           group: 1
           exposed: false
           expose:
@@ -387,6 +397,114 @@ display:
             default_group_multiple: {  }
             group_items: {  }
           reduce_duplicates: false
+          vid: internship_year
+          type: select
+          hierarchy: false
+          limit: true
+          error_message: true
+      filter_groups:
+        operator: AND
+        groups:
+          1: AND
+      style:
+        type: entity_reference
+        options:
+          search_fields:
+            title: title
+      row:
+        type: entity_reference
+        options:
+          default_field_elements: true
+          inline:
+            title: title
+          separator: '-'
+          hide_empty: false
+      defaults:
+        filters: false
+        filter_groups: false
+      display_description: ''
+      display_extenders: {  }
+    cache_metadata:
+      max-age: -1
+      contexts:
+        - 'languages:language_content'
+        - 'languages:language_interface'
+        - 'user.node_grants:view'
+        - user.permissions
+      tags: {  }
+  entity_reference_3:
+    id: entity_reference_3
+    display_title: 'topic 2026'
+    display_plugin: entity_reference
+    position: 1
+    display_options:
+      filters:
+        status:
+          id: status
+          table: node_field_data
+          field: status
+          entity_type: node
+          entity_field: status
+          plugin_id: boolean
+          value: '1'
+          group: 1
+          expose:
+            operator: ''
+        type:
+          id: type
+          table: node_field_data
+          field: type
+          entity_type: node
+          entity_field: type
+          plugin_id: bundle
+          value:
+            internship_topic: internship_topic
+        field_academic_year_target_id:
+          id: field_academic_year_target_id
+          table: node__field_academic_year
+          field: field_academic_year_target_id
+          relationship: none
+          group_type: group
+          admin_label: ''
+          plugin_id: taxonomy_index_tid
+          operator: or
+          value:
+            110: 110
+          group: 1
+          exposed: false
+          expose:
+            operator_id: ''
+            label: ''
+            description: ''
+            use_operator: false
+            operator: ''
+            operator_limit_selection: false
+            operator_list: {  }
+            identifier: ''
+            required: false
+            remember: false
+            multiple: false
+            remember_roles:
+              authenticated: authenticated
+            reduce: false
+          is_grouped: false
+          group_info:
+            label: ''
+            description: ''
+            identifier: ''
+            optional: true
+            widget: select
+            multiple: false
+            remember: false
+            default_group: All
+            default_group_multiple: {  }
+            group_items: {  }
+          reduce_duplicates: false
+          vid: internship_year
+          type: select
+          hierarchy: false
+          limit: true
+          error_message: true
       filter_groups:
         operator: AND
         groups:

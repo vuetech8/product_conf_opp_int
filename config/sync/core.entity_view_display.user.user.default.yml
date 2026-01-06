@@ -3,6 +3,7 @@ langcode: en
 status: true
 dependencies:
   config:
+    - field.field.user.user.field_current_student_under_me
     - field.field.user.user.field_department
     - field.field.user.user.field_department_code
     - field.field.user.user.field_force_password_change
@@ -19,6 +20,15 @@ targetEntityType: user
 bundle: user
 mode: default
 content:
+  field_current_student_under_me:
+    type: number_integer
+    label: above
+    settings:
+      thousand_separator: ''
+      prefix_suffix: true
+    third_party_settings: {  }
+    weight: 10
+    region: content
   field_department:
     type: entity_reference_label
     label: above

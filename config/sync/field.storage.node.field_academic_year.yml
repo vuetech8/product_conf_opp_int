@@ -1,24 +1,17 @@
-uuid: a5604fe3-92df-4b5f-bcb8-1b79eef490b2
+uuid: f2118edb-23e5-412f-b954-c81d1b8129df
 langcode: en-gb
 status: true
 dependencies:
   module:
     - node
-    - options
+    - taxonomy
 id: node.field_academic_year
 field_name: field_academic_year
 entity_type: node
-type: list_string
+type: entity_reference
 settings:
-  allowed_values:
-    -
-      value: '2024_25'
-      label: 2024-25
-    -
-      value: '2025_26'
-      label: 2025-26
-  allowed_values_function: ''
-module: options
+  target_type: taxonomy_term
+module: core
 locked: false
 cardinality: 1
 translatable: true

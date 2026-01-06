@@ -4,6 +4,7 @@ status: true
 dependencies:
   config:
     - core.entity_view_mode.user.compact
+    - field.field.user.user.field_current_student_under_me
     - field.field.user.user.field_department
     - field.field.user.user.field_department_code
     - field.field.user.user.field_force_password_change
@@ -35,6 +36,7 @@ hidden:
   entity_print_view_epub: true
   entity_print_view_pdf: true
   entity_print_view_word_docx: true
+  field_current_student_under_me: true
   field_department: true
   field_department_code: true
   field_force_password_change: true

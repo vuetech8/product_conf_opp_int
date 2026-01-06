@@ -11,7 +11,6 @@ dependencies:
     - field.field.node.internship_topic.field_topic_code
     - node.type.internship_topic
   module:
-    - options
     - text
     - user
 id: node.internship_topic.default
@@ -27,11 +26,12 @@ content:
     weight: 101
     region: content
   field_academic_year:
-    type: list_default
+    type: entity_reference_label
     label: above
-    settings: {  }
+    settings:
+      link: true
     third_party_settings: {  }
-    weight: 111
+    weight: 107
     region: content
   field_department:
     type: entity_reference_label

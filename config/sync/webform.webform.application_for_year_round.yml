@@ -71,7 +71,7 @@ elements: |-
     '#open': true
     bonafied_student:
       '#type': radios
-      '#title': 'Are you a Bonafide student or non bonafide student'
+      '#title': 'Are you a Bonafide student'
       '#options':
         'Yes': 'Yes'
         'No': 'No'
@@ -95,9 +95,9 @@ elements: |-
       '#empty_option': 'Not Applicable '
       '#empty_value': 'Not Applicable '
       '#required': true
-    specializations:
+    degree_specializations:
       '#type': textfield
-      '#title': Specializations
+      '#title': 'Degree /Specializations'
       '#required': true
     flexbox:
       '#type': webform_flexbox
@@ -115,6 +115,7 @@ elements: |-
           '8th Sem': '8th Sem'
           '9th Sem': '9th Sem'
           '10th sem': '10th sem'
+          'Not Applicable ': 'Not Applicable '
         '#empty_option': Semester
         '#required': true
         '#states':
@@ -130,14 +131,19 @@ elements: |-
           '3rd Year': '3rd Year'
           '4th Year': '4th Year'
           '5th Year': '5th Year'
+          'Not Applicable': 'Not Applicable'
         '#required': true
         '#states':
           invisible:
             ':input[name="bonafied_student"]':
               value: 'No'
-    name_and_location_of_institution:
+    name_of_institution:
       '#type': textfield
-      '#title': 'Name and Location of Institution'
+      '#title': 'Name of Institution'
+      '#required': true
+    place_of_institution:
+      '#type': textfield
+      '#title': 'Place of Institution'
       '#required': true
     webpage_address_of_institutions:
       '#type': url
@@ -147,9 +153,20 @@ elements: |-
       '#type': textfield
       '#title': University
       '#required': true
-    of_marks_cgpa_up_to_previous_semester_year:
+    cgpa_marks:
+      '#type': select
+      '#title': CGPA/Marks
+      '#options':
+        cgpa_out_of_10: 'CGPA out of 10'
+        marks: Marks
+      '#states':
+        invisible:
+          ':input[name="bonafied_student"]':
+            value: 'No'
+      '#required': true
+    cgpa_marks_value:
       '#type': textfield
-      '#title': '% of Marks / CGPA (up to previous semester/year)'
+      '#title': ' CGPA (ex: 10/8.5) / % Marks'
       '#required': true
       '#pattern': '^(100|[1-9]?[0-9])(\.[0-9]{1,2})?$'
       '#pattern_error': 'Please enter a valid number format'
@@ -168,9 +185,9 @@ elements: |-
       '#min': 1900
       '#max': 2049
       '#step': 1
-    no_objection_certificate:
+    please_upload_the_no_objection_certificate:
       '#type': managed_file
-      '#title': 'No Objection Certificate'
+      '#title': 'Please Upload the No Objection Certificate'
       '#required': true
       '#states':
         invisible:
@@ -211,11 +228,25 @@ elements: |-
           '#type': textfield
           '#required': true
           '#title': Board/University
-        cgpa:
+        grading_type:
+          '#type': select
+          '#options':
+            grading_percentage: Marks
+            grading_cgpa: 'CGPA out of 10'
+          '#required': true
+          '#title': 'Grading Type'
+          '#default_value': grading_percentage
+        percentage:
           '#type': textfield
           '#required': true
-          '#title': '% of Marks / CGPAА'
-          '#pattern': '^(100|[1-9]?[0-9])(\.[0-9]{1,2})?$'
+          '#title': '% of Marks/CGPA'
+          '#states':
+            visible: null
+          '#:input[name="grading_type"]':
+            value: grading_percentage
+          '#pattern': '^(10(\.0{1,2})?|[0-9](\.[0-9]{1,2})?)$'
+          '#attributes':
+            placeholder: 'Enter percentage or Enter CGPA (out of 10)'
       '#send_reference_approval': false
       '#reference_approval_type': faculty_reference
   reference_details:
@@ -238,6 +269,10 @@ elements: |-
           '#type': textfield
           '#required': true
           '#title': Designation
+        institution:
+          '#type': textfield
+          '#required': true
+          '#title': Institution
         email:
           '#type': email
           '#required': true
@@ -246,16 +281,16 @@ elements: |-
           '#type': tel
           '#required': true
           '#title': 'Contact No'
+          '#pattern': '^[6-9]\d{9}$'
       '#send_reference_approval': true
       '#reference_approval_type': faculty_reference
     processed_text_01:
       '#type': processed_text
       '#text': '<p>In case of non bonifide Student, Provide The details of two faculty of your previous institution (most recent palce of graduations).</p>'
       '#format': full_html
-  visiting_period_and_project_deatilses:
+  visiting_period_and_project_details:
     '#type': webform_wizard_page
-    '#title': 'Visiting Period and Project Deatils'
-    '#open': true
+    '#title': 'Visiting Period and Project Details'
     planned_duration:
       '#type': label
       '#title': 'Planned Durations'
@@ -288,6 +323,19 @@ elements: |-
             display_name: entity_reference_1
             arguments: {  }
         '#faculty_supervisor_field': true
+      department:
+        '#type': webform_entity_select
+        '#title': Department
+        '#empty_option': Department
+        '#required': true
+        '#target_type': taxonomy_term
+        '#selection_handler': 'default:taxonomy_term'
+        '#selection_settings':
+          target_bundles:
+            department: department
+          sort:
+            field: name
+            direction: asc
     project_proposal:
       '#type': managed_file
       '#title': 'Short (two page) description of the project proposal to be carried out  In IIST'
@@ -302,7 +350,7 @@ elements: |-
     '#open': true
     processed_text:
       '#type': processed_text
-      '#text': '<h6>Upload your resume as a PDF file (not more than 4 MB), and include in it the following additional informations, ifyou have any, to support your application</h6><ol><li>Names of courses you have done (+two level and above) which you think are relevant for the topics/projects you are applying for, and %marks/grade obtained in each. Mention programme in which the course was done. You can also include relevant short term programmes or workshops you have attended</li><li>Brief descriptions of curricular and cocurricular projects you have undertaken, which are relevant for the topics/projects you are applying for.</li><li>Specific skills you have, which are relevant for the topic you are applying for, and a brief statement indicating the level of the skills</li><li>Special scholarship or fellowship, like KVPY, that you have been awarded (include year, etc).</li></ol>'
+      '#text': '<h6>Upload your resume as a PDF file (not more than 2 MB), and include in it the following additional informations, ifyou have any, to support your application</h6><ul><li>Names of courses you have done (+two level and above) which you think are relevant for the topics/projects you are applying for, and %marks/grade obtained in each. Mention programme in which the course was done. You can also include relevant short term programmes or workshops you have attended</li><li>Brief descriptions of curricular and cocurricular projects you have undertaken, which are relevant for the topics/projects you are applying for.</li><li>Specific skills you have, which are relevant for the topic you are applying for, and a brief statement indicating the level of the skills</li><li>Special scholarship or fellowship, like KVPY, that you have been awarded (include year, etc).</li></ul>'
       '#format': full_html
     resume:
       '#type': managed_file

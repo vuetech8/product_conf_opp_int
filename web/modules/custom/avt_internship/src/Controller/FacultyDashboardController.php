@@ -1785,11 +1785,24 @@ class FacultyDashboardController extends ControllerBase {
           $approval_stats = $this->referenceApprovalService->getSubmissionApprovalStats($submission_id);
           $expected_count = $this->referenceApprovalService->countReferenceApprovalFields($webform_id);
           
-          // Only allow review if all expected references are approved
-          // Check both: must have expected count AND all must be approved (not just some)
-          if ($approval_stats['total'] > 0 && ($approval_stats['approved'] < $approval_stats['total'] || $approval_stats['approved'] < $expected_count)) {
+          // NEW LOGIC: Allow review if at least 1 reference is approved
+          // Block ONLY if ALL references are rejected OR no references yet
+          if ($approval_stats['total'] > 0) {
+            // If all references have rejected, block review
+            if ($approval_stats['rejected'] == $approval_stats['total']) {
+              $can_review = FALSE;
+              $blocking_reason = 'All references have been rejected';
+            }
+            // If no approvals yet and still pending, wait
+            elseif ($approval_stats['approved'] == 0 && $approval_stats['pending'] > 0) {
+              $can_review = FALSE;
+              $blocking_reason = 'Waiting for reference approval';
+            }
+            // At least 1 approved - allow review
+          } elseif ($expected_count > 0) {
+            // No references submitted yet
             $can_review = FALSE;
-            $blocking_reason = 'References pending approval';
+            $blocking_reason = 'Waiting for references';
           }
         }
         
@@ -1963,22 +1976,37 @@ class FacultyDashboardController extends ControllerBase {
           'content' => ['#markup' => $this->referenceApprovalService->getApprovalDetailsHtml($submission_id)],
         ];
         
-        // Check if all references are approved
+        // Check if references allow review
+        // NEW LOGIC: Allow review if at least 1 reference is approved
+        // Block ONLY if ALL references are rejected
         $expected_count = $this->referenceApprovalService->countReferenceApprovalFields($webform_id);
-        // Must check: all references in DB approved AND matches expected count
-        // echo $expected_count;
-        // echo '<pre>';print_r($approval_stats);echo '</pre>';die();
-        if ($approval_stats['total'] > 0 && ($approval_stats['approved'] < $approval_stats['total'] || $approval_stats['approved'] < $expected_count)) {
-          $can_review = FALSE;
-          if ($approval_stats['rejected'] > 0) {
+        
+        if ($approval_stats['total'] > 0) {
+          // If ALL references have rejected, block review
+          if ($approval_stats['rejected'] == $approval_stats['total']) {
+            $can_review = FALSE;
             $reference_blocking_message = '<div class="alert alert-danger" style="margin: 20px 0;">
-              <strong>❌ Cannot Review:</strong> One or more references have been rejected. Faculty review is blocked until all references are approved.
+              <strong>❌ Cannot Review:</strong> All references have been rejected. Faculty review is blocked.
             </div>';
-          } else {
+          }
+          // If no approvals yet and still pending, show waiting message but don't block
+          elseif ($approval_stats['approved'] == 0 && $approval_stats['pending'] > 0) {
+            $can_review = FALSE;
             $reference_blocking_message = '<div class="alert alert-warning" style="margin: 20px 0;">
-              <strong>⏳ Waiting for References:</strong> All references must be approved before faculty can review this application. 
-              Currently ' . $approval_stats['approved'] . ' of ' . $approval_stats['total'] . ' references approved.
+              <strong>⏳ Waiting for References:</strong> At least one reference must approve before faculty can review. 
+              Currently ' . $approval_stats['pending'] . ' reference(s) pending.
             </div>';
+          }
+          // At least 1 approved - allow review (even if some rejected or pending)
+          elseif ($approval_stats['approved'] > 0) {
+            // Show info if some references still pending or rejected
+            if ($approval_stats['pending'] > 0 || $approval_stats['rejected'] > 0) {
+              $reference_blocking_message = '<div class="alert alert-info" style="margin: 20px 0;">
+                <strong>ℹ️ Reference Status:</strong> ' . $approval_stats['approved'] . ' approved, ' . 
+                $approval_stats['rejected'] . ' rejected, ' . $approval_stats['pending'] . ' pending. 
+                <br><small>Review is allowed since at least one reference has approved.</small>
+              </div>';
+            }
           }
         }
       }

@@ -1,0 +1,510 @@
+uuid: fb26f5d5-f842-4828-bb9c-16c6cd85497c
+langcode: en-gb
+status: open
+dependencies:
+  module:
+    - webform_entity_print
+third_party_settings:
+  webform_entity_print:
+    template:
+      header: ''
+      footer: ''
+      css: ''
+    export_types:
+      pdf:
+        enabled: true
+        link_text: 'Download PDF'
+        link_attributes:
+          class:
+            - button
+weight: 0
+open: null
+close: null
+uid: 1
+template: false
+archive: false
+id: application_for_iist_national
+title: 'Application For IIST National Scheme Internship 2025'
+description: ''
+categories: {  }
+elements: |-
+  personal_details:
+    '#type': webform_wizard_page
+    '#title': 'Personal Details'
+    name:
+      '#type': textfield
+      '#title': Name
+      '#required': true
+    gender:
+      '#type': select
+      '#title': Gender
+      '#options':
+        Male: Male
+        Female: Female
+      '#required': true
+    date_of_birth:
+      '#type': date
+      '#title': 'Date of Birth'
+      '#required': true
+    landline_no:
+      '#type': number
+      '#title': 'Landline No.'
+    mobile_no:
+      '#type': tel
+      '#title': 'Mobile No'
+      '#required': true
+      '#international': true
+      '#international_initial_country': IN
+    email_id:
+      '#type': email
+      '#title': 'Email ID'
+      '#required': true
+    communication_address:
+      '#type': webform_address
+      '#title': 'Communication Address'
+      '#title_display': ''
+      '#required': true
+      '#state_province__type': textfield
+    uploade_cv:
+      '#type': managed_file
+      '#title': 'Uploade CV'
+      '#required': true
+      '#uri_scheme': public
+      '#file_preview': name
+      '#file_extensions': ' pdf doc docx'
+  qualification:
+    '#type': webform_wizard_page
+    '#title': Qualification
+    '#open': true
+    bonafied_student:
+      '#type': radios
+      '#title': 'Are you a Bonafide Student?'
+      '#options':
+        'Yes': 'Yes'
+        'No': 'No'
+      '#options_display': two_columns
+      '#required': true
+    current_programme:
+      '#type': label
+      '#title': 'Current Programme'
+      '#required': true
+      '#states':
+        invisible:
+          ':input[name="bonafied_student"]':
+            value: 'No'
+    programme:
+      '#type': select
+      '#title': Programme
+      '#options':
+        'Undergraduate ': 'Undergraduate '
+        'Post Graduate ': 'Post Graduate '
+        'Not Applicable ': 'Not Applicable '
+      '#empty_option': 'Not Applicable '
+      '#empty_value': 'Not Applicable '
+      '#required': true
+    degree:
+      '#type': textfield
+      '#title': Degree
+      '#placeholder': 'Degree(ex: Bsc, Msc...)'
+      '#required': true
+    flexbox:
+      '#type': webform_flexbox
+      semester:
+        '#type': select
+        '#title': Semester
+        '#options':
+          '1st Sem': '1st Sem'
+          '2nd Sem': '2nd Sem'
+          '3rd Sem': '3rd Sem'
+          '4rt Sem': '4rt Sem'
+          '5th Sem': '5th Sem'
+          '6th Sem': '6th Sem'
+          '7th Sem': '7th Sem'
+          '8th Sem': '8th Sem'
+          '9th Sem': '9th Sem'
+          '10th sem': '10th sem'
+        '#empty_option': Semester
+        '#required': true
+        '#states':
+          invisible:
+            ':input[name="bonafied_student"]':
+              value: 'No'
+      year:
+        '#type': select
+        '#title': Year
+        '#options':
+          '1st Year': '1st Year'
+          '2nd Year': '2nd Year'
+          '3rd Year': '3rd Year'
+          '4th Year': '4th Year'
+          '5th Year': '5th Year'
+          'Not Applicable': 'Not Applicable'
+        '#required': true
+        '#states':
+          invisible:
+            ':input[name="bonafied_student"]':
+              value: 'No'
+    name_of_institution:
+      '#type': textfield
+      '#title': 'Name of Institution'
+      '#required': true
+    place_of_institution:
+      '#type': textfield
+      '#title': 'Place of Institution'
+      '#required': true
+    webpage_address_of_institutions:
+      '#type': url
+      '#title': 'Webpage Address of Institution'
+      '#required': true
+    university:
+      '#type': textfield
+      '#title': University
+      '#required': true
+    flexbox_03:
+      '#type': webform_flexbox
+      '#format': container
+      cgpa_marks:
+        '#type': select
+        '#title': CGPA/Marks
+        '#options':
+          cgpa_out_of_10: 'CGPA out of 10'
+          marks: Marks
+        '#required': true
+        '#states':
+          invisible:
+            ':input[name="bonafied_student"]':
+              value: 'No'
+      cgpa_marks_value:
+        '#type': textfield
+        '#title': 'CGPA (ex: 10/8.5) / % Marks'
+        '#required': true
+        '#pattern': '^(10(\.00?)?|[0-9](\.\d{1,2})?)$'
+        '#pattern_error': 'Please enter a valid number format'
+        '#states':
+          invisible:
+            ':input[name="bonafied_student"]':
+              value: 'No'
+    year_of_passings:
+      '#type': number
+      '#title': ' Year of Passing'
+      '#required': true
+      '#states':
+        invisible:
+          ':input[name="bonafied_student"]':
+            value: 'Yes'
+      '#min': 1900
+      '#max': 2049
+      '#step': 1
+    please_upload_the_no_objection_certificate:
+      '#type': managed_file
+      '#title': ' Please Upload the No Objection Certificate'
+      '#description': '<p>Please Upload NOC Templet Is Available</p>'
+      '#required': true
+      '#states':
+        invisible:
+          ':input[name="bonafied_student"]':
+            value: 'No'
+      '#uri_scheme': public
+      '#file_preview': name
+      '#max_filesize': '2'
+      '#file_extensions': 'pdf doc docx '
+    type_of_national_scheme:
+      '#type': select
+      '#title': 'Type of National Scheme'
+      '#options':
+        IEEE: IEEE
+        NIUS: NIUS
+      '#required': true
+    internship_scheme_letter:
+      '#type': managed_file
+      '#title': 'Internship Scheme Letter'
+      '#required': true
+      '#uri_scheme': public
+      '#file_preview': link
+      '#file_extensions': ' pdf doc docx'
+  visiting_period_and_project_details:
+    '#type': webform_wizard_page
+    '#title': 'Visiting Period and Project Details'
+    planned_duration:
+      '#type': label
+      '#title': 'Planned Durations'
+      '#required': true
+    flexbox_01:
+      '#type': webform_flexbox
+      durations_start_date:
+        '#type': date
+        '#title': 'Start Date'
+        '#required': true
+        '#date_date_min': '+0 days'
+      durations_end_date:
+        '#type': date
+        '#title': 'End date'
+        '#required': true
+        '#date_date_min': '+0 days'
+        '#date_date_max': '+3 months'
+    flexbox_02:
+      '#type': webform_flexbox
+      faculty_supervisor:
+        '#type': entity_autocomplete
+        '#title': 'Faculty Supervisor '
+        '#description': '<p>Name, Department and EmailID,&nbsp;</p>'
+        '#required': true
+        '#target_type': user
+        '#selection_handler': views
+        '#selection_settings':
+          view:
+            view_name: faculty_supervisor_dept
+            display_name: entity_reference_1
+            arguments: {  }
+        '#faculty_supervisor_field': true
+      department:
+        '#type': webform_entity_select
+        '#title': Department
+        '#empty_option': Department
+        '#required': true
+        '#target_type': taxonomy_term
+        '#selection_handler': 'default:taxonomy_term'
+        '#selection_settings':
+          target_bundles:
+            department: department
+          sort:
+            field: name
+            direction: asc
+  national_scheme_pdf:
+    '#type': 'webform_entity_print_attachment:pdf'
+    '#title': 'National Scheme.pdf'
+    '#display_on': view
+    '#sanitize': true
+    '#download': true
+    '#view_mode': table
+  internship_type:
+    '#type': hidden
+    '#title': 'Internship Type'
+    '#default_value': national_scheme_internship
+  actions:
+    '#type': webform_actions
+    '#title': 'Submit button(s)'
+css: ''
+javascript: ''
+settings:
+  ajax: true
+  ajax_scroll_top: form
+  ajax_progress_type: throbber
+  ajax_effect: none
+  ajax_speed: null
+  page: true
+  page_submit_path: ''
+  page_confirm_path: ''
+  page_theme_name: ''
+  form_title: source_entity_webform
+  form_submit_once: false
+  form_open_message: ''
+  form_close_message: ''
+  form_exception_message: ''
+  form_previous_submissions: true
+  form_confidential: false
+  form_confidential_message: ''
+  form_disable_remote_addr: false
+  form_convert_anonymous: false
+  form_prepopulate: false
+  form_prepopulate_source_entity: false
+  form_prepopulate_source_entity_required: false
+  form_prepopulate_source_entity_type: ''
+  form_unsaved: false
+  form_disable_back: false
+  form_submit_back: false
+  form_disable_autocomplete: false
+  form_novalidate: false
+  form_disable_inline_errors: false
+  form_required: false
+  form_autofocus: true
+  form_details_toggle: false
+  form_reset: false
+  form_access_denied: default
+  form_access_denied_title: ''
+  form_access_denied_message: ''
+  form_access_denied_attributes: {  }
+  form_file_limit: ''
+  form_attributes: {  }
+  form_method: ''
+  form_action: ''
+  share: false
+  share_node: false
+  share_theme_name: ''
+  share_title: true
+  share_page_body_attributes: {  }
+  submission_label: ''
+  submission_exception_message: ''
+  submission_locked_message: ''
+  submission_log: false
+  submission_excluded_elements: {  }
+  submission_exclude_empty: false
+  submission_exclude_empty_checkbox: false
+  submission_views: {  }
+  submission_views_replace: {  }
+  submission_user_columns: {  }
+  submission_user_duplicate: false
+  submission_access_denied: default
+  submission_access_denied_title: ''
+  submission_access_denied_message: ''
+  submission_access_denied_attributes: {  }
+  previous_submission_message: ''
+  previous_submissions_message: ''
+  autofill: false
+  autofill_message: ''
+  autofill_excluded_elements: {  }
+  wizard_progress_bar: true
+  wizard_progress_pages: true
+  wizard_progress_percentage: true
+  wizard_progress_link: true
+  wizard_progress_states: true
+  wizard_start_label: ''
+  wizard_preview_link: true
+  wizard_confirmation: true
+  wizard_confirmation_label: ''
+  wizard_auto_forward: true
+  wizard_auto_forward_hide_next_button: false
+  wizard_keyboard: true
+  wizard_track: ''
+  wizard_prev_button_label: ''
+  wizard_next_button_label: ''
+  wizard_toggle: false
+  wizard_toggle_show_label: ''
+  wizard_toggle_hide_label: ''
+  wizard_page_type: container
+  wizard_page_title_tag: h2
+  preview: 2
+  preview_label: ''
+  preview_title: ''
+  preview_message: ''
+  preview_attributes: {  }
+  preview_excluded_elements: {  }
+  preview_exclude_empty: true
+  preview_exclude_empty_checkbox: false
+  draft: none
+  draft_multiple: false
+  draft_auto_save: false
+  draft_saved_message: ''
+  draft_loaded_message: ''
+  draft_pending_single_message: ''
+  draft_pending_multiple_message: ''
+  confirmation_type: inline
+  confirmation_url: ''
+  confirmation_title: 'Application Submitted Successfully'
+  confirmation_message: '<div style="background:linear-gradient(135deg, #667eea 0%, #764ba2 100%);border-radius:15px;color:white;margin:20px 0;padding:30px;text-align:center;"><h2 style="font-size:28px;margin:0 0 15px 0;">🎉 Thank You for Your Application!</h2><p style="font-size:18px;margin:10px 0;">Your application has been successfully submitted to IIST.</p><div style="background:rgba(255,255,255,0.2);border-radius:10px;margin:20px 0;padding:20px;"><p style="font-size:16px;margin:5px 0;"><strong>📋 Reference Submission ID:</strong> <strong>[webform_submission:serial]</strong></p><p style="font-size:14px;margin:5px 0;">Please save this ID for future reference</p></div><div style="background:rgba(255,255,255,0.15);border-radius:10px;margin:20px 0;padding:15px;text-align:left;"><p style="margin:8px 0;">📧 <strong>Email:</strong> [webform_submission:values:email_id]</p><p style="margin:8px 0;">📅 <strong>Submitted:</strong> [webform_submission:created:custom:F j, Y]</p></div></div>'
+  confirmation_attributes: {  }
+  confirmation_back: false
+  confirmation_back_label: ''
+  confirmation_back_attributes: {  }
+  confirmation_exclude_query: false
+  confirmation_exclude_token: false
+  confirmation_update: true
+  limit_total: null
+  limit_total_interval: null
+  limit_total_message: ''
+  limit_total_unique: false
+  limit_user: null
+  limit_user_interval: null
+  limit_user_message: ''
+  limit_user_unique: false
+  entity_limit_total: null
+  entity_limit_total_interval: null
+  entity_limit_user: null
+  entity_limit_user_interval: null
+  purge: none
+  purge_days: null
+  results_disabled: false
+  results_disabled_ignore: false
+  results_customize: false
+  token_view: true
+  token_update: false
+  token_delete: false
+  serial_disabled: false
+access:
+  create:
+    roles:
+      - anonymous
+    users: {  }
+    permissions: {  }
+  view_any:
+    roles:
+      - administrator
+      - dean_sa
+      - coordinator
+    users: {  }
+    permissions: {  }
+  update_any:
+    roles: {  }
+    users: {  }
+    permissions: {  }
+  delete_any:
+    roles: {  }
+    users: {  }
+    permissions: {  }
+  purge_any:
+    roles: {  }
+    users: {  }
+    permissions: {  }
+  view_own:
+    roles: {  }
+    users: {  }
+    permissions: {  }
+  update_own:
+    roles: {  }
+    users: {  }
+    permissions: {  }
+  delete_own:
+    roles: {  }
+    users: {  }
+    permissions: {  }
+  administer:
+    roles: {  }
+    users: {  }
+    permissions: {  }
+  test:
+    roles: {  }
+    users: {  }
+    permissions: {  }
+  configuration:
+    roles: {  }
+    users: {  }
+    permissions: {  }
+handlers:
+  email:
+    id: email
+    handler_id: email
+    label: Email
+    notes: ''
+    status: true
+    conditions: {  }
+    weight: 0
+    settings:
+      states:
+        - completed
+      to_mail: '[webform_submission:values:email_id:raw]'
+      to_options: {  }
+      bcc_mail: ''
+      bcc_options: {  }
+      cc_mail: ''
+      cc_options: {  }
+      from_mail: noreply@iist.ac.in
+      from_options: {  }
+      from_name: _default
+      reply_to: ''
+      return_path: ''
+      sender_mail: ''
+      sender_name: ''
+      subject: _default
+      body: '<div style="background:#f5f7fb;font-family:&apos;Segoe UI&apos;, Tahoma, Geneva, Verdana, sans-serif;margin:0 auto;max-width:600px;"><div style="padding:20px;"><div style="background:white;border-radius:12px;box-shadow:0 4px 6px rgba(0,0,0,0.1);overflow:hidden;"><!-- Header --><div style="background:linear-gradient(135deg, #667eea 0%, #764ba2 100%);padding:40px 30px;text-align:center;"><h1 style="color:white;font-size:28px;margin:0;"><strong>Application Received</strong></h1><p style="color:rgba(255,255,255,0.9);font-size:16px;margin:10px 0 0;">IIST National Scheme Internship 2025</p></div><!-- Content --><div style="padding:40px 30px;"><p style="color:#4a5568;font-size:16px;line-height:1.6;margin:0 0 20px;">Dear <strong style="color:#2d3748;">[webform_submission:values:name]</strong>,</p><p style="color:#4a5568;font-size:16px;line-height:1.6;margin:0 0 20px;">Thank you for your interest in the IIST National Scheme Internship 2025 program. We have successfully received your application.</p><!-- Application Details Card --><div style="background:#f7fafc;border-radius:8px;border:1px solid #e2e8f0;margin:25px 0;padding:25px;"><h3 style="color:#2d3748;font-size:18px;margin:0 0 20px;"><strong>Application Summary</strong></h3><div style="display:grid;gap:12px;grid-template-columns:1fr;"><div style="display:flex;"><div style="color:#718096;font-weight:500;min-width:120px;">Applicant Name:</div><div style="color:#2d3748;">[webform_submission:values:name]</div></div><div style="display:flex;"><div style="color:#718096;font-weight:500;min-width:120px;">Application ID:</div><div style="color:#2d3748;font-family:monospace;">#[webform_submission:serial]</div></div><div style="display:flex;"><div style="color:#718096;font-weight:500;min-width:120px;">Submitted On:</div><div style="color:#2d3748;">[webform_submission:completed]</div></div></div></div><p style="color:#4a5568;font-size:16px;line-height:1.6;margin:25px 0 20px;">Our team will carefully review your application and contact you within <strong>2-3 weeks</strong>. You may be contacted for further information or an interview.</p><div style="background:#ebf8ff;border-radius:8px;border:1px solid #bee3f8;margin:25px 0;padding:16px;"><p style="color:#2b6cb0;font-size:14px;margin:0;text-align:center;"><strong>Tip:</strong> Keep this email for your reference. You''ll need your Application ID for any inquiries.</p></div></div><!-- Footer --><div style="background:#f7fafc;border-top:1px solid #e2e8f0;padding:25px 30px;text-align:center;"><p style="color:#718096;font-size:14px;margin:0 0 10px;">Best regards,</p><p style="color:#2d3748;font-size:16px;margin:0;"><strong>IIST Internship Team</strong></p><p style="color:#a0aec0;font-size:12px;margin:20px 0 0;">This is an automated confirmation. Please do not reply to this email.<br>Indian Institute of Space Science and Technology</p></div></div></div></div>'
+      excluded_elements: {  }
+      ignore_access: false
+      exclude_empty: true
+      exclude_empty_checkbox: false
+      exclude_attachments: false
+      html: true
+      attachments: false
+      twig: false
+      theme_name: ''
+      parameters: {  }
+      debug: false
+variants: {  }

@@ -1,21 +1,29 @@
-uuid: ef4c72b1-0abe-463b-815e-c6642bbd42c1
+uuid: 5dcdc7bf-3e63-407d-90b9-e56076a32c76
 langcode: en-gb
 status: true
 dependencies:
   config:
     - field.storage.node.field_academic_year
     - node.type.internship_topic
-  module:
-    - options
+    - taxonomy.vocabulary.internship_year
 id: node.internship_topic.field_academic_year
 field_name: field_academic_year
 entity_type: node
 bundle: internship_topic
-label: 'Summer Internship Topics'
+label: 'Internship Year'
 description: ''
 required: false
 translatable: false
 default_value: {  }
 default_value_callback: ''
-settings: {  }
-field_type: list_string
+settings:
+  handler: 'default:taxonomy_term'
+  handler_settings:
+    target_bundles:
+      internship_year: internship_year
+    sort:
+      field: name
+      direction: asc
+    auto_create: false
+    auto_create_bundle: ''
+field_type: entity_reference
