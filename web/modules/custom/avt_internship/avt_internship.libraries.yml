@@ -163,3 +163,21 @@ database-management:
   dependencies:
     - core/drupal
     - core/drupal.dialog.ajax
+
+preference-validation:
+  version: 1.x
+  js:
+    js/preference-validation.js: {}
+  dependencies:
+    - core/drupal
+    - core/jquery
+    - core/once
+
+reference-email-validation:
+  version: 1.x
+  js:
+    js/reference-email-validation.js: {}
+  dependencies:
+    - core/drupal
+    - core/jquery
+    - core/once

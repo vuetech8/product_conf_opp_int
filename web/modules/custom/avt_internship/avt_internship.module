@@ -220,6 +220,319 @@ function avt_internship_form_alter(&$form, FormStateInterface $form_state, $form
 }
 
 /**
+ * Validation callback for topic preferences in summer internship webform.
+ * 
+ * Ensures that:
+ * 1. The same topic is not selected in multiple preference fields.
+ * 2. If only one topic is available, it must be selected in first preference only.
+ * 3. If only two topics are available, third preference should be empty or ignored.
+ * 
+ * This function dynamically detects fields marked with #faculty_topic_field property.
+ */
+function _avt_internship_validate_topic_preferences(&$form, FormStateInterface $form_state) {
+  // Get the topic preference fields from form state (set by webform_submission_form_alter)
+  $topic_preference_fields = $form_state->get('topic_preference_fields') ?? [];
+  
+  if (empty($topic_preference_fields)) {
+    return;
+  }
+  
+  // Check if we're on the topic preferences wizard page or final submission
+  // For wizard forms, only validate when on the relevant page or during final submit
+  $triggering_element = $form_state->getTriggeringElement();
+  $is_wizard_navigation = FALSE;
+  
+  if ($triggering_element) {
+    $button_name = $triggering_element['#name'] ?? '';
+    // Check if this is a wizard navigation button (not final submit)
+    if (strpos($button_name, 'wizard_prev') !== FALSE || 
+        strpos($button_name, 'wizard_next') !== FALSE) {
+      $is_wizard_navigation = TRUE;
+    }
+  }
+  
+  // Get the current wizard page if available
+  $current_page = $form_state->get('current_page') ?? '';
+  
+  // Check if any topic preference field has a value (user has interacted with them)
+  $has_any_preference_value = FALSE;
+  foreach ($topic_preference_fields as $field_name => $field_info) {
+    $value = $form_state->getValue($field_name);
+    $value = is_array($value) ? reset($value) : $value;
+    if (!empty($value) && $value !== '_none') {
+      $has_any_preference_value = TRUE;
+      break;
+    }
+  }
+  
+  // Skip validation if:
+  // 1. No preference values have been entered yet (user hasn't reached that page)
+  // 2. We're navigating backwards in wizard
+  if (!$has_any_preference_value) {
+    return;
+  }
+  
+  // Sort by preference position
+  uasort($topic_preference_fields, function($a, $b) {
+    return ($a['position'] ?? 99) <=> ($b['position'] ?? 99);
+  });
+  
+  // Get values for each preference field
+  $preference_values = [];
+  foreach ($topic_preference_fields as $field_name => $field_info) {
+    $value = $form_state->getValue($field_name);
+    // Clean up values (handle arrays or direct values)
+    $value = is_array($value) ? reset($value) : $value;
+    $preference_values[$field_name] = [
+      'value' => $value,
+      'position' => $field_info['position'] ?? 99,
+    ];
+  }
+  
+  // Get list of available topics to determine if we have limited options
+  $available_topics = _avt_internship_get_available_topics();
+  $topic_count = count($available_topics);
+  $preference_count = count($topic_preference_fields);
+  
+  // Collect non-empty preferences
+  $selected_values = [];
+  foreach ($preference_values as $field_name => $data) {
+    if (!empty($data['value']) && $data['value'] !== '_none') {
+      $selected_values[$field_name] = $data['value'];
+    }
+  }
+  
+  // Validation 1: Check for duplicate selections
+  $value_counts = array_count_values($selected_values);
+  $duplicates = array_filter($value_counts, function($count) {
+    return $count > 1;
+  });
+  
+  if (!empty($duplicates)) {
+    // Find which preference fields have duplicates
+    foreach ($duplicates as $duplicate_value => $count) {
+      $duplicate_fields = array_keys(array_filter($selected_values, function($val) use ($duplicate_value) {
+        return $val === $duplicate_value;
+      }));
+      
+      // Set error on the second occurrence of the duplicate
+      if (count($duplicate_fields) >= 2) {
+        $form_state->setErrorByName($duplicate_fields[1], t('You cannot select the same topic for multiple preferences. Please select different topics for each preference.'));
+      }
+    }
+  }
+  
+  // Validation 2: If only one topic exists, only first preference should have a value
+  if ($topic_count === 1 && $preference_count > 1) {
+    $first_field = array_key_first($preference_values);
+    foreach ($preference_values as $field_name => $data) {
+      if ($field_name !== $first_field && !empty($data['value']) && $data['value'] !== '_none') {
+        $form_state->setErrorByName($field_name, t('Only one topic is available. Please use only the first preference.'));
+      }
+    }
+  }
+  
+  // Validation 3: If topics are less than preference fields, later preferences should be empty
+  if ($topic_count > 0 && $topic_count < $preference_count) {
+    $position = 0;
+    foreach ($preference_values as $field_name => $data) {
+      $position++;
+      if ($position > $topic_count && !empty($data['value']) && $data['value'] !== '_none') {
+        $form_state->setErrorByName($field_name, t('Only @count topic(s) available. This preference is not applicable.', ['@count' => $topic_count]));
+      }
+    }
+  }
+  
+  // Validation 4: Ensure preferences are filled in order (no gaps) - only on final submit
+  // Skip this check during wizard navigation to allow partial filling
+  if (!$is_wizard_navigation) {
+    $first_empty_found = FALSE;
+    $first_field = array_key_first($preference_values);
+    foreach ($preference_values as $field_name => $data) {
+      $is_empty = empty($data['value']) || $data['value'] === '_none';
+      
+      if ($is_empty) {
+        $first_empty_found = TRUE;
+      } elseif ($first_empty_found) {
+        // Found a filled preference after an empty one
+        $form_state->setErrorByName($field_name, t('Please fill preferences in order. Do not skip earlier preferences.'));
+      }
+    }
+  }
+}
+
+/**
+ * Implements hook_webform_submission_form_alter().
+ * 
+ * Detects topic preference fields (marked with #faculty_topic_field) and
+ * reference approval fields (marked with #send_reference_approval) and attaches
+ * validation for preventing duplicate selections/emails.
+ */
+function avt_internship_webform_submission_form_alter(array &$form, FormStateInterface $form_state, $webform_id) {
+  // Get the webform entity
+  $webform_submission = $form_state->getFormObject()->getEntity();
+  $webform = $webform_submission->getWebform();
+  
+  // Get all elements from the webform
+  $elements = $webform->getElementsDecodedAndFlattened();
+  
+  // Find fields marked as topic preference fields
+  $topic_preference_fields = [];
+  // Find fields marked for reference approval (need unique email validation)
+  $reference_approval_fields = [];
+  
+  foreach ($elements as $key => $element) {
+    // Check for topic preference fields
+    if (!empty($element['#faculty_topic_field'])) {
+      $position = $element['#topic_preference_position'] ?? '99';
+      $topic_preference_fields[$key] = [
+        'position' => (int) $position,
+        'title' => $element['#title'] ?? $key,
+      ];
+    }
+    
+    // Check for reference approval fields (composite fields with email)
+    if (!empty($element['#send_reference_approval'])) {
+      $reference_approval_fields[$key] = [
+        'title' => $element['#title'] ?? $key,
+        'type' => $element['#type'] ?? 'unknown',
+      ];
+    }
+  }
+  
+  // If we found topic preference fields, attach validation
+  if (!empty($topic_preference_fields)) {
+    // Store the field info in form state for the validation callback
+    $form_state->set('topic_preference_fields', $topic_preference_fields);
+    
+    // Attach the preference validation JavaScript library
+    $form['#attached']['library'][] = 'avt_internship/preference-validation';
+    
+    // Pass the field names to JavaScript for frontend validation
+    $form['#attached']['drupalSettings']['avtInternship']['topicPreferenceFields'] = $topic_preference_fields;
+    
+    // Add backend validation
+    $form['#validate'][] = '_avt_internship_validate_topic_preferences';
+  }
+  
+  // If we found reference approval fields, attach email uniqueness validation
+  if (!empty($reference_approval_fields)) {
+    // Store the field info in form state for the validation callback
+    $form_state->set('reference_approval_fields', $reference_approval_fields);
+    
+    // Attach the reference email validation JavaScript library
+    $form['#attached']['library'][] = 'avt_internship/reference-email-validation';
+    
+    // Pass the field names to JavaScript for frontend validation
+    $form['#attached']['drupalSettings']['avtInternship']['referenceApprovalFields'] = $reference_approval_fields;
+    
+    // Add backend validation
+    $form['#validate'][] = '_avt_internship_validate_reference_emails';
+  }
+}
+
+/**
+ * Validation callback for reference approval emails.
+ * 
+ * Ensures that the same email is not entered for multiple references
+ * in fields marked with #send_reference_approval.
+ */
+function _avt_internship_validate_reference_emails(&$form, FormStateInterface $form_state) {
+  // Get the reference approval fields from form state
+  $reference_approval_fields = $form_state->get('reference_approval_fields') ?? [];
+  
+  if (empty($reference_approval_fields)) {
+    return;
+  }
+  
+  foreach ($reference_approval_fields as $field_name => $field_info) {
+    // Get the field value (composite field with multiple items)
+    $field_value = $form_state->getValue($field_name);
+    
+    if (empty($field_value) || !is_array($field_value)) {
+      continue;
+    }
+    
+    // Collect all email addresses from this composite field
+    $emails = [];
+    $email_positions = [];
+    
+    foreach ($field_value as $index => $item) {
+      // Skip empty items or items marked for removal
+      if (empty($item) || !is_array($item)) {
+        continue;
+      }
+      
+      // Look for email field in the composite item
+      $email = NULL;
+      if (isset($item['email'])) {
+        $email = trim(strtolower($item['email']));
+      } elseif (isset($item['email_id'])) {
+        $email = trim(strtolower($item['email_id']));
+      }
+      
+      if (!empty($email)) {
+        // Check if this email already exists
+        if (in_array($email, $emails)) {
+          // Find the first occurrence position
+          $first_position = $email_positions[$email] + 1;
+          $current_position = $index + 1;
+          
+          // Set error on the duplicate email field
+          $form_state->setErrorByName(
+            $field_name . '][' . $index . '][email',
+            t('Duplicate email address detected. The email "@email" in reference #@current is the same as reference #@first. Please provide unique email addresses for each reference.', [
+              '@email' => $email,
+              '@current' => $current_position,
+              '@first' => $first_position,
+            ])
+          );
+        } else {
+          $emails[] = $email;
+          $email_positions[$email] = $index;
+        }
+      }
+    }
+  }
+}
+
+/**
+ * Helper function to get available topics for the internship webform.
+ * 
+ * @return array
+ *   Array of available topic node IDs.
+ */
+function _avt_internship_get_available_topics() {
+  // Get the topic settings configuration
+  $config = \Drupal::config('avt_internship.topic_settings');
+  $academic_year = $config->get('current_academic_year');
+  
+  // Query for approved topics
+  $query = \Drupal::entityQuery('node')
+    ->condition('type', 'internship_topic')
+    ->condition('status', 1)
+    ->accessCheck(TRUE);
+  
+  // Add academic year filter if configured
+  if (!empty($academic_year) && \Drupal::service('entity_field.manager')->getFieldDefinitions('node', 'internship_topic')) {
+    $field_definitions = \Drupal::service('entity_field.manager')->getFieldDefinitions('node', 'internship_topic');
+    if (isset($field_definitions['field_academic_year'])) {
+      $query->condition('field_academic_year', $academic_year);
+    }
+  }
+  
+  // Add approval status filter if the field exists
+  $field_definitions = \Drupal::service('entity_field.manager')->getFieldDefinitions('node', 'internship_topic');
+  if (isset($field_definitions['field_approval_status'])) {
+    $query->condition('field_approval_status', 'approved');
+  }
+  
+  $nids = $query->execute();
+  
+  return $nids;
+}
+
+/**
  * Implements hook_webform_element_info_alter().
  * 
  * Adds custom property to webform elements to enable reference approval workflow.
