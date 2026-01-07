@@ -5,6 +5,7 @@ namespace Drupal\avt_opportunity\Form;
 use Drupal\Core\Form\FormBase;
 use Drupal\Core\Form\FormStateInterface;
 use Drupal\Core\Url;
+use Drupal\avt_opportunity\Helper\WebformDataHelper;
 use Drupal\avt_opportunity\Service\LifecycleManagementService;
 use Drupal\avt_opportunity\Service\PostApplyingConfigService;
 use Drupal\webform\Entity\WebformSubmission;
@@ -74,8 +75,8 @@ class LifecycleStatusUpdateForm extends FormBase {
     // Load submission for candidate details
     $submission = WebformSubmission::load($application['submission_id']);
     $data = $submission ? $submission->getData() : [];
-    $candidate_name = $data['full_name'] ?? $data['applicant_name'] ?? 'Unknown';
-    $candidate_email = $data['email'] ?? $data['applicant_email'] ?? 'N/A';
+    $candidate_name = WebformDataHelper::getName($data, 'Unknown');
+    $candidate_email = WebformDataHelper::getEmail($data);
 
     // Candidate info display
     $form['candidate_info'] = [

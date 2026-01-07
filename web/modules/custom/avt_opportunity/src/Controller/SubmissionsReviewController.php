@@ -6,6 +6,7 @@ use Drupal\Core\Controller\ControllerBase;
 use Drupal\Core\Link;
 use Drupal\Core\Url;
 use Drupal\Core\Render\Markup;
+use Drupal\avt_opportunity\Helper\WebformDataHelper;
 use Drupal\avt_opportunity\Service\PostApplyingConfigService;
 use Drupal\avt_opportunity\Service\LifecycleManagementService;
 use Drupal\avt_opportunity\Service\SubmissionDetailsService;
@@ -1324,8 +1325,8 @@ class SubmissionsReviewController extends ControllerBase {
         $submission = WebformSubmission::load($row['submission_id']);
         if ($submission) {
           $data = $submission->getData();
-          $candidate_name = $data['full_name'] ?? $data['applicant_name'] ?? $data['name'] ?? $candidate_name;
-          $candidate_email = $data['email'] ?? $data['email_id'] ?? $candidate_email;
+          $candidate_name = WebformDataHelper::getName($data, $candidate_name);
+          $candidate_email = WebformDataHelper::getEmail($data, $candidate_email);
         }
       }
 
@@ -1428,8 +1429,8 @@ class SubmissionsReviewController extends ControllerBase {
       $data = $submission->getData();
       $webform = $submission->getWebform();
       
-      $name = $data['full_name'] ?? $data['applicant_name'] ?? $data['name'] ?? $data['first_name'] ?? '';
-      $email = $data['email'] ?? $data['email_id'] ?? $data['email_address'] ?? '';
+      $name = WebformDataHelper::getName($data, '');
+      $email = WebformDataHelper::getEmail($data, '');
       
       // Get post info from submission data
       $submission_post_id = $data['pdf_post_apply_for'] ?? $data['post_applying_for'] ?? NULL;

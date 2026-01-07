@@ -6,6 +6,7 @@ use Drupal\Core\Database\Connection;
 use Drupal\Core\Mail\MailManagerInterface;
 use Drupal\Core\Config\ConfigFactoryInterface;
 use Drupal\Core\Url;
+use Drupal\avt_opportunity\Helper\WebformDataHelper;
 use Drupal\webform\Entity\Webform;
 use Drupal\webform\Entity\WebformSubmission;
 use Drupal\file\Entity\File;
@@ -264,8 +265,8 @@ class ReferenceApprovalService {
 
     // Get candidate info
     $data = $submission->getData();
-    $candidate_name = $data['name'] ?? ($data['applicant_name'] ?? ($data['full_name'] ?? 'Applicant'));
-    $candidate_email = $data['email'] ?? ($data['applicant_email'] ?? '');
+    $candidate_name = WebformDataHelper::getName($data, 'Applicant');
+    $candidate_email = WebformDataHelper::getEmailOrNull($data) ?? '';
 
     // Get post and department info
     $post_title = $data['post_applying_for_label'] ?? ($data['post_applying_for'] ?? 'Opportunity Position');

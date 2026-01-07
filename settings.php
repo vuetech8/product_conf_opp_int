@@ -905,3 +905,19 @@ $databases['default']['default'] = array (
   'autoload' => 'core/modules/mysql/src/Driver/Database/mysql/',
 );
 $settings['config_sync_directory'] = '../config/sync';
+
+/**
+ * AVT Communication Mail System Override.
+ * 
+ * Routes ALL Drupal emails through the AVT Communication Email API.
+ * This includes:
+ * - Password reset emails
+ * - User registration emails
+ * - Webform submission emails
+ * - Contact form emails
+ * - Any module using Drupal's mail system
+ * 
+ * The AVT Communication Mail plugin sends emails via a custom Email API
+ * and falls back to PHP mail if the API fails.
+ */
+$config['system.mail']['interface']['default'] = 'avt_communication_mail';

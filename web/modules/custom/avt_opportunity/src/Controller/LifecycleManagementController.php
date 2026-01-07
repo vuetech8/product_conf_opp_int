@@ -5,6 +5,7 @@ namespace Drupal\avt_opportunity\Controller;
 use Drupal\Core\Controller\ControllerBase;
 use Drupal\Core\Link;
 use Drupal\Core\Url;
+use Drupal\avt_opportunity\Helper\WebformDataHelper;
 use Drupal\avt_opportunity\Service\LifecycleManagementService;
 use Drupal\avt_opportunity\Service\PostApplyingConfigService;
 use Drupal\webform\Entity\WebformSubmission;
@@ -443,8 +444,8 @@ class LifecycleManagementController extends ControllerBase {
       $submission = WebformSubmission::load($app['submission_id']);
       if ($submission) {
         $data = $submission->getData();
-        $app['candidate_name'] = $data['full_name'] ?? $data['applicant_name'] ?? 'N/A';
-        $app['candidate_email'] = $data['email'] ?? $data['applicant_email'] ?? 'N/A';
+        $app['candidate_name'] = WebformDataHelper::getName($data);
+        $app['candidate_email'] = WebformDataHelper::getEmail($data);
       }
     }
 

@@ -6,6 +6,7 @@ use Drupal\Core\Controller\ControllerBase;
 use Drupal\Core\Database\Connection;
 use Drupal\Core\Render\Markup;
 use Drupal\Core\Url;
+use Drupal\avt_opportunity\Helper\WebformDataHelper;
 use Drupal\webform\Entity\WebformSubmission;
 use Symfony\Component\DependencyInjection\ContainerInterface;
 use Symfony\Component\HttpFoundation\RedirectResponse;
@@ -545,9 +546,9 @@ class OfferManagementController extends ControllerBase {
       }
     }
     
-    // Get candidate info
-    $candidate_name = $submission_data['name'] ?? $submission_data['candidate_name'] ?? 'N/A';
-    $candidate_email = $submission_data['email'] ?? $submission_data['candidate_email'] ?? 'N/A';
+    // Get candidate info using helper
+    $candidate_name = WebformDataHelper::getName($submission_data);
+    $candidate_email = WebformDataHelper::getEmail($submission_data);
     
     // Current lifecycle status
     $current_lifecycle = $app['lifecycle_status'] ?? 'waiting';

@@ -7,6 +7,7 @@ use Drupal\Core\File\FileSystemInterface;
 use Drupal\Core\Session\AccountInterface;
 use Drupal\Core\StringTranslation\StringTranslationTrait;
 use Drupal\Core\Url;
+use Drupal\avt_opportunity\Helper\WebformDataHelper;
 use Drupal\file\Entity\File;
 use Drupal\webform\Entity\WebformSubmission;
 
@@ -407,13 +408,13 @@ class OfferLetterService {
 
     // Send reminder email
     $data = $submission->getData();
-    $candidate_email = $data['email'] ?? $data['applicant_email'] ?? NULL;
+    $candidate_email = WebformDataHelper::getEmailOrNull($data);
 
     if (!$candidate_email) {
       return FALSE;
     }
 
-    $candidate_name = $data['full_name'] ?? $data['applicant_name'] ?? 'Candidate';
+    $candidate_name = WebformDataHelper::getName($data, 'Candidate');
     $post_title = $data['post_applying_for_label'] ?? $data['post_applying_for'] ?? 'Position';
 
     $accept_url = Url::fromRoute('avt_opportunity.offer_response', [
@@ -545,12 +546,12 @@ class OfferLetterService {
     $data = $submission->getData();
 
     // Get candidate email
-    $candidate_email = $data['email'] ?? $data['applicant_email'] ?? NULL;
+    $candidate_email = WebformDataHelper::getEmailOrNull($data);
     if (!$candidate_email) {
       return ['success' => FALSE, 'message' => $this->t('Candidate email not found.')];
     }
 
-    $candidate_name = $data['full_name'] ?? $data['applicant_name'] ?? 'Candidate';
+    $candidate_name = WebformDataHelper::getName($data, 'Candidate');
     $post_title = $data['post_applying_for_label'] ?? $data['post_applying_for'] ?? 'Position';
     $department_name = $data['department_applying_to_label'] ?? $data['department_applying_to'] ?? '';
 
@@ -684,8 +685,8 @@ class OfferLetterService {
     }
 
     $data = $submission->getData();
-    $candidate_email = $data['email'] ?? $data['applicant_email'] ?? NULL;
-    $candidate_name = $data['full_name'] ?? $data['applicant_name'] ?? 'Candidate';
+    $candidate_email = WebformDataHelper::getEmailOrNull($data);
+    $candidate_name = WebformDataHelper::getName($data, 'Candidate');
     $post_title = $data['post_applying_for_label'] ?? $data['post_applying_for'] ?? 'Position';
 
     if ($candidate_email) {
