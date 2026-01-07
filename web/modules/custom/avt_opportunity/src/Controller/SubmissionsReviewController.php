@@ -99,39 +99,105 @@ class SubmissionsReviewController extends ControllerBase {
   /**
    * General Submissions Review Dashboard.
    * 
-   * @deprecated General forms no longer use the post system.
-   * General forms only support Reference Approval feature.
+   * General forms do NOT have post/department/faculty selection.
+   * They support: Reference Approval, Lifecycle Management, and Offer Management.
+   * Submissions are managed directly through webform submissions.
    */
   public function generalSubmissions(Request $request) {
-    // Show deprecation notice and redirect info
-    $this->messenger()->addWarning($this->t('General Submissions Review is deprecated. General forms no longer use the post system - they only support Reference Approval.'));
-    return $this->buildSubmissionsDashboard($request, 'normal');
-  }
-
-  /**
-   * Deprecated route handler for general submissions.
-   * Shows notice that General forms don't use post system.
-   */
-  public function generalSubmissionsDeprecated(Request $request) {
     $build = [];
     
-    $build['notice'] = [
-      '#markup' => '<div class="container py-4">
-        <div class="alert alert-warning">
-          <h4 class="alert-heading"><i class="bi bi-exclamation-triangle"></i> General Submissions Review Deprecated</h4>
-          <p>General forms no longer use the post-based submission tracking system.</p>
-          <hr>
-          <p class="mb-0"><strong>What changed:</strong></p>
-          <ul>
-            <li>General forms now only support <strong>Reference Approval</strong> feature</li>
-            <li>Post configuration, lifecycle management, and offer letters are <strong>PDF Form only</strong></li>
-            <li>General form submissions are managed directly through <a href="/admin/structure/webform">Webform Submissions</a></li>
-          </ul>
-          <hr>
-          <a href="/opportunity-admin/submissions/pdf" class="btn btn-primary">Go to PDF Submissions Review</a>
-          <a href="/admin/webform" class="btn btn-outline-secondary ms-2">View All Webforms</a>
+    // Add styles
+    $build['styles'] = [
+      '#type' => 'html_tag',
+      '#tag' => 'style',
+      '#value' => '
+        .general-header { background: linear-gradient(135deg, #0d6efd 0%, #0a58ca 100%); border-radius: 12px; padding: 25px 30px; margin-bottom: 25px; color: white; }
+        .info-card { background: white; border-radius: 10px; box-shadow: 0 2px 10px rgba(0,0,0,0.08); padding: 20px; margin-bottom: 20px; }
+        .feature-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); gap: 20px; }
+        .feature-box { background: #f8f9fa; border-radius: 10px; padding: 20px; border-left: 4px solid #0d6efd; }
+        .feature-box.yes { border-left-color: #28a745; }
+        .feature-box.no { border-left-color: #dc3545; background: #fff5f5; }
+      ',
+    ];
+    
+    // Header
+    $build['header'] = [
+      '#markup' => '
+        <div class="general-header">
+          <div class="d-flex justify-content-between align-items-center flex-wrap gap-2">
+            <div>
+              <h3 class="mb-1"><i class="bi bi-clipboard-data-fill"></i> General Forms Overview</h3>
+              <p class="mb-0 opacity-75">General forms have a simplified workflow - no post/department/faculty selection</p>
+            </div>
+            <div>
+              <a href="/opportunity-admin" class="btn btn-light btn-sm">← Dashboard</a>
+            </div>
+          </div>
         </div>
-      </div>',
+      ',
+    ];
+    
+    // Explanation card
+    $build['info'] = [
+      '#markup' => '
+        <div class="info-card">
+          <h5 class="mb-3"><i class="bi bi-info-circle text-primary"></i> PDF vs General Forms</h5>
+          <div class="row">
+            <div class="col-md-6">
+              <div class="feature-box yes">
+                <h6><i class="bi bi-file-earmark-pdf text-success"></i> PDF Forms (Post-Doctoral Fellowship)</h6>
+                <ul class="mb-0 small">
+                  <li>✅ Post Configuration (Post Code, Title, Batch)</li>
+                  <li>✅ Department & Faculty Selection</li>
+                  <li>✅ Category Assignment</li>
+                  <li>✅ Application Status Tracking</li>
+                  <li>✅ Reference Approval</li>
+                  <li>✅ Lifecycle Management</li>
+                  <li>✅ Offer Management</li>
+                </ul>
+              </div>
+            </div>
+            <div class="col-md-6">
+              <div class="feature-box">
+                <h6><i class="bi bi-clipboard-data text-primary"></i> General Forms</h6>
+                <ul class="mb-0 small">
+                  <li>❌ <span class="text-muted">No Post Configuration</span></li>
+                  <li>❌ <span class="text-muted">No Department/Faculty Selection</span></li>
+                  <li>❌ <span class="text-muted">No Category Assignment</span></li>
+                  <li>✅ Reference Approval</li>
+                  <li>✅ Lifecycle Management (via Offer Management)</li>
+                  <li>✅ Offer Management</li>
+                </ul>
+              </div>
+            </div>
+          </div>
+        </div>
+      ',
+    ];
+    
+    // Action cards
+    $build['actions'] = [
+      '#markup' => '
+        <div class="feature-grid">
+          <div class="info-card">
+            <h5><i class="bi bi-envelope-check text-success"></i> Reference Approval</h5>
+            <p class="text-muted small">Manage reference requests and approvals for General form submissions.</p>
+            <a href="/opportunity-admin/reference-approval" class="btn btn-outline-success btn-sm">Go to Reference Approval</a>
+          </div>
+          
+          <div class="info-card">
+            <h5><i class="bi bi-send text-primary"></i> Offer Management</h5>
+            <p class="text-muted small">Send offers and manage lifecycle for accepted candidates.</p>
+            <a href="/opportunity-admin/offer-management?form_type=general" class="btn btn-outline-primary btn-sm">Go to Offer Management</a>
+          </div>
+          
+          <div class="info-card">
+            <h5><i class="bi bi-ui-checks-grid text-info"></i> Webform Submissions</h5>
+            <p class="text-muted small">View all General form submissions directly in Webform.</p>
+            <a href="/admin/structure/webform" class="btn btn-outline-info btn-sm">View Webforms</a>
+          </div>
+        </div>
+      ',
     ];
     
     return $build;
