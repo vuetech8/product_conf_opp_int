@@ -248,7 +248,7 @@ class OpportunityAdminDashboardController extends ControllerBase {
             <i class="bi bi-inbox-fill"></i> Review General Submissions
             ' . ($general_stats['pending'] > 0 ? '<span class="position-absolute top-0 start-100 translate-middle badge rounded-pill bg-danger">' . $general_stats['pending'] . '</span>' : '') . '
           </a>
-          <a href="/admin/structure/webform" class="btn btn-outline-info">
+          <a href="/admin/webform" class="btn btn-outline-info">
             <i class="bi bi-ui-checks"></i> Manage General Forms
           </a>';
     
@@ -410,7 +410,7 @@ class OpportunityAdminDashboardController extends ControllerBase {
                 </a>
               </div>
               <div class="col-lg-3 col-md-6">
-                <a href="/admin/structure/webform" class="btn btn-success w-100 py-3">
+                <a href="/admin/webform" class="btn btn-success w-100 py-3">
                   <i class="bi bi-ui-checks-grid d-block mb-1" style="font-size: 1.5rem;"></i>
                   📝 Webforms
                 </a>
@@ -878,7 +878,7 @@ class OpportunityAdminDashboardController extends ControllerBase {
         <li>View form submissions</li>
         <li>Export submission data</li>
       </ul>
-      <a href="/admin/structure/webform" class="btn btn-success btn-settings">
+      <a href="/admin/webform" class="btn btn-success btn-settings">
         <i class="bi bi-gear"></i> Manage Webforms
       </a>
     </div>';

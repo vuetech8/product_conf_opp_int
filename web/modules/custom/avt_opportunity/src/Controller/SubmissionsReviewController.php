@@ -129,7 +129,7 @@ class SubmissionsReviewController extends ControllerBase {
           </ul>
           <hr>
           <a href="/opportunity-admin/submissions/pdf" class="btn btn-primary">Go to PDF Submissions Review</a>
-          <a href="/admin/structure/webform" class="btn btn-outline-secondary ms-2">View All Webforms</a>
+          <a href="/admin/webform" class="btn btn-outline-secondary ms-2">View All Webforms</a>
         </div>
       </div>',
     ];

@@ -54,16 +54,30 @@ class PostApplyingDeleteForm extends ConfirmFormBase {
       return $this->redirect('avt_opportunity.post_config_list');
     }
 
-    // Check for existing applications
+    // Check for existing applications - prevent deletion if any exist
     $app_count = $this->postConfigService->getApplicationCount($post_id);
     
     if ($app_count > 0) {
-      $form['warning'] = [
-        '#markup' => '<div class="alert alert-danger"><strong>' . $this->t('Warning:') . '</strong> ' . 
-          $this->t('This post has @count application(s). Deleting it will also remove all application tracking records.', [
+      $form['error'] = [
+        '#markup' => '<div class="alert alert-danger" style="background: #f8d7da; border: 1px solid #f5c6cb; padding: 15px; border-radius: 8px; margin-bottom: 20px;"><strong>❌ ' . $this->t('Cannot Delete:') . '</strong> ' . 
+          $this->t('This post has @count submitted application(s). You cannot delete a post configuration that has applications. Please contact administrator if you need to remove this post.', [
             '@count' => $app_count,
           ]) . '</div>',
       ];
+      
+      $form['actions'] = [
+        '#type' => 'actions',
+      ];
+      $form['actions']['cancel'] = [
+        '#type' => 'link',
+        '#title' => $this->t('Back to List'),
+        '#url' => $this->getCancelUrl(),
+        '#attributes' => [
+          'class' => ['button'],
+        ],
+      ];
+      
+      return $form;
     }
 
     return parent::buildForm($form, $form_state);

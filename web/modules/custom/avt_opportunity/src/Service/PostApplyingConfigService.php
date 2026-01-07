@@ -611,15 +611,22 @@ class PostApplyingConfigService {
    *
    * @param int $post_id
    *   The post ID to delete.
+   *
+   * @return bool
+   *   TRUE if deleted, FALSE if applications exist.
+   *
+   * @throws \Exception
+   *   If post has submitted applications.
    */
   public function deletePostConfig($post_id) {
+    // Check if any applications exist for this post
+    $app_count = $this->getApplicationCount($post_id);
+    if ($app_count > 0) {
+      throw new \Exception(t('Cannot delete post configuration. @count application(s) have been submitted for this post. Please remove or reassign the applications first.', ['@count' => $app_count]));
+    }
+
     // Delete department-faculty mappings
     $this->database->delete('avt_post_department_faculty')
-      ->condition('post_id', $post_id)
-      ->execute();
-    
-    // Delete application records
-    $this->database->delete('avt_post_candidate_applications')
       ->condition('post_config_id', $post_id)
       ->execute();
     
@@ -627,6 +634,8 @@ class PostApplyingConfigService {
     $this->database->delete('avt_post_applying_config')
       ->condition('id', $post_id)
       ->execute();
+
+    return TRUE;
   }
 
   /**
