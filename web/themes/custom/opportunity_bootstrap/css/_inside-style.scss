@@ -472,3 +472,43 @@
         border-radius: 8px;
     }
 }
+.webform-submission-form {
+    .field-suffix {
+        display: none;
+    }
+
+    .js-form-submit {
+        width: auto;
+    }
+    .webform-multiple-add {
+        display: none;
+    }
+    .tabledrag-toggle-weight {
+        color: #fff;
+    }
+    .js-form-item {
+        ul {
+            @include unorder-list();
+            li {
+                display: flex;
+                &::before {
+                    content: "\f231";
+                    font-family: bootstrap-icons !important;
+                    color: c.$iist-primary-color;
+                }
+            }
+        }
+    }
+
+    .form-actions {
+        .btn-primary {
+            width: fit-content;
+            gap: 10px;
+            background-color: c.$iist-secondary-color;
+        }
+    }
+}
+
+.webform-multiple-table td input[type="image"] {
+    float: left;
+}

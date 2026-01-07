@@ -2591,6 +2591,45 @@ textarea {
   border-radius: 8px;
 }
 
+.webform-submission-form .field-suffix {
+  display: none;
+}
+.webform-submission-form .js-form-submit {
+  width: auto;
+}
+.webform-submission-form .webform-multiple-add {
+  display: none;
+}
+.webform-submission-form .tabledrag-toggle-weight {
+  color: #fff;
+}
+.webform-submission-form .js-form-item ul {
+  padding: 0px;
+  margin: 0px;
+  list-style-type: none;
+}
+.webform-submission-form .js-form-item ul li {
+  display: -webkit-box;
+  display: -ms-flexbox;
+  display: flex;
+}
+.webform-submission-form .js-form-item ul li::before {
+  content: "\f231";
+  font-family: bootstrap-icons !important;
+  color: #FD9226;
+}
+.webform-submission-form .form-actions .btn-primary {
+  width: -webkit-fit-content;
+  width: -moz-fit-content;
+  width: fit-content;
+  gap: 10px;
+  background-color: #31849b;
+}
+
+.webform-multiple-table td input[type=image] {
+  float: left;
+}
+
 .card-grid .view-content {
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(370px, 1fr));
