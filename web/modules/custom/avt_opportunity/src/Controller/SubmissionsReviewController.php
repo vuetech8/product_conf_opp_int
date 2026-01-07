@@ -101,10 +101,40 @@ class SubmissionsReviewController extends ControllerBase {
    * 
    * General forms do NOT have post/department/faculty selection.
    * They support: Reference Approval, Lifecycle Management, and Offer Management.
-   * Submissions are managed directly through webform submissions.
+   * Submissions are fetched directly from webform submissions.
    */
   public function generalSubmissions(Request $request) {
     $build = [];
+    
+    // Get filter parameters
+    $filter_webform = $request->query->get('webform_id', '');
+    $filter_status = $request->query->get('status', '');
+    $search_query = $request->query->get('search', '');
+    $page = (int) $request->query->get('page', 0);
+    $items_per_page = 25;
+    
+    // Get all General Form webforms
+    $general_webforms = $this->getWebformsByType('normal');
+    
+    // Build webform options
+    $webform_options = '<option value="">-- Select Form --</option>';
+    foreach ($general_webforms as $wf_id => $wf_label) {
+      $selected = ($filter_webform == $wf_id) ? ' selected' : '';
+      $webform_options .= '<option value="' . htmlspecialchars($wf_id) . '"' . $selected . '>' . htmlspecialchars($wf_label) . '</option>';
+    }
+    
+    // Status options for general forms
+    $status_options = [
+      '' => 'All Status',
+      'pending' => 'Pending Review',
+      'approved' => 'Approved',
+      'rejected' => 'Rejected',
+    ];
+    $status_select = '';
+    foreach ($status_options as $val => $label) {
+      $selected = ($filter_status == $val) ? ' selected' : '';
+      $status_select .= '<option value="' . $val . '"' . $selected . '>' . $label . '</option>';
+    }
     
     // Add styles
     $build['styles'] = [
@@ -112,95 +142,267 @@ class SubmissionsReviewController extends ControllerBase {
       '#tag' => 'style',
       '#value' => '
         .general-header { background: linear-gradient(135deg, #0d6efd 0%, #0a58ca 100%); border-radius: 12px; padding: 25px 30px; margin-bottom: 25px; color: white; }
-        .info-card { background: white; border-radius: 10px; box-shadow: 0 2px 10px rgba(0,0,0,0.08); padding: 20px; margin-bottom: 20px; }
-        .feature-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); gap: 20px; }
-        .feature-box { background: #f8f9fa; border-radius: 10px; padding: 20px; border-left: 4px solid #0d6efd; }
-        .feature-box.yes { border-left-color: #28a745; }
-        .feature-box.no { border-left-color: #dc3545; background: #fff5f5; }
+        .filter-card { background: white; border-radius: 10px; box-shadow: 0 2px 10px rgba(0,0,0,0.08); padding: 20px; margin-bottom: 20px; }
+        .submissions-table { background: white; border-radius: 10px; box-shadow: 0 2px 10px rgba(0,0,0,0.08); }
+        .submissions-table th { background: #f8f9fa; font-weight: 600; }
+        .status-badge { padding: 4px 10px; border-radius: 20px; font-size: 12px; font-weight: 500; }
+        .status-pending { background: #fff3cd; color: #856404; }
+        .status-approved { background: #d4edda; color: #155724; }
+        .status-rejected { background: #f8d7da; color: #721c24; }
+        .action-btn { padding: 4px 10px; font-size: 12px; }
+        .empty-state { text-align: center; padding: 60px 20px; color: #6c757d; }
       ',
     ];
     
     // Header
     $build['header'] = [
-      '#markup' => '
+      '#markup' => Markup::create('
         <div class="general-header">
           <div class="d-flex justify-content-between align-items-center flex-wrap gap-2">
             <div>
-              <h3 class="mb-1"><i class="bi bi-clipboard-data-fill"></i> General Forms Overview</h3>
-              <p class="mb-0 opacity-75">General forms have a simplified workflow - no post/department/faculty selection</p>
+              <h3 class="mb-1"><i class="bi bi-clipboard-data-fill"></i> General Submissions Review</h3>
+              <p class="mb-0 opacity-75">Review and manage general form submissions</p>
             </div>
             <div>
               <a href="/opportunity-admin" class="btn btn-light btn-sm">← Dashboard</a>
             </div>
           </div>
         </div>
-      ',
+      '),
     ];
     
-    // Explanation card
-    $build['info'] = [
-      '#markup' => '
-        <div class="info-card">
-          <h5 class="mb-3"><i class="bi bi-info-circle text-primary"></i> PDF vs General Forms</h5>
-          <div class="row">
-            <div class="col-md-6">
-              <div class="feature-box yes">
-                <h6><i class="bi bi-file-earmark-pdf text-success"></i> PDF Forms (Post-Doctoral Fellowship)</h6>
-                <ul class="mb-0 small">
-                  <li>✅ Post Configuration (Post Code, Title, Batch)</li>
-                  <li>✅ Department & Faculty Selection</li>
-                  <li>✅ Category Assignment</li>
-                  <li>✅ Application Status Tracking</li>
-                  <li>✅ Reference Approval</li>
-                  <li>✅ Lifecycle Management</li>
-                  <li>✅ Offer Management</li>
-                </ul>
+    // Filter form
+    $build['filters'] = [
+      '#markup' => Markup::create('
+        <div class="filter-card">
+          <h5 class="mb-3"><i class="bi bi-funnel text-primary"></i> Filter Submissions</h5>
+          <form method="get" action="/opportunity-admin/submissions/general">
+            <div class="row g-3">
+              <div class="col-md-4">
+                <label class="form-label">Select Form <span class="text-danger">*</span></label>
+                <select name="webform_id" class="form-select" onchange="this.form.submit()">
+                  ' . $webform_options . '
+                </select>
               </div>
-            </div>
-            <div class="col-md-6">
-              <div class="feature-box">
-                <h6><i class="bi bi-clipboard-data text-primary"></i> General Forms</h6>
-                <ul class="mb-0 small">
-                  <li>❌ <span class="text-muted">No Post Configuration</span></li>
-                  <li>❌ <span class="text-muted">No Department/Faculty Selection</span></li>
-                  <li>❌ <span class="text-muted">No Category Assignment</span></li>
-                  <li>✅ Reference Approval</li>
-                  <li>✅ Lifecycle Management (via Offer Management)</li>
-                  <li>✅ Offer Management</li>
-                </ul>
+              ' . ($filter_webform ? '
+              <div class="col-md-3">
+                <label class="form-label">Status</label>
+                <select name="status" class="form-select">
+                  ' . $status_select . '
+                </select>
               </div>
+              <div class="col-md-3">
+                <label class="form-label">Search</label>
+                <input type="text" name="search" class="form-control" placeholder="Name, Email..." value="' . htmlspecialchars($search_query) . '">
+              </div>
+              <div class="col-md-2 d-flex align-items-end">
+                <button type="submit" class="btn btn-primary w-100">
+                  <i class="bi bi-search"></i> Filter
+                </button>
+              </div>
+              ' : '<div class="col-md-8"><p class="text-muted mt-4">↑ Select a form to see submissions</p></div>') . '
             </div>
-          </div>
+          </form>
         </div>
-      ',
+      '),
     ];
     
-    // Action cards
-    $build['actions'] = [
-      '#markup' => '
-        <div class="feature-grid">
-          <div class="info-card">
-            <h5><i class="bi bi-envelope-check text-success"></i> Reference Approval</h5>
-            <p class="text-muted small">Manage reference requests and approvals for General form submissions.</p>
-            <a href="/opportunity-admin/reference-approval" class="btn btn-outline-success btn-sm">Go to Reference Approval</a>
-          </div>
+    // If webform is selected, show submissions
+    if ($filter_webform) {
+      $submissions = $this->getGeneralFormSubmissions($filter_webform, $filter_status, $search_query, $page, $items_per_page);
+      $total_count = $this->getGeneralFormSubmissionsCount($filter_webform, $filter_status, $search_query);
+      
+      if (!empty($submissions)) {
+        // Build table rows
+        $rows_html = '';
+        foreach ($submissions as $sub) {
+          $status_class = 'status-pending';
+          if ($sub['status'] === 'approved') $status_class = 'status-approved';
+          if ($sub['status'] === 'rejected') $status_class = 'status-rejected';
           
-          <div class="info-card">
-            <h5><i class="bi bi-send text-primary"></i> Offer Management</h5>
-            <p class="text-muted small">Send offers and manage lifecycle for accepted candidates.</p>
-            <a href="/opportunity-admin/offer-management?form_type=general" class="btn btn-outline-primary btn-sm">Go to Offer Management</a>
-          </div>
+          $rows_html .= '
+            <tr>
+              <td>' . $sub['sid'] . '</td>
+              <td>
+                <strong>' . htmlspecialchars($sub['name']) . '</strong><br>
+                <small class="text-muted">' . htmlspecialchars($sub['email']) . '</small>
+              </td>
+              <td>' . date('d M Y, h:i A', $sub['created']) . '</td>
+              <td><span class="status-badge ' . $status_class . '">' . ucfirst($sub['status']) . '</span></td>
+              <td>
+                <a href="/admin/structure/webform/manage/' . $filter_webform . '/submission/' . $sub['sid'] . '" class="btn btn-outline-primary btn-sm action-btn" target="_blank">
+                  <i class="bi bi-eye"></i> View
+                </a>
+              </td>
+            </tr>
+          ';
+        }
+        
+        $build['submissions'] = [
+          '#markup' => Markup::create('
+            <div class="submissions-table">
+              <table class="table table-hover mb-0">
+                <thead>
+                  <tr>
+                    <th width="80">ID</th>
+                    <th>Candidate</th>
+                    <th>Submitted</th>
+                    <th>Status</th>
+                    <th width="100">Actions</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  ' . $rows_html . '
+                </tbody>
+              </table>
+            </div>
+          '),
+        ];
+        
+        // Pagination
+        if ($total_count > $items_per_page) {
+          $total_pages = ceil($total_count / $items_per_page);
+          $pagination_html = '<nav class="mt-4"><ul class="pagination justify-content-center">';
           
-          <div class="info-card">
-            <h5><i class="bi bi-ui-checks-grid text-info"></i> Webform Submissions</h5>
-            <p class="text-muted small">View all General form submissions directly in Webform.</p>
-            <a href="/admin/structure/webform" class="btn btn-outline-info btn-sm">View Webforms</a>
+          for ($i = 0; $i < $total_pages; $i++) {
+            $active = ($i == $page) ? ' active' : '';
+            $pagination_html .= '<li class="page-item' . $active . '"><a class="page-link" href="?webform_id=' . $filter_webform . '&status=' . $filter_status . '&search=' . urlencode($search_query) . '&page=' . $i . '">' . ($i + 1) . '</a></li>';
+          }
+          
+          $pagination_html .= '</ul></nav>';
+          $build['pagination'] = ['#markup' => Markup::create($pagination_html)];
+        }
+        
+        // Summary
+        $build['summary'] = [
+          '#markup' => Markup::create('<p class="text-muted mt-3">Showing ' . count($submissions) . ' of ' . $total_count . ' submissions</p>'),
+        ];
+      }
+      else {
+        $build['empty'] = [
+          '#markup' => Markup::create('
+            <div class="submissions-table">
+              <div class="empty-state">
+                <i class="bi bi-inbox" style="font-size: 48px;"></i>
+                <h5 class="mt-3">No Submissions Found</h5>
+                <p>No submissions match your filter criteria.</p>
+              </div>
+            </div>
+          '),
+        ];
+      }
+    }
+    else {
+      // Show info when no form selected
+      $build['info'] = [
+        '#markup' => Markup::create('
+          <div class="filter-card">
+            <div class="row">
+              <div class="col-md-6">
+                <h6><i class="bi bi-info-circle text-primary"></i> How General Forms Work</h6>
+                <ul class="small text-muted">
+                  <li>General forms have a simplified workflow</li>
+                  <li>No post/department/faculty selection</li>
+                  <li>Submissions tracked directly via Webform</li>
+                  <li>Reference Approval available for all general forms</li>
+                </ul>
+              </div>
+              <div class="col-md-6">
+                <h6><i class="bi bi-link-45deg text-success"></i> Quick Links</h6>
+                <a href="/opportunity-admin/reference-approval" class="btn btn-outline-success btn-sm me-2 mb-2">Reference Approval</a>
+                <a href="/opportunity-admin/offer-management?form_type=general" class="btn btn-outline-primary btn-sm mb-2">Offer Management</a>
+              </div>
+            </div>
           </div>
-        </div>
-      ',
-    ];
+        '),
+      ];
+    }
     
     return $build;
+  }
+  
+  /**
+   * Get submissions for a general form webform.
+   */
+  protected function getGeneralFormSubmissions($webform_id, $status = '', $search = '', $page = 0, $limit = 25) {
+    $submissions = [];
+    
+    $query = $this->database->select('webform_submission', 'ws')
+      ->fields('ws', ['sid', 'created', 'completed'])
+      ->condition('ws.webform_id', $webform_id)
+      ->orderBy('ws.created', 'DESC')
+      ->range($page * $limit, $limit);
+    
+    // Join to get name and email for search
+    $query->leftJoin('webform_submission_data', 'wsd_name', 'ws.sid = wsd_name.sid AND wsd_name.name IN (:name_fields[])', [':name_fields[]' => ['name', 'full_name', 'candidate_name', 'applicant_name']]);
+    $query->leftJoin('webform_submission_data', 'wsd_email', 'ws.sid = wsd_email.sid AND wsd_email.name IN (:email_fields[])', [':email_fields[]' => ['email', 'email_id', 'email_address', 'candidate_email']]);
+    
+    // Search filter
+    if ($search) {
+      $or = $query->orConditionGroup()
+        ->condition('wsd_name.value', '%' . $this->database->escapeLike($search) . '%', 'LIKE')
+        ->condition('wsd_email.value', '%' . $this->database->escapeLike($search) . '%', 'LIKE');
+      $query->condition($or);
+    }
+    
+    $results = $query->execute()->fetchAll(\PDO::FETCH_ASSOC);
+    
+    foreach ($results as $row) {
+      // Load full submission to get data
+      $submission = WebformSubmission::load($row['sid']);
+      if (!$submission) continue;
+      
+      $data = $submission->getData();
+      
+      // Use WebformDataHelper to get name and email
+      $name = \Drupal\avt_opportunity\Helper\WebformDataHelper::getName($data);
+      $email = \Drupal\avt_opportunity\Helper\WebformDataHelper::getEmail($data);
+      
+      // Determine status (from reference approval or other tracking)
+      $sub_status = 'pending';
+      // Check if there's a reference approval status
+      $ref_status = $this->database->select('avt_opportunity_reference_approvals', 'ra')
+        ->fields('ra', ['status'])
+        ->condition('submission_id', $row['sid'])
+        ->execute()
+        ->fetchField();
+      
+      if ($ref_status) {
+        $sub_status = $ref_status;
+      }
+      
+      // Apply status filter
+      if ($status && $sub_status !== $status) {
+        continue;
+      }
+      
+      $submissions[] = [
+        'sid' => $row['sid'],
+        'name' => $name,
+        'email' => $email,
+        'created' => $row['created'],
+        'status' => $sub_status,
+      ];
+    }
+    
+    return $submissions;
+  }
+  
+  /**
+   * Get count of submissions for a general form.
+   */
+  protected function getGeneralFormSubmissionsCount($webform_id, $status = '', $search = '') {
+    $query = $this->database->select('webform_submission', 'ws')
+      ->condition('ws.webform_id', $webform_id);
+    
+    $query->addExpression('COUNT(DISTINCT ws.sid)', 'count');
+    
+    if ($search) {
+      $query->leftJoin('webform_submission_data', 'wsd', 'ws.sid = wsd.sid');
+      $query->condition('wsd.value', '%' . $this->database->escapeLike($search) . '%', 'LIKE');
+    }
+    
+    return (int) $query->execute()->fetchField();
   }
 
   /**
