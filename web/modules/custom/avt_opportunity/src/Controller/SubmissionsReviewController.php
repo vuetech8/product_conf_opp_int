@@ -867,7 +867,7 @@ class SubmissionsReviewController extends ControllerBase {
             </div>
             <div class="table-responsive">
               <table class="table table-hover mb-0">
-                <thead style="background-color: #31849b !important;">
+                <thead style="background-color: #282828 !important;">
                   <tr>
                     <th style="width: 40px; color: #fff;"></th>
                     <th style="width: 70px; color: #fff;">ID</th>

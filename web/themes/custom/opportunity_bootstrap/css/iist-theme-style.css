@@ -207,7 +207,7 @@ a {
 }
 
 a:hover {
-  color: #31849b;
+  color: #282828;
   text-decoration: underline;
 }
 
@@ -538,7 +538,7 @@ a {
   color: #FD9226;
 }
 a:hover {
-  color: #31849b;
+  color: #282828;
 }
 
 strong {
@@ -562,7 +562,7 @@ table {
   font-size: 1rem;
 }
 table thead {
-  background-color: #31849b;
+  background-color: #282828;
   color: #ffffff;
 }
 table tbody tr {
@@ -690,7 +690,7 @@ table tbody tr td {
   display: -webkit-box;
   display: -ms-flexbox;
   display: flex;
-  color: #31849b !important;
+  color: #282828 !important;
 }
 .upcoming-events-list-rightside .item-list ul li .event-list .event-info .event-title a {
   font-family: "Lato-Bold";
@@ -986,7 +986,7 @@ textarea {
 }
 
 .secondary-menu-section {
-  background-color: #156278;
+  background-color: #282828;
   padding-top: 5px;
   padding-bottom: 5px;
   padding-left: 0px;
@@ -1250,7 +1250,7 @@ textarea {
 }
 
 .navigation-section {
-  background-color: #31849b;
+  background-color: #282828;
   padding-left: 0px;
   padding-right: 0px;
 }
@@ -1375,11 +1375,11 @@ textarea {
           column-gap: 20px;
 }
 .navigation-section .tbm .tbm-nav {
-  background-color: #31849b;
+  background-color: #282828;
 }
 .navigation-section .tbm .tbm-collapse {
   padding-top: 50px;
-  background: #31849b;
+  background: #282828;
 }
 @media (min-width: 1200px) {
   .navigation-section .tbm .tbm-collapse {
@@ -1387,7 +1387,7 @@ textarea {
   }
 }
 .navigation-section .tbm .tbm-button {
-  background-color: #31849b;
+  background-color: #282828;
   border: 0px;
   margin: 0px;
 }
@@ -1574,7 +1574,7 @@ textarea {
   border-radius: 50px;
 }
 .director-menu ul li .nav-link:hover {
-  background-color: #31849b;
+  background-color: #282828;
   text-decoration: none;
 }
 .director-menu .nav-item.menu-item--expanded > .menu {
@@ -1608,7 +1608,7 @@ textarea {
 }
 .director-menu .nav-item .menu .nav-item:hover a {
   padding-left: 1.5rem;
-  background: #31849b;
+  background: #282828;
 }
 .director-menu .nav.menu--vertical .nav-item.menu-item--expanded > .menu {
   position: relative;
@@ -1646,7 +1646,7 @@ textarea {
       -ms-flex-align: center;
           align-items: center;
   padding: 10px;
-  background: #31849b;
+  background: #282828;
   color: white;
 }
 .calendar-header h2 {
@@ -2031,7 +2031,7 @@ textarea {
   gap: 8px;
 }
 .home-page-job-list-section .home-latest-job-list .card .bottom-block .right-block a {
-  background-color: #31849b;
+  background-color: #282828;
   color: #fff;
   padding: 4px 12px 6px 12px;
   border-radius: 50px;
@@ -2090,7 +2090,7 @@ textarea {
   color: #fff;
 }
 .home-page-button-block .col-12 .block-inline-blocktitle-description-and-icon-card:hover {
-  background-color: #31849b;
+  background-color: #282828;
 }
 
 .page-breadcum {
@@ -2199,7 +2199,7 @@ textarea {
   font-family: "Lato-Bold";
 }
 .user-manuals-block .item .content .field--name-field-body a {
-  background-color: #31849b;
+  background-color: #282828;
   color: #fff;
   text-decoration: none;
   padding: 5px 25px;
@@ -2311,7 +2311,7 @@ textarea {
   font-size: 1.5rem;
 }
 .opportunity-isro-vent-block .views-view-responsive-grid .views-view-responsive-grid__item .event-card .event-info .event-title a {
-  color: #31849b;
+  color: #282828;
 }
 .opportunity-isro-vent-block .views-view-responsive-grid .views-view-responsive-grid__item .event-card .event-info .event-title a:hover {
   color: #FD9226;
@@ -2354,7 +2354,7 @@ textarea {
 .general-forms-section .view-content .views-row .card .card-body .icon {
   width: 100px;
   background: #fff;
-  border: 2px solid #31849b;
+  border: 2px solid #282828;
   height: 100px;
   border-radius: 100%;
   padding: 20px;
@@ -2370,7 +2370,7 @@ textarea {
   margin-top: 15px;
 }
 .general-forms-section .view-content .views-row .card .card-body .card-title a {
-  color: #31849b;
+  color: #282828;
 }
 .general-forms-section .view-content .views-row .card .card-body .card-title a:hover {
   color: #FD9226;
@@ -2409,7 +2409,7 @@ textarea {
   color: #fff !important;
 }
 .taxonomy-term-details .taxonomy-term table .list-group-item .btn:hover {
-  background-color: #31849b;
+  background-color: #282828;
 }
 
 .deputy-register-contact-block h2 {
@@ -2489,7 +2489,7 @@ textarea {
   color: #fff;
 }
 .computing-grid-block .col-12 .block-inline-blocktitle-description-and-icon-card:hover {
-  background-color: #31849b;
+  background-color: #282828;
 }
 
 .job-positions-desc-block h2 {
@@ -2505,7 +2505,7 @@ textarea {
 }
 
 .opportunity-left-sidemenu {
-  background: #156278;
+  background: #282828;
   padding: 20px 15px;
 }
 .opportunity-left-sidemenu .left-menubar ul {
@@ -2550,7 +2550,7 @@ textarea {
 .opportunity-accordion .field__item .field--name-field-accordion-heading {
   padding: 10px 15px;
   color: #fff;
-  background-color: #31849b;
+  background-color: #282828;
   font-size: 1.2rem;
   margin-bottom: 0px;
   font-family: "Lato-Bold";
@@ -2585,7 +2585,7 @@ textarea {
   display: -ms-flexbox;
   display: flex;
   gap: 50px;
-  background: #11718c;
+  background: #000000;
   color: #fff;
   padding: 20px;
   border-radius: 8px;
@@ -2623,7 +2623,7 @@ textarea {
   width: -moz-fit-content;
   width: fit-content;
   gap: 10px;
-  background-color: #31849b;
+  background-color: #282828;
 }
 
 .webform-multiple-table td input[type=image] {
@@ -2659,7 +2659,7 @@ textarea {
 }
 .card-grid .card .card-body h5 {
   margin-bottom: 0px;
-  color: #31849b;
+  color: #282828;
   font-family: "Lato-Bold";
   -webkit-transition: all 0.5s;
   transition: all 0.5s;
@@ -2674,13 +2674,13 @@ textarea {
           justify-content: end;
   background-color: transparent;
   border: 0px;
-  border-bottom: 5px solid #31849b;
+  border-bottom: 5px solid #282828;
 }
 .card-grid .card .card-footer .field--type-link {
   display: none;
 }
 .card-grid .card .card-footer .btn-know-more {
-  background-color: #31849b;
+  background-color: #282828;
   color: #fff;
   padding: 2px 10px 0px 10px;
   border-top-left-radius: 10px;
@@ -2700,7 +2700,7 @@ footer {
   background-color: #ffffff;
 }
 footer .footer-section1 {
-  background-color: #31849b;
+  background-color: #282828;
   padding: 40px 0px;
   padding-left: 0px;
   padding-right: 0px;
@@ -2828,7 +2828,7 @@ footer hr {
 footer .footer-section3 {
   padding-left: 0px;
   padding-right: 0px;
-  background: #11718c;
+  background: #000000;
   padding-bottom: 10px;
   padding-top: 10px;
   color: #ccc;

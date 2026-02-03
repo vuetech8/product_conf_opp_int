@@ -1,5 +1,5 @@
 .secondary-menu-section {
-    background-color: #156278;
+    background-color: #282828;
     padding-top: 5px;
     padding-bottom: 5px;
     @include margin-left-right();
@@ -385,7 +385,7 @@
 
         .tbm-collapse {
             padding-top: 50px;
-            background: #31849b;
+            background: #282828;
 
             @include mymedia(1200px) {
                 padding-top: 0px;

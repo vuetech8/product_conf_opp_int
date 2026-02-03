@@ -1,8 +1,8 @@
-name: opportunityweb11
+name: AVTOpportunity
 recipe: drupal11
 config:
   webroot: web
-  php: '8.3'
+  php: '8.4'
 services:
   pma:
     type: phpmyadmin
@@ -12,6 +12,6 @@ services:
     type: mariadb:10.6
     portforward: true
     creds:
-      user: opportunity_webdevu11
-      password: opportunity_webdevp11
-      database: opportunity_webdevu11
+      user: avt_opportunityu11
+      password: avt_opportunityp11
+      database: avt_opportunityu11

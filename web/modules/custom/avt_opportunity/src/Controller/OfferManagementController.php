@@ -234,7 +234,7 @@ class OfferManagementController extends ControllerBase {
         .stat-card { border-radius: 10px; padding: 20px; text-align: center; border: 2px solid; transition: transform 0.2s; }
         .stat-card:hover { transform: translateY(-3px); }
         .filter-card { background: #f8f9fa; border-radius: 10px; padding: 20px; margin-bottom: 20px; }
-        .table th { background: #31849b !important; color: white; }
+        .table th { background: #282828 !important; color: white; }
         .filter-step { position: relative; }
         .filter-step.disabled { opacity: 0.5; pointer-events: none; }
         .filter-step-number { position: absolute; top: -8px; left: 10px; background: #6366f1; color: white; border-radius: 50%; width: 20px; height: 20px; font-size: 11px; display: flex; align-items: center; justify-content: center; }
