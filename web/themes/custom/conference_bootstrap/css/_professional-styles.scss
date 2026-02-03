@@ -1,0 +1,892 @@
+/**
+ * Professional Conference System Styles
+ * Enterprise-grade styling for corporate & government clients
+ * Version: 2.0
+ */
+
+@use "partial/color" as c;
+@use "partial/fonts" as f;
+
+// ===================================================
+// PROFESSIONAL MIXINS
+// ===================================================
+
+@mixin professional-card {
+  background: #ffffff;
+  border-radius: 16px;
+  box-shadow: c.$shadow-md;
+  transition: all 0.4s cubic-bezier(0.165, 0.84, 0.44, 1);
+  border: 1px solid rgba(0, 0, 0, 0.04);
+  
+  &:hover {
+    transform: translateY(-8px);
+    box-shadow: c.$shadow-lg;
+  }
+}
+
+@mixin glass-effect {
+  background: rgba(255, 255, 255, 0.95);
+  backdrop-filter: blur(20px);
+  -webkit-backdrop-filter: blur(20px);
+}
+
+@mixin gradient-border {
+  position: relative;
+  
+  &::before {
+    content: '';
+    position: absolute;
+    top: 0;
+    left: 0;
+    right: 0;
+    height: 4px;
+    background: linear-gradient(90deg, c.$iist-primary-color, c.$iist-gradient-start, c.$iist-gradient-end);
+    border-radius: 16px 16px 0 0;
+  }
+}
+
+@mixin professional-button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  padding: 14px 32px;
+  font-family: f.$lato-bold;
+  font-size: 1rem;
+  border-radius: 50px;
+  border: 2px solid transparent;
+  cursor: pointer;
+  transition: all 0.3s ease;
+  text-decoration: none !important;
+  position: relative;
+  overflow: hidden;
+  
+  &::after {
+    content: '';
+    position: absolute;
+    top: 50%;
+    left: 50%;
+    width: 0;
+    height: 0;
+    background: rgba(255, 255, 255, 0.2);
+    border-radius: 50%;
+    transform: translate(-50%, -50%);
+    transition: width 0.6s, height 0.6s;
+  }
+  
+  &:hover::after {
+    width: 300px;
+    height: 300px;
+  }
+}
+
+@mixin section-title-professional {
+  font-family: f.$lato-bold;
+  font-size: 2.75rem;
+  color: c.$iist-secondary-color;
+  text-align: center;
+  margin-bottom: 1rem;
+  position: relative;
+  
+  @include mymedia(768px) {
+    font-size: 3rem;
+  }
+  
+  &::after {
+    content: '';
+    display: block;
+    width: 80px;
+    height: 4px;
+    background: linear-gradient(90deg, c.$iist-primary-color, c.$iist-gradient-start);
+    margin: 20px auto 0;
+    border-radius: 2px;
+  }
+}
+
+// ===================================================
+// HOMEPAGE HERO SECTION - ENHANCED
+// ===================================================
+
+.hero-slider-section {
+  position: relative;
+  
+  .inside-banner {
+    position: relative;
+    
+    &::after {
+      content: '';
+      position: absolute;
+      bottom: 0;
+      left: 0;
+      right: 0;
+      height: 150px;
+      background: linear-gradient(to top, rgba(0,0,0,0.5), transparent);
+      pointer-events: none;
+    }
+    
+    img {
+      filter: brightness(0.9);
+    }
+  }
+  
+  .inside-banner-title {
+    background: linear-gradient(180deg, rgba(0,0,0,0.7) 0%, rgba(0,0,0,0.4) 100%);
+    padding: 60px 0;
+    
+    h1.department-name {
+      font-family: f.$lato-bold;
+      font-size: 1.25rem;
+      color: c.$iist-primary-color;
+      text-transform: uppercase;
+      letter-spacing: 3px;
+      margin-bottom: 10px;
+    }
+    
+    h2 {
+      font-family: f.$lato-bold;
+      font-size: 3.5rem;
+      color: #ffffff;
+      text-shadow: 2px 2px 20px rgba(0, 0, 0, 0.3);
+      
+      @include mymedia(768px) {
+        font-size: 4.5rem;
+      }
+    }
+  }
+}
+
+// ===================================================
+// WELCOME/ABOUT SECTION - ENHANCED
+// ===================================================
+
+.welcome-section {
+  padding: 80px 0 !important;
+  background: linear-gradient(135deg, #fafafa 0%, #f5f5f5 100%);
+  
+  .col-12 {
+    .block-layout-builder {
+      &:first-child {
+        border-radius: 24px !important;
+        overflow: hidden;
+        box-shadow: c.$shadow-lg;
+        
+        img {
+          transition: transform 0.6s ease;
+        }
+        
+        &:hover img {
+          transform: scale(1.05);
+        }
+      }
+      
+      &:last-child {
+        background: linear-gradient(135deg, #ffffff 0%, #f8f9fa 100%) !important;
+        border-radius: 24px !important;
+        padding: 60px !important;
+        box-shadow: c.$shadow-md;
+        border: 1px solid rgba(0, 0, 0, 0.05);
+        
+        h2 {
+          font-size: 2.75rem !important;
+          color: c.$iist-secondary-color !important;
+          margin-bottom: 20px;
+          position: relative;
+          
+          &::after {
+            content: '';
+            display: block;
+            width: 60px;
+            height: 4px;
+            background: c.$iist-primary-color;
+            margin-top: 15px;
+            border-radius: 2px;
+          }
+        }
+        
+        p {
+          color: c.$iist-text-secondary;
+          font-size: 1.15rem;
+          line-height: 1.8;
+        }
+        
+        .btn-primary {
+          @include professional-button;
+          background: linear-gradient(135deg, c.$iist-primary-color 0%, darken(c.$iist-primary-color, 10%) 100%);
+          color: #ffffff;
+          border: none;
+          box-shadow: 0 4px 15px rgba(253, 146, 38, 0.4);
+          
+          &:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 8px 25px rgba(253, 146, 38, 0.5);
+          }
+        }
+      }
+    }
+  }
+}
+
+// ===================================================
+// UPCOMING CONFERENCES SECTION - ENHANCED
+// ===================================================
+
+.upcoming-conference-section {
+  padding: 100px 0 !important;
+  background: #ffffff;
+  
+  h2 {
+    @include section-title-professional;
+  }
+  
+  .section-subtitle {
+    text-align: center;
+    color: c.$iist-text-secondary;
+    font-size: 1.2rem;
+    max-width: 600px;
+    margin: 0 auto 50px;
+  }
+  
+  .view-content {
+    display: grid !important;
+    grid-template-columns: repeat(1, 1fr) !important;
+    gap: 40px !important;
+    
+    @include mymedia(768px) {
+      grid-template-columns: repeat(2, 1fr) !important;
+    }
+    
+    @include mymedia(1200px) {
+      grid-template-columns: repeat(3, 1fr) !important;
+    }
+    
+    .conference-card {
+      @include professional-card;
+      @include gradient-border;
+      background: #ffffff !important;
+      overflow: hidden;
+      
+      .conference-thumbnail {
+        position: relative;
+        height: 280px !important;
+        overflow: hidden;
+        border-radius: 0 !important;
+        
+        img {
+          width: 100%;
+          height: 100%;
+          object-fit: cover;
+          transition: transform 0.6s ease;
+        }
+        
+        &::after {
+          content: '';
+          position: absolute;
+          top: 0;
+          left: 0;
+          right: 0;
+          bottom: 0;
+          background: linear-gradient(180deg, transparent 50%, rgba(0,0,0,0.1) 100%);
+          pointer-events: none;
+        }
+      }
+      
+      &:hover .conference-thumbnail img {
+        transform: scale(1.08);
+      }
+      
+      .conference-info {
+        padding: 28px;
+        
+        .conference-date {
+          display: inline-flex;
+          align-items: center;
+          gap: 8px;
+          background: rgba(253, 146, 38, 0.1);
+          color: c.$iist-primary-color;
+          padding: 8px 16px;
+          border-radius: 50px;
+          font-size: 0.9rem;
+          font-family: f.$lato-bold;
+          margin-bottom: 15px;
+          
+          i {
+            font-size: 1.1rem;
+          }
+        }
+        
+        .conference-title {
+          font-size: 1.4rem;
+          margin-bottom: 12px;
+          
+          a {
+            color: c.$iist-secondary-color !important;
+            font-family: f.$lato-bold;
+            text-decoration: none;
+            transition: color 0.3s;
+            
+            &:hover {
+              color: c.$iist-primary-color !important;
+            }
+          }
+        }
+        
+        .conference-location {
+          display: flex;
+          align-items: center;
+          gap: 8px;
+          color: c.$iist-text-secondary;
+          font-size: 0.95rem;
+          
+          i {
+            color: c.$iist-primary-color;
+          }
+        }
+      }
+    }
+  }
+}
+
+// ===================================================
+// CONFERENCE DETAIL PAGE - ENHANCED
+// ===================================================
+
+.about-the-conference-section {
+  padding: 80px 0 !important;
+  
+  .row {
+    align-items: center;
+  }
+  
+  h2 {
+    font-size: 2.75rem !important;
+    color: c.$iist-secondary-color !important;
+    position: relative;
+    margin-bottom: 30px !important;
+    
+    &::after {
+      content: '';
+      display: block;
+      width: 60px;
+      height: 4px;
+      background: c.$iist-primary-color;
+      margin-top: 15px;
+      border-radius: 2px;
+    }
+  }
+  
+  p {
+    color: c.$iist-text-secondary;
+    font-size: 1.1rem;
+    line-height: 1.9;
+  }
+  
+  .field--name-field-thumbnail {
+    border-radius: 24px !important;
+    overflow: hidden;
+    box-shadow: c.$shadow-lg;
+  }
+}
+
+// ===================================================
+// THEME & IMPORTANT DATES BLOCKS - ENHANCED
+// ===================================================
+
+.three-block {
+  padding: 80px 0 !important;
+  
+  .row {
+    gap: 30px;
+    justify-content: center;
+  }
+  
+  .block {
+    @include professional-card;
+    background: linear-gradient(135deg, c.$iist-secondary-color 0%, #2d2d44 100%) !important;
+    padding: 30px !important;
+    border-radius: 20px !important;
+    min-height: 350px;
+    position: relative;
+    overflow: visible !important;
+    
+    &::before {
+      display: none;
+    }
+    
+    h2 {
+      position: relative;
+      background: linear-gradient(135deg, c.$iist-primary-color 0%, c.$iist-accent-gold 100%) !important;
+      color: #ffffff !important;
+      margin-top: -55px !important;
+      padding: 12px 40px !important;
+      font-size: 1.2rem !important;
+      border: none !important;
+      box-shadow: 0 8px 20px rgba(253, 146, 38, 0.3);
+    }
+    
+    .content {
+      scrollbar-width: thin;
+      scrollbar-color: c.$iist-primary-color rgba(255,255,255,0.1);
+      
+      &::-webkit-scrollbar {
+        width: 6px;
+      }
+      
+      &::-webkit-scrollbar-track {
+        background: rgba(255, 255, 255, 0.1);
+        border-radius: 10px;
+      }
+      
+      &::-webkit-scrollbar-thumb {
+        background: c.$iist-primary-color;
+        border-radius: 10px;
+      }
+      
+      ul {
+        li {
+          padding: 10px 0;
+          border-bottom: 1px solid rgba(255, 255, 255, 0.1);
+          font-size: 1.05rem;
+          
+          &:last-child {
+            border-bottom: none;
+          }
+          
+          &::before {
+            content: '▸';
+            color: c.$iist-primary-color;
+            margin-right: 12px;
+          }
+        }
+      }
+    }
+  }
+}
+
+// ===================================================
+// SPEAKER & COMMITTEE SECTIONS - ENHANCED
+// ===================================================
+
+.speaker-section,
+.committee-section {
+  padding: 80px 0 !important;
+  background: linear-gradient(180deg, #f8f9fa 0%, #ffffff 100%) !important;
+  
+  h2 {
+    font-family: f.$lato-bold !important;
+    font-size: 2.75rem !important;
+    color: c.$iist-secondary-color !important;
+    text-align: center !important;
+    margin-bottom: 1rem !important;
+    position: relative;
+  
+    @include mymedia(768px) {
+      font-size: 3rem !important;
+    }
+  
+    &::after {
+      content: '';
+      display: block;
+      width: 80px;
+      height: 4px;
+      background: linear-gradient(90deg, c.$iist-primary-color, c.$iist-gradient-start);
+      margin: 20px auto 0;
+      border-radius: 2px;
+    }
+  }
+  
+  .view-content {
+    display: grid !important;
+    grid-template-columns: repeat(2, 1fr) !important;
+    grid-gap: 30px !important;
+    margin-bottom: 30px;
+    padding: 0 20px;
+    
+    @include mymedia(600px) {
+      grid-template-columns: repeat(2, 1fr) !important;
+    }
+
+    @include mymedia(768px) {
+      grid-template-columns: repeat(3, 1fr) !important;
+    }
+
+    @include mymedia(1024px) {
+      grid-template-columns: repeat(4, 1fr) !important;
+    }
+
+    @include mymedia(1200px) {
+      grid-template-columns: repeat(5, 1fr) !important;
+    }
+    
+    .views-row {
+      .views-field-nothing {
+        height: 100% !important;
+      }
+    }
+    
+    .speaker-card,
+    .committe-card {
+      background: #ffffff !important;
+      border-radius: 16px !important;
+      box-shadow: 0 4px 20px rgba(0, 0, 0, 0.08) !important;
+      transition: all 0.4s cubic-bezier(0.165, 0.84, 0.44, 1) !important;
+      border: 1px solid rgba(0, 0, 0, 0.04) !important;
+      text-align: center;
+      overflow: hidden !important;
+      height: 100%;
+      
+      &:hover {
+        transform: translateY(-8px) !important;
+        box-shadow: 0 12px 40px rgba(0, 0, 0, 0.15) !important;
+      }
+      
+      .image-wrapper {
+        position: relative;
+        overflow: hidden !important;
+        height: 220px !important;
+        
+        @include mymedia(768px) {
+          height: 240px !important;
+        }
+        
+        &::after {
+          content: '';
+          position: absolute;
+          bottom: 0;
+          left: 0;
+          right: 0;
+          height: 80px;
+          background: linear-gradient(to top, rgba(26, 26, 46, 0.6), transparent);
+          opacity: 0;
+          transition: opacity 0.4s ease;
+          pointer-events: none;
+        }
+        
+        img {
+          width: 100% !important;
+          height: 100% !important;
+          object-fit: cover !important;
+          transition: transform 0.5s ease !important;
+        }
+      }
+      
+      &:hover {
+        .image-wrapper {
+          &::after {
+            opacity: 1;
+          }
+          
+          img {
+            transform: scale(1.1) !important;
+          }
+        }
+      }
+      
+      .card-body {
+        padding: 20px 15px !important;
+        background: #ffffff;
+        
+        .card-title {
+          font-size: 1.15rem !important;
+          color: c.$iist-secondary-color !important;
+          font-family: f.$lato-bold !important;
+          margin-bottom: 8px !important;
+        }
+        
+        .card-text {
+          color: c.$iist-primary-color !important;
+          font-size: 0.9rem !important;
+          font-family: f.$lato-bold !important;
+          margin-bottom: 0;
+        }
+      }
+    }
+  }
+}
+
+// ===================================================
+// REGISTRATION WIDGET - PROFESSIONAL UPGRADE
+// ===================================================
+
+.conference-registration-widget {
+  margin: 30px 0 !important;
+  
+  .widget-card {
+    @include professional-card;
+    background: linear-gradient(145deg, c.$iist-secondary-color 0%, #0d0d1a 50%, c.$iist-primary-color 150%) !important;
+    padding: 40px 30px !important;
+    border: none;
+    position: relative;
+    overflow: hidden;
+    
+    &::before {
+      content: '';
+      position: absolute;
+      top: -50%;
+      right: -30%;
+      width: 300px;
+      height: 300px;
+      background: radial-gradient(circle, rgba(253, 146, 38, 0.2) 0%, transparent 70%);
+      pointer-events: none;
+    }
+    
+    &::after {
+      content: '';
+      position: absolute;
+      bottom: -30%;
+      left: -20%;
+      width: 250px;
+      height: 250px;
+      background: radial-gradient(circle, rgba(102, 126, 234, 0.15) 0%, transparent 70%);
+      pointer-events: none;
+    }
+  }
+  
+  .widget-icon {
+    margin-bottom: 20px !important;
+    font-size: 3.5rem !important;
+    
+    i {
+      background: linear-gradient(135deg, c.$iist-primary-color, c.$iist-accent-gold);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+      background-clip: text;
+    }
+  }
+  
+  .widget-title {
+    font-family: f.$lato-bold;
+    font-size: 1.8rem !important;
+    margin-bottom: 15px;
+  }
+  
+  .widget-description {
+    font-size: 1rem !important;
+    opacity: 0.95;
+    line-height: 1.7;
+    max-width: 400px;
+    margin: 0 auto 25px !important;
+  }
+  
+  .widget-actions {
+    gap: 15px !important;
+    
+    .btn {
+      @include professional-button;
+      
+      &.btn-primary {
+        background: linear-gradient(135deg, c.$iist-primary-color 0%, c.$iist-accent-gold 100%) !important;
+        color: #ffffff !important;
+        border: none;
+        box-shadow: 0 4px 20px rgba(253, 146, 38, 0.4);
+        
+        &:hover {
+          transform: translateY(-3px) !important;
+          box-shadow: 0 8px 30px rgba(253, 146, 38, 0.5) !important;
+          background: linear-gradient(135deg, c.$iist-primary-color 0%, c.$iist-accent-gold 100%) !important;
+        }
+      }
+      
+      &.btn-outline-primary {
+        background: transparent !important;
+        color: #ffffff !important;
+        border: 2px solid rgba(255, 255, 255, 0.8) !important;
+        
+        &:hover {
+          background: rgba(255, 255, 255, 0.15) !important;
+          border-color: #ffffff !important;
+          transform: translateY(-3px) !important;
+        }
+      }
+    }
+  }
+  
+  .success-card {
+    background: linear-gradient(145deg, #11998e 0%, #38ef7d 100%) !important;
+  }
+}
+
+// ===================================================
+// CONTACT SECTION - ENHANCED
+// ===================================================
+
+.conference-contact-section {
+  padding: 60px 0;
+  
+  .block-field-blocknodeconferencefield-important-dates {
+    @include professional-card;
+    background: linear-gradient(135deg, rgba(253, 146, 38, 0.1) 0%, rgba(253, 146, 38, 0.05) 100%) !important;
+    padding: 50px !important;
+    border: 1px solid rgba(253, 146, 38, 0.2);
+    
+    h2.header-section {
+      @include section-title-professional;
+      font-size: 1.8rem;
+      text-align: left;
+      
+      &::after {
+        margin: 15px 0 0;
+      }
+    }
+    
+    p {
+      font-size: 1.1rem;
+      color: c.$iist-text-primary;
+      line-height: 1.8;
+    }
+  }
+}
+
+// ===================================================
+// BUTTONS - GLOBAL PROFESSIONAL STYLES
+// ===================================================
+
+.btn {
+  @include professional-button;
+  
+  &.btn-primary {
+    background: linear-gradient(135deg, c.$iist-primary-color 0%, darken(c.$iist-primary-color, 10%) 100%);
+    color: #ffffff;
+    border: none;
+    
+    &:hover {
+      background: linear-gradient(135deg, darken(c.$iist-primary-color, 5%) 0%, darken(c.$iist-primary-color, 15%) 100%);
+      transform: translateY(-2px);
+      box-shadow: 0 6px 20px rgba(253, 146, 38, 0.4);
+    }
+  }
+  
+  &.btn-secondary {
+    background: c.$iist-secondary-color;
+    color: #ffffff;
+    border: none;
+    
+    &:hover {
+      background: lighten(c.$iist-secondary-color, 10%);
+      transform: translateY(-2px);
+    }
+  }
+  
+  &.btn-outline-primary {
+    background: transparent;
+    color: c.$iist-primary-color;
+    border: 2px solid c.$iist-primary-color;
+    
+    &:hover {
+      background: c.$iist-primary-color;
+      color: #ffffff;
+    }
+  }
+}
+
+// ===================================================
+// PROFESSIONAL ANIMATIONS
+// ===================================================
+
+@keyframes fadeInUp {
+  from {
+    opacity: 0;
+    transform: translateY(30px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@keyframes shimmer {
+  0% {
+    background-position: -200% 0;
+  }
+  100% {
+    background-position: 200% 0;
+  }
+}
+
+@keyframes pulse-glow {
+  0%, 100% {
+    box-shadow: 0 0 0 0 rgba(253, 146, 38, 0.4);
+  }
+  50% {
+    box-shadow: 0 0 20px 10px rgba(253, 146, 38, 0);
+  }
+}
+
+// Apply animations
+.conference-card,
+.speaker-card,
+.committe-card,
+.block {
+  animation: fadeInUp 0.6s ease-out forwards;
+}
+
+.pulse-button {
+  animation: pulse-glow 2s infinite;
+}
+
+// ===================================================
+// RESPONSIVE ENHANCEMENTS
+// ===================================================
+
+@media (max-width: 768px) {
+  .welcome-section .col-12 .block-layout-builder:last-child {
+    padding: 40px 25px !important;
+    
+    h2 {
+      font-size: 2rem !important;
+    }
+  }
+  
+  .upcoming-conference-section h2,
+  .speaker-section h2,
+  .committee-section h2 {
+    font-size: 2rem !important;
+  }
+  
+  .three-block .block h2 {
+    font-size: 1rem !important;
+    padding: 10px 25px !important;
+  }
+  
+  .conference-registration-widget .widget-card {
+    padding: 30px 20px !important;
+  }
+  
+  .conference-registration-widget .widget-title {
+    font-size: 1.5rem !important;
+  }
+}
+
+// ===================================================
+// ADDITIONAL PROFESSIONAL TOUCHES
+// ===================================================
+
+// Smooth scrolling
+html {
+  scroll-behavior: smooth;
+}
+
+// Selection color
+::selection {
+  background: rgba(253, 146, 38, 0.3);
+  color: c.$iist-secondary-color;
+}
+
+// Focus states for accessibility
+a:focus,
+button:focus,
+.btn:focus {
+  outline: 2px solid c.$iist-primary-color;
+  outline-offset: 2px;
+}
+
+// Image loading placeholder
+img {
+  background: linear-gradient(90deg, #f0f0f0 25%, #e8e8e8 50%, #f0f0f0 75%);
+  background-size: 200% 100%;
+  animation: shimmer 1.5s infinite;
+}
+
+img[src] {
+  animation: none;
+  background: transparent;
+}

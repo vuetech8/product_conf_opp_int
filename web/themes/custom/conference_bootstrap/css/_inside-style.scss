@@ -106,7 +106,7 @@
 .three-block {
     @include all-section-padding-top-bttom();
     .block {
-        background-color: #31849b;
+        background-color: #282828;
         padding: 15px;
         color: #fff;
         border-radius: 10px;
@@ -125,7 +125,7 @@
             color: #fd9226;
             margin-top: -40px;
             padding: 7px 50px;
-            border: 1px solid #31849b;
+            border: 1px solid #282828;
             font-size: 1.3rem;
             font-family: f.$lato-bold;
         }
@@ -138,24 +138,24 @@
             align-items: flex-start;
             /* Firefox */
             scrollbar-width: thin;
-            scrollbar-color: #00556d #31849b;
+            scrollbar-color: #00556d #282828;
             padding-right: 5px;
             ::-webkit-scrollbar {
                 width: 8px;
             }
 
             &::-webkit-scrollbar-track {
-                background: #31849b;
+                background: #282828;
                 border-radius: 10px;
             }
 
             &::-webkit-scrollbar-thumb {
-                background: #31849b;
+                background: #282828;
                 border-radius: 10px;
             }
 
             &::-webkit-scrollbar-thumb:hover {
-                background: #31849b;
+                background: #282828;
             }
             ul {
                 padding-left: 0px;
@@ -596,7 +596,7 @@
     margin: 0px;
     .widget-card {
         padding: 15px;
-        background: linear-gradient(139deg, #31849b 0%, #fd9226 100%);
+        background: linear-gradient(139deg, #282828 0%, #fd9226 100%);
     }
     .widget-icon {
         margin-bottom: 0px;
@@ -643,7 +643,7 @@
             flex: 32%;
             h2 {
                 font-size: 1.5rem;
-                color: #31849b;
+                color: #282828;
                 font-family: f.$lato-bold;
             }
             ul {

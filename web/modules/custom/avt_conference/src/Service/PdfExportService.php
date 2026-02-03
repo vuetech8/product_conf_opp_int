@@ -92,10 +92,10 @@ class PdfExportService {
           text-align: center;
           margin-bottom: 30px;
           padding-bottom: 20px;
-          border-bottom: 3px solid #31849b;
+          border-bottom: 3px solid #282828;
         }
         .header h1 {
-          color: #31849b;
+          color: #282828;
           margin: 0 0 10px 0;
           font-size: 24pt;
         }
@@ -103,7 +103,7 @@ class PdfExportService {
           background-color: #f5f5f5;
           padding: 15px;
           margin-bottom: 30px;
-          border-left: 4px solid #31849b;
+          border-left: 4px solid #282828;
         }
         .meta-info p {
           margin: 5px 0;
@@ -114,7 +114,7 @@ class PdfExportService {
         }
         .field-label {
           font-weight: bold;
-          color: #31849b;
+          color: #282828;
           margin-bottom: 5px;
         }
         .field-value {

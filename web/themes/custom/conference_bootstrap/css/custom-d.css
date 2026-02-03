@@ -453,7 +453,12 @@ body.no-scroll {
     border-color: #17a2b8;
     color: #17a2b8 !important;
 }
-
+.top-logo{
+    max-width: 300px;
+}
+.secondary-menu-section{
+    background-color: #282828;
+}
 /* Responsive design */
 @media (max-width: 768px) {
     .general-externall-links {

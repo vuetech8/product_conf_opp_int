@@ -3,10 +3,22 @@ footer {
     background-color: c.$iist-white;
 
     .footer-section1 {
-        background-color: c.$iist-secondary-color;
-        padding: 40px 0px;
+        background: linear-gradient(135deg, #1a1a2e 0%, #16213e 100%);
+        padding: 60px 0px;
         @include margin-left-right();
         color: c.$iist-white;
+        position: relative;
+        overflow: hidden;
+
+        &::before {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: 0;
+            right: 0;
+            height: 4px;
+            background: linear-gradient(90deg, c.$iist-primary-color, #667eea, #764ba2, c.$iist-primary-color);
+        }
 
         .container-fluid {
             display: grid;
@@ -19,32 +31,83 @@ footer {
                 h4 {
                     color: c.$iist-primary-color;
                     font-family: f.$lato-bold;
+                    font-size: 1.2rem;
+                    margin-bottom: 20px;
+                    position: relative;
+                    padding-bottom: 12px;
+
+                    &::after {
+                        content: '';
+                        position: absolute;
+                        bottom: 0;
+                        left: 0;
+                        width: 40px;
+                        height: 2px;
+                        background: c.$iist-primary-color;
+                        border-radius: 1px;
+                    }
+                }
+
+                p {
+                    color: rgba(255, 255, 255, 0.8);
+                    line-height: 1.8;
                 }
 
                 .social-media-links--platforms {
                     display: flex;
-                    gap: 25px;
+                    gap: 15px;
 
                     a {
                         color: #fff;
-                        font-size: 1.5rem;
+                        font-size: 1.3rem;
+                        width: 40px;
+                        height: 40px;
+                        border: 1px solid rgba(255, 255, 255, 0.2);
+                        border-radius: 50%;
+                        display: flex;
+                        align-items: center;
+                        justify-content: center;
+                        transition: all 0.3s ease;
+
+                        &:hover {
+                            background: c.$iist-primary-color;
+                            border-color: c.$iist-primary-color;
+                            transform: translateY(-3px);
+                        }
                     }
                 }
 
                 .menu--footer--quick-links {
                     ul {
-                        padding-left: 20px;
+                        padding-left: 0px;
                         flex-direction: column !important;
-                        list-style-type: disc;
+                        list-style-type: none;
 
                         li {
-                            padding: 8px 0px;
+                            padding: 10px 0px;
+                            border-bottom: 1px solid rgba(255, 255, 255, 0.1);
+
                             a {
                                 padding: 0px;
-                                color: #fff;
+                                color: rgba(255, 255, 255, 0.8);
                                 text-decoration: none;
+                                transition: all 0.3s ease;
+                                display: inline-flex;
+                                align-items: center;
+
+                                &::before {
+                                    content: '→';
+                                    margin-right: 10px;
+                                    color: c.$iist-primary-color;
+                                    transition: transform 0.3s ease;
+                                }
+
                                 &:hover {
-                                    color: #ffb66c;
+                                    color: c.$iist-primary-color;
+
+                                    &::before {
+                                        transform: translateX(5px);
+                                    }
                                 }
                             }
                             &:first-child {
@@ -52,6 +115,7 @@ footer {
                             }
                             &:last-child {
                                 padding-bottom: 0px;
+                                border-bottom: none;
                             }
                         }
                     }
@@ -81,9 +145,16 @@ footer {
             .footer-govt-logo {
                 .item {
                     background-color: #fff;
-                    border: 1px solid #ccc;
+                    border: 1px solid #eee;
                     text-align: center;
                     margin: 0px 10px;
+                    border-radius: 8px;
+                    transition: all 0.3s ease;
+
+                    &:hover {
+                        box-shadow: 0 4px 15px rgba(0, 0, 0, 0.1);
+                        transform: translateY(-2px);
+                    }
 
                     img {
                         height: 75px;
@@ -101,49 +172,29 @@ footer {
     hr {
         margin-top: 30px;
         margin-bottom: 30px;
-        background-color: #000;
+        background-color: #eee;
     }
 
     .footer-section3 {
         @include margin-left-right();
-        background: #11718c;
-        padding-bottom: 10px;
-        padding-top: 10px;
-        color: #ccc;
+        background: linear-gradient(90deg, #0d0d1a 0%, #1a1a2e 50%, #0d0d1a 100%);
+        padding-bottom: 15px;
+        padding-top: 15px;
+        color: rgba(255, 255, 255, 0.7);
         text-align: center;
+        font-size: 0.95rem;
 
         .last-menu {
             text-align: center;
-            // .bottom-last-menu {
-            //     ul {
-            //         @include unorder-list();
-            //         display: flex;
 
-            //         flex-direction: column;
+            a {
+                color: c.$iist-primary-color;
+                transition: color 0.3s ease;
 
-            //         @include mymedia(768px) {
-            //             flex-direction: row;
-            //         }
-
-            //         li {
-            //             padding: 0px 0px;
-
-            //             @include mymedia(1024px) {
-            //                 padding: 0px 15px;
-            //             }
-
-            //             a {
-            //                 color: #000;
-            //                 text-decoration: none;
-            //                 padding: 0px;
-            //             }
-
-            //             &:last-child {
-            //                 padding-right: 0px;
-            //             }
-            //         }
-            //     }
-            // }
+                &:hover {
+                    color: #ffffff;
+                }
+            }
         }
     }
 }

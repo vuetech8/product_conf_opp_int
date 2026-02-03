@@ -627,7 +627,7 @@ class AvtCommunicationService {
       $base_url = \Drupal::request()->getSchemeAndHttpHost();
       $logo_section = '
         <div style="text-align: center; margin-bottom: 30px;">
-          <img src="' . $base_url . '/themes/custom/iist/logo.png" alt="IIST Logo" style="max-width: 200px; height: auto;">
+          <img src="' . $base_url . '/themes/custom/iist/logo.png" alt="AVT Logo" style="max-width: 200px; height: auto;">
         </div>';
     }
 

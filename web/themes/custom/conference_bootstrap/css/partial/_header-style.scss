@@ -1,8 +1,9 @@
 .secondary-menu-section {
-    background-color: #156278;
-    padding-top: 5px;
-    padding-bottom: 5px;
+    background: linear-gradient(90deg, #1a1a2e 0%, #16213e 100%);
+    padding-top: 8px;
+    padding-bottom: 8px;
     @include margin-left-right();
+    border-bottom: 1px solid rgba(255, 255, 255, 0.1);
 
     @include mymedia(768px) {
         padding-top: 0px;
@@ -20,9 +21,15 @@
                 color: #fff;
                 border: 0px;
                 font-size: 1.2rem;
-                border: 1px solid #fff;
+                border: 1px solid rgba(255, 255, 255, 0.3);
                 line-height: 0px;
                 padding: 0px;
+                transition: all 0.3s ease;
+
+                &:hover {
+                    border-color: c.$iist-primary-color;
+                    color: c.$iist-primary-color;
+                }
 
                 @include mymedia(1024px) {
                     display: none;
@@ -32,7 +39,7 @@
                 position: fixed;
                 left: 0;
                 top: 0;
-                background-color: #0077b5;
+                background: linear-gradient(180deg, #1a1a2e 0%, #0d0d1a 100%);
                 padding: 50px 15px 15px 15px;
                 bottom: 0;
                 z-index: 1200;
@@ -51,6 +58,11 @@
                     color: #fff;
                     background-color: transparent;
                     border: 0px;
+                    transition: color 0.3s;
+
+                    &:hover {
+                        color: c.$iist-primary-color;
+                    }
 
                     @include mymedia(1024px) {
                         display: none;
@@ -79,10 +91,30 @@
                         font-size: 0.9rem;
 
                         a {
-                            color: #fff;
+                            color: rgba(255, 255, 255, 0.9);
                             text-decoration: none;
+                            transition: all 0.3s ease;
+                            padding: 8px 0;
+                            display: inline-block;
+                            position: relative;
+
+                            &::after {
+                                content: '';
+                                position: absolute;
+                                bottom: 5px;
+                                left: 0;
+                                width: 0;
+                                height: 2px;
+                                background: c.$iist-primary-color;
+                                transition: width 0.3s ease;
+                            }
+
                             &:hover {
-                                color: #ffb66c;
+                                color: c.$iist-primary-color;
+
+                                &::after {
+                                    width: 100%;
+                                }
                             }
                         }
                     }
@@ -111,8 +143,10 @@
                     font-size: 0.9rem;
 
                     a {
-                        color: #fff;
+                        color: rgba(255, 255, 255, 0.85);
                         text-decoration: none;
+                        transition: all 0.3s ease;
+                        
                         &:hover {
                             color: c.$iist-primary-color;
                         }
@@ -123,14 +157,20 @@
                         gap: 5px;
 
                         a {
-                            width: 25px;
-                            height: 25px;
+                            width: 28px;
+                            height: 28px;
                             border-radius: 100px;
-                            border: 1px solid #fff;
+                            border: 1px solid rgba(255, 255, 255, 0.4);
                             display: flex;
                             align-items: center;
                             justify-content: center;
                             font-size: 0.8rem;
+                            transition: all 0.3s ease;
+
+                            &:hover {
+                                border-color: c.$iist-primary-color;
+                                background: rgba(253, 146, 38, 0.1);
+                            }
                         }
                     }
                 }
@@ -157,9 +197,10 @@
 
 .logo-search-section {
     @include margin-left-right();
-    padding-top: 15px;
-    padding-bottom: 15px;
+    padding-top: 20px;
+    padding-bottom: 20px;
     overflow: hidden;
+    background: #ffffff;
 
     .container-fluid {
         display: flex;
@@ -173,19 +214,55 @@
             gap: 50px;
         }
         .opportunity-logo {
-            background-color: c.$iist-primary-color;
+            background: linear-gradient(135deg, c.$iist-primary-color 0%, darken(c.$iist-primary-color, 10%) 100%);
             color: #fff;
-            padding: 10px 35px;
+            padding: 12px 40px;
             font-size: 1.7rem;
             font-family: f.$lato-bold;
+            border-radius: 8px;
+            box-shadow: 0 4px 15px rgba(253, 146, 38, 0.3);
+            transition: all 0.3s ease;
+
+            &:hover {
+                transform: translateY(-2px);
+                box-shadow: 0 6px 20px rgba(253, 146, 38, 0.4);
+            }
         }
         .logo-box {
             display: flex;
-            gap: 15px;
+            gap: 20px;
             align-items: center;
 
             @include mymedia(1024px) {
                 gap: 40px;
+            }
+
+            .top-logo {
+                transition: transform 0.3s ease;
+
+                &:hover {
+                    transform: scale(1.02);
+                }
+            }
+
+            .second-logo {
+                font-family: f.$lato-bold;
+                font-size: 1.5rem;
+                color: c.$iist-secondary-color;
+                position: relative;
+                padding-left: 25px;
+
+                &::before {
+                    content: '';
+                    position: absolute;
+                    left: 0;
+                    top: 50%;
+                    transform: translateY(-50%);
+                    width: 3px;
+                    height: 30px;
+                    background: linear-gradient(180deg, c.$iist-primary-color, c.$iist-secondary-color);
+                    border-radius: 2px;
+                }
             }
         }
 
@@ -385,7 +462,7 @@
 
         .tbm-collapse {
             padding-top: 50px;
-            background: #31849b;
+            background: #282828;
 
             @include mymedia(1200px) {
                 padding-top: 0px;

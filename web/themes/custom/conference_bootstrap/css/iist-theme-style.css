@@ -207,7 +207,7 @@ a {
 }
 
 a:hover {
-  color: #31849b;
+  color: #282828;
   text-decoration: underline;
 }
 
@@ -538,7 +538,7 @@ a {
   color: #FD9226;
 }
 a:hover {
-  color: #31849b;
+  color: #282828;
 }
 
 strong {
@@ -562,7 +562,7 @@ table {
   font-size: 1rem;
 }
 table thead {
-  background-color: #31849b;
+  background-color: #282828;
   color: #ffffff;
 }
 table tbody tr {
@@ -690,7 +690,7 @@ table tbody tr td {
   display: -webkit-box;
   display: -ms-flexbox;
   display: flex;
-  color: #31849b !important;
+  color: #282828 !important;
 }
 .upcoming-events-list-rightside .item-list ul li .event-list .event-info .event-title a {
   font-family: "Lato-Bold";
@@ -986,7 +986,7 @@ textarea {
 }
 
 .secondary-menu-section {
-  background-color: #156278;
+  background-color: #282828;
   padding-top: 5px;
   padding-bottom: 5px;
   padding-left: 0px;
@@ -1250,7 +1250,7 @@ textarea {
 }
 
 .navigation-section {
-  background-color: #31849b;
+  background-color: #282828;
   padding-left: 0px;
   padding-right: 0px;
 }
@@ -1375,11 +1375,11 @@ textarea {
           column-gap: 20px;
 }
 .navigation-section .tbm .tbm-nav {
-  background-color: #31849b;
+  background-color: #282828;
 }
 .navigation-section .tbm .tbm-collapse {
   padding-top: 50px;
-  background: #31849b;
+  background: #282828;
 }
 @media (min-width: 1200px) {
   .navigation-section .tbm .tbm-collapse {
@@ -1387,7 +1387,7 @@ textarea {
   }
 }
 .navigation-section .tbm .tbm-button {
-  background-color: #31849b;
+  background-color: #282828;
   border: 0px;
   margin: 0px;
 }
@@ -1585,7 +1585,7 @@ textarea {
   border-radius: 50px;
 }
 .director-menu ul li .nav-link:hover {
-  background-color: #31849b;
+  background-color: #282828;
   text-decoration: none;
 }
 .director-menu .nav-item.menu-item--expanded > .menu {
@@ -1619,7 +1619,7 @@ textarea {
 }
 .director-menu .nav-item .menu .nav-item:hover a {
   padding-left: 1.5rem;
-  background: #31849b;
+  background: #282828;
 }
 .director-menu .nav.menu--vertical .nav-item.menu-item--expanded > .menu {
   position: relative;
@@ -1657,7 +1657,7 @@ textarea {
       -ms-flex-align: center;
           align-items: center;
   padding: 10px;
-  background: #31849b;
+  background: #282828;
   color: white;
 }
 .calendar-header h2 {
@@ -1796,13 +1796,13 @@ textarea {
   padding: 40px;
 }
 .welcome-section .col-12 .block-layout-builder:last-child h2 {
-  color: #31849b;
+  color: #282828;
   font-size: 2.5rem;
   font-family: "Lato-Bold";
 }
 .welcome-section .col-12 .block-layout-builder:last-child .btn-primary {
-  background-color: #31849b;
-  border-color: #31849b;
+  background-color: #282828;
+  border-color: #282828;
   border-radius: 50px;
   padding: 8px 50px;
 }
@@ -1825,7 +1825,7 @@ textarea {
   }
 }
 .upcoming-conference-section h2 {
-  color: #31849b;
+  color: #282828;
   font-size: 2.5rem;
   font-family: "Lato-Bold";
   text-align: center;
@@ -1866,7 +1866,7 @@ textarea {
      object-fit: cover;
 }
 .upcoming-conference-section .view-content .conference-card .conference-info .conference-title a {
-  color: #31849b;
+  color: #282828;
 }
 
 .why-work-head-section {
@@ -2131,7 +2131,7 @@ textarea {
   gap: 8px;
 }
 .home-page-job-list-section .home-latest-job-list .card .bottom-block .right-block a {
-  background-color: #31849b;
+  background-color: #282828;
   color: #fff;
   padding: 4px 12px 6px 12px;
   border-radius: 50px;
@@ -2243,7 +2243,7 @@ textarea {
   font-family: "Lato-Bold";
 }
 .user-manuals-block .item .content .field--name-field-body a {
-  background-color: #31849b;
+  background-color: #282828;
   color: #fff;
   text-decoration: none;
   padding: 5px 25px;
@@ -2310,7 +2310,7 @@ textarea {
   }
 }
 .about-the-conference-section h2 {
-  color: #31849b;
+  color: #282828;
   font-size: 2.5rem;
   font-family: "Lato-Bold";
   margin-bottom: 25px;
@@ -2337,7 +2337,7 @@ textarea {
   }
 }
 .three-block .block {
-  background-color: #31849b;
+  background-color: #282828;
   padding: 15px;
   color: #fff;
   border-radius: 10px;
@@ -2368,7 +2368,7 @@ textarea {
   color: #fd9226;
   margin-top: -40px;
   padding: 7px 50px;
-  border: 1px solid #31849b;
+  border: 1px solid #282828;
   font-size: 1.3rem;
   font-family: "Lato-Bold";
 }
@@ -2384,22 +2384,22 @@ textarea {
           align-items: flex-start;
   /* Firefox */
   scrollbar-width: thin;
-  scrollbar-color: #00556d #31849b;
+  scrollbar-color: #00556d #282828;
   padding-right: 5px;
 }
 .three-block .block .content ::-webkit-scrollbar {
   width: 8px;
 }
 .three-block .block .content::-webkit-scrollbar-track {
-  background: #31849b;
+  background: #282828;
   border-radius: 10px;
 }
 .three-block .block .content::-webkit-scrollbar-thumb {
-  background: #31849b;
+  background: #282828;
   border-radius: 10px;
 }
 .three-block .block .content::-webkit-scrollbar-thumb:hover {
-  background: #31849b;
+  background: #282828;
 }
 .three-block .block .content ul {
   padding-left: 0px;
@@ -2425,7 +2425,7 @@ textarea {
   }
 }
 .speaker-section h2 {
-  color: #31849b;
+  color: #282828;
   font-size: 2.5rem;
   font-family: "Lato-Bold";
   margin-bottom: 25px;
@@ -2500,7 +2500,7 @@ textarea {
   }
 }
 .committee-section h2 {
-  color: #31849b;
+  color: #282828;
   font-size: 2.5rem;
   font-family: "Lato-Bold";
   margin-bottom: 25px;
@@ -2675,7 +2675,7 @@ textarea {
   font-size: 1.5rem;
 }
 .opportunity-isro-vent-block .views-view-responsive-grid .views-view-responsive-grid__item .event-card .event-info .event-title a {
-  color: #31849b;
+  color: #282828;
 }
 .opportunity-isro-vent-block .views-view-responsive-grid .views-view-responsive-grid__item .event-card .event-info .event-title a:hover {
   color: #FD9226;
@@ -2718,7 +2718,7 @@ textarea {
 .general-forms-section .view-content .views-row .card .card-body .icon {
   width: 100px;
   background: #fff;
-  border: 2px solid #31849b;
+  border: 2px solid #282828;
   height: 100px;
   border-radius: 100%;
   padding: 20px;
@@ -2734,7 +2734,7 @@ textarea {
   margin-top: 15px;
 }
 .general-forms-section .view-content .views-row .card .card-body .card-title a {
-  color: #31849b;
+  color: #282828;
 }
 .general-forms-section .view-content .views-row .card .card-body .card-title a:hover {
   color: #FD9226;
@@ -2773,7 +2773,7 @@ textarea {
   color: #fff !important;
 }
 .taxonomy-term-details .taxonomy-term table .list-group-item .btn:hover {
-  background-color: #31849b;
+  background-color: #282828;
 }
 
 .deputy-register-contact-block h2 {
@@ -2846,7 +2846,7 @@ textarea {
 }
 .conference-registration-widget .widget-card {
   padding: 15px;
-  background: linear-gradient(139deg, #31849b 0%, #fd9226 100%);
+  background: linear-gradient(139deg, #282828 0%, #fd9226 100%);
 }
 .conference-registration-widget .widget-icon {
   margin-bottom: 0px;
@@ -2861,7 +2861,7 @@ textarea {
   padding: 10px 15px;
 }
 .conference-registration-widget .widget-actions a:hover {
-  background-color: #31849b;
+  background-color: #282828;
   color: #fff;
 }
 
@@ -2894,7 +2894,7 @@ textarea {
 }
 .address-block .col-12 .item h2 {
   font-size: 1.5rem;
-  color: #31849b;
+  color: #282828;
   font-family: "Lato-Bold";
 }
 .address-block .col-12 .item ul {
@@ -2941,7 +2941,7 @@ textarea {
 }
 .card-grid .card .card-body h5 {
   margin-bottom: 0px;
-  color: #31849b;
+  color: #282828;
   font-family: "Lato-Bold";
   -webkit-transition: all 0.5s;
   transition: all 0.5s;
@@ -2956,13 +2956,13 @@ textarea {
           justify-content: end;
   background-color: transparent;
   border: 0px;
-  border-bottom: 5px solid #31849b;
+  border-bottom: 5px solid #282828;
 }
 .card-grid .card .card-footer .field--type-link {
   display: none;
 }
 .card-grid .card .card-footer .btn-know-more {
-  background-color: #31849b;
+  background-color: #282828;
   color: #fff;
   padding: 2px 10px 0px 10px;
   border-top-left-radius: 10px;
@@ -2982,7 +2982,7 @@ footer {
   background-color: #ffffff;
 }
 footer .footer-section1 {
-  background-color: #31849b;
+  background-color: #282828;
   padding: 40px 0px;
   padding-left: 0px;
   padding-right: 0px;
@@ -3110,7 +3110,7 @@ footer hr {
 footer .footer-section3 {
   padding-left: 0px;
   padding-right: 0px;
-  background: #11718c;
+  background: #000000;
   padding-bottom: 10px;
   padding-top: 10px;
   color: #ccc;
