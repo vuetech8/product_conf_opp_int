@@ -1717,26 +1717,26 @@ class DeanDashboardController extends ControllerBase {
         <table class="applications-table table table-striped table-hover mb-0">
           <thead class="table-light" style="position: sticky; top: 0; z-index: 10; background-color: #f8f9fa;">
             <tr>
-              <th class="fw-semibold" style="background-color: #31849b; color: #fff; padding: 12px 8px; font-weight: 600;">ID</th>
-              <th class="fw-semibold" style="background-color: #31849b; color: #fff; padding: 12px 8px; font-weight: 600;">Applicant Name</th>
-              <th class="fw-semibold" style="background-color: #31849b; color: #fff; padding: 12px 8px; font-weight: 600;">Email</th>
-              <th class="fw-semibold" style="background-color: #31849b; color: #fff; padding: 12px 8px; font-weight: 600;">Submitted</th>
-              <th class="fw-semibold" style="background-color: #31849b; color: #fff; padding: 12px 8px; font-weight: 600;">Faculty Review</th>';
+              <th class="fw-semibold" style="background-color: #282828; color: #fff; padding: 12px 8px; font-weight: 600;">ID</th>
+              <th class="fw-semibold" style="background-color: #282828; color: #fff; padding: 12px 8px; font-weight: 600;">Applicant Name</th>
+              <th class="fw-semibold" style="background-color: #282828; color: #fff; padding: 12px 8px; font-weight: 600;">Email</th>
+              <th class="fw-semibold" style="background-color: #282828; color: #fff; padding: 12px 8px; font-weight: 600;">Submitted</th>
+              <th class="fw-semibold" style="background-color: #282828; color: #fff; padding: 12px 8px; font-weight: 600;">Faculty Review</th>';
       
       // Add Faculty Progress column for summer internship (multi-preference)
       if ($is_summer_internship) {
-        $output .= '<th class="fw-semibold" style="background-color: #31849b; color: #fff; padding: 12px 8px; font-weight: 600; text-align: center;">Progress</th>';
+        $output .= '<th class="fw-semibold" style="background-color: #282828; color: #fff; padding: 12px 8px; font-weight: 600; text-align: center;">Progress</th>';
       }
       
       // Check if this webform has reference approval enabled
       $has_reference_approval = $this->referenceApprovalService->webformHasReferenceApproval($webform_id);
       if ($has_reference_approval) {
-        $output .= '<th class="fw-semibold" style="background-color: #31849b; color: #fff; padding: 12px 8px; font-weight: 600;">References</th>';
+        $output .= '<th class="fw-semibold" style="background-color: #282828; color: #fff; padding: 12px 8px; font-weight: 600;">References</th>';
       }
       
-      $output .= '<th class="fw-semibold" style="background-color: #31849b; color: #fff; padding: 12px 8px; font-weight: 600;">Dean/SA Review</th>
-              <th class="fw-semibold" style="background-color: #31849b; color: #fff; padding: 12px 8px; font-weight: 600;">Last Updated</th>
-              <th class="fw-semibold" style="background-color: #31849b; color: #fff; padding: 12px 8px; font-weight: 600;">Actions</th>
+      $output .= '<th class="fw-semibold" style="background-color: #282828; color: #fff; padding: 12px 8px; font-weight: 600;">Dean/SA Review</th>
+              <th class="fw-semibold" style="background-color: #282828; color: #fff; padding: 12px 8px; font-weight: 600;">Last Updated</th>
+              <th class="fw-semibold" style="background-color: #282828; color: #fff; padding: 12px 8px; font-weight: 600;">Actions</th>
             </tr>
           </thead>
           <tbody>';
@@ -2072,8 +2072,8 @@ class DeanDashboardController extends ControllerBase {
           $output .= '
         <tr class="faculty-detail-row" id="faculty-review-' . $submission_id . '" data-submission-id="' . $submission_id . '" data-faculty-filter="' . $filter_status . '" data-faculty-status="' . htmlspecialchars($faculty_review_status) . '" data-dean-sa-status="' . htmlspecialchars($dean_sa_review_status) . '" style="display: none;">
           <td colspan="' . $colspan . '" style="padding: 12px 20px; background: #f8f9fa; border-top: none;">
-            <div style="background: white; padding: 15px; border-radius: 6px; border-left: 4px solid #31849b;">
-              <strong style="color: #31849b; display: block; margin-bottom: 10px; font-size: 0.9em;">📋 Faculty Review Details:</strong>
+            <div style="background: white; padding: 15px; border-radius: 6px; border-left: 4px solid #282828;">
+              <strong style="color: #282828; display: block; margin-bottom: 10px; font-size: 0.9em;">📋 Faculty Review Details:</strong>
               ' . $this->buildCompactFacultyReviews($submission_id) . '
             </div>
           </td>
@@ -3430,7 +3430,7 @@ class DeanDashboardController extends ControllerBase {
           <div class="settings-card">
             <div class="settings-card-header">
               <span class="settings-card-icon">📄</span>
-              <h3 class="settings-card-title" style="color: #31849b;">Offer Letters</h3>
+              <h3 class="settings-card-title" style="color: #282828;">Offer Letters</h3>
             </div>
             <p class="settings-card-description">Configure offer letter generation, email templates, expiry settings, and PDF customization.</p>
             <ul class="settings-card-features">
@@ -3439,7 +3439,7 @@ class DeanDashboardController extends ControllerBase {
               <li>Resend limits</li>
               <li>PDF settings</li>
             </ul>
-            <a href="/dean/offer-settings" class="settings-card-action" style="background: #31849b; color: #fff;">Configure →</a>
+            <a href="/dean/offer-settings" class="settings-card-action" style="background: #282828; color: #fff;">Configure →</a>
           </div>
           
           <!-- Certificate Settings -->

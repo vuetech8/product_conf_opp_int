@@ -15,7 +15,9 @@
     color: red;
     padding: 0 5px 5px 5px;
     position: absolute;
-    bottom: 0;
+    bottom: 0;.top-logo{
+    max-width: 300px;
+}
     left: 0;
 }
 
@@ -453,7 +455,9 @@ body.no-scroll {
     border-color: #17a2b8;
     color: #17a2b8 !important;
 }
-
+.top-logo{
+    max-width: 300px;
+}
 /* Responsive design */
 @media (max-width: 768px) {
     .general-externall-links {
