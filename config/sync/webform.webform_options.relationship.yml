@@ -1,0 +1,17 @@
+uuid: a59a86e6-86d1-4693-9a94-3532fdff16a7
+langcode: en
+status: true
+dependencies:
+  enforced:
+    module:
+      - webform
+id: relationship
+label: Relationship
+category: Demographic
+likert: false
+options: |
+  Parent: Parent
+  'Significant Other': 'Significant Other'
+  Sibling: Sibling
+  Child: Child
+  Friend: Friend

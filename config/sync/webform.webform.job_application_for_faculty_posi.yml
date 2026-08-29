@@ -40,9 +40,9 @@ elements: |-
         '#type': select
         '#title': 'Post applying for'
         '#options':
-          "Requirement of Faculty- Assistant Professor - Advt. No. IIST/Admn/RMT/14-2025 (1) Dated 19.09.2025': 'Requirement of Faculty- Assistant Professor - Advt. No. IIST/Admn/RMT/14-2025 (1) Dated 19.09.2025": "Requirement of Faculty- Assistant Professor - Advt. No. IIST/Admn/RMT/14-2025 (1) Dated 19.09.2025': 'Requirement of Faculty- Assistant Professor - Advt. No. IIST/Admn/RMT/14-2025 (1) Dated 19.09.2025"
-          "Requirement of Faculty- Assistant Professor - Advt. No. IIST/Admn/RMT/14-2025 (1) Dated 19.09.2025': 'Requirement of Faculty- Assistant Professor - Advt. No. IIST/Admn/RMT/14-2025 (1) Dated 19.09.2026": "Requirement of Faculty- Assistant Professor - Advt. No. IIST/Admn/RMT/14-2025 (1) Dated 19.09.2025': 'Requirement of Faculty- Assistant Professor - Advt. No. IIST/Admn/RMT/14-2025 (1) Dated 19.09.2026"
-          "Requirement of Faculty- Assistant Professor - Advt. No. IIST/Admn/RMT/14-2025 (1) Dated 19.09.2025': 'Requirement of Faculty- Assistant Professor - Advt. No. IIST/Admn/RMT/14-2025 (1) Dated 19.09.2027": "Requirement of Faculty- Assistant Professor - Advt. No. IIST/Admn/RMT/14-2025 (1) Dated 19.09.2025': 'Requirement of Faculty- Assistant Professor - Advt. No. IIST/Admn/RMT/14-2025 (1) Dated 19.09.2027"
+          "Requirement of Faculty- Assistant Professor - Advt. No. IIST/Admn/RMT/14-2025 (1) Dated 19.09.2025': 'Requirement of Faculty- Assistant Professor - Advt. No. IIST/Admn/RMT/14-2025 (1) Dated 19.09.2025": "Requirement of Faculty- Assistant Professor - Advt. No. AVT/Admn/RMT/14-2025 (1) Dated 19.09.2025"
+          "Requirement of Faculty- Assistant Professor - Advt. No. IIST/Admn/RMT/14-2025 (1) Dated 19.09.2025': 'Requirement of Faculty- Assistant Professor - Advt. No. IIST/Admn/RMT/14-2025 (1) Dated 19.09.2026": "Requirement of Faculty- Assistant Professor - Advt. No. AVT/Admn/RMT/14-2025 (1) Dated 19.09.2026"
+          "Requirement of Faculty- Assistant Professor - Advt. No. IIST/Admn/RMT/14-2025 (1) Dated 19.09.2025': 'Requirement of Faculty- Assistant Professor - Advt. No. IIST/Admn/RMT/14-2025 (1) Dated 19.09.2027": "Requirement of Faculty- Assistant Professor - Advt. No. AVT/Admn/RMT/14-2025 (1) Dated 19.09.2027"
         '#required': true
         '#unique': true
         '#unique_entity': true
@@ -387,7 +387,7 @@ elements: |-
       '#max_filesize': '10'
     upload_proposal:
       '#type': managed_file
-      '#title': 'Upload Proposal for Research and work plan to be carried out at IIST'
+      '#title': 'Upload Proposal for Research and work plan to be carried out at AVT Institute'
       '#required': true
       '#required_error': 'PDF, max. size: 2MB'
       '#file_preview': file
@@ -718,7 +718,7 @@ elements: |-
           '#title': Email
     have_you_applied:
       '#type': webform_custom_composite
-      '#title': '5.3 Have you applied for any post in IIST before ? If yes, please give details'
+      '#title': '5.3 Have you applied for any post at AVT Institute before? If yes, please give details'
       '#element':
         name_post:
           '#type': textfield

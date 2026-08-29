@@ -417,4 +417,94 @@
         .toggle();
     });
   });
+
+  // Responsive primary navigation for the opportunity portal.
+  Drupal.behaviors.opportunityPortalNavigation = {
+    attach: function (context) {
+      once("opportunityPortalNavigation", ".op-portal-nav", context).forEach(
+        function (navigation) {
+          const toggle = navigation.querySelector(".op-nav-toggle");
+          const links = navigation.querySelectorAll(".op-portal-menu a");
+
+          if (!toggle) {
+            return;
+          }
+
+          const closeMenu = function () {
+            navigation.classList.remove("is-open");
+            toggle.setAttribute("aria-expanded", "false");
+          };
+
+          toggle.addEventListener("click", function () {
+            const isOpen = navigation.classList.toggle("is-open");
+            toggle.setAttribute("aria-expanded", isOpen ? "true" : "false");
+          });
+
+          links.forEach(function (link) {
+            link.addEventListener("click", closeMenu);
+          });
+
+          document.addEventListener("click", function (event) {
+            if (!navigation.contains(event.target)) {
+              closeMenu();
+            }
+          });
+
+          document.addEventListener("keydown", function (event) {
+            if (event.key === "Escape") {
+              closeMenu();
+              toggle.focus();
+            }
+          });
+        }
+      );
+    },
+  };
+
+  // Lightweight keyword filter for the recruitment directory. The source
+  // cards remain managed by the existing Drupal View.
+  Drupal.behaviors.opportunityPortalFilter = {
+    attach: function (context) {
+      once("opportunityPortalFilter", "#op-opening-search", context).forEach(
+        function (input) {
+          const directory = input.closest(".op-openings--directory");
+          if (!directory) {
+            return;
+          }
+
+          const cards = Array.from(directory.querySelectorAll(".op-listing-panel .card"));
+          const empty = directory.querySelector(".op-filter-empty");
+          const clearButton = directory.querySelector(".op-filter-clear");
+
+          const updateResults = function () {
+            const query = input.value.trim().toLocaleLowerCase();
+            let visibleCount = 0;
+
+            cards.forEach(function (card) {
+              const isMatch = !query || card.textContent.toLocaleLowerCase().includes(query);
+              const row = card.closest(".views-view-responsive-grid__item") || card;
+              row.hidden = !isMatch;
+              visibleCount += isMatch ? 1 : 0;
+            });
+
+            if (empty) {
+              empty.hidden = visibleCount !== 0 || cards.length === 0;
+            }
+            if (clearButton) {
+              clearButton.hidden = query.length === 0;
+            }
+          };
+
+          input.addEventListener("input", updateResults);
+          if (clearButton) {
+            clearButton.addEventListener("click", function () {
+              input.value = "";
+              updateResults();
+              input.focus();
+            });
+          }
+        }
+      );
+    },
+  };
 })(jQuery, Drupal, once);

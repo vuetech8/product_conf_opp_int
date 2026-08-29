@@ -3,13 +3,19 @@ langcode: en-gb
 status: true
 dependencies:
   module:
+    - avt_opportunity
     - webform
 id: candidate
 label: Candidate
 weight: 5
 is_admin: false
 permissions:
+  - 'access candidate dashboard'
+  - 'access content'
+  - 'access opportunity content'
   - 'access user dashboard'
   - 'access webform submission user'
   - 'manage own profile'
   - 'track job applications'
+  - 'view own opportunity applications'
+  - 'view own webform submission'

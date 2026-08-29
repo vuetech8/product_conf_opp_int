@@ -68,33 +68,137 @@
 */
 #}
 {% set langcode = language.getId() %}
-<div id="page-wrapper">
+<div id="page-wrapper" class="opportunity-portal opportunity-portal--home">
   <div id="page">
-      {% include '@opportunity_bootstrap/partials/header.html.twig' %}
-        {% set announcements_slide = drupal_view('announcements_department_slide', 'block_2')|render %}
-        {% if announcements_slide|striptags|trim is not empty %}
-          <div class="marquee-scroll reverse-color">
-            <h4>Announcements</h4>
-            <marquee behavior="" direction="">
-              {{ announcements_slide }}
-            </marquee>
-          </div>
-        {% endif %}
-      <section class="hero-slider-section">
-        {{ page.homepage_hero }}
-      </section>
-      <div id="main-wrapper" class="layout-main-wrapper clearfix {{ container_class }}">
-        {% block content %}
-        <div id="main">
-          <main class="main-content " id="content" role="main">
-            <section class="section">
-              <a id="main-content" tabindex="-1"></a>
-              {{ page.content }}
-            </section>
-          </main>
+    {% include '@opportunity_bootstrap/partials/header.html.twig' %}
+
+    {% set announcements_slide = drupal_view('announcements_department_slide', 'block_2')|render %}
+    {% if announcements_slide|striptags|trim is not empty %}
+      <aside class="op-announcement" aria-label="{{ 'Announcements'|t }}">
+        <div class="op-shell op-announcement__inner">
+          <span class="op-announcement__label"><i class="bi bi-megaphone" aria-hidden="true"></i> {{ 'Announcements'|t }}</span>
+          <div class="op-announcement__items">{{ announcements_slide }}</div>
         </div>
-      </div>
-    {% endblock %}
-  {% include '@opportunity_bootstrap/partials/footer.html.twig' %}
+      </aside>
+    {% endif %}
+
+    <main id="main-content" class="op-main" role="main" tabindex="-1">
+      <section class="op-hero" aria-labelledby="op-hero-title">
+        <div class="op-shell op-hero__inner">
+          <div class="op-hero__content">
+            <span class="op-eyebrow"><i class="bi bi-stars" aria-hidden="true"></i> {{ 'Careers at AVT Institute'|t }}</span>
+            <h1 id="op-hero-title">{{ 'Build the future of space science'|t }}</h1>
+            <p>{{ 'Join a community of researchers, educators and professionals working on ambitious ideas that reach far beyond the classroom.'|t }}</p>
+            <div class="op-hero__actions">
+              <a class="op-button op-button--primary" href="{{ path('entity.node.canonical', {'node': 435}) }}">
+                {{ 'Explore job positions'|t }} <i class="bi bi-arrow-right" aria-hidden="true"></i>
+              </a>
+              <a class="op-button op-button--ghost" href="{{ path('entity.node.canonical', {'node': 436}) }}">
+                {{ 'View research positions'|t }}
+              </a>
+            </div>
+          </div>
+          <div class="op-hero__facts" aria-label="{{ 'Opportunity portal highlights'|t }}">
+            <div><strong>02</strong><span>{{ 'Career tracks'|t }}</span></div>
+            <div><strong>05</strong><span>{{ 'Position categories'|t }}</span></div>
+            <div><i class="bi bi-shield-check" aria-hidden="true"></i><span>{{ 'Official AVT Institute portal'|t }}</span></div>
+          </div>
+        </div>
+      </section>
+
+      <section class="op-career-tracks" aria-labelledby="career-tracks-title">
+        <div class="op-shell">
+          <div class="op-section-heading op-section-heading--center">
+            <span class="op-kicker">{{ 'Find your path'|t }}</span>
+            <h2 id="career-tracks-title">{{ 'Explore opportunities at AVT Institute'|t }}</h2>
+            <p>{{ 'Choose the career track that matches your experience and ambitions.'|t }}</p>
+          </div>
+          <div class="op-track-grid">
+            <article class="op-track-card op-track-card--jobs">
+              <div class="op-track-card__icon"><i class="bi bi-briefcase" aria-hidden="true"></i></div>
+              <div class="op-track-card__body">
+                <span class="op-track-card__count">{{ '3 categories'|t }}</span>
+                <h3>{{ 'Job Positions'|t }}</h3>
+                <p>{{ 'Build your career in teaching, administration or technical services at India’s space university.'|t }}</p>
+                <ul>
+                  <li><a href="/job-positions/prospective-faculty">{{ 'Prospective Faculty'|t }}</a></li>
+                  <li><a href="/job-positions/administrative-positions">{{ 'Administrative Positions'|t }}</a></li>
+                  <li><a href="/job-positions/non-teaching-positions">{{ 'Non-Teaching Positions'|t }}</a></li>
+                </ul>
+                <a class="op-text-link" href="/job-positions">{{ 'Browse all job positions'|t }} <i class="bi bi-arrow-right" aria-hidden="true"></i></a>
+              </div>
+            </article>
+
+            <article class="op-track-card op-track-card--research">
+              <div class="op-track-card__icon"><i class="bi bi-rocket-takeoff" aria-hidden="true"></i></div>
+              <div class="op-track-card__body">
+                <span class="op-track-card__count">{{ '2 categories'|t }}</span>
+                <h3>{{ 'Research Positions'|t }}</h3>
+                <p>{{ 'Advance high-impact research through doctoral, post-doctoral and sponsored project opportunities.'|t }}</p>
+                <ul>
+                  <li><a href="/research-positions/post-doctoral-programme">{{ 'Post-Doctoral Programme'|t }}</a></li>
+                  <li><a href="/research-positions/project-positions">{{ 'Project Positions'|t }}</a></li>
+                  <li><a href="/research-positions">{{ 'Ph.D. opportunities'|t }}</a></li>
+                </ul>
+                <a class="op-text-link" href="/research-positions">{{ 'Browse research positions'|t }} <i class="bi bi-arrow-right" aria-hidden="true"></i></a>
+              </div>
+            </article>
+          </div>
+        </div>
+      </section>
+
+      <section class="op-openings" aria-labelledby="latest-openings-title">
+        <div class="op-shell">
+          <div class="op-section-heading op-section-heading--split">
+            <div>
+              <span class="op-kicker">{{ 'Recruitment updates'|t }}</span>
+              <h2 id="latest-openings-title">{{ 'Latest openings'|t }}</h2>
+              <p>{{ 'Review recently published opportunities, important dates and application links.'|t }}</p>
+            </div>
+            <a class="op-button op-button--outline" href="/job-positions">{{ 'View all positions'|t }} <i class="bi bi-arrow-right" aria-hidden="true"></i></a>
+          </div>
+          <div class="op-listing-panel">
+            {{ drupal_view('latest_job_opening', 'block_1') }}
+          </div>
+        </div>
+      </section>
+
+      <section class="op-why" aria-labelledby="why-avt-title">
+        <div class="op-shell op-why__grid">
+          <div class="op-why__intro">
+            <span class="op-kicker">{{ 'Why AVT Institute'|t }}</span>
+            <h2 id="why-avt-title">{{ 'Where purpose meets possibility'|t }}</h2>
+            <p>{{ 'Work in a collaborative academic environment shaped by India’s space programme, outstanding facilities and interdisciplinary thinking.'|t }}</p>
+            <a class="op-text-link" href="/job-positions">{{ 'Explore AVT Institute careers'|t }} <i class="bi bi-arrow-right" aria-hidden="true"></i></a>
+          </div>
+          <div class="op-benefit-grid">
+            <article><i class="bi bi-lightbulb" aria-hidden="true"></i><h3>{{ 'Meaningful research'|t }}</h3><p>{{ 'Contribute to nationally important science and technology programmes.'|t }}</p></article>
+            <article><i class="bi bi-people" aria-hidden="true"></i><h3>{{ 'Collaborative culture'|t }}</h3><p>{{ 'Learn and create alongside talented faculty, researchers and students.'|t }}</p></article>
+            <article><i class="bi bi-building-check" aria-hidden="true"></i><h3>{{ 'World-class campus'|t }}</h3><p>{{ 'Access modern laboratories, shared facilities and a vibrant green campus.'|t }}</p></article>
+            <article><i class="bi bi-graph-up-arrow" aria-hidden="true"></i><h3>{{ 'Room to grow'|t }}</h3><p>{{ 'Build a long-term career with opportunities to teach, lead and innovate.'|t }}</p></article>
+          </div>
+        </div>
+      </section>
+
+      <section class="op-application-steps" aria-labelledby="application-steps-title">
+        <div class="op-shell">
+          <div class="op-section-heading op-section-heading--center">
+            <span class="op-kicker">{{ 'Simple and transparent'|t }}</span>
+            <h2 id="application-steps-title">{{ 'Your application journey'|t }}</h2>
+          </div>
+          <ol class="op-steps">
+            <li><span>01</span><div><h3>{{ 'Find an opening'|t }}</h3><p>{{ 'Review the role, eligibility and important dates.'|t }}</p></div></li>
+            <li><span>02</span><div><h3>{{ 'Prepare documents'|t }}</h3><p>{{ 'Keep the required certificates and details ready.'|t }}</p></div></li>
+            <li><span>03</span><div><h3>{{ 'Apply online'|t }}</h3><p>{{ 'Complete the official form before the closing date.'|t }}</p></div></li>
+          </ol>
+        </div>
+      </section>
+
+      {% if logged_in %}
+        <section class="op-editor-content" aria-label="{{ 'Homepage editor content'|t }}">{{ page.content }}</section>
+      {% endif %}
+    </main>
+
+    {% include '@opportunity_bootstrap/partials/footer.html.twig' %}
   </div>
 </div>

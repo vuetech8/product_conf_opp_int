@@ -19,7 +19,7 @@ elements: |-
     '#open': true
     processed_text:
       '#type': processed_text
-      '#text': "<h2>Instructions to Applicants</h2><ul><li>Read the notification carefully for eligibility, qualifications, and required documents. Ensure that the email ID and mobile number you provide are active for communication.</li><li>After filling out the online form and uploading the documents, click on the 'Save Details'. You will be able to preview your form and modify the entries before final submission.</li><li>Once you click the 'Submit' button, further editing will not be possible.</li><li><a href=\"#\">Click</a> here to download the IIST Mentor Consent Form (for Abdul Kalam Postdoctoral Fellowship, SPRA and PDF/RA positions ONLY)</li><li>For any queries please drop an email to pdfcommittee@iist.ac.in</li></ul>"
+      '#text': "<h2>Instructions to Applicants</h2><ul><li>Read the notification carefully for eligibility, qualifications, and required documents. Ensure that the email ID and mobile number you provide are active for communication.</li><li>After filling out the online form and uploading the documents, click on the 'Save Details'. You will be able to preview your form and modify the entries before final submission.</li><li>Once you click the 'Submit' button, further editing will not be possible.</li><li><a href=\"#\">Click</a> here to download the AVT Institute Mentor Consent Form (for Abdul Kalam Postdoctoral Fellowship, SPRA and PDF/RA positions ONLY)</li><li>For any queries please drop an email to contact@avtinstitute.example</li></ul>"
       '#format': full_html
     department_applying_to:
       '#type': select
@@ -255,7 +255,7 @@ elements: |-
         '#sanitize': true
       research_proposal:
         '#type': managed_file
-        '#title': 'Research Proposal (not exceeding two pages), prepared in discussion with the proposed IIST mentor'
+        '#title': 'Research Proposal (not exceeding two pages), prepared in discussion with the proposed AVT Institute mentor'
         '#required': true
         '#unique': true
         '#unique_entity': true
@@ -276,7 +276,7 @@ elements: |-
         '#sanitize': true
       iist_mentor:
         '#type': managed_file
-        '#title': 'IIST Mentor Consent Form'
+        '#title': 'AVT Institute Mentor Consent Form'
         '#required': true
         '#unique': true
         '#unique_entity': true

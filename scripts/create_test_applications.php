@@ -24,27 +24,27 @@ echo "========================================\n\n";
 $test_candidates = [
   [
     'name' => 'test_candidate_1',
-    'mail' => 'candidate1@test.iist.ac.in',
+    'mail' => 'candidate1@avtinstitute.example',
     'full_name' => 'Dr. Amit Kumar Singh',
   ],
   [
     'name' => 'test_candidate_2',
-    'mail' => 'candidate2@test.iist.ac.in',
+    'mail' => 'candidate2@avtinstitute.example',
     'full_name' => 'Dr. Priya Sharma',
   ],
   [
     'name' => 'test_candidate_3',
-    'mail' => 'candidate3@test.iist.ac.in',
+    'mail' => 'candidate3@avtinstitute.example',
     'full_name' => 'Dr. Rahul Verma',
   ],
   [
     'name' => 'test_candidate_4',
-    'mail' => 'candidate4@test.iist.ac.in',
+    'mail' => 'candidate4@avtinstitute.example',
     'full_name' => 'Dr. Neha Patel',
   ],
   [
     'name' => 'test_candidate_5',
-    'mail' => 'candidate5@test.iist.ac.in',
+    'mail' => 'candidate5@avtinstitute.example',
     'full_name' => 'Dr. Vikram Reddy',
   ],
 ];

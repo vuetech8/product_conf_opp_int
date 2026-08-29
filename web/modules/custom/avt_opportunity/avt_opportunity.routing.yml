@@ -8,6 +8,24 @@ avt_opportunity.candidate_dashboard:
     _permission: 'access candidate dashboard'
   methods: [GET]
 
+avt_opportunity.candidate_applications:
+  path: '/candidate/applications'
+  defaults:
+    _controller: '\Drupal\avt_opportunity\Controller\CandidateDashboardController::applications'
+    _title: 'My Applications'
+  requirements:
+    _permission: 'access candidate dashboard'
+  methods: [GET]
+
+avt_opportunity.candidate_notifications:
+  path: '/candidate/notifications'
+  defaults:
+    _controller: '\Drupal\avt_opportunity\Controller\CandidateDashboardController::notifications'
+    _title: 'Notifications'
+  requirements:
+    _permission: 'access candidate dashboard'
+  methods: [GET]
+
 # =============================================
 # SUBMISSIONS REVIEW ROUTES
 # =============================================
@@ -30,6 +48,17 @@ avt_opportunity.general_submissions_review:
     _title: 'General Submissions Review'
   requirements:
     _permission: 'access opportunity admin dashboard'
+  methods: [GET]
+
+# Resolve a raw Webform submission into the tracked general review workflow.
+avt_opportunity.general_submission_review:
+  path: '/opportunity-admin/submissions/general/submission/{submission_id}'
+  defaults:
+    _controller: '\Drupal\avt_opportunity\Controller\SubmissionsReviewController::reviewGeneralSubmission'
+    _title: 'Review Submission'
+  requirements:
+    _permission: 'access opportunity admin dashboard'
+    submission_id: \d+
   methods: [GET]
 
 # Bulk Update Submissions Status
@@ -81,6 +110,17 @@ avt_opportunity.general_submission_view:
   requirements:
     _permission: 'access opportunity admin dashboard'
     application_id: \d+
+  methods: [GET]
+
+# Export a complete Webform submission as a reference-numbered PDF.
+avt_opportunity.submission_export_pdf:
+  path: '/opportunity-admin/submissions/submission/{submission_id}/export-pdf'
+  defaults:
+    _controller: '\Drupal\avt_opportunity\Controller\SubmissionsReviewController::exportSubmissionPdf'
+    _title: 'Export Submission PDF'
+  requirements:
+    _permission: 'access opportunity admin dashboard'
+    submission_id: \d+
   methods: [GET]
 
 # Save Submission Notes

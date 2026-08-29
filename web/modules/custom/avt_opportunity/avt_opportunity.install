@@ -31,7 +31,6 @@ function avt_opportunity_install() {
     'view own opportunity applications',
     'access opportunity content',
     'access user dashboard',
-    'access toolbar',
     'access content',
     'access webform submission user',
     'view own webform submission',
@@ -2390,4 +2389,143 @@ function avt_opportunity_update_9021() {
   }
   
   return t('Removed review cycles feature: @changes', ['@changes' => implode(', ', $changes)]);
+}
+
+/**
+ * Keep candidate access focused on the public dashboard experience.
+ */
+function avt_opportunity_update_9022() {
+  $candidate_role = Role::load('candidate');
+  if (!$candidate_role) {
+    return t('Candidate role does not exist.');
+  }
+
+  $candidate_role->revokePermission('access toolbar');
+
+  foreach ([
+    'access candidate dashboard',
+    'access content',
+    'access opportunity content',
+    'access user dashboard',
+    'access webform submission user',
+    'view own opportunity applications',
+    'view own webform submission',
+  ] as $permission) {
+    $candidate_role->grantPermission($permission);
+  }
+
+  $candidate_role->save();
+
+  return t('Updated candidate dashboard permissions and removed administrative toolbar access.');
+}
+
+/**
+ * Improve the Junior Project Fellow form and its application receipt.
+ */
+function avt_opportunity_update_9023() {
+  $webform = \Drupal\webform\Entity\Webform::load('application_for_junior_nibmg');
+  if (!$webform) {
+    return t('Junior Project Fellow Webform does not exist; no changes applied.');
+  }
+
+  $elements = $webform->getElementsDecoded();
+  if (!isset($elements['application_reference_id'])) {
+    $elements['application_reference_id'] = [
+      '#type' => 'hidden',
+      '#title' => 'Application Reference ID',
+    ];
+  }
+
+  // Small content corrections improve clarity without changing the form's
+  // data keys, so existing submissions and integrations remain compatible.
+  if (isset($elements['personal_details']['name'])) {
+    $elements['personal_details']['name']['#title'] = 'Full Name';
+    $elements['personal_details']['name']['#placeholder'] = 'Enter your full name as shown on official records';
+  }
+  if (isset($elements['personal_details']['father_s_name'])) {
+    $elements['personal_details']['father_s_name']['#placeholder'] = "Enter father's full name";
+  }
+  if (isset($elements['personal_details']['email'])) {
+    $elements['personal_details']['email']['#placeholder'] = 'name@example.com';
+  }
+  if (isset($elements['personal_details']['telephone_number'])) {
+    $elements['personal_details']['telephone_number']['#title'] = 'Landline Number (optional)';
+  }
+  if (isset($elements['personal_details']['disability'])) {
+    $elements['personal_details']['disability']['#title'] = 'Are you a Person with Disability (PwD)?';
+    $elements['personal_details']['disability']['#empty_option'] = 'Select disability status';
+  }
+
+  $webform->setElements($elements);
+  $webform->setSetting('submission_label', 'Application');
+  $webform->setSetting('form_submit_once', TRUE);
+  $webform->setSetting('form_unsaved', TRUE);
+  $webform->setSetting('form_attributes', [
+    'class' => ['avt-jpf-application-form'],
+  ]);
+  $webform->setSetting('wizard_progress_pages', TRUE);
+  $webform->setSetting('wizard_progress_states', TRUE);
+  $webform->setSetting('wizard_prev_button_label', 'Back');
+  $webform->setSetting('wizard_next_button_label', 'Save and continue');
+  $webform->setSetting('wizard_confirmation_label', 'Submitted');
+  $webform->setSetting('confirmation_title', 'Application submitted successfully');
+  $webform->setSetting('confirmation_back', FALSE);
+  $webform->setSetting('confirmation_attributes', [
+    'class' => ['avt-application-confirmation-page'],
+  ]);
+  $webform->setSetting('confirmation_message', <<<'HTML'
+<div class="avt-application-receipt" role="status" aria-live="polite">
+  <div class="avt-receipt-status-icon" aria-hidden="true"><i class="bi bi-check-lg"></i></div>
+  <p class="avt-receipt-eyebrow">Submission complete</p>
+  <h2>We have received your application</h2>
+  <p class="avt-receipt-intro">Thank you, <strong>[webform_submission:values:name]</strong>. Your application for Junior Project Fellow NIBMG has been submitted successfully.</p>
+  <div class="avt-reference-card">
+    <span>Application reference ID</span>
+    <strong>[webform_submission:values:application_reference_id:raw]</strong>
+    <small>Save this reference ID. Please include it in all future communication about this application.</small>
+  </div>
+  <div class="avt-receipt-next">
+    <h3>What happens next?</h3>
+    <ol>
+      <li><span>1</span><div><strong>Application review</strong><small>The recruitment team will review the submitted information and documents.</small></div></li>
+      <li><span>2</span><div><strong>Status updates</strong><small>Updates will appear in your candidate portal and notifications.</small></div></li>
+      <li><span>3</span><div><strong>Keep the reference ID</strong><small>Use it whenever you contact the institute about this application.</small></div></li>
+    </ol>
+  </div>
+  <div class="avt-receipt-actions">
+    <a class="avt-receipt-primary" href="/candidate/dashboard"><i class="bi bi-grid"></i> Candidate dashboard</a>
+    <a class="avt-receipt-secondary" href="/candidate/applications"><i class="bi bi-file-earmark-text"></i> My applications</a>
+  </div>
+</div>
+HTML
+  );
+  $webform->save();
+
+  return t('Improved the Junior Project Fellow form and added a permanent application reference receipt.');
+}
+
+/**
+ * Remove invalid uniqueness validation from the copy-address checkbox.
+ */
+function avt_opportunity_update_9024() {
+  $webform = \Drupal\webform\Entity\Webform::load('application_for_junior_nibmg');
+  if (!$webform) {
+    return t('Junior Project Fellow Webform does not exist; no changes applied.');
+  }
+
+  $elements = $webform->getElementsDecoded();
+  if (!isset($elements['personal_details']['same_as_present_address'])) {
+    return t('The Same as Present Address element does not exist; no changes applied.');
+  }
+
+  // Every applicant submits the same checkbox value. It is a convenience
+  // control, not an identifier, so unique-value validation is inappropriate.
+  foreach (['#unique', '#unique_entity', '#unique_user'] as $property) {
+    unset($elements['personal_details']['same_as_present_address'][$property]);
+  }
+
+  $webform->setElements($elements);
+  $webform->save();
+
+  return t('Removed uniqueness validation from the Same as Present Address checkbox.');
 }

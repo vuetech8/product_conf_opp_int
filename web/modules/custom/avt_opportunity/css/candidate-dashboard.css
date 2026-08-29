@@ -1,0 +1,975 @@
+/**
+ * Candidate dashboard.
+ */
+
+.candidate-dashboard {
+  --candidate-ink: #142238;
+  --candidate-muted: #66778b;
+  --candidate-border: #dce5ec;
+  --candidate-blue: #155c82;
+  --candidate-blue-dark: #0d3d5a;
+  --candidate-cyan: #1684b8;
+  max-width: 1380px;
+  margin: 0 auto;
+  padding: 26px;
+  color: var(--candidate-ink);
+  border: 1px solid #d8e3eb;
+  border-radius: 18px;
+  background: #f8fafc;
+  box-shadow: 0 16px 42px rgba(22, 45, 72, .09);
+}
+
+.candidate-dashboard__hero {
+  position: relative;
+  margin-bottom: 24px;
+  padding: 30px 34px;
+  color: #fff;
+  border-radius: 14px;
+  background:
+    radial-gradient(circle at 90% 15%, rgba(104, 208, 238, .24), transparent 28%),
+    linear-gradient(125deg, #0d2949 0%, #155c82 58%, #1684b8 100%);
+  box-shadow: 0 14px 34px rgba(13, 45, 76, .16);
+  overflow: hidden;
+}
+
+.candidate-dashboard__hero-content {
+  position: relative;
+  z-index: 1;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 28px;
+}
+
+.candidate-dashboard__eyebrow {
+  display: inline-flex;
+  margin-bottom: 8px;
+  align-items: center;
+  gap: 7px;
+  color: #aee8f8;
+  font-size: .73rem;
+  font-weight: 800;
+  letter-spacing: .12em;
+  text-transform: uppercase;
+}
+
+.candidate-dashboard__hero h1 {
+  margin: 0 0 8px;
+  color: #fff;
+  font-family: "Lato-Bold", "Roboto", sans-serif;
+  font-size: clamp(2rem, 3.2vw, 2.75rem);
+  font-weight: 800;
+  letter-spacing: -.035em;
+  line-height: 1.08;
+}
+
+.candidate-dashboard__hero p {
+  max-width: 720px;
+  margin: 0;
+  color: #d8e9f2;
+  font-size: 1rem;
+  line-height: 1.55;
+  text-align: left;
+}
+
+.candidate-dashboard__role {
+  display: inline-flex;
+  min-width: max-content;
+  padding: 10px 15px;
+  align-items: center;
+  gap: 8px;
+  color: var(--candidate-blue-dark);
+  border: 1px solid rgba(255, 255, 255, .7);
+  border-radius: 8px;
+  background: #fff;
+  box-shadow: 0 7px 20px rgba(3, 28, 50, .15);
+  font-size: .86rem;
+  font-weight: 800;
+}
+
+.candidate-dashboard .container-fluid {
+  padding: 0;
+}
+
+.candidate-dashboard-card {
+  border: 1px solid var(--candidate-border);
+  border-radius: 12px;
+  background: #fff;
+  box-shadow: 0 8px 24px rgba(22, 45, 72, .07);
+  overflow: hidden;
+}
+
+.candidate-dashboard-card > .card-header {
+  padding: 16px 19px;
+  color: var(--candidate-ink);
+  border: 0;
+  border-bottom: 1px solid var(--candidate-border);
+  background: #f7fafc;
+}
+
+.candidate-dashboard-card > .card-header h4,
+.candidate-dashboard-card > .card-header h5 {
+  color: var(--candidate-ink);
+  font-family: "Lato-Bold", "Roboto", sans-serif;
+  font-weight: 800;
+}
+
+.candidate-dashboard-card > .card-header i {
+  margin-right: 6px;
+  color: var(--candidate-cyan);
+}
+
+.candidate-dashboard-card > .card-header .badge {
+  margin-left: 5px;
+  color: var(--candidate-blue) !important;
+  border: 1px solid #cfe2ec;
+  background: #fff !important;
+}
+
+.candidate-dashboard-card > .card-footer {
+  padding: 14px 18px 18px;
+  border-top: 1px solid #e8eef3;
+}
+
+.profile-picture,
+.profile-picture-placeholder {
+  display: flex;
+  width: 86px;
+  height: 86px;
+  margin: 0 auto;
+  align-items: center;
+  justify-content: center;
+  border: 4px solid #e8f4f9;
+  border-radius: 50%;
+  background: linear-gradient(145deg, #155c82, #1684b8);
+  box-shadow: 0 0 0 1px #bcdbe9;
+  object-fit: cover;
+}
+
+.profile-initial {
+  color: #fff;
+  font-family: "Lato-Bold", "Roboto", sans-serif;
+  font-size: 2rem;
+  font-weight: 800;
+}
+
+.candidate-profile-card .card-body {
+  padding: 25px 18px 16px;
+}
+
+.candidate-profile-card .card-title {
+  color: var(--candidate-ink);
+  font-weight: 800;
+}
+
+.candidate-profile-card__detail {
+  display: flex;
+  margin: 8px 0 0;
+  align-items: flex-start;
+  justify-content: center;
+  gap: 7px;
+  color: var(--candidate-muted);
+  font-size: .82rem;
+  line-height: 1.45;
+  overflow-wrap: anywhere;
+}
+
+.candidate-profile-card__detail i {
+  color: var(--candidate-cyan);
+}
+
+.candidate-dashboard__secondary-action {
+  display: inline-flex;
+  min-height: 42px;
+  align-items: center;
+  justify-content: center;
+  gap: 7px;
+  color: var(--candidate-blue) !important;
+  border: 1px solid #b9d4e1;
+  border-radius: 7px;
+  background: #f5fafc;
+  font-weight: 800;
+}
+
+.candidate-dashboard__secondary-action:hover,
+.candidate-dashboard__secondary-action:focus-visible {
+  color: #fff !important;
+  border-color: var(--candidate-blue);
+  background: var(--candidate-blue);
+}
+
+.candidate-applications-card .list-group-item {
+  padding: 15px 18px;
+  border-color: #e7edf2;
+}
+
+.candidate-application-item h6 {
+  color: var(--candidate-ink);
+  font-size: .88rem;
+  font-weight: 800;
+  line-height: 1.35;
+}
+
+.candidate-application-item:hover,
+.candidate-application-item:focus-visible {
+  background: #f1f8fb;
+}
+
+.candidate-dashboard__empty-state {
+  padding: 28px 18px;
+  color: var(--candidate-muted);
+  text-align: center;
+}
+
+.candidate-dashboard__empty-state > i {
+  display: block;
+  margin-bottom: 10px;
+  color: #83adbf;
+  font-size: 1.75rem;
+}
+
+.candidate-dashboard__empty-state p,
+.candidate-dashboard__empty-state small {
+  display: block;
+  margin: 0;
+  line-height: 1.5;
+}
+
+.candidate-dashboard__empty-state p {
+  color: #44566b;
+  font-weight: 700;
+}
+
+.candidate-dashboard__empty-state--large {
+  padding: 55px 20px;
+  border: 1px dashed #c8d8e1;
+  border-radius: 9px;
+  background: #f8fbfc;
+}
+
+.candidate-opportunities-card > .card-header {
+  display: flex;
+  min-height: 75px;
+  align-items: center;
+}
+
+.candidate-opportunities-card > .card-header p {
+  margin: 0;
+  color: var(--candidate-muted);
+  font-size: .82rem;
+  text-align: left;
+}
+
+.candidate-opportunities-card > .card-body {
+  padding: 20px;
+}
+
+.opportunity-card {
+  border: 1px solid #dce5ec;
+  border-radius: 10px;
+  box-shadow: 0 4px 12px rgba(22, 45, 72, .05);
+  transition: border-color .18s ease, box-shadow .18s ease, transform .18s ease;
+}
+
+.opportunity-card:hover {
+  border-color: #8fc3d9;
+  box-shadow: 0 10px 24px rgba(22, 67, 96, .11);
+  transform: translateY(-2px);
+}
+
+.opportunity-card .card-body {
+  display: flex;
+  min-height: 178px;
+  padding: 20px;
+  align-items: flex-start;
+  flex-direction: column;
+}
+
+.opportunity-card__status {
+  display: inline-flex;
+  margin-bottom: 13px;
+  padding: 4px 8px;
+  align-items: center;
+  gap: 6px;
+  color: #19704a;
+  border-radius: 5px;
+  background: #e8f7f0;
+  font-size: .7rem;
+  font-weight: 800;
+  letter-spacing: .04em;
+  text-transform: uppercase;
+}
+
+.opportunity-card__status i {
+  font-size: .48rem;
+}
+
+.opportunity-card .card-title {
+  margin: 0 0 20px;
+  color: var(--candidate-ink);
+  font-family: "Lato-Bold", "Roboto", sans-serif;
+  font-size: 1.03rem;
+  font-weight: 800;
+  line-height: 1.35;
+}
+
+.opportunity-card__action {
+  position: relative;
+  z-index: 1;
+  display: inline-flex !important;
+  width: auto;
+  min-height: 38px;
+  margin-top: auto;
+  padding: 8px 13px;
+  align-items: center;
+  gap: 8px;
+  opacity: 1;
+  visibility: visible;
+  color: #fff !important;
+  border: 1px solid var(--candidate-blue);
+  border-radius: 6px;
+  background: var(--candidate-blue);
+  font-size: .8rem;
+  font-weight: 800;
+}
+
+.opportunity-card__action:hover,
+.opportunity-card__action:focus-visible {
+  border-color: var(--candidate-blue-dark);
+  background: var(--candidate-blue-dark);
+}
+
+/* Persistent candidate navigation shared by dashboard, forms, and profiles. */
+.candidate-portal-nav,
+.candidate-portal-page {
+  --candidate-ink: #142238;
+  --candidate-muted: #66778b;
+  --candidate-border: #dce5ec;
+  --candidate-blue: #155c82;
+  --candidate-blue-dark: #0d3d5a;
+  --candidate-cyan: #1684b8;
+}
+
+.candidate-portal-nav {
+  position: relative;
+  z-index: 20;
+  border-bottom: 1px solid #cedbe4;
+  background: #f4f8fa;
+  box-shadow: 0 5px 14px rgba(13, 45, 76, .08);
+}
+
+.candidate-portal-nav__inner {
+  display: flex;
+  min-height: 58px;
+  align-items: center;
+  justify-content: space-between;
+  gap: 22px;
+}
+
+.candidate-portal-nav__menu {
+  display: flex;
+  margin: 0;
+  padding: 0;
+  align-items: stretch;
+  gap: 4px;
+  list-style: none;
+}
+
+.candidate-portal-nav__menu li {
+  margin: 0;
+}
+
+.candidate-portal-nav__menu li::before {
+  display: none !important;
+}
+
+.candidate-portal-nav__menu a,
+.candidate-portal-nav__back {
+  display: inline-flex;
+  min-height: 42px;
+  padding: 9px 13px;
+  align-items: center;
+  gap: 8px;
+  color: #42556a !important;
+  border-radius: 7px;
+  font-size: .83rem;
+  font-weight: 800;
+  text-decoration: none !important;
+}
+
+.candidate-portal-nav__menu a:hover,
+.candidate-portal-nav__menu a:focus-visible,
+.candidate-portal-nav__menu a.is-active {
+  color: var(--candidate-blue) !important;
+  background: #fff;
+  box-shadow: inset 0 0 0 1px #c7dce7;
+}
+
+.candidate-portal-nav__menu a.is-active {
+  box-shadow: inset 0 -3px 0 var(--candidate-cyan), inset 0 0 0 1px #c7dce7;
+}
+
+.candidate-portal-nav__menu i,
+.candidate-portal-nav__back i {
+  color: var(--candidate-cyan);
+  font-size: 1rem;
+}
+
+.candidate-portal-nav__back {
+  flex: 0 0 auto;
+  color: #fff !important;
+  background: var(--candidate-blue);
+}
+
+.candidate-portal-nav__back i {
+  color: #fff;
+}
+
+.candidate-portal-nav__back:hover,
+.candidate-portal-nav__back:focus-visible {
+  color: #fff !important;
+  background: var(--candidate-blue-dark);
+}
+
+/* Candidate application pages use a compact banner to expose the form sooner. */
+.candidate-portal-nav + .inside-banner .hero-slider-section > .inside-banner,
+.candidate-portal-nav + .inside-banner .hero-slider-section > .inside-banner > img {
+  min-height: 230px;
+  max-height: 230px;
+}
+
+.candidate-portal-nav + .inside-banner .inside-banner-title h2 {
+  font-size: clamp(1.8rem, 3vw, 2.4rem);
+}
+
+.candidate-dashboard__text-link {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  color: var(--candidate-blue) !important;
+  font-size: .8rem;
+  font-weight: 800;
+}
+
+.candidate-dashboard__text-link:hover,
+.candidate-dashboard__text-link:focus-visible {
+  color: var(--candidate-blue-dark) !important;
+}
+
+.candidate-notification-preview {
+  display: flex;
+  padding: 14px 16px;
+  align-items: flex-start;
+  gap: 10px;
+  color: var(--candidate-ink) !important;
+  border-bottom: 1px solid #e7edf2;
+  text-decoration: none !important;
+}
+
+.candidate-notification-preview:last-child {
+  border-bottom: 0;
+}
+
+.candidate-notification-preview > i {
+  color: var(--candidate-cyan);
+}
+
+.candidate-notification-preview span,
+.candidate-notification-preview strong,
+.candidate-notification-preview small {
+  display: block;
+}
+
+.candidate-notification-preview strong {
+  font-size: .8rem;
+  line-height: 1.35;
+}
+
+.candidate-notification-preview small {
+  margin-top: 3px;
+  color: var(--candidate-muted);
+  font-size: .7rem;
+}
+
+.candidate-notification-preview:hover,
+.candidate-notification-preview:focus-visible {
+  background: #f1f8fb;
+}
+
+/* Dedicated candidate portal pages. */
+.candidate-portal-page {
+  max-width: 1320px;
+  margin: 22px auto 58px;
+  color: var(--candidate-ink, #142238);
+  border: 1px solid #dce5ec;
+  border-radius: 14px;
+  background: #fff;
+  box-shadow: 0 12px 36px rgba(22, 45, 72, .09);
+  overflow: hidden;
+}
+
+.candidate-portal-page__header {
+  display: flex;
+  padding: 30px 34px;
+  align-items: center;
+  gap: 17px;
+  color: #fff;
+  background: linear-gradient(125deg, #0d2949 0%, #155c82 65%, #1684b8 100%);
+}
+
+.candidate-portal-page__header-icon {
+  display: grid;
+  width: 50px;
+  height: 50px;
+  flex: 0 0 50px;
+  color: #0e557a;
+  border-radius: 10px;
+  background: #e9f6fb;
+  font-size: 1.3rem;
+  place-items: center;
+}
+
+.candidate-portal-page__header .candidate-dashboard__eyebrow {
+  margin: 0;
+}
+
+.candidate-portal-page__header h1 {
+  margin: 3px 0 5px;
+  color: #fff;
+  font-family: "Lato-Bold", "Roboto", sans-serif;
+  font-size: clamp(1.8rem, 3vw, 2.45rem);
+  font-weight: 800;
+  letter-spacing: -.03em;
+}
+
+.candidate-portal-page__header p {
+  margin: 0;
+  color: #d8e9f2;
+  font-size: .92rem;
+  text-align: left;
+}
+
+.candidate-portal-page__content {
+  padding: 28px;
+}
+
+.candidate-application-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 18px;
+}
+
+.candidate-application-card {
+  display: flex;
+  min-width: 0;
+  padding: 22px;
+  border: 1px solid #dce5ec;
+  border-radius: 10px;
+  background: #fff;
+  box-shadow: 0 5px 16px rgba(22, 45, 72, .05);
+  flex-direction: column;
+}
+
+.candidate-application-card__topline {
+  display: flex;
+  margin-bottom: 15px;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.candidate-application-card__topline time {
+  color: #75869a;
+  font-size: .76rem;
+}
+
+.candidate-status {
+  display: inline-flex;
+  padding: 5px 9px;
+  border-radius: 5px;
+  font-size: .68rem;
+  font-weight: 800;
+  letter-spacing: .035em;
+  text-transform: uppercase;
+}
+
+.candidate-status--pending {
+  color: #855b10;
+  background: #fff4d8;
+}
+
+.candidate-status--positive {
+  color: #19704a;
+  background: #e6f6ee;
+}
+
+.candidate-status--negative {
+  color: #a33838;
+  background: #fdeaea;
+}
+
+.candidate-application-card h2 {
+  margin: 0 0 18px;
+  color: #142238;
+  font-family: "Lato-Bold", "Roboto", sans-serif;
+  font-size: 1.08rem;
+  font-weight: 800;
+  line-height: 1.4;
+}
+
+.candidate-application-card dl {
+  display: grid;
+  margin: auto 0 19px;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px;
+}
+
+.candidate-application-card dl > div {
+  padding: 10px;
+  border-radius: 7px;
+  background: #f6f9fb;
+}
+
+.candidate-application-card dt,
+.candidate-application-card dd {
+  margin: 0;
+}
+
+.candidate-application-card dt {
+  margin-bottom: 3px;
+  color: #748497;
+  font-size: .68rem;
+  font-weight: 700;
+  text-transform: uppercase;
+}
+
+.candidate-application-card dd {
+  color: #26384e;
+  font-size: .82rem;
+  font-weight: 800;
+}
+
+.candidate-application-card__action,
+.candidate-portal-page__primary-action {
+  display: inline-flex;
+  width: fit-content;
+  min-height: 40px;
+  padding: 9px 14px;
+  align-items: center;
+  gap: 8px;
+  color: #fff !important;
+  border-radius: 6px;
+  background: var(--candidate-blue, #155c82);
+  font-size: .78rem;
+  font-weight: 800;
+  text-decoration: none !important;
+}
+
+.candidate-portal-page__primary-action {
+  margin: 18px auto 0;
+}
+
+.candidate-application-card__action:hover,
+.candidate-application-card__action:focus-visible,
+.candidate-portal-page__primary-action:hover,
+.candidate-portal-page__primary-action:focus-visible {
+  color: #fff !important;
+  background: var(--candidate-blue-dark, #0d3d5a);
+}
+
+.candidate-notification-list {
+  display: grid;
+  gap: 12px;
+}
+
+.candidate-notification {
+  display: flex;
+  padding: 17px 18px;
+  align-items: center;
+  gap: 14px;
+  color: #142238 !important;
+  border: 1px solid #dce5ec;
+  border-left: 4px solid #78a9bf;
+  border-radius: 9px;
+  background: #fff;
+  text-decoration: none !important;
+}
+
+.candidate-notification--success,
+.candidate-notification--positive {
+  border-left-color: #289566;
+}
+
+.candidate-notification--negative {
+  border-left-color: #c34c4c;
+}
+
+.candidate-notification__icon {
+  display: grid;
+  width: 40px;
+  height: 40px;
+  flex: 0 0 40px;
+  color: #155c82;
+  border-radius: 8px;
+  background: #eaf5fa;
+  place-items: center;
+}
+
+.candidate-notification__body,
+.candidate-notification__body strong,
+.candidate-notification__body span,
+.candidate-notification__body time {
+  display: block;
+}
+
+.candidate-notification__body {
+  min-width: 0;
+  flex: 1 1 auto;
+}
+
+.candidate-notification__body strong {
+  margin-bottom: 3px;
+  font-size: .9rem;
+}
+
+.candidate-notification__body span {
+  color: #56697d;
+  font-size: .82rem;
+  line-height: 1.45;
+}
+
+.candidate-notification__body time {
+  margin-top: 5px;
+  color: #8290a0;
+  font-size: .7rem;
+}
+
+.candidate-notification__arrow {
+  color: #8ca0b1;
+}
+
+.candidate-notification:hover,
+.candidate-notification:focus-visible {
+  border-color: #9bc5d7;
+  background: #f7fbfd;
+}
+
+/* Candidate profile uses the same portal card shell as applications/updates. */
+.candidate-account-shell,
+.candidate-profile-main {
+  background: #f7f9fb;
+}
+
+.candidate-profile-main {
+  min-height: 620px;
+  padding-bottom: 1px;
+}
+
+.candidate-profile-page .block-page-title-block,
+.candidate-profile-page .tabs,
+.candidate-profile-page .nav-tabs {
+  display: none !important;
+}
+
+.candidate-profile-page__content {
+  padding: 32px 34px 38px;
+}
+
+.candidate-profile-page .user-form {
+  max-width: 1080px;
+  margin: 0 auto;
+}
+
+.candidate-profile-page .user-form label,
+.candidate-profile-page .user-form legend {
+  color: #26384e;
+  font-weight: 800;
+}
+
+.candidate-profile-page .user-form .description,
+.candidate-profile-page .user-form small {
+  color: #6b7b8d !important;
+  font-size: .78rem;
+  line-height: 1.45;
+}
+
+.candidate-profile-page .user-form input.form-control,
+.candidate-profile-page .user-form select.form-select,
+.candidate-profile-page .user-form textarea.form-control {
+  min-height: 46px;
+  border-color: #cfdce5;
+  border-radius: 7px;
+  background-color: #fff;
+}
+
+.candidate-profile-page .user-form input.form-control:focus,
+.candidate-profile-page .user-form select.form-select:focus,
+.candidate-profile-page .user-form textarea.form-control:focus {
+  border-color: #1684b8;
+  box-shadow: 0 0 0 3px rgba(22, 132, 184, .14);
+}
+
+.candidate-profile-page .user-form details {
+  margin-bottom: 18px;
+  padding: 0;
+  border: 1px solid #dce5ec;
+  border-radius: 8px;
+  background: #f8fafc;
+}
+
+.candidate-profile-page .user-form details > summary {
+  padding: 13px 15px;
+  color: #26384e;
+  font-weight: 800;
+}
+
+.candidate-profile-page .user-form details > .details-wrapper {
+  padding: 4px 16px 16px;
+}
+
+.candidate-profile-page .field--name-user-picture .image-widget {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 12px;
+}
+
+.candidate-profile-page .field--name-user-picture input[type="submit"] {
+  width: auto !important;
+  min-width: 100px;
+}
+
+.candidate-profile-page .form-actions {
+  display: flex;
+  margin-top: 28px;
+  justify-content: flex-end;
+}
+
+.candidate-profile-page .form-actions .form-submit {
+  width: auto !important;
+  min-width: 150px;
+  min-height: 44px;
+  padding: 10px 22px;
+  border-color: #155c82;
+  border-radius: 7px;
+  background: #155c82;
+  font-weight: 800;
+}
+
+.candidate-profile-page .form-actions .form-submit:hover,
+.candidate-profile-page .form-actions .form-submit:focus-visible {
+  border-color: #0d3d5a;
+  background: #0d3d5a;
+}
+
+@media (max-width: 767px) {
+  .candidate-dashboard {
+    padding: 14px;
+    border-radius: 12px;
+  }
+
+  .candidate-dashboard__hero {
+    padding: 25px 22px;
+  }
+
+  .candidate-dashboard__hero-content {
+    align-items: flex-start;
+    flex-direction: column;
+    gap: 18px;
+  }
+
+  .candidate-dashboard__role {
+    padding: 8px 12px;
+  }
+
+  .candidate-dashboard-card > .card-header {
+    padding: 14px 16px;
+  }
+
+  .candidate-opportunities-card > .card-body {
+    padding: 15px;
+  }
+
+  .candidate-portal-nav__inner {
+    padding-block: 8px;
+    align-items: stretch;
+    flex-direction: column;
+    gap: 7px;
+  }
+
+  .candidate-portal-nav__menu {
+    width: 100%;
+    overflow-x: auto;
+  }
+
+  .candidate-portal-nav__menu a {
+    white-space: nowrap;
+  }
+
+  .candidate-portal-nav__back {
+    min-height: 38px;
+    align-self: flex-start;
+  }
+
+  .candidate-portal-nav + .inside-banner .hero-slider-section > .inside-banner,
+  .candidate-portal-nav + .inside-banner .hero-slider-section > .inside-banner > img {
+    min-height: 180px;
+    max-height: 180px;
+  }
+
+  .candidate-portal-page {
+    margin-top: 14px;
+    border-radius: 10px;
+  }
+
+  .candidate-portal-page__header {
+    padding: 24px 20px;
+    align-items: flex-start;
+  }
+
+  .candidate-portal-page__content {
+    padding: 17px;
+  }
+
+  .candidate-application-grid {
+    grid-template-columns: 1fr;
+  }
+
+  .candidate-application-card {
+    padding: 18px;
+  }
+
+  .candidate-profile-page__content {
+    padding: 22px 18px 28px;
+  }
+
+  .candidate-profile-page .form-actions .form-submit {
+    width: 100% !important;
+  }
+}
+
+@media (max-width: 480px) {
+  .candidate-portal-nav__menu a {
+    padding-inline: 10px;
+  }
+
+  .candidate-portal-nav__menu a span {
+    font-size: .76rem;
+  }
+
+  .candidate-portal-page__header-icon {
+    width: 42px;
+    height: 42px;
+    flex-basis: 42px;
+  }
+
+  .candidate-application-card dl {
+    grid-template-columns: 1fr;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .opportunity-card {
+    transition: none;
+  }
+}

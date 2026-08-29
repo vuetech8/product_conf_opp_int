@@ -28,3 +28,9 @@ services:
   avt_opportunity.email_template_helper:
     class: Drupal\avt_opportunity\Helper\EmailTemplateHelper
     arguments: ['@config.factory']
+
+  avt_opportunity.candidate_portal_redirect_subscriber:
+    class: Drupal\avt_opportunity\EventSubscriber\CandidatePortalRedirectSubscriber
+    arguments: ['@current_user', '@url_generator']
+    tags:
+      - { name: event_subscriber }

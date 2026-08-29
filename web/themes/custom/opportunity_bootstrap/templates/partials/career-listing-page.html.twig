@@ -1,0 +1,76 @@
+{# Shared presentation for the Job Positions and Research Positions landing pages. #}
+<div id="page-wrapper" class="opportunity-portal opportunity-portal--listing">
+  <div id="page">
+    {% include '@opportunity_bootstrap/partials/header.html.twig' %}
+
+    <main id="main-content" class="op-main" role="main" tabindex="-1">
+      <section class="op-listing-hero" aria-labelledby="op-listing-title">
+        <div class="op-shell">
+          <nav class="op-breadcrumb" aria-label="{{ 'Breadcrumb'|t }}">
+            <a href="{{ front_page }}">{{ 'Home'|t }}</a>
+            <i class="bi bi-chevron-right" aria-hidden="true"></i>
+            <span aria-current="page">{{ portal_title|t }}</span>
+          </nav>
+          <div class="op-listing-hero__content">
+            <span class="op-eyebrow"><i class="{{ portal_icon }}" aria-hidden="true"></i> {{ portal_eyebrow|t }}</span>
+            <h1 id="op-listing-title">{{ portal_title|t }}</h1>
+            <p>{{ portal_subtitle|t }}</p>
+          </div>
+        </div>
+      </section>
+
+      {% if page.highlighted %}
+        <div class="op-shell op-messages">{{ page.highlighted }}</div>
+      {% endif %}
+
+      <section class="op-directory" aria-labelledby="op-directory-title">
+        <div class="op-shell">
+          <div class="op-section-heading op-section-heading--split">
+            <div>
+              <span class="op-kicker">{{ 'Opportunity directory'|t }}</span>
+              <h2 id="op-directory-title">{{ 'Choose a position category'|t }}</h2>
+              <p>{{ portal_directory_text|t }}</p>
+            </div>
+            <a class="op-button op-button--outline" href="#current-openings">{{ 'See latest openings'|t }} <i class="bi bi-arrow-down" aria-hidden="true"></i></a>
+          </div>
+          <div class="op-managed-content">
+            {{ page.content }}
+          </div>
+        </div>
+      </section>
+
+      <section id="current-openings" class="op-openings op-openings--directory" aria-labelledby="current-openings-title">
+        <div class="op-shell">
+          <div class="op-section-heading op-section-heading--split">
+            <div>
+              <span class="op-kicker">{{ 'Recently published'|t }}</span>
+              <h2 id="current-openings-title">{{ 'Current recruitment notices'|t }}</h2>
+              <p>{{ 'Search recent notices and follow the official application or document link for full details.'|t }}</p>
+            </div>
+          </div>
+          <div class="op-filter-bar">
+            <label for="op-opening-search">{{ 'Search opportunities'|t }}</label>
+            <div class="op-filter-bar__control">
+              <i class="bi bi-search" aria-hidden="true"></i>
+              <input id="op-opening-search" type="search" placeholder="{{ 'Search by position title or category…'|t }}" autocomplete="off">
+              <button type="button" class="op-filter-clear" hidden>{{ 'Clear'|t }}</button>
+            </div>
+          </div>
+          <div class="op-listing-panel" data-opportunity-list>
+            {{ drupal_view('latest_job_opening', 'block_1') }}
+            <p class="op-filter-empty" hidden>{{ 'No opportunities match your search. Try another keyword.'|t }}</p>
+          </div>
+        </div>
+      </section>
+
+      <section class="op-help-strip" aria-labelledby="op-help-title">
+        <div class="op-shell op-help-strip__inner">
+          <div><span class="op-kicker">{{ 'Need assistance?'|t }}</span><h2 id="op-help-title">{{ 'Prepare before you apply'|t }}</h2><p>{{ 'Read each notification carefully and keep all requested documents ready before starting your application.'|t }}</p></div>
+          <a class="op-button op-button--primary" href="/contact-us">{{ 'Contact the recruitment team'|t }} <i class="bi bi-arrow-right" aria-hidden="true"></i></a>
+        </div>
+      </section>
+    </main>
+
+    {% include '@opportunity_bootstrap/partials/footer.html.twig' %}
+  </div>
+</div>

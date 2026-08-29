@@ -198,11 +198,91 @@ function avt_opportunity_user_login($account) {
 }
 
 /**
+ * Implements hook_form_FORM_ID_alter() for the user login form.
+ */
+function avt_opportunity_form_user_login_form_alter(array &$form, FormStateInterface $form_state, string $form_id): void {
+  // Run after Drupal's authentication submit handler so the authenticated
+  // account is available and candidate routing can take precedence.
+  $form['#submit'][] = 'avt_opportunity_user_login_redirect_submit';
+}
+
+/**
+ * Redirects candidates to their dashboard after a successful login.
+ */
+function avt_opportunity_user_login_redirect_submit(array &$form, FormStateInterface $form_state): void {
+  $uid = $form_state->get('uid');
+  $account = $uid ? User::load($uid) : NULL;
+
+  if ($account && $account->hasRole('candidate')) {
+    // Login links can carry a destination back to a form or user profile.
+    // Candidate dashboard routing must override those stale destinations.
+    $form_state->setIgnoreDestination(TRUE);
+    $form_state->setRedirect('avt_opportunity.candidate_dashboard');
+  }
+}
+
+/**
+ * Implements hook_page_attachments().
+ */
+function avt_opportunity_page_attachments(array &$attachments): void {
+  $path = \Drupal::service('path.current')->getPath();
+  $requested_path = \Drupal::request()->getPathInfo();
+  $route_webform = \Drupal::routeMatch()->getParameter('webform');
+  $route_webform_id = is_object($route_webform) && method_exists($route_webform, 'id')
+    ? $route_webform->id()
+    : $route_webform;
+
+  // The application form and its confirmation route share this path prefix.
+  // Keep the visual treatment isolated from unrelated Webforms.
+  if ($route_webform_id === 'application_for_junior_nibmg'
+    || str_starts_with($path, '/form/application-for-junior-nibmg')
+    || str_starts_with($requested_path, '/form/application-for-junior-nibmg')) {
+    $attachments['#attached']['library'][] = 'avt_opportunity/jpf-application';
+  }
+}
+
+/**
+ * Implements hook_form_FORM_ID_alter() for candidate profile editing.
+ */
+function avt_opportunity_form_user_form_alter(array &$form, FormStateInterface $form_state, string $form_id): void {
+  $form_object = $form_state->getFormObject();
+  $account = method_exists($form_object, 'getEntity') ? $form_object->getEntity() : NULL;
+  $current_user = \Drupal::currentUser();
+
+  // Department and staff identifiers are internal administrative data. Keep
+  // them off a candidate's self-service profile while retaining them when an
+  // administrator edits the same account.
+  if ($account instanceof User
+    && (int) $account->id() === (int) $current_user->id()
+    && $current_user->hasRole('candidate')
+    && !$current_user->hasPermission('administer users')) {
+    $form['#after_build'][] = 'avt_opportunity_candidate_profile_form_after_build';
+  }
+}
+
+/**
+ * Applies final candidate profile field visibility after widgets are built.
+ */
+function avt_opportunity_candidate_profile_form_after_build(array $form, FormStateInterface $form_state): array {
+  foreach (['field_department_code', 'field_department', 'field_staff_code'] as $staff_field) {
+    if (isset($form[$staff_field])) {
+      $form[$staff_field]['#access'] = FALSE;
+    }
+  }
+
+  return $form;
+}
+
+/**
  * Implements hook_form_alter().
  */
 function avt_opportunity_form_alter(&$form, FormStateInterface $form_state, $form_id) {
   // User registration form customizations
   if ($form_id === 'user_register_form') {
+    // Entity widgets can finish processing after form alters have run. Reapply
+    // the registration-only field visibility and order once the form is built.
+    $form['#after_build'][] = 'avt_opportunity_user_register_form_after_build';
+
     // Ensure password field is available
     if (!isset($form['account']['pass'])) {
       $form['account']['pass'] = [
@@ -210,7 +290,8 @@ function avt_opportunity_form_alter(&$form, FormStateInterface $form_state, $for
         '#title' => t('Password'),
         '#description' => t('Provide a password for your account. It must be at least 8 characters long.'),
         '#required' => TRUE,
-        '#weight' => -1,
+        // Keep account details in a familiar email, username, password order.
+        '#weight' => 10,
       ];
     }
     
@@ -273,6 +354,11 @@ function avt_opportunity_form_alter(&$form, FormStateInterface $form_state, $for
 
   $webform_submission = $form_object->getEntity();
   $webform = $webform_submission->getWebform();
+
+  if ($webform->id() === 'application_for_junior_nibmg') {
+    $form['#attached']['library'][] = 'avt_opportunity/jpf-application';
+    $form['#attributes']['class'][] = 'avt-jpf-application-form';
+  }
 
   // Check if this form needs post-applying logic
   $behavior_service = \Drupal::service('avt_opportunity.form_behavior');
@@ -458,6 +544,25 @@ function avt_opportunity_form_alter(&$form, FormStateInterface $form_state, $for
       }
     }
   }
+}
+
+/**
+ * Applies the final public registration field visibility and order.
+ */
+function avt_opportunity_user_register_form_after_build(array $form, FormStateInterface $form_state): array {
+  // These staff fields are populated by the faculty sync and remain available
+  // on administrative user forms.
+  foreach (['field_department_code', 'field_department', 'field_staff_code'] as $staff_field) {
+    if (isset($form[$staff_field])) {
+      $form[$staff_field]['#access'] = FALSE;
+    }
+  }
+
+  if (isset($form['field_full_name'])) {
+    $form['field_full_name']['#weight'] = -20;
+  }
+
+  return $form;
 }
 
 /**
@@ -2079,6 +2184,33 @@ function _avt_opportunity_enhance_submission_display(&$variables) {
         break;
     }
   }
+}
+
+/**
+ * Implements hook_webform_submission_presave().
+ *
+ * Assigns a permanent, human-readable reference before the confirmation page
+ * is rendered. The value is stored with the Webform submission so it remains
+ * available to exports, notifications, dashboards, and future integrations.
+ */
+function avt_opportunity_webform_submission_presave(\Drupal\webform\WebformSubmissionInterface $webform_submission): void {
+  if ($webform_submission->getWebform()->id() !== 'application_for_junior_nibmg'
+    || $webform_submission->isDraft()) {
+    return;
+  }
+
+  $data = $webform_submission->getData();
+  $created_time = $webform_submission->getCreatedTime() ?: \Drupal::time()->getRequestTime();
+  $serial = max(1, (int) $webform_submission->serial());
+  // Always derive this value server-side. A hidden form value must never be
+  // trusted, and recomputing from immutable submission data keeps the same ID
+  // through every later edit.
+  $data['application_reference_id'] = sprintf(
+    'AVT-JPF-%s-%06d',
+    date('Y', $created_time),
+    $serial
+  );
+  $webform_submission->setData($data);
 }
 
 /**

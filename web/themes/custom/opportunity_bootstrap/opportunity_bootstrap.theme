@@ -56,7 +56,16 @@ function opportunity_bootstrap_form_system_theme_settings_alter(&$form, FormStat
  * Global preprocess function for pages with deep navigation sections.
  */
 function opportunity_bootstrap_preprocess_page(&$variables) {
-  // Existing code...
+  // Expose candidate portal navigation on every candidate-facing page.
+  $current_user = \Drupal::currentUser();
+  $variables['is_candidate'] = !$current_user->isAnonymous() && $current_user->hasRole('candidate');
+  if ($variables['is_candidate']) {
+    $variables['candidate_profile_path'] = Url::fromRoute('entity.user.edit_form', [
+      'user' => $current_user->id(),
+    ])->toString();
+    $variables['#attached']['library'][] = 'avt_opportunity/candidate-dashboard';
+  }
+
   $sidebar_navigation = \Drupal::entityTypeManager()->getStorage('block')->load('opportunity_bootstrap_sidebarnavigation');
   //$footer_block = \Drupal::entityTypeManager()->getStorage('block')->load('opportunity_bootstrap_footerquicklinks');
   $social_block = \Drupal::entityTypeManager()->getStorage('block')->load('opportunity_bootstrap_socialmedialinks');
@@ -212,6 +221,32 @@ function opportunity_bootstrap_preprocess_region(&$variables) {
       return $class !== 'row';
     });
   }
+}
+
+/**
+ * Adds form-ID template suggestions for the candidate authentication forms.
+ */
+function opportunity_bootstrap_theme_suggestions_form_alter(array &$suggestions, array $variables): void {
+  $form_id = $variables['element']['#form_id'] ?? '';
+  $auth_form_ids = [
+    'user_login_form',
+    'user_register_form',
+    'user_pass',
+  ];
+
+  if (in_array($form_id, $auth_form_ids, TRUE)) {
+    $suggestions[] = 'form__' . $form_id;
+  }
+}
+
+/**
+ * Implements hook_form_FORM_ID_alter() for the public login form.
+ *
+ * Avoid forcing focus on page load: on narrow screens this can jump past the
+ * portal introduction and immediately open the on-screen keyboard.
+ */
+function opportunity_bootstrap_form_user_login_form_alter(array &$form, \Drupal\Core\Form\FormStateInterface $form_state, string $form_id): void {
+  unset($form['name']['#attributes']['autofocus']);
 }
 
 function page_title_change(array &$variables): void
@@ -869,6 +904,17 @@ function opportunity_bootstrap_theme_suggestions_page_alter(array &$suggestions,
   if (strpos($current_path, '/opportunity/offer/') === 0) {
     $suggestions[] = 'page__opportunity__offer';
   }
+
+  // Candidate portal pages share the compact dashboard shell.
+  if (strpos($current_path, '/candidate/') === 0) {
+    $suggestions[] = 'page__candidate__dashboard';
+  }
+
+  // Submission list and review screens use the dedicated contained admin
+  // canvas instead of the generic full-width page template.
+  if (strpos($current_path, '/opportunity-admin/submissions') === 0) {
+    $suggestions[] = 'page__opportunity_admin__submissions';
+  }
   
   // Add suggestions for admin opportunity pages (no banner)
   $admin_paths = [
@@ -911,5 +957,3 @@ function opportunity_bootstrap_theme_suggestions_page_alter(array &$suggestions,
     }
   }
 }
-
-

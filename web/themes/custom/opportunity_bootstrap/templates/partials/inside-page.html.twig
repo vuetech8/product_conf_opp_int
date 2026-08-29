@@ -1,0 +1,43 @@
+{# Shared header, hero, breadcrumb, and content shell for public inside pages. #}
+<div id="page-wrapper" class="opportunity-portal opportunity-portal--inside">
+  <div id="page">
+    {% include '@opportunity_bootstrap/partials/header.html.twig' %}
+
+    <main id="main-content" class="op-main" role="main" tabindex="-1">
+      <section class="op-listing-hero op-listing-hero--inside" aria-labelledby="op-inside-title">
+        <div class="op-shell">
+          <nav class="op-breadcrumb" aria-label="{{ 'Breadcrumb'|t }}">
+            <a href="{{ front_page }}">{{ 'Home'|t }}</a>
+            {% if inside_parent_title and inside_parent_url %}
+              <i class="bi bi-chevron-right" aria-hidden="true"></i>
+              <a href="{{ inside_parent_url }}">{{ inside_parent_title|t }}</a>
+            {% endif %}
+            <i class="bi bi-chevron-right" aria-hidden="true"></i>
+            <span aria-current="page">{{ inside_title|t }}</span>
+          </nav>
+
+          <div class="op-listing-hero__content">
+            <span class="op-eyebrow">
+              <i class="{{ inside_icon|default('bi bi-stars') }}" aria-hidden="true"></i>
+              {{ inside_eyebrow|t }}
+            </span>
+            <h1 id="op-inside-title">{{ inside_title|t }}</h1>
+            {% if inside_subtitle %}<p>{{ inside_subtitle|t }}</p>{% endif %}
+          </div>
+        </div>
+      </section>
+
+      {% if page.highlighted %}
+        <div class="op-shell op-messages">{{ page.highlighted }}</div>
+      {% endif %}
+
+      <section class="op-inside-body" aria-label="{{ inside_title|t }}">
+        <div class="op-shell op-inside-managed">
+          {{ page.content }}
+        </div>
+      </section>
+    </main>
+
+    {% include '@opportunity_bootstrap/partials/footer.html.twig' %}
+  </div>
+</div>

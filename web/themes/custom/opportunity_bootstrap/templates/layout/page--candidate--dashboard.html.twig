@@ -10,7 +10,7 @@
     
     {# Breadcrumb only, no hero banner/slider #}
     <div class="breadcrumb-section">
-      <div class="container-fluid">
+      <div class="portal-breadcrumb-shell">
         <nav aria-label="breadcrumb">
           {{ page.breadcrumb }}
         </nav>
@@ -29,8 +29,8 @@
       {% block content %}
       <div id="main">
         <div class="row-offcanvas row-offcanvas-left clearfix">
-          <main class="container-fluid">
-            <section class="section">
+          <main class="portal-page-canvas">
+            <section class="section portal-content-container">
               <a id="main-content" tabindex="-1"></a>
               {{ page.content }}
             </section>

@@ -1,6 +1,6 @@
 name: Opportunity Bootstrap
 type: theme
-description: 'Bootstrap SASS based custom theme for IIST Opportunity Institute.'
+description: 'Bootstrap SASS based custom theme for the AVT Institute Opportunity Portal.'
 # version: VERSION
 core_version_requirement: ^9 || ^10 || ^11
 base theme: bootstrap_barrio

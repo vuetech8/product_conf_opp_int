@@ -2,6 +2,8 @@
 
 namespace Drupal\avt_opportunity\Controller;
 
+use Dompdf\Dompdf;
+use Dompdf\Options;
 use Drupal\Core\Controller\ControllerBase;
 use Drupal\Core\Link;
 use Drupal\Core\Url;
@@ -19,6 +21,7 @@ use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\RequestStack;
 use Symfony\Component\HttpFoundation\Response;
 use Symfony\Component\HttpFoundation\JsonResponse;
+use Symfony\Component\HttpKernel\Exception\NotFoundHttpException;
 
 /**
  * Controller for submissions review dashboard.
@@ -105,6 +108,10 @@ class SubmissionsReviewController extends ControllerBase {
    */
   public function generalSubmissions(Request $request) {
     $build = [];
+    $build['#attached']['library'][] = 'avt_opportunity/admin-styles';
+    $build['page_open'] = [
+      '#markup' => '<div class="opportunity-review-shell">',
+    ];
     
     // Get filter parameters
     $filter_webform = $request->query->get('webform_id', '');
@@ -116,18 +123,24 @@ class SubmissionsReviewController extends ControllerBase {
     // Get all General Form webforms
     $general_webforms = $this->getWebformsByType('normal');
     
-    // Build webform options
+    // Build webform options with useful workload and availability context.
+    $webform_counts = $this->getWebformSubmissionCounts(array_keys($general_webforms));
     $webform_options = '<option value="">-- Select Form --</option>';
     foreach ($general_webforms as $wf_id => $wf_label) {
       $selected = ($filter_webform == $wf_id) ? ' selected' : '';
-      $webform_options .= '<option value="' . htmlspecialchars($wf_id) . '"' . $selected . '>' . htmlspecialchars($wf_label) . '</option>';
+      $webform = Webform::load($wf_id);
+      $form_state = ($webform && $webform->isOpen()) ? 'Running' : 'Closed';
+      $count = $webform_counts[$wf_id] ?? 0;
+      $count_label = $count === 1 ? '1 submission' : $count . ' submissions';
+      $option_label = $wf_label . ' — ' . $count_label . ' · ' . $form_state;
+      $webform_options .= '<option value="' . htmlspecialchars($wf_id) . '"' . $selected . '>' . htmlspecialchars($option_label) . '</option>';
     }
     
     // Status options for general forms
     $status_options = [
       '' => 'All Status',
-      'pending' => 'Pending Review',
-      'approved' => 'Approved',
+      'submitted' => 'Pending Review',
+      'accepted' => 'Accepted',
       'rejected' => 'Rejected',
     ];
     $status_select = '';
@@ -143,13 +156,16 @@ class SubmissionsReviewController extends ControllerBase {
       '#value' => '
         .general-header { background: linear-gradient(135deg, #0d6efd 0%, #0a58ca 100%); border-radius: 12px; padding: 25px 30px; margin-bottom: 25px; color: white; }
         .filter-card { background: white; border-radius: 10px; box-shadow: 0 2px 10px rgba(0,0,0,0.08); padding: 20px; margin-bottom: 20px; }
-        .submissions-table { background: white; border-radius: 10px; box-shadow: 0 2px 10px rgba(0,0,0,0.08); }
-        .submissions-table th { background: #f8f9fa; font-weight: 600; }
+        .submissions-table { background: white; border-radius: 10px; box-shadow: 0 2px 10px rgba(0,0,0,0.08); overflow: hidden; }
+        .submissions-table .table-responsive { border-radius: 10px; }
+        .submissions-table thead th { background: #0b2948 !important; color: #fff !important; border-color: #24435f !important; font-weight: 700; padding: 14px 12px; white-space: nowrap; }
+        .submissions-table tbody td { padding: 13px 12px; vertical-align: middle; }
         .status-badge { padding: 4px 10px; border-radius: 20px; font-size: 12px; font-weight: 500; }
         .status-pending { background: #fff3cd; color: #856404; }
-        .status-approved { background: #d4edda; color: #155724; }
+        .status-accepted { background: #d4edda; color: #155724; }
         .status-rejected { background: #f8d7da; color: #721c24; }
-        .action-btn { padding: 4px 10px; font-size: 12px; }
+        .action-btn { padding: 5px 10px; font-size: 12px; white-space: nowrap; }
+        .reference-id { color: #0b5ed7; font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 12px; font-weight: 700; }
         .empty-state { text-align: center; padding: 60px 20px; color: #6c757d; }
       ',
     ];
@@ -178,14 +194,14 @@ class SubmissionsReviewController extends ControllerBase {
           <h5 class="mb-3"><i class="bi bi-funnel text-primary"></i> Filter Submissions</h5>
           <form method="get" action="/opportunity-admin/submissions/general">
             <div class="row g-3">
-              <div class="col-md-4">
+              <div class="col-md-5">
                 <label class="form-label">Select Form <span class="text-danger">*</span></label>
                 <select name="webform_id" class="form-select" onchange="this.form.submit()">
                   ' . $webform_options . '
                 </select>
               </div>
               ' . ($filter_webform ? '
-              <div class="col-md-3">
+              <div class="col-md-2">
                 <label class="form-label">Status</label>
                 <select name="status" class="form-select">
                   ' . $status_select . '
@@ -217,22 +233,60 @@ class SubmissionsReviewController extends ControllerBase {
         $rows_html = '';
         foreach ($submissions as $sub) {
           $status_class = 'status-pending';
-          if ($sub['status'] === 'approved') $status_class = 'status-approved';
+          if ($sub['status'] === 'accepted') $status_class = 'status-accepted';
           if ($sub['status'] === 'rejected') $status_class = 'status-rejected';
+
+          $status_labels = [
+            'submitted' => 'Pending review',
+            'accepted' => 'Accepted',
+            'rejected' => 'Rejected',
+          ];
+          $review_url = Url::fromRoute('avt_opportunity.general_submission_review', [
+            'submission_id' => $sub['sid'],
+          ], [
+            'query' => [
+              'back_filters' => http_build_query([
+                'webform_id' => $filter_webform,
+                'status' => $filter_status,
+                'search' => $search_query,
+                'page' => $page,
+              ]),
+            ],
+          ])->toString();
+          $edit_url = Url::fromRoute('entity.webform_submission.edit_form', [
+            'webform' => $filter_webform,
+            'webform_submission' => $sub['sid'],
+          ])->toString();
+          $pdf_url = Url::fromRoute('avt_opportunity.submission_export_pdf', [
+            'submission_id' => $sub['sid'],
+          ])->toString();
+          $review_button = in_array($sub['status'], ['accepted', 'rejected'], TRUE)
+            ? '<button type="button" class="btn btn-secondary btn-sm action-btn" disabled title="This application has already been reviewed"><i class="bi bi-lock"></i> Reviewed</button>'
+            : '<a href="' . htmlspecialchars($review_url) . '" class="btn btn-primary btn-sm action-btn"><i class="bi bi-clipboard-check"></i> Review</a>';
           
           $rows_html .= '
             <tr>
               <td>' . $sub['sid'] . '</td>
+              <td><span class="reference-id">' . htmlspecialchars($sub['reference']) . '</span></td>
               <td>
                 <strong>' . htmlspecialchars($sub['name']) . '</strong><br>
                 <small class="text-muted">' . htmlspecialchars($sub['email']) . '</small>
               </td>
               <td>' . date('d M Y, h:i A', $sub['created']) . '</td>
-              <td><span class="status-badge ' . $status_class . '">' . ucfirst($sub['status']) . '</span></td>
+              <td><span class="status-badge ' . $status_class . '">' . ($status_labels[$sub['status']] ?? ucfirst($sub['status'])) . '</span></td>
               <td>
-                <a href="/admin/structure/webform/manage/' . $filter_webform . '/submission/' . $sub['sid'] . '" class="btn btn-outline-primary btn-sm action-btn" target="_blank">
-                  <i class="bi bi-eye"></i> View
-                </a>
+                <div class="d-flex gap-1 flex-wrap">
+                  ' . $review_button . '
+                  <a href="' . htmlspecialchars($review_url) . '" class="btn btn-outline-primary btn-sm action-btn">
+                    <i class="bi bi-eye"></i> View
+                  </a>
+                  <a href="' . htmlspecialchars($pdf_url) . '" class="btn btn-outline-danger btn-sm action-btn">
+                    <i class="bi bi-file-earmark-pdf"></i> PDF
+                  </a>
+                  <a href="' . htmlspecialchars($edit_url) . '" class="btn btn-outline-secondary btn-sm action-btn" title="Edit submission">
+                    <i class="bi bi-pencil"></i>
+                  </a>
+                </div>
               </td>
             </tr>
           ';
@@ -240,21 +294,22 @@ class SubmissionsReviewController extends ControllerBase {
         
         $build['submissions'] = [
           '#markup' => Markup::create('
-            <div class="submissions-table">
+            <div class="submissions-table"><div class="table-responsive">
               <table class="table table-hover mb-0">
                 <thead>
                   <tr>
                     <th width="80">ID</th>
+                    <th>Reference ID</th>
                     <th>Candidate</th>
                     <th>Submitted</th>
                     <th>Status</th>
-                    <th width="100">Actions</th>
+                    <th width="300">Actions</th>
                   </tr>
                 </thead>
                 <tbody>
                   ' . $rows_html . '
                 </tbody>
-              </table>
+              </table></div>
             </div>
           '),
         ];
@@ -318,6 +373,10 @@ class SubmissionsReviewController extends ControllerBase {
       ];
     }
     
+    $build['page_close'] = [
+      '#markup' => '</div>',
+    ];
+
     return $build;
   }
   
@@ -326,27 +385,33 @@ class SubmissionsReviewController extends ControllerBase {
    */
   protected function getGeneralFormSubmissions($webform_id, $status = '', $search = '', $page = 0, $limit = 25) {
     $submissions = [];
-    
+
     $query = $this->database->select('webform_submission', 'ws')
       ->fields('ws', ['sid', 'created', 'completed'])
       ->condition('ws.webform_id', $webform_id)
-      ->orderBy('ws.created', 'DESC')
-      ->range($page * $limit, $limit);
-    
-    // Join to get name and email for search
-    $query->leftJoin('webform_submission_data', 'wsd_name', 'ws.sid = wsd_name.sid AND wsd_name.name IN (:name_fields[])', [':name_fields[]' => ['name', 'full_name', 'candidate_name', 'applicant_name']]);
-    $query->leftJoin('webform_submission_data', 'wsd_email', 'ws.sid = wsd_email.sid AND wsd_email.name IN (:email_fields[])', [':email_fields[]' => ['email', 'email_id', 'email_address', 'candidate_email']]);
-    
-    // Search filter
+      ->orderBy('ws.created', 'DESC');
+
+    $tracking_alias = $query->leftJoin('avt_post_candidate_applications', 'app', 'ws.sid = app.submission_id');
+    if ($status === 'submitted') {
+      $pending = $query->orConditionGroup()
+        ->isNull($tracking_alias . '.id')
+        ->condition($tracking_alias . '.application_status', 'submitted');
+      $query->condition($pending);
+    }
+    elseif (in_array($status, ['accepted', 'rejected'], TRUE)) {
+      $query->condition($tracking_alias . '.application_status', $status);
+    }
+
     if ($search) {
+      $data_alias = $query->leftJoin('webform_submission_data', 'search_data', 'ws.sid = search_data.sid');
       $or = $query->orConditionGroup()
-        ->condition('wsd_name.value', '%' . $this->database->escapeLike($search) . '%', 'LIKE')
-        ->condition('wsd_email.value', '%' . $this->database->escapeLike($search) . '%', 'LIKE');
+        ->condition($data_alias . '.value', '%' . $this->database->escapeLike($search) . '%', 'LIKE');
       $query->condition($or);
     }
-    
+
+    $query->distinct()->range($page * $limit, $limit);
     $results = $query->execute()->fetchAll(\PDO::FETCH_ASSOC);
-    
+
     foreach ($results as $row) {
       // Load full submission to get data
       $submission = WebformSubmission::load($row['sid']);
@@ -358,23 +423,13 @@ class SubmissionsReviewController extends ControllerBase {
       $name = \Drupal\avt_opportunity\Helper\WebformDataHelper::getName($data);
       $email = \Drupal\avt_opportunity\Helper\WebformDataHelper::getEmail($data);
       
-      // Determine status (from reference approval or other tracking)
-      $sub_status = 'pending';
-      // Check if there's a reference approval status
-      $ref_status = $this->database->select('avt_opportunity_reference_approvals', 'ra')
-        ->fields('ra', ['status'])
+      // Application decisions belong to the tracking workflow, not reference approvals.
+      $sub_status = $this->database->select('avt_post_candidate_applications', 'app')
+        ->fields('app', ['application_status'])
         ->condition('submission_id', $row['sid'])
         ->execute()
         ->fetchField();
-      
-      if ($ref_status) {
-        $sub_status = $ref_status;
-      }
-      
-      // Apply status filter
-      if ($status && $sub_status !== $status) {
-        continue;
-      }
+      $sub_status = $sub_status ?: 'submitted';
       
       $submissions[] = [
         'sid' => $row['sid'],
@@ -382,6 +437,7 @@ class SubmissionsReviewController extends ControllerBase {
         'email' => $email,
         'created' => $row['created'],
         'status' => $sub_status,
+        'reference' => $data['application_reference_id'] ?? ('AVT-SUB-' . str_pad((string) $row['sid'], 6, '0', STR_PAD_LEFT)),
       ];
     }
     
@@ -394,15 +450,43 @@ class SubmissionsReviewController extends ControllerBase {
   protected function getGeneralFormSubmissionsCount($webform_id, $status = '', $search = '') {
     $query = $this->database->select('webform_submission', 'ws')
       ->condition('ws.webform_id', $webform_id);
-    
+
+    $tracking_alias = $query->leftJoin('avt_post_candidate_applications', 'app', 'ws.sid = app.submission_id');
+    if ($status === 'submitted') {
+      $pending = $query->orConditionGroup()
+        ->isNull($tracking_alias . '.id')
+        ->condition($tracking_alias . '.application_status', 'submitted');
+      $query->condition($pending);
+    }
+    elseif (in_array($status, ['accepted', 'rejected'], TRUE)) {
+      $query->condition($tracking_alias . '.application_status', $status);
+    }
+
     $query->addExpression('COUNT(DISTINCT ws.sid)', 'count');
-    
+
     if ($search) {
       $query->leftJoin('webform_submission_data', 'wsd', 'ws.sid = wsd.sid');
       $query->condition('wsd.value', '%' . $this->database->escapeLike($search) . '%', 'LIKE');
     }
     
     return (int) $query->execute()->fetchField();
+  }
+
+  /**
+   * Get submission totals keyed by Webform ID.
+   */
+  protected function getWebformSubmissionCounts(array $webform_ids) {
+    if (empty($webform_ids)) {
+      return [];
+    }
+
+    $query = $this->database->select('webform_submission', 'ws');
+    $query->addField('ws', 'webform_id');
+    $query->addExpression('COUNT(DISTINCT ws.sid)', 'submission_count');
+    $query->condition('ws.webform_id', $webform_ids, 'IN');
+    $query->groupBy('ws.webform_id');
+
+    return array_map('intval', $query->execute()->fetchAllKeyed());
   }
 
   /**
@@ -459,6 +543,7 @@ class SubmissionsReviewController extends ControllerBase {
 
     // Attach libraries
     $build['#attached']['library'][] = 'avt_opportunity/submissions-review';
+    $build['#attached']['library'][] = 'avt_opportunity/admin-styles';
     $build['#attached']['drupalSettings']['avtOpportunity'] = [
       'posts' => $posts_data,
       'currentPostId' => $filter_post,
@@ -481,6 +566,10 @@ class SubmissionsReviewController extends ControllerBase {
         '#value' => $this->getCustomStyles($gradient_start, $gradient_end),
       ],
       'submissions_custom_styles',
+    ];
+
+    $build['page_open'] = [
+      '#markup' => '<div class="opportunity-review-shell">',
     ];
 
     $route_name = ($post_type === 'pdf') ? 'avt_opportunity.pdf_submissions_review' : 'avt_opportunity.general_submissions_review';
@@ -982,6 +1071,10 @@ class SubmissionsReviewController extends ControllerBase {
           </div>
         </div>
       '),
+    ];
+
+    $build['page_close'] = [
+      '#markup' => '</div>',
     ];
 
     return $build;
@@ -2094,6 +2187,41 @@ class SubmissionsReviewController extends ControllerBase {
   }
 
   /**
+   * Open a general Webform submission in the tracked review workflow.
+   */
+  public function reviewGeneralSubmission($submission_id, Request $request) {
+    $submission = WebformSubmission::load($submission_id);
+    if (!$submission) {
+      $this->messenger()->addError($this->t('Submission not found.'));
+      return $this->redirect('avt_opportunity.general_submissions_review');
+    }
+
+    $tracking_id = $this->database->select('avt_post_candidate_applications', 'app')
+      ->fields('app', ['id'])
+      ->condition('submission_id', $submission_id)
+      ->execute()
+      ->fetchField();
+
+    if (!$tracking_id) {
+      $tracking_id = $this->autoCreateTrackingRecord($submission, 'normal');
+    }
+
+    if (!$tracking_id) {
+      $this->messenger()->addError($this->t('The submission could not be added to the review workflow.'));
+      return $this->redirect('avt_opportunity.general_submissions_review');
+    }
+
+    $options = [];
+    if ($request->query->has('back_filters')) {
+      $options['query']['back_filters'] = $request->query->get('back_filters');
+    }
+
+    return $this->redirect('avt_opportunity.general_submission_view', [
+      'application_id' => $tracking_id,
+    ], $options);
+  }
+
+  /**
    * View submission detail page.
    */
   public function viewSubmissionDetail($application_id, $post_type = 'pdf') {
@@ -2102,7 +2230,9 @@ class SubmissionsReviewController extends ControllerBase {
       ->fields('a')
       ->condition('a.id', $application_id);
     
-    $query->join('avt_post_applying_config', 'p', 'a.post_config_id = p.id');
+    // General forms intentionally have no post config, so this must remain a
+    // left join. An inner join made valid tracked submissions disappear.
+    $query->leftJoin('avt_post_applying_config', 'p', 'a.post_config_id = p.id');
     $query->addField('p', 'post_title');
     $query->addField('p', 'post_code');
     $query->addField('p', 'post_mode');
@@ -2185,6 +2315,12 @@ class SubmissionsReviewController extends ControllerBase {
     $data = $submission->getData();
     $elements = $webform->getElementsDecodedAndFlattened();
 
+    // Prefer candidate-entered identity over an administrator account name.
+    $candidate_name = WebformDataHelper::getName($data, $candidate_name);
+    $candidate_email = WebformDataHelper::getEmail($data, $candidate_email);
+    $app['post_title'] = $app['post_title'] ?: $webform->label();
+    $app['post_type'] = $app['post_type'] ?: $post_type;
+
     // Get status history
     $history = $this->getStatusHistory($application_id);
 
@@ -2223,6 +2359,10 @@ class SubmissionsReviewController extends ControllerBase {
       </style>'),
     ];
 
+    $build['page_open'] = [
+      '#markup' => '<div class="opportunity-review-shell">',
+    ];
+
     // Get user role for display
     $detail_user = \Drupal::currentUser();
     $detail_user_roles = $detail_user->getRoles();
@@ -2238,8 +2378,18 @@ class SubmissionsReviewController extends ControllerBase {
     
     // Header
     $status_badge = $this->getStatusBadge($app['application_status']);
-    $lifecycle_badge = $this->getLifecycleBadge($app['lifecycle_status']);
+    $lifecycle_badge = ($app['application_status'] === 'accepted')
+      ? $this->getLifecycleBadge($app['lifecycle_status'])
+      : '';
     $header_id = $app['id'] ?: ('S' . $app['submission_id']);
+    $reference_id = $data['application_reference_id'] ?? ('AVT-SUB-' . str_pad((string) $app['submission_id'], 6, '0', STR_PAD_LEFT));
+    $edit_submission_url = Url::fromRoute('entity.webform_submission.edit_form', [
+      'webform' => $webform->id(),
+      'webform_submission' => $submission->id(),
+    ])->toString();
+    $export_pdf_url = Url::fromRoute('avt_opportunity.submission_export_pdf', [
+      'submission_id' => $submission->id(),
+    ])->toString();
     
     $build['header'] = [
       '#markup' => Markup::create('
@@ -2251,11 +2401,17 @@ class SubmissionsReviewController extends ControllerBase {
                   <i class="bi bi-arrow-left"></i> Back
                 </a>
                 <div>
-                  <h4 class="mb-0"><i class="bi bi-file-earmark-text me-2"></i>Application #' . $header_id . '</h4>
-                  <small class="opacity-75">Submitted on ' . date('F d, Y \\a\\t h:i A', $app['applied_at']) . '</small>
+                  <h4 class="mb-0"><i class="bi bi-file-earmark-text me-2"></i>' . htmlspecialchars($reference_id) . '</h4>
+                  <small class="opacity-75">Internal #' . $header_id . ' · Submitted on ' . date('F d, Y \\a\\t h:i A', $app['applied_at']) . '</small>
                 </div>
               </div>
-              <div class="text-end">
+              <div class="text-end d-flex align-items-center gap-2 flex-wrap justify-content-end">
+                <a href="' . htmlspecialchars($export_pdf_url) . '" class="btn btn-outline-light btn-sm">
+                  <i class="bi bi-file-earmark-pdf me-1"></i>Export PDF
+                </a>
+                <a href="' . htmlspecialchars($edit_submission_url) . '" class="btn btn-light btn-sm">
+                  <i class="bi bi-pencil me-1"></i>Edit submission
+                </a>
                 <span class="badge bg-light text-primary me-2">
                   <i class="bi ' . $detail_role_icon . '"></i> ' . $detail_role_display . '
                 </span>
@@ -2302,7 +2458,7 @@ class SubmissionsReviewController extends ControllerBase {
       'rejected' => 'Rejected',
     ];
     
-    $status_select = '<select name="status" id="status-select" class="form-select form-select-lg mb-3">';
+    $status_select = '<select name="status_value" id="status-select" class="form-select form-select-lg mb-3">';
     foreach ($status_options as $value => $label) {
       $selected = ($current_status === $value) ? ' selected' : '';
       $status_select .= '<option value="' . $value . '"' . $selected . '>' . $label . '</option>';
@@ -2335,6 +2491,13 @@ class SubmissionsReviewController extends ControllerBase {
           ' . $this->buildReviewFormCard($app, $tracking_id, $status_select) . '
 
           ' . $this->buildReferenceSection($submission, $app['id'], $app['submission_id']) . '
+
+          <div class="card detail-card mt-4">
+            <div class="card-header bg-light">
+              <h6 class="mb-0"><i class="bi bi-clock-history me-2"></i>Review History</h6>
+            </div>
+            <div class="card-body">' . $this->buildHistoryHtml($history) . '</div>
+          </div>
         </div>
       '),
     ];
@@ -2350,6 +2513,11 @@ class SubmissionsReviewController extends ControllerBase {
         document.addEventListener("DOMContentLoaded", function() {
           const form = document.getElementById("review-form");
           const statusSelect = document.getElementById("status-select");
+          const comment = document.getElementById("comment");
+
+          if (!form || !statusSelect) {
+            return;
+          }
           
           form.addEventListener("submit", function(e) {
             const status = statusSelect.value;
@@ -2368,28 +2536,11 @@ class SubmissionsReviewController extends ControllerBase {
               }
             }
             
-            // Add hidden field for status type
-            let typeInput = form.querySelector("input[name=status_type]");
-            if (!typeInput) {
-              typeInput = document.createElement("input");
-              typeInput.type = "hidden";
-              typeInput.name = "status_type";
-              form.appendChild(typeInput);
-            }
-            typeInput.value = "application";
-            
-            let valueInput = form.querySelector("input[name=status_value]");
-            if (!valueInput) {
-              valueInput = document.createElement("input");
-              valueInput.type = "hidden";
-              valueInput.name = "status_value";
-              form.appendChild(valueInput);
-            }
-            valueInput.value = status;
           });
           
           // Change card header color based on selection
           statusSelect.addEventListener("change", function() {
+            comment.required = this.value === "rejected";
             const card = this.closest(".card");
             const header = card.querySelector(".card-header");
             header.classList.remove("bg-success", "bg-danger", "bg-warning", "text-white");
@@ -2402,12 +2553,156 @@ class SubmissionsReviewController extends ControllerBase {
               header.classList.add("bg-warning");
             }
           });
+
+          comment.required = statusSelect.value === "rejected";
         });
         </script>
       '),
     ];
 
+    $build['page_close'] = [
+      '#markup' => '</div>',
+    ];
+
     return $build;
+  }
+
+  /**
+   * Export a complete submission as a reference-numbered PDF.
+   */
+  public function exportSubmissionPdf($submission_id) {
+    $submission = WebformSubmission::load($submission_id);
+    if (!$submission) {
+      throw new NotFoundHttpException('Submission not found.');
+    }
+
+    $query = $this->database->select('avt_post_candidate_applications', 'a')
+      ->fields('a')
+      ->condition('a.submission_id', $submission_id)
+      ->range(0, 1);
+    $query->leftJoin('avt_post_applying_config', 'p', 'a.post_config_id = p.id');
+    $query->addField('p', 'post_title');
+    $app = $query->execute()->fetchAssoc() ?: [];
+
+    $webform = $submission->getWebform();
+    $data = $submission->getData();
+    $elements = $webform->getElementsDecodedAndFlattened();
+    $owner = User::load($submission->getOwnerId());
+    $candidate_name = WebformDataHelper::getName($data, $owner ? $owner->getDisplayName() : 'Unknown');
+    $candidate_email = WebformDataHelper::getEmail($data, $owner ? $owner->getEmail() : 'Unknown');
+    $reference_id = $data['application_reference_id'] ?? ('AVT-SUB-' . str_pad((string) $submission_id, 6, '0', STR_PAD_LEFT));
+    $status = $app['application_status'] ?? ($data['opportunity_application_status'] ?? 'submitted');
+    $post_title = $app['post_title'] ?? $webform->label();
+    $batch_name = $app['batch_name'] ?? '';
+    $applied_at = $app['applied_at'] ?? $submission->getCreatedTime();
+    $history = !empty($app['id']) ? $this->getStatusHistory($app['id']) : [];
+
+    $fields_html = $this->buildPdfSubmissionFieldsHtml($data, $elements, $submission);
+    $history_html = '';
+    foreach ($history as $item) {
+      $history_html .= '<tr>'
+        . '<td>' . date('d M Y, h:i A', $item['created_at']) . '</td>'
+        . '<td>' . htmlspecialchars(ucfirst(str_replace('_', ' ', $item['new_status']))) . '</td>'
+        . '<td>' . htmlspecialchars($item['changed_by_name'] ?? 'System') . '</td>'
+        . '<td>' . htmlspecialchars($item['comments'] ?: '—') . '</td>'
+        . '</tr>';
+    }
+    if ($history_html === '') {
+      $history_html = '<tr><td colspan="4" class="muted">No review activity recorded.</td></tr>';
+    }
+
+    $html = '<!doctype html><html><head><meta charset="UTF-8"><style>
+      @page { margin: 22mm 14mm 20mm; }
+      body { color: #172b4d; font-family: "DejaVu Sans", sans-serif; font-size: 10px; line-height: 1.45; }
+      h1, h2 { margin: 0; }
+      .header { background: #0b2948; color: #fff; padding: 18px 20px; border-radius: 8px; }
+      .header h1 { font-size: 21px; }
+      .header .ref { color: #8fd8f5; font-size: 12px; font-weight: bold; margin-top: 5px; }
+      .status { display: inline-block; padding: 4px 9px; border-radius: 12px; background: #e8f1fa; color: #0b2948; font-weight: bold; text-transform: uppercase; }
+      .summary { width: 100%; border-collapse: collapse; margin: 14px 0 18px; }
+      .summary td { width: 50%; border: 1px solid #dce5ee; padding: 8px 10px; vertical-align: top; }
+      .label { color: #60758a; display: block; font-size: 8px; font-weight: bold; letter-spacing: .4px; text-transform: uppercase; }
+      .value { color: #172b4d; font-size: 10px; }
+      .section-title { color: #0b2948; font-size: 14px; border-bottom: 2px solid #1d8dbb; padding-bottom: 5px; margin: 18px 0 9px; }
+      .fields, .history { width: 100%; border-collapse: collapse; }
+      .fields th, .fields td, .history th, .history td { border: 1px solid #dce5ee; padding: 7px 8px; text-align: left; vertical-align: top; }
+      .fields th { width: 32%; color: #425b72; background: #f3f7fa; }
+      .history th { background: #0b2948; color: #fff; }
+      .muted { color: #718096; }
+      .footer { position: fixed; bottom: -13mm; left: 0; right: 0; color: #718096; border-top: 1px solid #dce5ee; padding-top: 5px; text-align: center; font-size: 8px; }
+    </style></head><body>
+      <div class="header">
+        <h1>Application Submission</h1>
+        <div class="ref">Reference ID: ' . htmlspecialchars($reference_id) . '</div>
+      </div>
+      <table class="summary">
+        <tr><td><span class="label">Candidate</span><span class="value">' . htmlspecialchars($candidate_name) . '</span></td>
+            <td><span class="label">Email</span><span class="value">' . htmlspecialchars($candidate_email) . '</span></td></tr>
+        <tr><td><span class="label">Application</span><span class="value">' . htmlspecialchars($post_title) . '</span></td>
+            <td><span class="label">Submitted</span><span class="value">' . date('d M Y, h:i A', $applied_at) . '</span></td></tr>
+        <tr><td><span class="label">Batch / Period</span><span class="value">' . htmlspecialchars($batch_name ?: 'N/A') . '</span></td>
+            <td><span class="label">Review Status</span><span class="status">' . htmlspecialchars(str_replace('_', ' ', $status)) . '</span></td></tr>
+      </table>
+      <h2 class="section-title">Full Submission Details</h2>
+      <table class="fields">' . $fields_html . '</table>
+      <h2 class="section-title">Review History</h2>
+      <table class="history"><thead><tr><th>Date</th><th>Status</th><th>Reviewed by</th><th>Comment</th></tr></thead><tbody>' . $history_html . '</tbody></table>
+      <div class="footer">AVT Institute Opportunity Portal · ' . htmlspecialchars($reference_id) . ' · Generated ' . date('d M Y, h:i A') . '</div>
+    </body></html>';
+
+    $options = new Options();
+    $options->set('defaultFont', 'DejaVu Sans');
+    $options->set('isRemoteEnabled', FALSE);
+    $dompdf = new Dompdf($options);
+    $dompdf->loadHtml($html, 'UTF-8');
+    $dompdf->setPaper('A4', 'portrait');
+    $dompdf->render();
+
+    $safe_reference = preg_replace('/[^A-Za-z0-9_-]+/', '-', $reference_id);
+    $response = new Response($dompdf->output());
+    $response->headers->set('Content-Type', 'application/pdf');
+    $response->headers->set('Content-Disposition', 'attachment; filename="' . $safe_reference . '.pdf"');
+    $response->headers->set('Cache-Control', 'private, no-store, max-age=0');
+    return $response;
+  }
+
+  /**
+   * Build simple, print-safe field rows for a submission PDF.
+   */
+  protected function buildPdfSubmissionFieldsHtml(array $data, array $elements, $submission) {
+    $rows = '';
+    $system_keys = ['application_reference_id', 'opportunity_application_status'];
+
+    foreach ($elements as $key => $element) {
+      $type = $element['#type'] ?? 'textfield';
+      if (
+        in_array($type, ['webform_actions', 'value', 'captcha', 'webform_wizard_page'], TRUE)
+        || in_array($key, $system_keys, TRUE)
+        || strpos($key, '_') === 0
+      ) {
+        continue;
+      }
+      if ($type === 'hidden') {
+        continue;
+      }
+
+      $value = $data[$key] ?? NULL;
+      if ($value === NULL || $value === '' || (is_array($value) && empty($value))) {
+        continue;
+      }
+
+      $label = $element['#title'] ?? ucfirst(str_replace('_', ' ', $key));
+      $formatted = $this->formatFieldValue($value, $type, $element, $submission, $key);
+      $formatted = preg_replace('/<br\s*\/?\s*>|<\/p>|<\/div>|<\/tr>/i', "\n", $formatted);
+      $formatted = preg_replace('/<\/(td|th)>/i', ' | ', $formatted);
+      $plain = html_entity_decode(strip_tags($formatted), ENT_QUOTES | ENT_HTML5, 'UTF-8');
+      $plain = preg_replace('/[ \t]+/', ' ', $plain);
+      $plain = preg_replace('/\n\s*\n+/', "\n", trim($plain));
+
+      $rows .= '<tr><th>' . htmlspecialchars($label) . '</th><td>' . nl2br(htmlspecialchars($plain)) . '</td></tr>';
+    }
+
+    return $rows ?: '<tr><td class="muted">No submitted field values were found.</td></tr>';
   }
 
   /**
@@ -2454,8 +2749,10 @@ class SubmissionsReviewController extends ControllerBase {
       
       $html .= '
         <div class="' . $col_class . ' mb-3">
-          <div class="field-label">' . htmlspecialchars($label) . '</div>
-          <div class="field-value">' . $formatted_value . '</div>
+          <div class="submission-field">
+            <div class="field-label">' . htmlspecialchars($label) . '</div>
+            <div class="field-value">' . $formatted_value . '</div>
+          </div>
         </div>
       ';
     }
@@ -2880,6 +3177,22 @@ class SubmissionsReviewController extends ControllerBase {
       $status_type = $request->request->get('status_type');
       $status_value = $request->request->get('status_value');
       $comment = $request->request->get('comment', '');
+
+      $token = $request->request->get('review_token', '');
+      if (!\Drupal::service('csrf_token')->validate($token, 'avt_opportunity.review.' . $application_id)) {
+        throw new \Exception('The review form expired. Please reload the page and try again.');
+      }
+
+      $allowed_statuses = [
+        'application' => ['submitted', 'accepted', 'rejected'],
+        'lifecycle' => ['waiting', 'offer_sent', 'joined', 'completed', 'discontinued'],
+      ];
+      if (!isset($allowed_statuses[$status_type]) || !in_array($status_value, $allowed_statuses[$status_type], TRUE)) {
+        throw new \Exception('Invalid review status.');
+      }
+      if ($status_type === 'application' && $status_value === 'rejected' && trim($comment) === '') {
+        throw new \Exception('A rejection reason is required.');
+      }
       
       // Get current application
       $app = $this->database->select('avt_post_candidate_applications', 'a')
@@ -2891,6 +3204,13 @@ class SubmissionsReviewController extends ControllerBase {
       if (!$app) {
         throw new \Exception('Application not found.');
       }
+
+      if (
+        $status_type === 'application'
+        && in_array($app['application_status'], ['accepted', 'rejected'], TRUE)
+      ) {
+        throw new \Exception('This application has already been reviewed. The decision is locked.');
+      }
       
       $old_status = ($status_type === 'application') ? $app['application_status'] : $app['lifecycle_status'];
       
@@ -2898,10 +3218,9 @@ class SubmissionsReviewController extends ControllerBase {
       $fields = [];
       if ($status_type === 'application') {
         $fields['application_status'] = $status_value;
-        // Clear lifecycle status if not accepted
-        if ($status_value !== 'accepted') {
-          $fields['lifecycle_status'] = NULL;
-        }
+        // Accepted applications enter the offer queue; all other decisions
+        // remain outside the lifecycle workflow.
+        $fields['lifecycle_status'] = 'waiting';
         // Auto-enable reapply when rejected, disable for others
         if ($status_value === 'rejected') {
           $fields['can_reapply'] = 1;
@@ -2916,6 +3235,18 @@ class SubmissionsReviewController extends ControllerBase {
         ->fields($fields)
         ->condition('id', $application_id)
         ->execute();
+
+      // Keep the decision with the Webform submission for exports and future
+      // candidate-facing status displays as well as the tracking table.
+      $submission = WebformSubmission::load($app['submission_id']);
+      if ($submission) {
+        $submission_data = $submission->getData();
+        $submission_data['opportunity_application_status'] = $status_type === 'application'
+          ? $status_value
+          : $app['application_status'];
+        $submission->setData($submission_data);
+        $submission->save();
+      }
       
       // Log to history
       $this->logStatusChange($application_id, $app['submission_id'], $status_type . '_status', $old_status, $status_value, $comment);
@@ -2926,6 +3257,11 @@ class SubmissionsReviewController extends ControllerBase {
         ->condition('id', $app['post_config_id'])
         ->execute()
         ->fetchField();
+
+      if (!$post_type && $submission) {
+        $settings = $submission->getWebform()->getThirdPartySetting('avt_opportunity', 'settings', []);
+        $post_type = $settings['form_type'] ?? 'normal';
+      }
       
       $this->messenger()->addStatus($this->t('Status updated successfully.'));
       
@@ -2937,7 +3273,7 @@ class SubmissionsReviewController extends ControllerBase {
     }
     catch (\Exception $e) {
       $this->messenger()->addError($this->t('Error: @message', ['@message' => $e->getMessage()]));
-      return $this->redirect('avt_opportunity.pdf_submissions_review');
+      return $this->redirect('avt_opportunity.general_submissions_review');
     }
   }
 
@@ -3003,7 +3339,7 @@ class SubmissionsReviewController extends ControllerBase {
         'submission_id' => $submission_id,
         'webform_id' => $webform ? $webform->id() : '',
         'application_status' => 'submitted',
-        'lifecycle_status' => NULL,
+        'lifecycle_status' => 'waiting',
         'can_reapply' => 0,
         'batch_name' => $batch_name,
         'applied_at' => $submission->getCreatedTime(),
@@ -3124,7 +3460,7 @@ class SubmissionsReviewController extends ControllerBase {
         'submission_id' => $submission_id,
         'webform_id' => $webform ? $webform->id() : '',
         'application_status' => 'submitted',
-        'lifecycle_status' => NULL,
+        'lifecycle_status' => 'waiting',
         'can_reapply' => 0,
         'batch_name' => $batch_name,
         'applied_at' => $submission->getCreatedTime(),
@@ -3178,9 +3514,11 @@ class SubmissionsReviewController extends ControllerBase {
     $current_status = $app['application_status'] ?? 'submitted';
     $lifecycle_status = $app['lifecycle_status'] ?? 'waiting';
     
-    // Check if review should be locked (offer already sent or beyond)
+    // A final review decision is immutable. Lifecycle progression also locks
+    // the review form even if legacy data has a non-final application status.
     $locked_statuses = ['offer_sent', 'joined', 'completed', 'discontinued'];
-    $is_locked = in_array($lifecycle_status, $locked_statuses);
+    $is_final = in_array($current_status, ['accepted', 'rejected'], TRUE);
+    $is_locked = $is_final || in_array($lifecycle_status, $locked_statuses, TRUE);
     
     // Header color based on status
     $header_class = 'bg-warning';
@@ -3205,7 +3543,9 @@ class SubmissionsReviewController extends ControllerBase {
               <i class="bi bi-info-circle me-2"></i>
               <strong>Review Locked</strong>
               <p class="mb-0 mt-2 small">
-                This application has progressed in the lifecycle. The decision cannot be changed.
+                ' . ($is_final
+                  ? 'This application has been reviewed. The final decision cannot be changed.'
+                  : 'This application has progressed in the lifecycle. The decision cannot be changed.') . '
               </p>
             </div>
             
@@ -3232,6 +3572,8 @@ class SubmissionsReviewController extends ControllerBase {
         </div>';
     }
     
+    $review_token = \Drupal::service('csrf_token')->get('avt_opportunity.review.' . $tracking_id);
+
     // Normal editable form
     return '
       <div class="card detail-card">
@@ -3241,6 +3583,8 @@ class SubmissionsReviewController extends ControllerBase {
         <div class="card-body">
           <form id="review-form" method="post" action="/opportunity-admin/submissions/' . $tracking_id . '/update-status">
             <input type="hidden" name="application_id" value="' . $tracking_id . '">
+            <input type="hidden" name="review_token" value="' . htmlspecialchars($review_token) . '">
+            <input type="hidden" name="status_type" value="application">
             
             <div class="mb-3">
               <label for="status-select" class="form-label fw-bold">Decision <span class="text-danger">*</span></label>
@@ -3248,8 +3592,8 @@ class SubmissionsReviewController extends ControllerBase {
             </div>
             
             <div class="mb-3">
-              <label for="comment" class="form-label fw-bold">Comment</label>
-              <textarea class="form-control" id="comment" name="comment" rows="3" placeholder="Add remarks or reason for your decision..."></textarea>
+              <label for="comment" class="form-label fw-bold">Review comment <small class="text-muted">(required when rejected)</small></label>
+              <textarea class="form-control" id="comment" name="comment" rows="3" placeholder="Add remarks or explain the decision..."></textarea>
             </div>
             
             <button type="submit" class="btn btn-primary btn-lg w-100">

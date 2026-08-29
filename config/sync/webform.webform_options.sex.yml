@@ -1,0 +1,14 @@
+uuid: daea8e87-82ec-46c8-bf76-d2d483361ef1
+langcode: en
+status: true
+dependencies:
+  enforced:
+    module:
+      - webform
+id: sex
+label: Sex
+category: Demographic
+likert: false
+options: |
+  Male: Male
+  Female: Female

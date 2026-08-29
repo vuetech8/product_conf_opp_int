@@ -11,8 +11,8 @@ uid: 1
 template: false
 archive: false
 id: iist_reference_verification_form
-title: 'IIST Reference Verification Form'
-description: 'A comprehensive reference verification form for IIST admissions with integrated reference verification system.'
+title: 'AVT Institute Reference Verification Form'
+description: 'A comprehensive reference verification form for AVT Institute admissions with integrated reference verification system.'
 categories: {  }
 elements: |
   # Form Header
@@ -21,10 +21,10 @@ elements: |
     '#markup': |
       <div class="webform-header iist-header">
         <div class="iist-logo-section">
-          <img src="/themes/custom/iist_theme/assets/images/iist-logo.png" alt="IIST Logo" class="iist-logo" />
+          <img src="/themes/custom/opportunity_bootstrap/assets/logo.png" alt="AVT Institute Logo" class="iist-logo" />
         </div>
         <div class="form-title-section">
-          <h1>Indian Institute of Space Science and Technology</h1>
+          <h1>AVT Institute</h1>
           <h2>Reference Verification Form</h2>
           <p class="form-subtitle">Please fill out all required information accurately. References will be automatically contacted for verification.</p>
         </div>
@@ -53,7 +53,7 @@ elements: |
     phone_number:
       '#type': tel
       '#title': 'Phone Number'
-      '#description': 'Include country code (e.g., +91-9876543210)'
+      '#description': 'Include country code (e.g., +91 00000 00000)'
       '#required': true
       '#pattern': '^\+?[1-9]\d{1,14}$'
       
@@ -268,7 +268,7 @@ elements: |
       '#type': select
       '#title': 'How did you hear about this program?'
       '#options':
-        'website': 'IIST Website'
+        'website': 'AVT Institute Website'
         'faculty_recommendation': 'Faculty Recommendation'
         'friends_colleagues': 'Friends/Colleagues'
         'social_media': 'Social Media'
@@ -328,13 +328,13 @@ elements: |
     reference_consent:
       '#type': checkbox  
       '#title': 'Reference Contact Consent'
-      '#description': 'I give consent for IIST to contact my references via email for verification purposes.'
+      '#description': 'I give consent for AVT Institute to contact my references via email for verification purposes.'
       '#required': true
       
     terms_conditions:
       '#type': checkbox
       '#title': 'Terms and Conditions'
-      '#description': 'I agree to the terms and conditions of IIST admission process.'
+      '#description': 'I agree to the terms and conditions of AVT Institute admission process.'
       '#required': true
       
     data_privacy:
@@ -360,8 +360,8 @@ elements: |
         
         <div class="contact-info">
           <h4>Need Help?</h4>
-          <p><strong>Email:</strong> admissions@iist.ac.in</p>
-          <p><strong>Phone:</strong> +91-471-2568336</p>
+          <p><strong>Email:</strong> contact@avtinstitute.example</p>
+          <p><strong>Phone:</strong> +91 00000 00000</p>
           <p><strong>Office Hours:</strong> Monday to Friday, 9:00 AM to 5:00 PM IST</p>
         </div>
       </div>
@@ -596,7 +596,7 @@ settings:
   confirmation_message: |
     <div class="confirmation-message">
       <h2>Thank You for Your Application!</h2>
-      <p>Your application has been successfully submitted to IIST. Here's what happens next:</p>
+      <p>Your application has been successfully submitted to AVT Institute. Here's what happens next:</p>
       
       <div class="next-steps">
         <h3>Next Steps:</h3>
@@ -614,14 +614,14 @@ settings:
         <ul>
           <li>References have <strong>14 days</strong> to complete their verification</li>
           <li>You can track the status of your references through email notifications</li>
-          <li>If you have any questions, contact admissions@iist.ac.in</li>
+          <li>If you have any questions, contact contact@avtinstitute.example</li>
         </ul>
       </div>
       
       <div class="contact-support">
         <h3>Need Support?</h3>
-        <p><strong>Email:</strong> admissions@iist.ac.in</p>
-        <p><strong>Phone:</strong> +91-471-2568336</p>
+        <p><strong>Email:</strong> contact@avtinstitute.example</p>
+        <p><strong>Phone:</strong> +91 00000 00000</p>
       </div>
     </div>
   confirmation_attributes: {  }
@@ -719,5 +719,5 @@ handlers:
       send_reminder_emails: true
       reminder_intervals: '3,7,12'
       admin_notification: true
-      admin_email: admissions@iist.ac.in
+      admin_email: contact@avtinstitute.example
 variants: {  }

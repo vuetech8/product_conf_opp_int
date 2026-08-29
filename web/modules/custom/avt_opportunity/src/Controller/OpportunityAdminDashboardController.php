@@ -3,6 +3,7 @@
 namespace Drupal\avt_opportunity\Controller;
 
 use Drupal\Core\Controller\ControllerBase;
+use Drupal\Core\Url;
 
 /**
  * Controller for opportunity admin dashboard functionality.
@@ -25,6 +26,7 @@ class OpportunityAdminDashboardController extends ControllerBase {
     
     $build = [];
     $build['#attached']['library'][] = 'core/drupal.bootstrap';
+    $build['#attached']['library'][] = 'avt_opportunity/admin-styles';
     
     // Add Bootstrap Icons CSS
     $build['#attached']['html_head'][] = [
@@ -62,9 +64,22 @@ class OpportunityAdminDashboardController extends ControllerBase {
           .bg-gradient-info {
             background: linear-gradient(135deg, #30cfd0 0%, #330867 100%);
           }
+          .application-workflow-table thead th {
+            background: #0b2948 !important;
+            color: #fff !important;
+            border-color: #24435f !important;
+            font-weight: 700;
+            white-space: nowrap;
+          }
+          .application-workflow-table td { vertical-align: middle; }
+          .workflow-count { min-width: 2rem; display: inline-block; text-align: center; }
         ',
       ],
       'admin_dashboard_styles',
+    ];
+
+    $build['shell_open'] = [
+      '#markup' => '<div class="opportunity-admin-shell">',
     ];
     
     // Get user role for display
@@ -136,21 +151,10 @@ class OpportunityAdminDashboardController extends ControllerBase {
       </div>',
     ];
     
-    // Main content area with two columns
-    $build['main_layout'] = [
-      '#markup' => '<div class="row g-4">',
-    ];
-    
-    // Two-column layout for PDF actions and System Tools
+    // Unified application workflow. Legacy PDF Management is intentionally
+    // hidden so administrators have one clear review queue.
     $build['actions_row'] = [
-      '#markup' => '<div class="row g-4">
-        <div class="col-lg-6">
-          ' . $this->getQuickActions() . '
-        </div>
-        <div class="col-lg-6">
-          ' . $this->getSystemToolsCard() . '
-        </div>
-      </div>',
+      '#markup' => $this->getApplicationWorkflowCard(),
     ];
 
     // Offer Management Section - Full width
@@ -161,6 +165,10 @@ class OpportunityAdminDashboardController extends ControllerBase {
     // Settings Section - Full width
     $build['settings_section'] = [
       '#markup' => $this->getSettingsSection(),
+    ];
+
+    $build['shell_close'] = [
+      '#markup' => '</div>',
     ];
 
     return $build;
@@ -187,6 +195,120 @@ class OpportunityAdminDashboardController extends ControllerBase {
     $stats['total_candidates'] = $query->count()->execute();
     
     return $stats;
+  }
+
+  /**
+   * Build the unified application form and review workload table.
+   */
+  protected function getApplicationWorkflowCard() {
+    $storage = \Drupal::entityTypeManager()->getStorage('webform');
+    $webforms = [];
+    foreach ($storage->loadMultiple() as $webform) {
+      $settings = $webform->getThirdPartySetting('avt_opportunity', 'settings', []);
+      if (($settings['form_type'] ?? '') === 'normal') {
+        $webforms[$webform->id()] = $webform;
+      }
+    }
+
+    uasort($webforms, static function ($a, $b) {
+      return strcasecmp($a->label(), $b->label());
+    });
+
+    $totals = [];
+    if ($webforms) {
+      $total_query = \Drupal::database()->select('webform_submission', 'ws');
+      $total_query->addField('ws', 'webform_id');
+      $total_query->addExpression('COUNT(DISTINCT ws.sid)', 'submission_count');
+      $total_query->condition('ws.webform_id', array_keys($webforms), 'IN');
+      $total_query->groupBy('ws.webform_id');
+      $totals = array_map('intval', $total_query->execute()->fetchAllKeyed());
+    }
+
+    $decisions = [];
+    if ($webforms) {
+      $decision_query = \Drupal::database()->select('avt_post_candidate_applications', 'app');
+      $decision_query->addField('app', 'webform_id');
+      $decision_query->addField('app', 'application_status');
+      $decision_query->addExpression('COUNT(DISTINCT app.submission_id)', 'decision_count');
+      $decision_query->condition('app.webform_id', array_keys($webforms), 'IN');
+      $decision_query->groupBy('app.webform_id');
+      $decision_query->groupBy('app.application_status');
+      foreach ($decision_query->execute()->fetchAll(\PDO::FETCH_ASSOC) as $row) {
+        $decisions[$row['webform_id']][$row['application_status']] = (int) $row['decision_count'];
+      }
+    }
+
+    $rows = '';
+    $all_pending = 0;
+    foreach ($webforms as $webform_id => $webform) {
+      $total = $totals[$webform_id] ?? 0;
+      $accepted = $decisions[$webform_id]['accepted'] ?? 0;
+      $rejected = $decisions[$webform_id]['rejected'] ?? 0;
+      $pending = max(0, $total - $accepted - $rejected);
+      $all_pending += $pending;
+
+      if ($webform->isOpen()) {
+        $workflow_label = 'Running';
+        $workflow_class = 'bg-success';
+      }
+      elseif ($pending > 0) {
+        $workflow_label = 'Pending review';
+        $workflow_class = 'bg-warning text-dark';
+      }
+      elseif ($total > 0) {
+        $workflow_label = 'Completed';
+        $workflow_class = 'bg-primary';
+      }
+      else {
+        $workflow_label = 'Closed';
+        $workflow_class = 'bg-secondary';
+      }
+
+      $review_url = Url::fromRoute('avt_opportunity.general_submissions_review', [], [
+        'query' => ['webform_id' => $webform_id],
+      ])->toString();
+      $edit_url = Url::fromRoute('entity.webform.edit_form', [
+        'webform' => $webform_id,
+      ])->toString();
+
+      $rows .= '<tr>
+        <td><strong>' . htmlspecialchars($webform->label()) . '</strong><br><small class="text-muted">' . htmlspecialchars($webform_id) . '</small></td>
+        <td><span class="badge ' . $workflow_class . '">' . $workflow_label . '</span></td>
+        <td><span class="badge bg-dark workflow-count">' . $total . '</span></td>
+        <td><span class="badge bg-warning text-dark workflow-count">' . $pending . '</span></td>
+        <td><span class="badge bg-success workflow-count">' . $accepted . '</span></td>
+        <td><span class="badge bg-danger workflow-count">' . $rejected . '</span></td>
+        <td>
+          <div class="d-flex gap-2 flex-wrap">
+            <a href="' . htmlspecialchars($review_url) . '" class="btn btn-primary btn-sm"><i class="bi bi-clipboard-check me-1"></i>Review</a>
+            <a href="' . htmlspecialchars($edit_url) . '" class="btn btn-outline-secondary btn-sm"><i class="bi bi-pencil me-1"></i>Edit form</a>
+          </div>
+        </td>
+      </tr>';
+    }
+
+    if (!$rows) {
+      $rows = '<tr><td colspan="7" class="text-center text-muted py-4">No application forms are configured.</td></tr>';
+    }
+
+    return '<div class="card shadow-sm mb-4">
+      <div class="card-header text-white d-flex justify-content-between align-items-center" style="background:linear-gradient(135deg,#0b5ed7,#0b2948)">
+        <span><i class="bi bi-kanban me-2"></i>Application Review Workflow</span>
+        <span class="badge bg-warning text-dark">' . $all_pending . ' pending</span>
+      </div>
+      <div class="card-body p-0">
+        <div class="p-3 border-bottom d-flex justify-content-between align-items-center flex-wrap gap-2">
+          <div><strong>Forms and review queues</strong><br><small class="text-muted">Open forms are Running. Closed forms remain available for review until decisions are complete.</small></div>
+          <a href="/admin/webform" class="btn btn-outline-primary btn-sm"><i class="bi bi-ui-checks me-1"></i>Manage forms</a>
+        </div>
+        <div class="table-responsive">
+          <table class="table table-hover mb-0 application-workflow-table">
+            <thead><tr><th>Application form</th><th>Availability</th><th>Total</th><th>Pending</th><th>Accepted</th><th>Rejected</th><th>Actions</th></tr></thead>
+            <tbody>' . $rows . '</tbody>
+          </table>
+        </div>
+      </div>
+    </div>';
   }
   
   /**
@@ -431,12 +553,6 @@ class OpportunityAdminDashboardController extends ControllerBase {
                 <a href="/admin/content" class="btn btn-secondary w-100 py-3">
                   <i class="bi bi-file-earmark-text-fill d-block mb-1" style="font-size: 1.5rem;"></i>
                   📄 Content
-                </a>
-              </div>
-              <div class="col-lg-3 col-md-6">
-                <a href="/admin/content/opportunity/post-config" class="btn btn-outline-primary w-100 py-3">
-                  <i class="bi bi-file-earmark-post d-block mb-1" style="font-size: 1.5rem;"></i>
-                  📋 Post Config
                 </a>
               </div>
               <div class="col-lg-3 col-md-6">

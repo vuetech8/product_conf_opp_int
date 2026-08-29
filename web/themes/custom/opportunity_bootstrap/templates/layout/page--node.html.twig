@@ -1,0 +1,46 @@
+{# Unified public presentation for node-based inside pages. #}
+{% set current_path = path('<current>') %}
+{% set inside_title = node.label %}
+{% set inside_parent_title = '' %}
+{% set inside_parent_url = '' %}
+{% set inside_eyebrow = 'AVT Institute Opportunity Portal' %}
+{% set inside_icon = 'bi bi-stars' %}
+{% set inside_subtitle = 'Find the information, requirements, and next steps you need on this page.' %}
+
+{% if current_path starts with '/job-positions/' %}
+  {% set inside_parent_title = 'Job Positions' %}
+  {% set inside_parent_url = '/job-positions' %}
+  {% set inside_eyebrow = 'Careers at AVT Institute' %}
+  {% set inside_icon = 'bi bi-briefcase' %}
+  {% set inside_subtitle = 'Explore this career pathway and review the latest requirements, notices, and application details.' %}
+{% elseif current_path starts with '/research-positions/' %}
+  {% set inside_parent_title = 'Research Positions' %}
+  {% set inside_parent_url = '/research-positions' %}
+  {% set inside_eyebrow = 'Research at AVT Institute' %}
+  {% set inside_icon = 'bi bi-rocket-takeoff' %}
+  {% set inside_subtitle = 'Review programme information, eligibility, application guidance, and the next steps for researchers.' %}
+{% elseif current_path starts with '/news/' %}
+  {% set inside_parent_title = 'Opportunities' %}
+  {% set inside_parent_url = '/job-positions' %}
+  {% set inside_eyebrow = 'Recruitment update' %}
+  {% set inside_icon = 'bi bi-megaphone' %}
+  {% set inside_subtitle = 'Read the latest recruitment notice and review the complete eligibility and application details.' %}
+{% elseif current_path == '/contact-us' %}
+  {% set inside_eyebrow = 'Connect with AVT Institute' %}
+  {% set inside_icon = 'bi bi-chat-dots' %}
+  {% set inside_subtitle = 'Contact the opportunity help desk for general recruitment and application assistance.' %}
+{% endif %}
+
+{% set page_subtitles = {
+  '/job-positions/prospective-faculty': 'Explore faculty opportunities for educators and researchers committed to teaching, scholarship, and collaborative innovation.',
+  '/job-positions/administrative-positions': 'Discover administrative careers supporting academic programmes, research operations, and institutional services.',
+  '/job-positions/non-teaching-positions': 'Explore professional and technical roles across laboratories, student services, facilities, and administration.',
+  '/research-positions/post-doctoral-programme': 'Advance your research through post-doctoral and research associate opportunities across multiple disciplines.',
+  '/research-positions/project-positions': 'Explore time-bound research roles supported by institutional and externally funded projects.',
+  '/research-positions/how-apply': 'Prepare the required documents and follow the application process for AVT Institute research opportunities.',
+  '/research-positions/selection-procedure': 'Understand the review, shortlisting, interview, and document-verification stages of the selection process.',
+  '/research-positions/contacts': 'Contact the research opportunity help desk for programme and application assistance.'
+} %}
+{% set inside_subtitle = page_subtitles[current_path]|default(inside_subtitle) %}
+
+{% include '@opportunity_bootstrap/partials/inside-page.html.twig' %}

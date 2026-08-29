@@ -46,12 +46,12 @@
         
         {% if page.breadcrumb %}
           <div class="page-breadcum">
-            {{ page.breadcrumb }}
+            <div class="portal-breadcrumb-shell">{{ page.breadcrumb }}</div>
           </div>
         {% endif %}
         
-        <main class="{{ pagebody }}">
-          <section class="section {{ container }}">
+        <main class="{{ pagebody }} portal-page-canvas">
+          <section class="section {{ container }} portal-content-container">
             <a id="main-content" tabindex="-1"></a>
             {{ page.content }}
           </section>

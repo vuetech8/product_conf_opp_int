@@ -6,6 +6,7 @@ global-styling:
       css/iist-theme-style.min.css: { minified: true, weight: 0 }
       css/custom-d.css: { weight: -5 }
       css/bootstrap-icons.min.css: { minified: true, weight: 0 }
+      css/opportunity-portal.css: { weight: 20 }
   dependencies:
     - core/jquery
     - core/drupal
@@ -80,5 +81,4 @@ user-auth:
   dependencies:
     - core/drupal
     - opportunity_bootstrap/bootstrap-components
-
 
